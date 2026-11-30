@@ -65,6 +65,21 @@ export async function unpublishSite(uid: string, revision: number) {
     return next;
   });
 }
+export async function deleteSite(uid: string, revision: number) {
+  const { db, bucket } = admin();
+  const ref = db.doc(`sites/${uid}`);
+  await db.runTransaction(async tx => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new AppError(404, "홈페이지가 없어요.");
+    const site = snap.data() as SiteRecord;
+    if (site.revision !== revision) throw new AppError(409, "다른 창에서 변경됐어요. 새로고침 후 다시 시도해주세요.");
+    // The slug reservation stays so old links and QR codes never lead to another owner's site.
+    if (site.slug) tx.delete(db.doc(`publicSites/${site.slug}`));
+    tx.delete(ref);
+  });
+  await Promise.all([db.recursiveDelete(db.collection(`sites/${uid}/media`)), bucket.deleteFiles({ prefix: `users/${uid}/media/` })]);
+  return freshSite(uid);
+}
 export async function getPublicSite(slug: string): Promise<PublicSite | null> {
   if (slugError(slug)) return null;
   const doc = await admin().db.doc(`publicSites/${slug}`).get();

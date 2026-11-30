@@ -3,7 +3,7 @@ import { EMPTY_CONTENT, contentSchema, imageIds, publishIssues, type SiteContent
 import { EXAMPLES } from "@/lib/examples";
 import { startSite } from "@/lib/server/start-site";
 import { admin } from "@/lib/server/firebase";
-import { getSite, getPublicSite, listPublicSites, saveSite, unpublishSite } from "@/lib/server/sites";
+import { deleteSite, getSite, getPublicSite, listPublicSites, saveSite, unpublishSite } from "@/lib/server/sites";
 beforeAll(() => {
   if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error("이 검증은 Firebase Emulator에서만 실행할 수 있습니다. npm run test:firebase를 실행하세요.");
   process.env.FIREBASE_PROJECT_ID = "demo-woori"; process.env.FIREBASE_STORAGE_BUCKET = "demo-woori.appspot.com"; process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS = "true";
@@ -152,6 +152,20 @@ describe("실제 Firestore 트랜잭션", () => {
     const site = await saveSite(a, ca, 0, slug);
     await expect(saveSite(a, ca, site.revision, `${slug}-new`)).rejects.toThrow("변경");
     await unpublishSite(a, site.revision); await expect(saveSite(b, cb, 0, slug)).rejects.toThrow("사용 중");
+  });
+  it("홈페이지 삭제는 공개본·초안·사진을 지우고 주소는 같은 계정만 다시 쓸 수 있다", async () => {
+    const owner = uid(), other = uid(), slug = `delete-${crypto.randomUUID().slice(0, 8)}`;
+    const site = await startSite(owner, "cafe", 0); const ids = imageIds(site.draft);
+    const published = await saveSite(owner, site.draft, site.revision, slug);
+    await expect(deleteSite(owner, site.revision)).rejects.toThrow("다른 창");
+    const deleted = await deleteSite(owner, published.revision);
+    expect(deleted.revision).toBe(0); expect(await getSite(owner)).toEqual(deleted); expect(await getPublicSite(slug)).toBeNull();
+    for (const id of ids) {
+      expect((await admin().db.doc(`sites/${owner}/media/${id}`).get()).exists).toBe(false);
+      expect((await admin().bucket.file(`users/${owner}/media/${id}`).exists())[0]).toBe(false);
+    }
+    await expect(saveSite(other, await validContent(other), 0, slug)).rejects.toThrow("사용 중");
+    expect((await saveSite(owner, await validContent(owner), 0, slug)).status).toBe("published");
   });
   it("초안 사진 삭제는 공개본 이미지 참조를 보존", async () => {
     const owner = uid(), content = await validContent(owner), slug = `image-${crypto.randomUUID().slice(0, 8)}`;
