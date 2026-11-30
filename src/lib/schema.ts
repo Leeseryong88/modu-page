@@ -32,7 +32,16 @@ export const contentSchema = z.object({
   }).strict().default(DEFAULT_LAYOUT),
   services: z.array(z.object({ id: z.string().uuid(), title: text(30), description: text(160) }).strict()).max(6),
   projects: z.array(z.object({ id: z.string().uuid(), image: imageSchema.nullable(), title: text(50), description: text(200) }).strict()).max(6),
+  headings: z.object({
+    aboutKicker: text(30).optional(), aboutTitle: text(60).optional(),
+    servicesKicker: text(30).optional(), servicesTitle: text(60).optional(),
+    projectsKicker: text(30).optional(), projectsTitle: text(60).optional(),
+    contactKicker: text(30).optional(), contactTitle: text(80).optional(), contactIntro: text(200).optional(),
+    contactActionTitle: text(40).optional(), contactActionText: text(100).optional(),
+    inquiryKicker: text(30).optional(), inquiryTitle: text(80).optional(), inquiryIntro: text(200).optional(),
+  }).strict().optional(),
 }).strict();
+export type HeadingKey = keyof NonNullable<SiteContent["headings"]>;
 export type SiteContent = z.infer<typeof contentSchema>;
 export type SiteImage = z.infer<typeof imageSchema>;
 export const EMPTY_CONTENT: SiteContent = { name: "", industry: "", region: "", tagline: "", about: "", phone: "", kakao: "", address: "", hours: "", inquiryEnabled: true, links: [], hero: null, logo: null, heroPosition: "center", color: "navy", layout: DEFAULT_LAYOUT, services: [], projects: [] };

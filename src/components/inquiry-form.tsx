@@ -1,11 +1,11 @@
 "use client";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { CheckCircle2, Send } from "lucide-react";
 import { INQUIRY_KINDS, inquiryInputSchema, type InquiryInput } from "@/lib/inquiries";
 import "./inquiries.css";
 
 const EMPTY_FORM = { name: "", phone: "", kind: "일반 문의" as InquiryInput["kind"], region: "", message: "", consent: false, website: "" };
-export function InquiryForm({ siteName, slug, mode = "public", anchorId = "inquiry" }: { siteName: string; slug?: string; mode?: "public" | "preview" | "example"; anchorId?: string }) {
+export function InquiryForm({ siteName, slug, mode = "public", anchorId = "inquiry", intro }: { siteName: string; slug?: string; mode?: "public" | "preview" | "example"; anchorId?: string; intro: { kicker: ReactNode; title: ReactNode; text: ReactNode } }) {
   const prefix = useId();
   const [form, setForm] = useState(EMPTY_FORM), [requestId, setRequestId] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({}), [error, setError] = useState("");
@@ -33,8 +33,8 @@ export function InquiryForm({ siteName, slug, mode = "public", anchorId = "inqui
   }
   const fieldProps = (key: keyof typeof form) => ({ id: `${prefix}-${key}`, "aria-invalid": !!errors[key], "aria-describedby": errors[key] ? `${prefix}-${key}-error` : undefined });
   const fieldError = (key: keyof typeof form) => errors[key] && <p id={`${prefix}-${key}-error`} className="inquiry-field-error">{errors[key]}</p>;
-  return <section id={anchorId} className="inquiry-section" aria-labelledby={`${prefix}-title`}>
-    <div className="inquiry-intro"><p className="section-kicker">INQUIRY</p><h3 id={`${prefix}-title`}>함께 나누고 싶은 이야기,<br />여기에 남겨주세요.</h3><p>내용을 확인한 뒤 남겨주신 연락처로 답변드릴게요.</p>{mode !== "public" && <p className="inquiry-demo-label">{mode === "example" ? "예시 양식 · 실제 문의는 전송되지 않아요." : "편집 미리보기 · 문의는 전송되지 않아요."}</p>}</div>
+  return <section id={anchorId} className="inquiry-section" {...(intro.title ? { "aria-labelledby": `${prefix}-title` } : { "aria-label": "문의 남기기" })}>
+    <div className="inquiry-intro">{intro.kicker && <p className="section-kicker">{intro.kicker}</p>}{intro.title && <h3 id={`${prefix}-title`} className="preserve-lines">{intro.title}</h3>}{intro.text && <p className="preserve-lines">{intro.text}</p>}{mode !== "public" && <p className="inquiry-demo-label">{mode === "example" ? "예시 양식 · 실제 문의는 전송되지 않아요." : "편집 미리보기 · 문의는 전송되지 않아요."}</p>}</div>
     {received ? <div className="inquiry-received" role="status"><CheckCircle2 size={28} /><h4>문의가 접수됐어요.</h4><p>{siteName}에서 내용을 확인한 뒤 연락드릴 예정이에요.</p><button type="button" className="business-button secondary" onClick={() => { setReceived(false); setRequestId(""); }}>새 문의 작성</button></div> : <form onSubmit={submit} noValidate className="inquiry-form">
       <fieldset disabled={busy}>
         <div className="inquiry-field-row"><div><label htmlFor={`${prefix}-name`}>성함 <span>필수</span></label><input {...fieldProps("name")} value={form.name} onChange={e => change("name", e.target.value)} maxLength={40} autoComplete="name" placeholder="성함을 적어주세요" />{fieldError("name")}</div><div><label htmlFor={`${prefix}-phone`}>연락처 <span>필수</span></label><input {...fieldProps("phone")} type="tel" value={form.phone} onChange={e => change("phone", e.target.value)} maxLength={24} autoComplete="tel" placeholder="010-0000-0000" />{fieldError("phone")}</div></div>
