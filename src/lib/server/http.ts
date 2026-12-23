@@ -17,7 +17,7 @@ export async function requireUser(req: NextRequest) {
 }
 export async function jsonBody(req: NextRequest) {
   const body = await req.text();
-  if (Buffer.byteLength(body) > 128_000) throw new AppError(413, "입력 내용이 너무 많아요.");
+  if (Buffer.byteLength(body) > 384_000) throw new AppError(413, "입력 내용이 너무 많아요.");
   try { return JSON.parse(body); } catch { throw new AppError(400, "요청 내용을 확인해주세요."); }
 }
 export function errorResponse(error: unknown) {

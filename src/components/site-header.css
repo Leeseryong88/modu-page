@@ -1,6 +1,31 @@
-.landing-page .site-header.has-marketing-tabs,.site-header.has-marketing-tabs{height:auto;background:#fff}
-.site-header.has-marketing-tabs .header-inner{height:84px}
-.site-header .browse-link[aria-current=location]{color:#285343;font-weight:650;text-decoration:underline;text-underline-offset:9px;text-decoration-thickness:2px}
-.marketing-mobile-nav{display:none}
-@media(max-width:1000px){.site-header.has-marketing-tabs .header-inner{height:72px}.site-header.has-marketing-tabs .header-inner .browse-link{display:none}.marketing-mobile-nav{display:flex;justify-content:center;gap:32px;border-top:1px solid #eef0ec;background:#fff;min-height:47px}.marketing-mobile-nav>a{font-size:14px;color:#66756a;display:flex;align-items:center;padding:10px 7px;border-bottom:2px solid transparent}.marketing-mobile-nav>a[aria-current=location]{font-weight:650;color:#285343;border-bottom-color:#285343}}
-@media(max-width:560px){.site-header.has-marketing-tabs .header-inner{height:68px}.marketing-mobile-nav{justify-content:flex-start;padding-left:20px;gap:24px}}
+.brand.modu-logo{font-family:Arial,sans-serif;font-weight:800;font-size:27px;line-height:1;color:#171718;gap:8px;letter-spacing:-.072em}
+.modu-logo svg{width:1.24em;height:1.15em;color:#ff592c;flex-shrink:0}
+.modu-header{position:relative;z-index:7;background:#fff;border-bottom:1px solid #eeedeb;color:#191919}
+.modu-bar{width:min(89%,1440px);height:80px;margin:auto;display:grid;align-items:center;grid-template-columns:1fr auto 1fr}
+.modu-bar .modu-logo{justify-self:start}
+.modu-nav,.modu-account,.modu-small{display:flex;align-items:center;justify-content:center;gap:38px;font-size:15px;font-weight:520;letter-spacing:-.035em}
+.modu-account{justify-self:end;gap:24px}
+.modu-account>a:not(.modu-small):hover,.modu-nav a:hover{color:#cc411b}
+.modu-small{background:#181819;color:white;font-weight:600;font-size:14px;gap:7px;padding:10px 19px;border-radius:40px}
+.modu-small:hover{background:#393939}
+.modu-small svg{width:17px;height:17px}
+.modu-burger{display:none}
+@media(max-width:890px){
+.modu-bar{display:flex;justify-content:space-between;height:68px;width:92%}
+.modu-burger{display:block}
+.modu-nav{position:absolute;inset:100% 0 auto;display:none;background:white;box-shadow:0 10px 18px #0001;padding:10px 5% 20px}
+.modu-nav.open{display:grid;gap:0;justify-content:stretch}
+.modu-nav a{padding:14px 0;border-top:1px solid #eee}
+.modu-account{gap:16px;font-size:14px}
+.brand.modu-logo{font-size:23px}
+}
+@media(max-width:540px){
+.modu-bar{height:62px}
+.brand.modu-logo{font-size:21px;gap:5px}
+.modu-small{padding:8px 14px;font-size:13px}
+.modu-small svg{display:none}
+.modu-account{gap:12px;font-size:13px}
+.modu-burger svg{width:21px}
+.assembly-header .brand.modu-logo{font-size:17px}
+}
+@media(max-width:355px){.modu-account{gap:8px}.modu-small{padding-inline:9px}.brand.modu-logo{font-size:18px}}

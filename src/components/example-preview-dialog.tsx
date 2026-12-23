@@ -11,7 +11,7 @@ import "./site-examples.css";
 export function ExamplePreviewDialog({ example, onClose, opener, footer, busy = false }: { example: BusinessExample | null; onClose: () => void; opener: RefObject<HTMLElement | null>; footer?: ReactNode; busy?: boolean }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   function navigateWithinExample(event: MouseEvent<HTMLDivElement>) {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
     const id = link?.getAttribute("href")?.slice(1);
     const target = id ? document.getElementById(id) : null;

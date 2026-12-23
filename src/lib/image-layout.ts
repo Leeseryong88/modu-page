@@ -1,3 +1,4 @@
+import { MAX_PHOTOS } from "./site-structure";
 import type { CSSProperties } from "react";
 import type { ImageCrop, SiteContent, SiteImage } from "./schema";
 
@@ -14,7 +15,7 @@ export function imageStyle(image: SiteImage, position = "center"): CSSProperties
 export function placeImage(content: SiteContent, target: ImageTarget, image: SiteImage): SiteContent {
   if (target === "hero" || target === "logo") return { ...content, [target]: image };
   if (target === "new-project") {
-    if (content.projects.length >= 6) return content;
+    if (content.projects.length >= MAX_PHOTOS) return content;
     return { ...content, projects: [...content.projects, { id: crypto.randomUUID(), image, title: "", description: "" }] };
   }
   return { ...content, projects: content.projects.map(p => `project:${p.id}` === target ? { ...p, image } : p) };

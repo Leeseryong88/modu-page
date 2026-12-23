@@ -2,54 +2,127 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { getExample, type BusinessExample } from "@/lib/examples";
-import { ArrowUpRight, Check, ChevronDown, Smartphone } from "lucide-react";
-import { useAuth } from "./auth-provider";
+import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Plus, Minus, Maximize2 } from "lucide-react";
+import { EXAMPLES, SIGNATURES, type BusinessExample } from "@/lib/examples";
+import { exampleEditorHref } from "@/lib/start-path";
 import { SiteHeader } from "./site-header";
-import { Button } from "./ui/button";
-import { SiteExamples } from "./site-examples";
-import { HomepageBenefits } from "./homepage-benefits";
 import { ExamplePreviewDialog } from "./example-preview-dialog";
 import { CompanyFooter } from "./company-footer";
-import { AssemblyDemo } from "./assembly-demo";
-import "./landing.css";
-import "./inquiries.css";
-import "./landing-revision.css";
-import "./landing-inclusive.css";
+import { ProfileCover } from "./profile-cover";
+import { QuickStart } from "./quick-start";
+import "./modu.css";
 
-const questions = [
-  { title: "사업자가 아니어도 사용할 수 있나요?", answer: "물론이에요. 개인 이력서와 포트폴리오, 프리랜서 소개, 클래스나 소모임 등 다양한 용도로 쓸 수 있어요. 전화번호와 활동 지역은 선택사항이며, 번호를 공개하지 않고 온라인 문의만 받을 수도 있어요." },
-  { title: "컴퓨터나 디자인을 잘 몰라도 만들 수 있나요?", answer: "네. 처음부터 만들거나 마음에 드는 예시의 사진·문구·디자인을 가져와 시작할 수 있어요. 상단·중단·하단을 눌러 내 내용으로 바꾸고, 각 부분의 모양도 자유롭게 선택하세요." },
-  { title: "홈페이지를 만들면 어떻게 공유하나요?", answer: "원하는 주소를 정해 공개한 뒤, 그 주소를 복사해 카카오톡이나 SNS 프로필, 명함 등에 공유하세요. 방문자는 회원가입 없이 내 홈페이지를 볼 수 있어요." },
-  { title: "협업이나 상담, 참여 문의는 어떻게 받나요?", answer: "방문자가 공개 홈페이지의 문의 양식에 이름, 연락처, 내용을 남기면 별도의 문의함에 접수돼요. 홈페이지 주인만 내용을 볼 수 있고, 상담 상태와 내부 메모를 관리할 수 있어요. 전화·카카오톡 연결도 함께 제공해요." },
-  { title: "공개한 뒤에 사진이나 내용을 바꿀 수 있나요?", answer: "네. 관리 화면에서 수정하고 ‘공개 내용 업데이트’를 누르면 반영돼요. 임시저장한 내용은 나만 확인할 수 있고, 필요하면 홈페이지를 비공개로 바꿀 수도 있어요." },
+const faq = [
+  ["웹사이트를 만들어 본 적이 없어도 되나요?", "네. 원하는 표지에 이름과 전문 분야, 한 줄 소개를 입력해 시작하세요. 편집 화면에서 글을 직접 고치고 사진을 끌어다 놓으면 됩니다. 코딩이나 별도의 서버 설정은 필요 없어요."],
+  ["어떤 내용을 담을 수 있나요?", "자기소개, 경력, 서비스, 포트폴리오와 강의 일정을 담을 수 있어요. 구성에서 한 페이지 또는 탭으로 나누기를 선택하고, 메뉴 이름과 순서를 바꿔보세요."],
+  ["사진을 한 번에 여러 장 올릴 수 있나요?", "사진 메뉴에서 최대 60장을 한 번에 선택해 갤러리에 추가하세요. 정사각 격자, 원본 비율, 큰 사진 등 작업에 어울리는 모양으로 바꿀 수 있어요."],
+  ["강습이나 행사 일정을 어떻게 공유하나요?", "일정 메뉴에서 날짜와 장소, 모집 상태를 채우고 공개하세요. 방문자가 목록과 달력으로 확인하고 신청 링크 또는 문의 양식으로 연락할 수 있어요."],
+  ["사이트 주소를 직접 정할 수 있나요?", "첫 공개 때 추천 주소를 그대로 쓰거나, 영문 소문자와 숫자, 하이픈을 조합해 3~30자의 주소를 정할 수 있어요. 공개 이후에는 주소가 고정돼 기존 링크와 QR 코드를 계속 쓸 수 있습니다."],
+  ["공개 후에도 수정할 수 있나요?", "관리 화면에서 언제든 수정할 수 있어요. 임시저장하면 나만 볼 수 있고, 공개 내용 업데이트를 누르면 방문자에게도 반영됩니다. 필요할 때 비공개로 돌릴 수 있어요."],
+  ["전화번호 없이 협업 제안을 받을 수 있나요?", "온라인 문의를 켜두면 방문자가 연락처와 내용을 남길 수 있습니다. 로그인한 소유자만 문의함에서 내용을 확인하고 상담 상태와 메모를 관리할 수 있어요."],
 ];
+const steps = [
+  ["나를 보여줄 디자인 선택", "직업별 예시를 열어보고 내 이야기와 어울리는 표지를 고르세요."],
+  ["사진과 이력으로 채우기", "사진을 한 번에 올리고, 소개와 작업, 강의 일정을 한 페이지나 탭으로 구성하세요."],
+  ["내 주소로 공개하고 공유하기", "공개 버튼을 누르면 링크와 QR 코드가 생겨요. 명함이나 SNS에 넣고 협업 문의를 받아보세요."],
+];
+const filters = ["전체","개인·창작자","전문가","클래스·모임","매장·비즈니스"];
+const size = SIGNATURES.length;
+const pad = (n: number) => String(n).padStart(2,"0");
 
 export function Landing() {
-  const { user } = useAuth();
-  const createHref = user ? "/dashboard/editor" : "/signup?next=%2Fdashboard%2Feditor";
-  const [previewExample, setPreviewExample] = useState<BusinessExample | null>(null);
-  const previewOpener = useRef<HTMLElement | null>(null);
-  function openExample(example: BusinessExample) { previewOpener.current = document.activeElement as HTMLElement; setPreviewExample(example); }
-  return <div className="landing-page"><SiteHeader /><main id="main">
-    <section id="intro" className="shop-hero marketing-shell">
-      <div className="shop-hero-copy"><p className="section-label">나의 일도, 취향도, 새로운 시작도.</p>
-        <h1>내 이야기가 시작되는<br /><em>나만의 홈페이지.</em></h1>
-        <p className="shop-hero-description">포트폴리오, 전문 서비스, 클래스, 그리고 우리 가게까지.<br className="wide-only" /> 세 부분을 조립해 <strong>나를 보여주는 공간</strong>을 만들어요.</p>
-        <div className="shop-hero-actions"><Button asChild><Link href={createHref}>내 홈페이지 만들기</Link></Button><a className="marketing-text-link" href="#examples">어떤 페이지를 만들 수 있나요?</a></div>
-        <p className="hero-reassurance"><Check size={16} />코딩 없이 · 세 부분을 조립하고 · 내 주소로 공유</p>
-      </div>
-      <div className="inclusive-hero-art" aria-label="포트폴리오, 전문가, 클래스 홈페이지 예시"><span className="inclusive-orbit" aria-hidden="true" /><button type="button" onClick={() => openExample(getExample("portfolio")!)} aria-label="김하늘 포트폴리오 예시 크게 보기" className="inclusive-main-card"><div className="inclusive-browser"><i /><i /><i /><span>하늘의 포트폴리오</span></div><img src="/images/use-cases/creative-work.webp" alt="종이와 오브제로 펼쳐낸 디자이너의 창작 작업" width={1440} height={960} fetchPriority="high" /><div><span>DESIGNER · MAKER · EXPLORER</span><h2>작은 발견이,<br />나만의 작업으로.</h2><p>김하늘의 포트폴리오 <ArrowUpRight size={17} /></p></div></button><button type="button" onClick={() => openExample(getExample("professional")!)} aria-label="서윤 세무사 예시 크게 보기" className="inclusive-side-card inclusive-pro"><img src="/images/use-cases/professional.webp" alt="밝은 공간에서 이야기를 나누는 전문가와 상담자" width={600} height={400} /><div><span>전문가 · 상담</span><strong>첫 상담의 시작을<br />편안하게.</strong><ArrowUpRight size={17} /></div></button><button type="button" onClick={() => openExample(getExample("workshop")!)} aria-label="주말의 작업실 예시 크게 보기" className="inclusive-side-card inclusive-class"><img src="/images/use-cases/workshop.webp" alt="종이 공예를 함께 즐기는 클래스 참여자들" width={600} height={400} /><div><span>클래스 · 모임</span><strong>좋아하는 일을,<br />함께하는 시간.</strong><ArrowUpRight size={17} /></div></button><span className="inclusive-art-note"><Check size={14} />서로 다른 이야기, 서로 다른 홈페이지.</span></div>
-    </section>
-    <HomepageBenefits onPreview={openExample} />
+  const [index,setIndex] = useState(0);
+  const [quick,setQuick] = useState(false);
+  const [preview,setPreview] = useState<BusinessExample | null>(null);
+  const [filter,setFilter] = useState("전체");
+  const [expanded,setExpanded] = useState(false);
+  const opener = useRef<HTMLElement | null>(null);
+  const drag = useRef<number | null>(null);
+  const active = SIGNATURES[index];
+  const items = EXAMPLES.filter(item => filter === "전체" || item.audience === filter);
+  function move(direction: number) { setIndex(i => (i + direction + size) % size); }
+  function show(example: BusinessExample) {
+    opener.current = document.activeElement as HTMLElement;
+    setPreview(example);
+  }
+  function start() { setQuick(true); }
+  return <div className="mp">
+    <SiteHeader onStart={start}/>
+    <main id="main">
+      <section className="mp-intro">
+        <h1>내 이름이 <br className="mp-title-break"/><span>브랜드<svg viewBox="0 0 220 22" preserveAspectRatio="none" aria-hidden="true"><path d="M2 17C45 4 139 -2 217 9C218 10 219 12 217 13C151 8 78 10 6 22Z" fill="currentColor"/></svg></span>가 되는 곳</h1>
+        <p>나의 전문성과 작업을 담은 퍼스널 브랜딩 사이트를<br className="mp-mobile"/> 코딩 없이 완성하세요.</p>
+        <button className="mp-cta" onClick={start}>내 사이트 만들기 <ArrowRight/></button>
+      </section>
+      <section className="mp-show" aria-label="전문가 사이트 미리보기" aria-roledescription="캐러셀"
+        onKeyDown={event => { if (event.key === "ArrowLeft") move(-1); if (event.key === "ArrowRight") move(1); }}>
+        <div className="mp-track" onPointerDown={e => { drag.current = e.clientX; }}
+          onPointerCancel={() => { drag.current = null; }}
+          onPointerUp={e => {
+            if (drag.current !== null && Math.abs(e.clientX - drag.current)>40) {
+              move(e.clientX < drag.current ? 1 : -1);
+            }
+          }}
+          onClickCapture={e => {
+            if (drag.current !== null && e.detail && Math.abs(e.clientX - drag.current)>40) {
+              e.preventDefault(); e.stopPropagation();
+            }
+            drag.current=null;
+          }}>
+          {SIGNATURES.map((item,i) => {
+            const position = (i - index + size + 1) % size - 1;
+            return <button key={item.slug} className="mp-scene" data-pos={position} tabIndex={position ? -1 : 0}
+              aria-label={position ? `${item.category} 표지 선택` : `${item.category} 사이트 전체 보기`}
+              onClick={() => position ? move(position) : show(item)}>
+              <ProfileCover content={item.content} src={item.hero} priority={i === 0} />
+              {!position && <span className="mp-zoom"><Maximize2 size={17}/> 전체 보기</span>}
+            </button>;
+          })}
+          <button className="mp-prev" aria-label="이전 표지" onClick={() => move(-1)}><ChevronLeft/></button>
+          <button className="mp-next" aria-label="다음 표지" onClick={() => move(1)}><ChevronRight/></button>
+        </div>
+        <div className="mp-caption">
+          <div className="mp-pages" role="group" aria-label="표지 선택">{SIGNATURES.map((item,i) => <button key={item.slug} aria-pressed={index===i} onClick={() => setIndex(i)} aria-label={item.category} />)}</div>
+          <button onClick={() => show(active)} aria-live="polite">{active.category} <ArrowUpRight size={17}/></button>
+          <Link href={exampleEditorHref(active.slug)}>이 템플릿 사용하기 <ArrowRight size={16}/></Link>
+        </div>
+      </section>
 
-    <SiteExamples onPreview={openExample} />
-
-    <section id="how-it-works" className="make-section"><div className="marketing-shell"><div className="marketing-section-head"><div><p className="section-label">처음이어도 괜찮아요</p><h2>세 부분을 눌러,<br />내 이야기로 완성하세요.</h2></div><p>화면을 누르고, 열린 창에서 내용을 채우세요.<br />작성 중에는 임시저장하고 나중에 이어갈 수 있어요.</p></div><AssemblyDemo />
-      <ol className="making-steps"><li><span>01 · 시작점 고르기</span><h3>처음부터, 또는 예시부터</h3><p>빈 페이지로 시작하거나 예시를 골라요.<br />예시의 사진·문구·디자인을 가져와요.</p></li><li><span>02 · 내 내용으로 바꾸기</span><h3>눌러서 나답게 다듬어요</h3><p>상단·중단·하단에서 사진과 소개를 바꾸고<br />PC·휴대폰 화면을 확인해요.</p></li><li><span>03 · 저장하고 공개하기</span><h3>내 주소로 세상과 만나요</h3><p>초안을 저장하고, 준비되면 공개해요.<br />명함·SNS·이력서에 주소를 담으세요.</p></li></ol>
-    </div></section>
-
-    <section id="questions" className="faq-section marketing-shell"><div><p className="section-label">시작 전 궁금한 점</p><h2>시작하는 누구나<br />궁금할 이야기.</h2></div><div className="faq-list">{questions.map(question => <details key={question.title}><summary>{question.title}<ChevronDown size={20} /></summary><p>{question.answer}</p></details>)}</div></section>
-    <section className="marketing-end"><div className="marketing-shell"><div><p>내가 하는 일, 좋아하는 것, 함께하고 싶은 이야기.</p><h2>나만의 첫 홈페이지,<br />여기서 시작하세요.</h2></div><div><Button asChild><Link href={createHref}>내 홈페이지 만들기</Link></Button><span><Smartphone size={16} />휴대폰에서도 나답게, 보기 좋게.</span></div></div></section>
-  </main><CompanyFooter /><ExamplePreviewDialog example={previewExample} onClose={() => setPreviewExample(null)} opener={previewOpener} /></div>;
+      <section className="mp-wrap mp-examples" id="examples">
+        <div className="mp-title"><h2>직업별 사이트 템플릿</h2><p>실제 페이지를 둘러보고 내 사이트로 가져오세요.</p></div>
+        <div className="mp-filters" role="group" aria-label="템플릿 분류">{filters.map(label =>
+          <button key={label} aria-pressed={filter === label} onClick={() => {setFilter(label);setExpanded(false);}}>{label}</button>)}</div>
+        <div className="mp-gallery">
+          {items.slice(0,expanded ? items.length : 6).map(ex => <article key={ex.slug}>
+            <button className="mp-picture" aria-label={`${ex.category} 예시 전체 보기`} onClick={() => show(ex)}>
+              <img loading="lazy" src={ex.hero} alt="" /><span><Maximize2 size={18}/></span>
+            </button>
+            <div><button onClick={() => show(ex)}><strong>{ex.content.name}</strong><span>{ex.category}</span></button>
+              <Link href={exampleEditorHref(ex.slug)} aria-label={`${ex.content.name} 템플릿으로 시작`}>사용하기 <ArrowUpRight/></Link></div>
+          </article>)}
+        </div>
+        {items.length > 6 && <button className="mp-expand" onClick={() => setExpanded(!expanded)}>{expanded ? <>접기 <Minus/></> : <>템플릿 더 보기 <Plus/></>}</button>}
+      </section>
+      <section id="how-it-works" className="mp-steps">
+        <div className="mp-wrap">
+          <div className="mp-process">
+            <h2>첫 소개부터 공개까지<br/>세 단계로 끝내세요.</h2>
+            <ol>{steps.map(([title,desc],i) => <li key={title}><span>{pad(i+1)}</span><div><strong>{title}</strong><p>{desc}</p></div></li>)}</ol>
+            <button className="mp-cta" onClick={start}>내 이름으로 미리 보기 <ArrowRight/></button>
+          </div>
+          <div className="mp-print">
+            <ProfileCover content={SIGNATURES[2].content} src={SIGNATURES[2].hero}/>
+            <div><b>Selected Work</b><div>{SIGNATURES[2].content.projects.map(p => <img loading="lazy" key={p.id} alt={p.title} src={SIGNATURES[2].imageSources[p.image!.id]}/>)}</div></div>
+          </div>
+        </div>
+      </section>
+      <section id="faq" className="mp-wrap mp-faq"><h2>자주 묻는 질문</h2>
+        <div>{faq.map(([q,a]) => <details key={q}><summary>{q}<Plus/></summary><p>{a}</p></details>)}</div>
+      </section>
+      <section className="mp-end"><h2>내 이름을 건 첫 사이트</h2><button className="mp-cta" onClick={start}>지금 시작하기 <ArrowUpRight/></button></section>
+    </main>
+    <CompanyFooter/>
+    <ExamplePreviewDialog example={preview} onClose={() => setPreview(null)} opener={opener}/>
+    {quick && <QuickStart initial={index} close={() => setQuick(false)}/>}
+  </div>;
 }

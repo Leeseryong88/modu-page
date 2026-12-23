@@ -1,15 +1,29 @@
 "use client";
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, useImperativeHandle, useRef, type Ref, type FormEvent, type ReactNode } from "react";
 import { CheckCircle2, Send } from "lucide-react";
 import { INQUIRY_KINDS, inquiryInputSchema, type InquiryInput } from "@/lib/inquiries";
 import "./inquiries.css";
 
 const EMPTY_FORM = { name: "", phone: "", kind: "일반 문의" as InquiryInput["kind"], region: "", message: "", consent: false, website: "" };
-export function InquiryForm({ siteName, slug, mode = "public", anchorId = "inquiry", intro }: { siteName: string; slug?: string; mode?: "public" | "preview" | "example"; anchorId?: string; intro: { kicker: ReactNode; title: ReactNode; text: ReactNode } }) {
+export type InquiryHandle = { selectEvent: (name: string) => void };
+export function InquiryForm({ eventTarget, siteName, slug, mode = "public", anchorId = "inquiry", intro }: { eventTarget?: Ref<InquiryHandle>; siteName: string; slug?: string; mode?: "public" | "preview" | "example"; anchorId?: string; intro: { kicker: ReactNode; title: ReactNode; text: ReactNode } }) {
   const prefix = useId();
   const [form, setForm] = useState(EMPTY_FORM), [requestId, setRequestId] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({}), [error, setError] = useState("");
   const [busy, setBusy] = useState(false), [received, setReceived] = useState(false), [demoNotice, setDemoNotice] = useState(false);
+  const eventPrefix = useRef("");
+  useImperativeHandle(eventTarget, () => ({
+    selectEvent(name) {
+      if (busy) return;
+      const original = form.message.startsWith(eventPrefix.current) ? form.message.slice(eventPrefix.current.length) : form.message;
+      const prefix = `[${name}] 일정 문의드립니다.\n`;
+      setReceived(false); setDemoNotice(false); setRequestId(""); setError("");
+      if (original.length + prefix.length > 2000) return;
+      eventPrefix.current = prefix;
+      setForm({...form,kind:"참여·수강 문의", message:prefix + original});
+      setErrors(previous=>({...previous,message:"",kind:""}));
+    }
+  }));
   function change<K extends keyof typeof form>(key: K, value: typeof form[K]) { setForm(previous => ({ ...previous, [key]: value })); setRequestId(""); setErrors(previous => ({ ...previous, [key]: "" })); setError(""); setDemoNotice(false); }
   async function submit(event: FormEvent) {
     event.preventDefault(); if (busy) return;

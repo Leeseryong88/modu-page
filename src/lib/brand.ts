@@ -1,7 +1,7 @@
 export const BRAND = {
   name: "모두의페이지",
-  logoText: "모두의페이지",
-  description: "나의 포트폴리오부터 전문 서비스, 클래스와 매장까지. 세 부분을 조립해 홈페이지를 만들고, 하나의 주소로 나를 알리고 연결되세요.",
+  logoText: "modu.page",
+  description: "전문가를 위한 퍼스널 브랜딩 사이트. 디자인을 고르고 내 이름과 경력, 포트폴리오를 담아 하나의 주소로 공유하세요.",
   templateName: "상·중·하단 조립형",
 };
 export const SITE_ORIGIN = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");

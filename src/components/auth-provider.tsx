@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { onIdTokenChanged, signOut, type User } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -34,7 +34,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 export function useAuth() { return useContext(AuthContext); }
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const { user, loading, error } = useAuth(); const router = useRouter();
-  useEffect(() => { if (firebaseConfigured && !loading && !user && !error) router.replace(`/login?next=${encodeURIComponent(authReturnPath(window.location.pathname + window.location.search))}`); }, [user, loading, error, router]);
+  const wasSignedIn = useRef(false);
+  useEffect(() => {
+    if (user) { wasSignedIn.current = true; return; }
+    if (!firebaseConfigured || loading || error) return;
+    // A sign-out from this dashboard goes home. New visitors keep the selected template.
+    const next = authReturnPath(window.location.pathname + window.location.search);
+    router.replace(wasSignedIn.current ? "/" : `/login?next=${encodeURIComponent(next)}`);
+  }, [user, loading, error, router]);
   if (!firebaseConfigured) return <div className="state-panel"><h1>서비스 연결을 준비하고 있어요.</h1><p>현재는 회원가입과 홈페이지 저장을 이용할 수 없어요. 관리자에게 문의해주세요.</p><Button asChild variant="outline"><Link href="/">메인으로 돌아가기</Link></Button></div>;
   if (error) return <div className="state-panel" role="alert"><h1>로그인을 확인하지 못했어요.</h1><p>{error}</p><Button onClick={() => location.reload()}>다시 시도</Button></div>;
   if (loading || !user) return <div className="state-panel" role="status" aria-busy="true"><span className="spinner" />로그인을 확인하고 있어요.</div>;

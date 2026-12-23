@@ -2,11 +2,14 @@ export const DEFAULT_LAYOUT = { top: "split", middle: "cards", bottom: "classic"
 export type SiteSection = "top" | "middle" | "bottom";
 export const SECTION_INFO = {
   top: { label: "상단", title: "첫인상 만들기", description: "이름, 한 줄 소개와 대표 사진으로 시작해요.", contents: "이름과 소개 · 대표 사진" },
-  middle: { label: "중단", title: "내 이야기 보여주기", description: "소개, 서비스와 사진을 필요한 만큼 채워보세요.", contents: "소개 · 서비스 · 사진" },
+  middle: { label: "중단", title: "내 이야기 보여주기", description: "소개, 서비스와 사진을 필요한 만큼 채워보세요.", contents: "소개 · 경력 · 작업 · 일정" },
   bottom: { label: "하단", title: "방문자와 연결하기", description: "연락 방법과 안내 정보를 넣고 문의받는 방법을 정해요.", contents: "연락처 · 활동 시간 · 문의" },
 } as const;
 export const SECTION_TEMPLATES = {
   top: [
+    { id: "cinema", name: "시네마", description: "사진 위에 클래식한 이름", tag: "셰프 · 작가" },
+    { id: "studio", name: "스튜디오", description: "밝은 배경과 큰 활자", tag: "디렉터 · 코치" },
+    { id: "ocean", name: "오션", description: "현장 사진과 간결한 소개", tag: "강사 · 사진가" },
     { id: "split", name: "균형 있는 소개", description: "글과 사진을 나란히", tag: "다양한 소개에" },
     { id: "centered", name: "시원한 첫인상", description: "중앙 소개 아래 넓은 사진", tag: "포트폴리오 · 공간" },
     { id: "cover", name: "사진 한 장의 힘", description: "큰 사진 위에 선명한 소개", tag: "꽃집 · 브랜드" },
@@ -26,7 +29,7 @@ export const SECTION_TEMPLATES = {
   ],
 } as const;
 export function sectionForField(path: string): SiteSection {
-  if (/^(about|services|projects)(\.|$)/.test(path) || path === "layout.middle") return "middle";
+  if (/^(about|career|schedule|services|projects)(\.|$)/.test(path) || path === "layout.middle") return "middle";
   if (/^(phone|kakao|address|hours|links|inquiryEnabled)(\.|$)/.test(path) || path === "layout.bottom") return "bottom";
   return "top";
 }

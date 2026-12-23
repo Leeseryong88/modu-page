@@ -25,7 +25,18 @@ export async function POST(req: NextRequest) {
     const image = { id, width: processed.info.width, height: processed.info.height };
     // A server-created object has no Firebase download token. ifGenerationMatch
     // prevents a racing request from overwriting an already referenced photo.
-    await bucket.file(`users/${uid}/media/${id}`).save(processed.data, { resumable: false, preconditionOpts: { ifGenerationMatch: 0 }, metadata: { contentType: "image/webp", cacheControl: "private, no-store" } });
+    const path = `users/${uid}/media/${id}`;
+    const options = { resumable: false, preconditionOpts: { ifGenerationMatch: 0 }, metadata: { contentType: "image/webp", cacheControl: "private, no-store" } };
+    await bucket.file(path).save(processed.data, options);
+    if (Math.max(image.width, image.height) > 640) {
+      try {
+        const thumb = await sharp(processed.data).resize({ width: 640, height: 640, fit: "inside" }).webp({ quality: 80 }).toBuffer();
+        await bucket.file(path + "-thumb").save(thumb, options);
+      } catch {
+        // A missing thumbnail falls back to the full image, including for older uploads.
+        console.warn("Media thumbnail unavailable", id);
+      }
+    }
     await docRef.create({ state: "ready", image, library: true, createdAt: new Date().toISOString() });
     return NextResponse.json(image, { headers: noStore });
   } catch (e) { return errorResponse(e); }

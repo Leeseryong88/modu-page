@@ -2,18 +2,20 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
+import { personalize, type Identity } from "@/lib/personalize";
 import { EXAMPLES } from "@/lib/examples";
 import { contentSchema, EMPTY_CONTENT, imageIds, type SiteImage } from "@/lib/schema";
 import { admin, AppError } from "./firebase";
 import { getSite, saveSite } from "./sites";
 
-export async function startSite(uid: string, exampleSlug: string | null, revision: number, replaceDraft = false) {
+export async function startSite(uid: string, exampleSlug: string | null, revision: number, replaceDraft = false, identity?: Identity) {
   const example = exampleSlug === null ? null : EXAMPLES.find(item => item.slug === exampleSlug);
   if (example === undefined) throw new AppError(400, "선택한 예시를 찾지 못했어요. 다른 예시를 선택해주세요.");
   const current = await getSite(uid);
   if (revision !== current.revision) throw new AppError(409, "다른 창에서 내용이 변경됐어요. 새로고침 후 다시 선택해주세요.");
   if (current.revision > 0 && !replaceDraft) throw new AppError(409, "작성한 초안이 있어요. 초안을 바꿀지 먼저 확인해주세요.");
-  const content = contentSchema.parse(structuredClone(example?.content ?? EMPTY_CONTENT));
+  const sourceContent = structuredClone(example?.content ?? EMPTY_CONTENT);
+  const content = contentSchema.parse(identity ? personalize(sourceContent, identity) : sourceContent);
   if (example) {
     const { db, bucket } = admin();
     const images = new Map<string, SiteImage>();

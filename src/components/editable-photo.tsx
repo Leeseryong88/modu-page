@@ -33,7 +33,7 @@ export function EditablePhoto({ target, image, src, label, className = "", posit
       const asset = editing.resolveImage(event.dataTransfer.getData(IMAGE_DRAG_TYPE));
       if (asset) editing.onPlace(target, asset);
     }}>
-    {image && src ? <img src={src} alt={label} width={image.width} height={image.height} draggable={false} style={imageStyle(image, position)} /> : <div className="photo-slot-placeholder"><ImagePlus size={28} /><span>{label}</span></div>}
+    {image && src ? <img src={src} alt={label} width={image.width} height={image.height} loading={target.startsWith("project:") ? "lazy" : "eager"} draggable={false} style={imageStyle(image, position)} /> : <div className="photo-slot-placeholder"><ImagePlus size={28} /><span>{label}</span></div>}
     <button type="button" className="photo-slot-select" disabled={editing.disabled} aria-label={editing.selectedImage ? `${label}에 선택한 사진 넣기` : `${label} ${image ? "구도 조절" : "사진 선택"}`} onClick={() => {
       if (editing.selectedImage) editing.onPlace(target, editing.selectedImage);
       else if (image) adjust(); else editing.onChoose();

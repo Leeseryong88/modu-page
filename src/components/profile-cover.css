@@ -1,0 +1,117 @@
+/* The same cover is used in the gallery, editor, preview and public page. */
+.profile-cover{container-type:inline-size;display:block;width:100%;color:#fff;background:#141414;text-align:left;isolation:isolate}
+.pc-frame{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:53cqw;padding:12cqw 7cqw 9cqw;overflow:hidden}
+.pc-frame>.pc-image,.pc-frame>.photo-slot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.pc-frame::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#08080880,transparent 68%),linear-gradient(180deg,#0808085c,transparent 23%,transparent 75%,#08080852)}
+.pc-top,.pc-copy,.pc-scroll{z-index:1;pointer-events:none}
+.pc-top a,.pc-copy a,.pc-top .photo-slot,.pc-copy .inline-field{pointer-events:auto}
+.pc-top{position:absolute;inset:0 5% auto;display:flex;align-items:center;justify-content:space-between;height:9.4cqw}
+.pc-monogram{font:italic bold 3.5cqw/1 Georgia,serif;letter-spacing:-.07em}
+.pc-monogram img{max-height:6cqw;max-width:14cqw;object-fit:contain}
+.pc-menu{display:flex;align-items:center;gap:3.5cqw;font:500 1.53cqw/1.25 Arial,sans-serif;letter-spacing:.015em}
+.pc-menu>:last-child{padding:.83cqw 1.9cqw;border-radius:100px;border:1px solid color-mix(in srgb,currentColor 65%,transparent)}
+.pc-menu a:hover{text-decoration:underline;text-underline-offset:4px}
+.pc-copy{position:relative;width:53%;overflow-wrap:anywhere}
+.pc-role{font:500 1.4cqw/1.4 Arial,sans-serif;text-transform:uppercase;letter-spacing:.2em}
+.profile-cover .pc-copy h1.pc-name{color:inherit}
+.pc-name{display:block;color:inherit;font:normal 11.4cqw/1.06 "Times New Roman",serif;letter-spacing:-.06em;margin:.95cqw 0 1.3cqw;word-break:keep-all}
+.pc-name.pc-medium{font-size:7.6cqw}
+.pc-name.pc-long{font-size:5.6cqw;line-height:1.2}
+.pc-tagline{font-size:1.85cqw;font-weight:400;line-height:1.6;letter-spacing:-.04em;word-break:keep-all}
+.pc-more{display:flex;margin-top:3.6cqw}
+.pc-more>*{font:400 1.54cqw/1.5 Arial,sans-serif;display:inline-flex;align-items:center;gap:1.55cqw;border-bottom:1px solid;padding-bottom:.45cqw}
+.pc-more svg,.pc-scroll svg{width:1.95cqw;height:1.95cqw;stroke-width:1.5}
+.pc-scroll{position:absolute;bottom:5%;right:5%;border:1px solid #ffffff8a;border-radius:100%;padding:1.05cqw}
+.pc-studio{color:#231a10;background:#e1cdb8}
+.pc-studio .pc-frame:after{background:linear-gradient(90deg,#f6e9daaa,transparent 65%),linear-gradient(#e8d8c399,transparent 20%)}
+.pc-studio .pc-scroll{background:#ffffffcf}
+.pc-studio .pc-name{font-family:Georgia,serif;font-style:italic}
+.pc-ocean .pc-name,.pc-ocean .pc-monogram{font-family:Arial,sans-serif;font-weight:700;font-style:normal;letter-spacing:-.075em}
+.pc-ocean .pc-frame:after{background:linear-gradient(90deg,#00153991,transparent 66%),linear-gradient(180deg,#00143788,transparent 30%)}
+.pc-ocean .pc-more>*{border:1px solid #fffa;border-radius:100px;padding:.95cqw 1.9cqw}
+.pc-live .pc-frame{min-height:min(55cqw,92svh);padding-inline:7cqw}
+.pc-live .pc-frame>.pc-image{object-position:68% center}
+.pc-live.pc-ocean .pc-frame>.pc-image{object-position:58% center}
+.pc-live .pc-menu,.pc-live .pc-more>*{font-size:clamp(14px,1.18cqw,22px)}
+.pc-live .pc-tagline{font-size:clamp(16px,1.55cqw,34px)}
+.pc-live .pc-role{font-size:clamp(12px,1.1cqw,24px)}
+.pc-live .pc-name{max-width:100%}
+.pc-edit .pc-frame{padding-top:max(90px,12cqw)}
+.pc-edit .pc-name{font-size:clamp(22px,5cqw,72px)}
+.pc-edit .pc-top{height:max(76px,10cqw)}
+.pc-edit .pc-copy{width:60%}
+.pc-edit .pc-copy .inline-field :is(input,textarea){color:#191919;background:#fffffff0;font-family:inherit;letter-spacing:inherit}
+.pc-edit .pc-copy .inline-field textarea{font-size:16px;line-height:1.45;min-height:70px;height:75px}
+.pc-edit .pc-frame>.photo-slot .photo-slot-adjust{top:auto;bottom:16px;right:16px}
+.pc-edit .pc-scroll{display:none}
+.pc-edit .pc-frame>.photo-slot .photo-slot-select{justify-content:flex-end;padding:12px}
+.pc-edit .pc-frame>.photo-slot .photo-slot-select span{max-width:32%}
+.profile-site .section-kicker{color:var(--accent);font:600 12px/1.5 Arial,sans-serif;letter-spacing:.17em}
+.profile-site .business-section h2,.profile-site .business-contact h2{font-weight:600;letter-spacing:-.055em}
+.profile-site .business-section{padding-block:clamp(48px,6cqw,110px)}
+.profile-site .business-projects .project-photo{aspect-ratio:1}
+.profile-site .business-contact-action:has(.contact-buttons:empty){display:none}
+.profile-site .business-contact-grid:not(:has(.contact-buttons>*)){grid-template-columns:1fr}
+.business-site .career-list{display:grid;gap:0;border-top:1px solid #ccc;margin-top:26px}
+.career-list article{display:grid;grid-template-columns:27% 1fr;align-items:center;gap:12px;padding:22px 0;border-bottom:1px solid #ddd;overflow-wrap:anywhere}
+.career-list article>span:first-child{font-size:14px;color:var(--accent)}
+.career-list article>strong{font-size:clamp(16px,1.75cqw,25px);font-weight:500}
+.career-list .inline-item-tools{grid-column:1/-1}
+.pc-settings{padding:16px 5%;background:#f5f5f5;display:flex;align-items:center;gap:16px;font-size:14px}
+.pc-settings select{background:white;padding:8px}
+@container(max-width:760px){
+.pc-live .pc-frame{min-height:85cqw;padding:19cqw 6cqw 11cqw}
+.pc-live .pc-top{height:14cqw}
+.pc-live .pc-monogram{font-size:6cqw}
+.pc-live .pc-menu{gap:3cqw;font-size:clamp(11px,2.5cqw,15px)}
+.pc-live .pc-copy{width:65%}
+.pc-live .pc-role{letter-spacing:.12em}
+.pc-live .pc-image,.pc-live .photo-slot img{object-position:66% center}
+.pc-edit .pc-frame{padding-top:90px}
+.pc-edit .pc-top{height:80px}
+}
+@container(max-width:550px){
+.pc-live .pc-frame{min-height:128cqw;padding:36cqw 7cqw 12cqw;justify-content:flex-end}
+.pc-live .pc-top{height:18cqw}
+.pc-live .pc-copy{width:100%}
+.pc-live .pc-name{font-size:16cqw;line-height:1.15;letter-spacing:-.06em;margin-block:2cqw}
+.pc-live .pc-name.pc-medium{font-size:11cqw}
+.pc-live .pc-name.pc-long{font-size:9cqw}
+.pc-live .pc-frame:after{background:linear-gradient(#08080899,transparent 30%,#0002 42%,#090909eb)}
+.pc-live.pc-studio{color:white}
+.pc-live .pc-scroll{display:none}
+.pc-live .pc-menu{gap:2.7cqw}
+.pc-live .pc-menu>:last-child{padding:1.6cqw 2.6cqw}
+.pc-live .pc-more{margin-top:7cqw}
+.pc-live .pc-more>*{font-size:14px;gap:2.6cqw}
+.pc-live .pc-more svg{width:4cqw;height:4cqw}
+.pc-edit .pc-frame{padding-top:150px;padding-bottom:60px}
+.pc-edit .pc-name{font-size:8cqw}
+.pc-edit .pc-menu>:not(:last-child){display:none}
+.pc-edit .pc-top{height:80px}
+.pc-edit .pc-frame>.photo-slot .photo-slot-select{align-items:flex-start;padding-top:91px}
+.pc-edit .pc-frame>.photo-slot .photo-slot-select span{max-width:none}
+.career-list article{grid-template-columns:1fr;gap:5px}
+}
+
+.pc-live .pc-scroll{pointer-events:auto}
+.pc-edit .pc-frame>.photo-slot:not(.accepting-photo) .photo-slot-select>span{display:none}
+.pc-edit .pc-frame>.photo-slot.accepting-photo .photo-slot-adjust{display:none}
+.pc-edit .pc-monogram .photo-slot-select span{inset:auto;max-width:none;font:500 12px/1.4 var(--font-sans);letter-spacing:0}
+.pc-edit .pc-monogram .photo-slot-select{justify-content:center;align-items:center;padding:0}
+.pc-edit .pc-monogram .photo-slot-select>span{padding:4px 8px}
+.pc-edit .pc-monogram .photo-slot-adjust{min-height:26px}
+.profile-tools{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.assembly-intro .profile-tools .button{padding-inline:13px;min-height:42px;font-size:14px;white-space:nowrap}
+.assembly-editor .assembly-intro{flex-wrap:wrap;gap:15px}
+.assembly-editor .editor-sidebar .template-sketch:is(.sketch-cinema,.sketch-studio,.sketch-ocean){background-size:cover;background-position:62% center}
+.template-sketch.sketch-cinema{background-image:url('/images/examples-expanded/chef.webp')}
+.template-sketch.sketch-studio{background-image:url('/images/examples-expanded/director.webp')}
+.template-sketch.sketch-ocean{background-image:url('/images/examples-expanded/diver.webp')}
+.template-sketch:is(.sketch-cinema,.sketch-studio,.sketch-ocean)>span{display:none}
+@media(max-width:640px){
+.assembly-editor .assembly-header-actions .button{font-size:12px;padding-inline:7px}
+.assembly-editor .assembly-header .brand.modu-logo{font-size:16px}
+.assembly-editor .assembly-header .modu-logo svg{display:none}
+.assembly-intro .profile-tools .button{width:auto}
+}

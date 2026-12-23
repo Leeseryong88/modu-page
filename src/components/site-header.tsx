@@ -1,21 +1,34 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { useAuth } from "./auth-provider";
-import { Button } from "./ui/button";
 import "./site-header.css";
-export function BrandLogo() { return <Link href="/" className="brand" aria-label={`${BRAND.name} 메인`}>{BRAND.logoText}<span className="brand-beta">BETA</span></Link>; }
-export function SiteHeader() {
-  const { user, loading } = useAuth();
-  const pathname = usePathname();
-  const marketingPage = pathname === "/";
-  const [activeSection, setActiveSection] = useState("");
-  useEffect(() => {
-    const update = () => setActiveSection(window.location.hash || "#intro");
-    update(); window.addEventListener("hashchange", update);
-    return () => window.removeEventListener("hashchange", update);
-  }, [pathname]);
-  return <header className={`site-header ${marketingPage ? "has-marketing-tabs" : ""}`}><div className="shell header-inner"><BrandLogo /><nav aria-label="주요 메뉴">{marketingPage ? <><a className="browse-link" href="#examples" aria-current={activeSection === "#examples" ? "location" : undefined}>홈페이지 예시</a><a className="browse-link" href="#how-it-works" aria-current={activeSection === "#how-it-works" ? "location" : undefined}>만드는 방법</a></> : <><Link className="browse-link" href="/#examples">홈페이지 예시</Link><Link className="browse-link" href="/#how-it-works">만드는 방법</Link></>}{user ? <><Link className="inbox-header-link" href="/dashboard/inquiries">문의함</Link><Button asChild size="sm"><Link href="/dashboard">내 홈페이지 관리</Link></Button></> : <><Link className="login-link" href="/login">로그인</Link><Button asChild size="sm"><Link href="/signup?next=%2Fdashboard%2Feditor">{loading ? "시작하기" : "홈페이지 만들기"}</Link></Button></>}</nav></div>{marketingPage && <nav className="marketing-mobile-nav" aria-label="홈페이지 소개 메뉴"><a href="#intro" aria-current={activeSection === "#intro" ? "location" : undefined}>홈페이지 소개</a><a href="#examples" aria-current={activeSection === "#examples" ? "location" : undefined}>예시·활용법</a><a href="#how-it-works" aria-current={activeSection === "#how-it-works" ? "location" : undefined}>만드는 방법</a></nav>}</header>;
+
+export function BrandLogo() {
+  return <Link href="/" className="brand modu-logo" aria-label={`${BRAND.name} 메인`}>
+    <svg aria-hidden="true" viewBox="0 0 36 30" fill="currentColor">
+      <path d="M0 26 7 4h8L8 26zM10.5 26l7-22h8l-7 22zM21 26l7-22h8l-7 22z" />
+    </svg>{BRAND.logoText}
+  </Link>;
+}
+
+export function SiteHeader({ onStart }: { onStart?: () => void }) {
+  const { user } = useAuth();
+  const [open,setOpen] = useState(false);
+  return <header className="modu-header">
+    <div className="modu-bar">
+      <BrandLogo />
+      <nav id="modu-menu" className={open ? "modu-nav open" : "modu-nav"} aria-label="주요 메뉴">
+        {[["examples","템플릿"],["how-it-works","만드는 방법"],["faq","자주 묻는 질문"]].map(([id,title]) =>
+          <Link key={id} href={`/#${id}`} onClick={() => setOpen(false)}>{title}</Link>)}
+      </nav>
+      <div className="modu-account">
+        {user ? <><Link href="/dashboard/inquiries">문의함</Link><Link href="/dashboard" className="modu-small">내 사이트</Link></>
+          : <><Link href="/login">로그인</Link>{onStart ? <button onClick={onStart} className="modu-small">시작하기 <ArrowUpRight /></button> : <Link className="modu-small" href="/signup?next=%2Fdashboard%2Feditor">시작하기</Link>}</>}
+        <button className="modu-burger" aria-expanded={open} aria-controls="modu-menu" aria-label={open ? "메뉴 닫기":"메뉴 열기"} onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}</button>
+      </div>
+    </div>
+  </header>;
 }

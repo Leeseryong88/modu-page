@@ -15,7 +15,32 @@ describe("예시에서 내 홈페이지 시작하기", () => {
     expect(site.revision).toBe(1); expect(site.draft).toEqual(EMPTY_CONTENT);
     expect(await getSite(owner)).toEqual(site);
   });
-  it.each(["workshop", "bookclub", "cafe"])("%s의 디자인·글·사진을 독립된 초안으로 복사하고 수정·공개한다", async exampleSlug => {
+  it("내 프로필로 만든 초안에 경력을 추가해 공개한다", async () => {
+    const owner = uid();
+    const identity = {name: "소라", specialty: "다이빙 강사", tagline:"제주에서 만나요."};
+    const site = await startSite(owner,"diver",0,false,identity);
+    expect(site.draft).toMatchObject({...identity, career:[], projects:[], services:[], about:""});
+    expect(imageIds(site.draft)).toHaveLength(1);
+    const content = {...site.draft,career:[{period:"2023",title:"제주 스튜디오 오픈"}]};
+    const slug = "personal-" + crypto.randomUUID().slice(0,8);
+    await saveSite(owner,content,site.revision,slug);
+    expect((await getPublicSite(slug))?.content).toEqual(content);
+  });
+  it("숨긴 작업물과 일정을 초안에만 유지하고 다시 공개한다",async()=>{
+    const owner = uid();
+    const {draft,revision} = await startSite(owner,"diver",0);
+    const slug = "hidden-"+crypto.randomUUID().slice(0,8);
+    const hidden:SiteContent = {...draft,navigation:{...draft.navigation!,hidden:["projects","schedule"]}};
+    const saved = await saveSite(owner,hidden,revision,slug);
+    expect((await getSite(owner)).draft).toEqual(hidden);
+    const published = (await getPublicSite(slug))!.content;
+    expect(published.schedule).toEqual([]);
+    expect(published.projects).toEqual([]);
+    expect(imageIds(published)).not.toContain(draft.projects[0].image!.id);
+    await saveSite(owner,draft,saved.revision,slug);
+    expect((await getPublicSite(slug))!.content).toEqual(draft);
+  });
+  it.each(["workshop", "bookclub", "cafe", "chef", "diver", "director"])("%s의 디자인·글·사진을 독립된 초안으로 복사하고 수정·공개한다", async exampleSlug => {
     const owner = uid(); const example = EXAMPLES.find(item => item.slug === exampleSlug)!;
     const before = structuredClone(example);
     const site = await startSite(owner, exampleSlug, 0);
@@ -62,6 +87,27 @@ async function validContent(owner: string): Promise<SiteContent> {
   return { ...EMPTY_CONTENT, name: "온결인테리어", industry: "인테리어", region: "수원·용인·화성", tagline: "주방과 욕실, 생활에 맞게 새롭게.", phone: "010-0000-0000", hero };
 }
 describe("실제 Firestore 트랜잭션", () => {
+  it("서로 다른 작업 사진 60장과 일정 50건이 함께 있는 초안을 공개하고 다시 읽는다",async()=>{
+    const owner = uid(), slug = "full-"+crypto.randomUUID().slice(0,8);
+    const base = await validContent(owner);
+    const db = admin().db;
+    const batch = db.batch();
+    const projects = Array.from({length:60},()=>{
+      const image = { id: crypto.randomUUID(),width:1600,height:900 };
+      batch.set(db.doc(`sites/${owner}/media/${image.id}`),{image,state:"ready",library:true});
+      return {id:crypto.randomUUID(),image,title:"작업".repeat(25),description:"사진".repeat(100)};
+    });
+    await batch.commit();
+    const schedule = Array.from({length:50},()=>({
+      id:crypto.randomUUID(),date:"2027-03-20",until:"2027-03-21",start:"10:00",end:"13:00",
+      place:"제주".repeat(40),title:"강습".repeat(35),detail:"일정".repeat(150),url:"https://example.org/"+"a".repeat(480),status:"open",
+    }));
+    const profile = contentSchema.parse({...base,projects,schedule,gallery:"tiles"});
+    const draft = await saveSite(owner,profile,0);
+    await saveSite(owner,draft.draft,draft.revision,slug);
+    expect((await getPublicSite(slug))?.content).toEqual(profile);
+    expect((await getSite(owner)).draft).toEqual(profile);
+  });
   it("사진 구도를 초안과 공개본에 따로 보존하고 교체한 사진도 보관한다", async () => {
     const owner = uid(), slug = `crop-${crypto.randomUUID().slice(0, 8)}`;
     const old = await validContent(owner);

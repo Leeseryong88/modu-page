@@ -1,18 +1,12 @@
 import "server-only";
-import { FieldPath, type Transaction } from "firebase-admin/firestore";
+import { onlyVisible } from "@/lib/site-structure";
+import { FieldPath } from "firebase-admin/firestore";
 import { EMPTY_CONTENT, imageIds, publishIssues, slugError, type SiteContent, type SiteRecord, type PublicSite } from "@/lib/schema";
 import { admin, AppError } from "./firebase";
 export function freshSite(ownerId: string): SiteRecord { return { ownerId, draft: { ...EMPTY_CONTENT }, draftSlug: "", published: null, slug: null, status: "draft", revision: 0, savedAt: null, firstPublishedAt: null, publishedAt: null }; }
 export async function getSite(uid: string): Promise<SiteRecord> {
   const snapshot = await admin().db.doc(`sites/${uid}`).get();
   return snapshot.exists ? snapshot.data() as SiteRecord : freshSite(uid);
-}
-async function verifyImages(tx: Transaction, uid: string, content: SiteContent) {
-  const ids = imageIds(content);
-  if (!ids.length) return;
-  const refs = ids.map(id => admin().db.doc(`sites/${uid}/media/${id}`));
-  const docs = await tx.getAll(...refs);
-  for (const doc of docs) if (!doc.exists || doc.data()?.state !== "ready") throw new AppError(400, "사진 등록이 완료되지 않았어요. 사진을 다시 등록해주세요.");
 }
 export async function saveSite(uid: string, content: SiteContent, revision: number, publishSlug?: string, draftSlug?: string): Promise<SiteRecord> {
   const { db } = admin();
@@ -32,21 +26,24 @@ export async function saveSite(uid: string, content: SiteContent, revision: numb
       const slugDoc = await tx.get(db.doc(`slugs/${publishSlug}`));
       if (slugDoc.exists && slugDoc.data()?.ownerId !== uid) throw new AppError(409, "이미 사용 중인 주소예요. 다른 주소를 입력해주세요.", [{ path: "slug", message: "이미 사용 중인 주소예요.", step: 4 }]);
     }
-    await verifyImages(tx, uid, content);
+    const required = new Set(imageIds(content));
     // Keep previously used photos in the owner's library when a placement is
     // removed. Read before writing so cleanup and save serialize safely.
-    const retainedIds = [...new Set([...imageIds(site.draft), ...imageIds(content)])];
+    const retainedIds = [...new Set([...imageIds(site.draft), ...required])];
     const retainedDocs = retainedIds.length ? await tx.getAll(...retainedIds.map(id => db.doc(`sites/${uid}/media/${id}`))) : [];
+    for (const doc of retainedDocs) {
+      if (required.has(doc.id) && doc.data()?.state !== "ready") throw new AppError(400, "사진 등록이 완료되지 않았어요. 사진을 다시 등록해주세요.");
+    }
     const now = new Date().toISOString();
     const updated: SiteRecord = { ...site, ownerId: uid, draft: content, draftSlug: publishSlug ?? site.slug ?? draftSlug ?? site.draftSlug ?? "", revision: site.revision + 1, savedAt: now };
     if (publishSlug !== undefined) {
-      updated.slug = publishSlug; updated.status = "published"; updated.published = content;
+      updated.slug = publishSlug; updated.status = "published"; updated.published = onlyVisible(content);
       updated.firstPublishedAt ||= now; updated.publishedAt = now;
-      const publicSite: PublicSite = { ownerId: uid, slug: publishSlug, content, firstPublishedAt: updated.firstPublishedAt, publishedAt: now };
+      const publicSite: PublicSite = { ownerId: uid, slug: publishSlug, content: updated.published, firstPublishedAt: updated.firstPublishedAt, publishedAt: now };
       tx.set(db.doc(`slugs/${publishSlug}`), { ownerId: uid });
       tx.set(db.doc(`publicSites/${publishSlug}`), publicSite);
     }
-    for (const doc of retainedDocs) if (doc.exists && doc.data()?.state === "ready") tx.update(doc.ref, { library: true });
+    for (const doc of retainedDocs) if (doc.data()?.state === "ready" && doc.data()?.library !== true) tx.update(doc.ref, { library: true });
     tx.set(siteRef, updated);
     return updated;
   });

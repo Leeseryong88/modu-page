@@ -1,3 +1,5 @@
+import { eventSchema, scheduleSchema, appendPhotos, navigationFor, navigationSchema, sectionsFor, onlyVisible } from "@/lib/site-structure";
+import { identitySchema, personalize, suggestedAddress } from "@/lib/personalize";
 import { describe, expect, it } from "vitest";
 import { COLORS } from "@/lib/brand";
 import { authReturnPath, exampleEditorHref } from "@/lib/start-path";
@@ -29,12 +31,12 @@ describe("사진 배치와 구도 호환성", () => {
   it.each([{ zoom: 0 }, { zoom: 4 }, { x: -1 }, { y: 101 }, { fit: "fill" }, { zoom: NaN }])("비정상 구도를 저장하지 않는다: %o", invalid => {
     expect(contentSchema.safeParse({ ...EMPTY_CONTENT, hero: { ...image, crop: { ...defaultCrop(), ...invalid } } }).success).toBe(false);
   });
-  it("사진 순서가 달라도 고유 ID로 교체하고 6개 제한을 지킨다", () => {
+  it("사진 순서가 달라도 고유 ID로 교체하고 60개 제한을 지킨다", () => {
     const a = { id: crypto.randomUUID(), title: "A", description: "설명", image: null };
     const b = { id: crypto.randomUUID(), title: "B", description: "", image: null };
     const changed = placeImage({ ...EMPTY_CONTENT, projects: [b, a] }, `project:${a.id}`, image);
     expect(changed.projects[0].image).toBeNull(); expect(changed.projects[1]).toEqual({ ...a, image });
-    const full = { ...EMPTY_CONTENT, projects: Array.from({ length: 6 }, () => ({ ...a, id: crypto.randomUUID() })) };
+    const full = { ...EMPTY_CONTENT, projects: Array.from({ length: 60 }, () => ({ ...a, id: crypto.randomUUID() })) };
     expect(placeImage(full, "new-project", image)).toBe(full);
   });
   it("끌기 이동을 비율로 환산하고 사진 끝을 넘기지 않는다", () => {
@@ -91,7 +93,7 @@ describe("공개 입력 검증", () => {
   it.each(["javascript:alert(1)", "data:text/html,x", "//evil.test", "https://name:password@example.com", "file:///tmp/a"])("위험한 링크 차단 %s", url => { expect(safeHttpUrl(url)).toBe(false); });
   it("카카오 링크의 호스트와 프로토콜 검증", () => { expect(kakaoUrl("https://pf.kakao.com/_test")).toBe(true); expect(kakaoUrl("https://pf.kakao.com.attacker.test")).toBe(false); expect(kakaoUrl("http://pf.kakao.com/a")).toBe(false); });
   it("선택 항목을 추가했다면 빈 서비스/작업/링크를 공개하지 않는다", () => { const c = { ...EMPTY_CONTENT, services: [{ id: crypto.randomUUID(), title: "", description: "" }], projects: [{ id: crypto.randomUUID(), title: "", description: "", image: null }], links: [{ id: crypto.randomUUID(), label: "", url: "" }] }; expect(publishIssues(c).map(i => i.path)).toEqual(expect.arrayContaining(["services.0.title", "projects.0.title", "projects.0.image", "links.0.label"])); });
-  it("최대 길이/최대 개수를 서버 스키마로 제한한다", () => { expect(contentSchema.safeParse({ ...EMPTY_CONTENT, name: "가".repeat(31) }).success).toBe(false); expect(contentSchema.safeParse({ ...EMPTY_CONTENT, projects: Array.from({ length: 7 }, () => ({ id: crypto.randomUUID(), title: "사례", description: "", image: null })) }).success).toBe(false); });
+  it("최대 길이/최대 개수를 서버 스키마로 제한한다", () => { expect(contentSchema.safeParse({ ...EMPTY_CONTENT, name: "가".repeat(31) }).success).toBe(false); expect(contentSchema.safeParse({ ...EMPTY_CONTENT, projects: Array.from({ length: 61 }, () => ({ id: crypto.randomUUID(), title: "사례", description: "", image: null })) }).success).toBe(false); });
   it("영역 제목은 비워두거나 바꿀 수 있고 길이와 항목을 제한한다", () => {
     const headings = { aboutKicker: "", projectsTitle: "우리의 작업", contactTitle: "언제든\n연락주세요." };
     expect(contentSchema.parse({ ...EMPTY_CONTENT, headings })).toEqual({ ...EMPTY_CONTENT, headings });
@@ -116,11 +118,11 @@ describe("온라인 문의 설정", () => {
 
 describe("상단·중단·하단 조립", () => {
   it("기존 저장 데이터와 부분 설정에 기본 모양을 채운다", () => {
-    const { layout: _layout, ...legacy } = EMPTY_CONTENT;
+    const legacy = { ...EMPTY_CONTENT, layout: undefined };
     expect(contentSchema.parse(legacy).layout).toEqual(DEFAULT_LAYOUT);
     expect(contentSchema.parse({ ...legacy, layout: { top: "cover" } }).layout).toEqual({ ...DEFAULT_LAYOUT, top: "cover" });
   });
-  it("64가지 조합을 저장해도 입력 내용과 이미지 참조를 유지한다", () => {
+  it("112가지 조합을 저장해도 입력 내용과 이미지 참조를 유지한다", () => {
     const hero = { id: crypto.randomUUID(), width: 1000, height: 800 };
     const original = { ...EMPTY_CONTENT, name: "모로커피", hero, about: "우리 가게 소개", services: [{ id: crypto.randomUUID(), title: "커피", description: "오늘의 커피" }], inquiryEnabled: false };
     for (const top of SECTION_TEMPLATES.top) for (const middle of SECTION_TEMPLATES.middle) for (const bottom of SECTION_TEMPLATES.bottom) {
@@ -133,4 +135,59 @@ describe("상단·중단·하단 조립", () => {
     expect(contentSchema.safeParse({ ...EMPTY_CONTENT, layout: { ...DEFAULT_LAYOUT, middle: "unknown" } }).success).toBe(false);
   });
   it.each([["hero", "top"], ["name", "top"], ["region", "top"], ["about", "middle"], ["services.2.title", "middle"], ["projects.1.image", "middle"], ["phone", "bottom"], ["links.0.url", "bottom"], ["inquiryEnabled", "bottom"], ["layout.bottom", "bottom"]])("검증 항목 %s를 %s 편집창에 연결한다", (path, section) => { expect(sectionForField(path)).toBe(section); });
+});
+
+describe("퍼스널 브랜딩 빠른 시작", () => {
+  const profile = {name:"김다온",specialty:"이미지 디렉터",tagline:"공간과 빛을 기록합니다."};
+  it("예시 인물의 경력이나 작업을 새 사용자에게 귀속하지 않는다", () => {
+    const example = EXAMPLES.find(item => item.slug === "director")!.content;
+    const own = personalize(example,profile);
+    expect(own).toMatchObject({...profile, career:[], services:[], projects:[],about:""});
+    expect(imageIds(own)).toEqual([example.hero!.id]);
+    expect(example.career?.length).toBeGreaterThan(0);
+    expect(publishIssues(own)).toEqual([]);
+    expect(identitySchema.safeParse({...profile, name:"  "}).success).toBe(false);
+  });
+  it("비어 있는 경력은 임시저장만 허용하고 경력 크기를 제한한다", () => {
+    const site = {...EXAMPLES[0].content,career:[{period:"2024",title:""}]};
+    expect(contentSchema.safeParse(site).success).toBe(true);
+    expect(publishIssues(site)[0].path).toBe("career.0.title");
+    expect(contentSchema.safeParse({...site,career:Array(11).fill(site.career[0])}).success).toBe(false);
+  });
+  it.each(["Seo Jun","박진","admin","a","--","Jenny's Studio"])("추천 주소 유효성 %s", name => {
+    expect(slugError(suggestedAddress(name, "da4e9af0-568b-44bb-911c-8142f9233ab2"))).toBeNull();
+  });
+});
+
+describe("내 사이트 구성과 일정", () => {
+  const event = {id:crypto.randomUUID(),title:"수업",date:"2027-02-28",until:"",start:"09:00",end:"10:00",place:"제주",detail:"",status:"open" as const,url:""};
+  it("기존 단일 페이지를 읽고 탭 순서와 빈 섹션을 반영한다",()=>{
+    expect(navigationFor(EMPTY_CONTENT).mode).toBe("scroll");
+    const navigation = navigationSchema.parse({ mode:"tabs", order:["schedule","projects","services","about","career"], hidden:[], names:{schedule:"강의"} });
+    const profile = {...EMPTY_CONTENT,navigation,schedule:[event],about:"소개"};
+    expect(sectionsFor(profile,false)).toEqual(["schedule","about","contact"]);
+    expect(sectionsFor(profile,true)).toHaveLength(6);
+    expect(navigationSchema.safeParse({...navigation,order:Array(5).fill("schedule")}).success).toBe(false);
+    expect(navigationSchema.safeParse({...navigation,names:{schedule:"a".repeat(13)}}).success).toBe(false);
+  });
+  it("일정 기간과 시간, 참가 링크, 중복을 검증한다",()=>{
+    expect(eventSchema.safeParse(event).success).toBe(true);
+    expect(eventSchema.safeParse({...event,until:"2027-03-01",end:"08:00"}).success).toBe(true);
+    for (const override of [{date:"2027-02-29"},{until:"2027-01-01"},{end:"09:00"},{start:""},{url:"http://example.org"},{url:"javascript:alert(1)"}])
+      expect(eventSchema.safeParse({...event,...override}).success).toBe(false);
+    expect(scheduleSchema.safeParse([event,event]).success).toBe(false);
+    const many = Array.from({length:50},()=>({...event,id:crypto.randomUUID()}));
+    expect(scheduleSchema.safeParse(many).success).toBe(true);
+    expect(scheduleSchema.safeParse([...many,event]).success).toBe(false);
+  });
+  it("여러 사진을 선택 순서대로 중복 없이 60장까지 저장하고 숨김 처리한다",()=>{
+    const images = Array.from({length:65},()=>({id:crypto.randomUUID(),width:200,height:300}));
+    const draft = appendPhotos(appendPhotos(EMPTY_CONTENT,[images[0]]),[images[0],...images]);
+    expect(draft.projects.map(p=>p.image)).toEqual(images.slice(0,60));
+    expect(contentSchema.safeParse(draft).success).toBe(true);
+    const published = onlyVisible({...draft,headings:{projectsTitle:"비밀"},navigation:{...navigationFor(draft),hidden:["projects"]}});
+    expect(imageIds(published)).toEqual([]);
+    expect(published.headings).toEqual({});
+    expect(draft.projects).toHaveLength(60);
+  });
 });

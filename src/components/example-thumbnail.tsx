@@ -1,8 +1,10 @@
+import { ProfileCover, hasProfileCover } from "./profile-cover";
 import { Globe2 } from "lucide-react";
 import type { BusinessExample } from "@/lib/examples";
 import "./example-collection.css";
 
 export function ExampleThumbnail({ example }: { example: BusinessExample }) {
+  if (hasProfileCover(example.content)) return <ProfileCover content={example.content} src={example.hero}/>;
   return <div className="collection-window" aria-hidden="true">
     <div className="collection-address"><span><i /><i /><i /></span><Globe2 size={12} />{example.content.name}의 홈페이지</div>
     <div className={`collection-preview top-${example.content.layout.top} middle-${example.content.layout.middle}`}>

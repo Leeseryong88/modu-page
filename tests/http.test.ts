@@ -35,6 +35,12 @@ describe("브라우저가 사용하는 실제 HTTP 흐름", () => {
     expect((await fetch(url)).status).toBe(404);
     expect((await fetch(url, { headers: { Cookie: owner.cookie } })).status).toBe(200);
     expect((await fetch(url, { headers: { Cookie: b.cookie } })).status).toBe(404);
+    const thumb = url+"?size=thumb";
+    expect((await fetch(thumb)).status).toBe(404);
+    expect((await fetch(thumb,{headers:{Cookie:b.cookie}})).status).toBe(404);
+    const small = await fetch(thumb,{headers:{Cookie:owner.cookie}});
+    expect(small.status).toBe(200);
+    expect(await sharp(Buffer.from(await small.arrayBuffer())).metadata()).toMatchObject({format:"webp",width:320,height:640});
     const content = { ...EMPTY_CONTENT, hero: { ...image, crop: { x: 25, y: 75, zoom: 2, fit: "cover" } } };
     const savedResponse = await request(owner, "/api/site", "PUT", { content, revision: 0 });
     expect(savedResponse.status).toBe(200); const saved = await savedResponse.json();

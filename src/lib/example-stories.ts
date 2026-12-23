@@ -2,6 +2,9 @@ import type { BusinessExample } from "./examples";
 import { USE_CASES, type UseCase, type UseCaseId } from "./use-cases";
 
 const STORIES: Record<string, { id: UseCaseId; usage: string; shareTitle?: string; shareText?: string; inquiryTitle?: string; inquiryMessage?: string }> = {
+  chef: { id: "professional", usage: "셰프의 이력과 코스 사진을 브랜드 협업 제안서에 함께 담아보세요." },
+  diver: { id: "class", usage: "강습 신청 전 수중 촬영 결과와 투어 일정을 공유해 보세요." },
+  director: { id: "freelance", usage: "프로젝트를 한눈에 보여주고 포트폴리오에서 바로 협업 제안을 받아보세요." },
   portfolio: { id: "portfolio", usage: "이력서와 이메일 서명에 주소를 넣어, 작업 과정까지 보여주세요." },
   photographer: { id: "freelance", usage: "SNS 프로필에서 촬영 포트폴리오와 의뢰 방법을 함께 안내해요." },
   professional: { id: "professional", usage: "블로그 글과 명함에서 전문 분야 소개와 상담 접수로 연결해요." },

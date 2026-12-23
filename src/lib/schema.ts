@@ -1,3 +1,4 @@
+import { MAX_PHOTOS, scheduleSchema, navigationSchema, gallerySchema, onlyVisible } from "./site-structure";
 import { z } from "zod";
 import { DEFAULT_LAYOUT } from "./section-layouts";
 export const INDUSTRIES = ["이력서·포트폴리오", "프리랜서·창작자", "전문가·상담", "클래스·교육", "모임·커뮤니티", "행사·프로젝트", "카페", "꽃집", "이사·운송", "인테리어", "도배·장판", "설비", "청소", "기타"] as const;
@@ -18,6 +19,11 @@ export const imageCropSchema = z.object({
 export type ImageCrop = z.infer<typeof imageCropSchema>;
 export const imageSchema = z.object({ id: z.string().uuid(), width: z.number().int().positive(), height: z.number().int().positive(), crop: imageCropSchema.optional() }).strict();
 export const contentSchema = z.object({
+  navigation: navigationSchema.optional(),
+  gallery: gallerySchema.optional(),
+  schedule: scheduleSchema.optional(),
+  specialty: text(60).optional(),
+  career: z.array(z.object({ period: text(30), title: text(100) }).strict()).max(10).optional(),
   name: text(30), industry: z.union([z.enum(INDUSTRIES), z.literal("")]), region: text(50), tagline: text(80), about: text(1000),
   phone: text(24).refine(v => !v || /^\+?[\d\s()-]+$/.test(v) && v.replace(/\D/g, "").length >= 8 && v.replace(/\D/g, "").length <= 15, "전화번호를 확인해주세요."),
   kakao: text(2000).refine(v => !v || kakaoUrl(v), "https://로 시작하는 카카오톡 채널 또는 채팅 주소를 입력해주세요."),
@@ -26,12 +32,12 @@ export const contentSchema = z.object({
   hero: imageSchema.nullable(), logo: imageSchema.nullable(), heroPosition: z.enum(["center", "top", "bottom"]),
   color: z.enum(["navy", "green", "brown", "terracotta", "charcoal"]),
   layout: z.object({
-    top: z.enum(["split", "centered", "cover", "editorial"]).default(DEFAULT_LAYOUT.top),
+    top: z.enum(["split", "centered", "cover", "editorial", "cinema", "ocean", "studio"]).default(DEFAULT_LAYOUT.top),
     middle: z.enum(["cards", "gallery", "story", "list"]).default(DEFAULT_LAYOUT.middle),
     bottom: z.enum(["classic", "compact", "card", "banner"]).default(DEFAULT_LAYOUT.bottom),
   }).strict().default(DEFAULT_LAYOUT),
   services: z.array(z.object({ id: z.string().uuid(), title: text(30), description: text(160) }).strict()).max(6),
-  projects: z.array(z.object({ id: z.string().uuid(), image: imageSchema.nullable(), title: text(50), description: text(200) }).strict()).max(6),
+  projects: z.array(z.object({ id: z.string().uuid(), image: imageSchema.nullable(), title: text(50), description: text(200) }).strict()).max(MAX_PHOTOS),
   headings: z.object({
     aboutKicker: text(30).optional(), aboutTitle: text(60).optional(),
     servicesKicker: text(30).optional(), servicesTitle: text(60).optional(),
@@ -53,10 +59,14 @@ export function slugError(value: string): string | null {
 }
 export type ValidationIssue = { path: string; message: string; step: number };
 export function fieldStep(path: string) { return /^(hero|logo|services|projects)/.test(path) ? 1 : path === "inquiryEnabled" ? 2 : path === "color" ? 3 : path === "slug" ? 4 : 0; }
-export function publishIssues(content: SiteContent): ValidationIssue[] {
+export function publishIssues(draft: SiteContent): ValidationIssue[] {
+  const content = onlyVisible(draft);
   const issues: ValidationIssue[] = [];
   const required = { name: "이름 또는 페이지 이름을 입력해주세요.", industry: "페이지 용도를 선택해주세요.", tagline: "한 줄 소개를 입력해주세요.", hero: "대표 이미지를 등록해주세요." };
   for (const [path, message] of Object.entries(required)) if (!content[path as keyof SiteContent]) issues.push({ path, message, step: fieldStep(path) });
+  content.career?.forEach((row, i) => {
+    if (!row.title.trim()) issues.push({ path: `career.${i}.title`, message: `${i + 1}번째 경력의 내용을 입력하거나 항목을 삭제해주세요.`, step: 1 });
+  });
   content.services.forEach((s, i) => { if (!s.title) issues.push({ path: `services.${i}.title`, message: `${i + 1}번째 서비스명을 입력하거나 항목을 삭제해주세요.`, step: 1 }); });
   content.projects.forEach((p, i) => {
     if (!p.title) issues.push({ path: `projects.${i}.title`, message: `${i + 1}번째 사진의 제목을 입력해주세요.`, step: 1 });

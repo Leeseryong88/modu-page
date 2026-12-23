@@ -28,6 +28,11 @@ for (const item of (await db.collectionGroup("media").get()).docs) {
   });
   if (!eligible) continue;
   count++;
-  if (apply) { await bucket.file(`users/${parent.id}/media/${item.id}`).delete({ ignoreNotFound: true }); await item.ref.delete(); }
+  if (apply) {
+    const path = `users/${parent.id}/media/${item.id}`;
+    await bucket.file(path+"-thumb").delete({ ignoreNotFound: true });
+    await bucket.file(path).delete({ ignoreNotFound: true });
+    await item.ref.delete();
+  }
 }
 console.log(`${apply ? "Deleted" : "Eligible (dry run)"}: ${count} unreferenced images older than 7 days.`);
