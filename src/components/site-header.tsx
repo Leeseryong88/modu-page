@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { useAuth } from "./auth-provider";
@@ -16,6 +17,7 @@ export function BrandLogo() {
 
 export function SiteHeader({ onStart }: { onStart?: () => void }) {
   const { user } = useAuth();
+  const managementPage = ["/dashboard","/dashboard/schedule","/dashboard/inquiries"].includes(usePathname());
   const [open,setOpen] = useState(false);
   return <header className="modu-header">
     <div className="modu-bar">
@@ -23,9 +25,10 @@ export function SiteHeader({ onStart }: { onStart?: () => void }) {
       <nav id="modu-menu" className={open ? "modu-nav open" : "modu-nav"} aria-label="주요 메뉴">
         {[["examples","템플릿"],["how-it-works","만드는 방법"],["faq","자주 묻는 질문"]].map(([id,title]) =>
           <Link key={id} href={`/#${id}`} onClick={() => setOpen(false)}>{title}</Link>)}
+        {user && !managementPage && <Link className="modu-mobile-schedule" href="/dashboard/schedule" onClick={()=>setOpen(false)}>일정 관리</Link>}
       </nav>
       <div className="modu-account">
-        {user ? <><Link href="/dashboard/inquiries">문의함</Link><Link href="/dashboard" className="modu-small">내 사이트</Link></>
+        {user ? <>{!managementPage && <><Link className="modu-desktop-schedule" href="/dashboard/schedule">일정 관리</Link><Link href="/dashboard/inquiries">문의함</Link></>}<Link href="/dashboard" className="modu-small">내 사이트</Link></>
           : <><Link href="/login">로그인</Link>{onStart ? <button onClick={onStart} className="modu-small">시작하기 <ArrowUpRight /></button> : <Link className="modu-small" href="/signup?next=%2Fdashboard%2Feditor">시작하기</Link>}</>}
         <button className="modu-burger" aria-expanded={open} aria-controls="modu-menu" aria-label={open ? "메뉴 닫기":"메뉴 열기"} onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}</button>
       </div>

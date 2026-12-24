@@ -2,7 +2,7 @@
 import { ArrowDown, ArrowUp, ChevronRight, Crop, ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { INDUSTRIES, type HeadingKey, type SiteContent, type SiteImage } from "@/lib/schema";
 import { businessCopy } from "@/lib/business-copy";
-import { illustrationFor, labels, navigationFor, type SitePart } from "@/lib/site-structure";
+import { illustrationFor, labels, navigationFor, sectionsFor, type SitePart } from "@/lib/site-structure";
 import { mediaUrl } from "@/lib/media";
 import type { ImageTarget } from "@/lib/image-layout";
 import type { ChangeSite } from "./site-builder";
@@ -44,7 +44,7 @@ export function ContentPanel({content:c,ownerId,part,change,jump,media,disabled,
   function illustration(key:"about"|"career"|"schedule"){
     return photo(key,"섹션 사진",illustrationFor(c,c.sectionPhotos?.[key],{about:0,career:1,schedule:2}[key]),()=>change(old=>({...old,sectionPhotos:{...old.sectionPhotos,[key]:null}})),"sectionPhotos."+key);
   }
-  function tools(key:"projects"|"services"|"career"|"links",i:number){
+  function tools(key:"projects"|"services"|"career"|"links"|"reviews"|"faq"|"actions"|"highlights",i:number){
     const count=c[key]?.length??0;
     const itemLabel=(i+1)+"번째 항목 ";
     function move(offset:number) {
@@ -55,7 +55,7 @@ export function ContentPanel({content:c,ownerId,part,change,jump,media,disabled,
         if (offset) rows.splice(i+offset,0,row);
         return {...old,[key]:rows};
       });
-      if(offset) jump(part,key+"."+(i+offset)+"."+(key==="links"?"label":"title"));
+      if(offset) jump(part,key+"."+(i+offset)+"."+({links:"label",actions:"label",reviews:"quote",faq:"question",highlights:"value",projects:"title",services:"title",career:"title"}[key]));
     }
     return <div className="cp-actions"><button disabled={!i} aria-label={itemLabel+"위로"} onClick={()=>move(-1)}><ArrowUp/></button>
       <button disabled={i===count-1} aria-label={itemLabel+"아래로"} onClick={()=>move(1)}><ArrowDown/></button>
@@ -65,6 +65,8 @@ export function ContentPanel({content:c,ownerId,part,change,jump,media,disabled,
     return <button className="cp-add" onClick={()=>{change(update);jump(part,path);}}><Plus size={16}/>{name}</button>;
   }
   const career=c.career??[];
+  const {actions=[],highlights=[],reviews=[],faq=[]}=c;
+  const targets=sectionsFor(c,false);
   return <fieldset className="content-panel" disabled={disabled}>
     <label className="cp-select">편집할 내용
       <select aria-label="편집할 내용" value={part} onChange={e=>jump(e.target.value as SitePart)}>
@@ -83,12 +85,72 @@ export function ContentPanel({content:c,ownerId,part,change,jump,media,disabled,
         <option value="">선택해주세요</option>{INDUSTRIES.map(item=><option key={item}>{item}</option>)}</select></label>
       {field("region","활동 지역",50,"예를 들어 서울, 온라인")}
       {photo("logo","로고",c.logo,()=>change(old=>({...old,logo:null})))}
+      <div className="cp-group"><h3>표지 버튼</h3>
+        <p>최대 2개까지 만들 수 있어요. 버튼을 모두 지우면 기본 버튼이 표시됩니다.</p>
+        {actions.map((row,i)=>{
+          const update=(next:typeof row)=>change(o=>({...o,actions:o.actions?.map((item,k)=>i===k?next:item)}));
+          const unavailable=row.target!=="external" && !targets.includes(row.target);
+          return <details key={i} className="cp-row"><summary>{row.label||"새 버튼"}{unavailable?" · 연결 확인":""}</summary>
+            {input(`actions.${i}.label`,"버튼 이름",row.label,24,label=>update({...row,label}),"체험 상담 신청")}
+            <label className="cp-field"><span>누르면 이동할 곳</span>
+              <select data-field={`actions.${i}.target`} value={row.target}
+                onChange={e=>update({label:row.label,target:e.target.value as typeof row.target})}>
+                {unavailable && <option value={row.target} disabled>숨김 또는 내용 없음</option>}
+                {targets.map(key=><option key={key} value={key}>{nav.names[key]||labels[key]}</option>)}
+                <option value="external">외부 링크로 이동</option>
+              </select>
+            </label>
+            {unavailable && <p>연결할 메뉴가 숨겨져 있거나 비어 있어 이 버튼은 공개되지 않아요.</p>}
+            {row.target==="external" && input(`actions.${i}.url`,"외부 링크",row.url,1200,url=>update({...row,url}),"https://")}
+            {tools("actions",i)}
+          </details>;
+        })}
+        {actions.length<2 && add("표지 버튼 추가",o=>({...o,actions:[...o.actions??[],{label:"",target:"contact"}]}),`actions.${actions.length}.label`)}
+      </div>
+      <div className="cp-group"><h3>핵심 정보</h3>
+        <p>경력, 수업 시간, 활동 지역처럼 중요한 정보를 표지 아래에 최대 4개까지 보여주세요.</p>
+        {highlights.map((row,i)=>{
+          const set=(key:keyof typeof row)=>(v:string)=>change(o=>({...o,highlights:o.highlights?.map((item,k)=>i===k?{...item,[key]:v}:item)}));
+          return <details key={i} className="cp-row"><summary>{row.value||"새 정보"} {row.label}</summary>
+            {input(`highlights.${i}.value`,"강조할 내용",row.value,20,set("value"),"50분")}
+            {input(`highlights.${i}.label`,"설명",row.label,36,set("label"),"개인 수업")}
+            {tools("highlights",i)}
+          </details>;
+        })}
+        {highlights.length<4 && add("핵심 정보 추가",o=>({...o,highlights:[...o.highlights??[],{value:"",label:""}]}),`highlights.${highlights.length}.value`)}
+      </div>
       <button className="cp-next" onClick={()=>jump(nav.order.find(id=>!nav.hidden.includes(id))??"contact")}>다음 내용 편집하기 <ChevronRight size={17}/></button>
     </>}
     {part==="about" && <>
       {heading("aboutKicker","작은 제목","ABOUT",30)}{heading("aboutTitle","소개 제목",copy.about)}
       {field("about","소개글",1000,"어떻게 시작했나요? 어떤 사람과 어떤 방식으로 일하나요?",8)}
       {illustration("about")}
+    </>}
+    {part==="reviews" && <>
+      {heading("reviewsTitle","후기 제목","함께한 분들의 이야기")}
+      {heading("reviewsIntro","소개 문구","",300,2)}
+      <p className="cp-note">공개에 동의한 실제 후기만 등록해 주세요. 이름은 별명이나 이니셜로 표시해도 돼요.</p>
+      {reviews.map((row,i)=>{
+        const set=(key:keyof typeof row)=>(v:string)=>change(o=>({...o,reviews:o.reviews?.map((item,k)=>i===k?{...item,[key]:v}:item)}));
+        return <details key={i} className="cp-row"><summary>{row.author||"새 후기"} {row.role}</summary>
+          {input(`reviews.${i}.quote`,"후기 내용",row.quote,450,set("quote"),"함께한 경험을 적어주세요.",5)}
+          {input(`reviews.${i}.author`,"작성자",row.author,45,set("author"),"이름 또는 별명")}
+          {input(`reviews.${i}.role`,"한 줄 정보 (선택)",row.role,60,set("role"),"수업명, 프로젝트, 직함 등")}
+          {tools("reviews",i)}</details>;
+      })}
+      {reviews.length<12 && add("후기 추가",o=>({...o,reviews:[...o.reviews??[],{author:"",role:"",quote:""}]}),`reviews.${reviews.length}.quote`)}
+    </>}
+    {part==="faq" && <>
+      {heading("faqTitle","제목","자주 묻는 질문")}
+      {heading("faqIntro","소개 문구","",300,2)}
+      {faq.map((row,i)=>{
+        const set=(key:keyof typeof row)=>(v:string)=>change(o=>({...o,faq:o.faq?.map((item,k)=>i===k?{...item,[key]:v}:item)}));
+        return <details key={i} className="cp-row"><summary>{row.question||"새 질문"}</summary>
+          {input(`faq.${i}.question`,"질문",row.question,100,set("question"),"예약은 어떻게 하나요?")}
+          {input(`faq.${i}.answer`,"답변",row.answer,800,set("answer"),"문의 절차와 준비물을 알려주세요.",5)}
+          {tools("faq",i)}</details>;
+      })}
+      {faq.length<16 && add("질문 추가",o=>({...o,faq:[...o.faq??[],{question:"",answer:""}]}),`faq.${faq.length}.question`)}
     </>}
     {part==="career" && <>
       {heading("careerTitle","경력 제목","경력과 활동")}{heading("careerIntro","소개 문구","",300,2)}

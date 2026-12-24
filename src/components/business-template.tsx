@@ -8,7 +8,8 @@ import { type SiteContent, type SiteImage } from "@/lib/schema";
 import { mediaUrl } from "@/lib/media";
 import { DEFAULT_LAYOUT } from "@/lib/section-layouts";
 import { businessCopy } from "@/lib/business-copy";
-import { ProfileCover, hasProfileCover, initialsFor } from "./profile-cover";
+import { Highlights, Reviews, Questions } from "./site-extras";
+import { CoverActions, ProfileCover, hasProfileCover, initialsFor } from "./profile-cover";
 import { useSiteNavigation } from "./site-navigation";
 import { Schedule } from "./schedule";
 import { hasContent, illustrationFor, labels, onlyVisible, type PageSection, type SitePart } from "@/lib/site-structure";
@@ -21,6 +22,7 @@ import "./folio.css";
 export { mediaUrl } from "@/lib/media";
 
 export type LiveEditing = {
+  reviewIndex:number; setReviewIndex:(index:number)=>void;
   open:(section:SitePart,path?:string)=>void;
   drop:(target:ImageTarget,id:string)=>void;
 };
@@ -57,6 +59,8 @@ export function BusinessTemplate({ content, ownerId, slug, preview=false, exampl
   const selected = lightbox===null ? null : projects[lightbox];
   const h = c.headings ?? {};
   const contactId = c.inquiryEnabled!==false ? "inquiry" : "contact";
+  const actionProps = {content:editing?content:c,anchor,onExternal:preview || isExample ? showDestination : undefined,
+    editAction:editing ? (i:number)=>editing.open("hero",`actions.${i}.label`) : undefined};
   function contact(href:string,children:ReactNode,variant="primary") {
     const cls="business-button "+variant;
     return preview || isExample ? <button className={cls} onClick={()=>showDestination(href)}>{children}</button> :
@@ -75,7 +79,7 @@ export function BusinessTemplate({ content, ownerId, slug, preview=false, exampl
   }
   function title(key:PageSection,small:string,text:string,intro?:string) {
     return <div className="fo-title">
-      {small && <p className="fo-eyebrow" data-path={"headings."+key+(key==="career"||key==="schedule"?"Title":"Kicker")}>{small}</p>}
+      {small && <p className="fo-eyebrow" data-path={"headings."+key+(["career","schedule","reviews","faq"].includes(key)?"Title":"Kicker")}>{small}</p>}
       {text && <h2 data-path={"headings."+key+"Title"}>{text}</h2>}
       {intro && <p className="fo-lead" data-path={"headings."+key+"Intro"}>{intro}</p>}
     </div>;
@@ -104,7 +108,7 @@ export function BusinessTemplate({ content, ownerId, slug, preview=false, exampl
     </div>,
     services:<>
       {title("services",h.servicesKicker??"SERVICES",h.servicesTitle??copy.servicesTitle,h.servicesIntro)}
-      <div className="fo-services">{c.services.map((s,i)=><article key={s.id} data-path={"services."+i+".title"}>
+      <div className="fo-services" data-layout={c.serviceLayout??"auto"}>{c.services.map((s,i)=><article key={s.id} data-path={"services."+i+".title"}>
         {picture(illustrationFor(c,s.image,i),"service:"+s.id as ImageTarget,`services.${i}.image`,"",true)}
         <div><span className="fo-num">{numbers(i+1)}</span><h3>{s.title || (editing && "새 항목")}</h3>
           {s.meta && <strong data-path={`services.${i}.meta`}>{s.meta}</strong>}
@@ -136,6 +140,16 @@ export function BusinessTemplate({ content, ownerId, slug, preview=false, exampl
       </div>
       <Schedule onInquiry={name=>inquiryTarget.current?.selectEvent(name)} entries={c.schedule??[]} anchor={anchor("schedule")}
         inquiry={c.inquiryEnabled!==false?anchor("inquiry"):undefined} preview={preview||isExample} edit={editing ? ()=>editing.open("schedule") : undefined}/>
+    </>,
+    reviews:<>
+      {title("reviews","REVIEWS",h.reviewsTitle??"함께한 분들의 이야기",h.reviewsIntro)}
+      <Reviews rows={c.reviews??[]} spotlight={c.reviewLayout==="spotlight"} editing={editing}/>
+      {tabs && (linkTo("faq",c.navigation?.names.faq || "자주 묻는 질문") || linkTo("contact",c.navigation?.names.contact || "문의하기"))}
+    </>,
+    faq:<>
+      {title("faq","FAQ",h.faqTitle??"자주 묻는 질문",h.faqIntro)}
+      <Questions rows={c.faq??[]}/>
+      {linkTo("contact",c.navigation?.names.contact || "문의하기")}
     </>,
     contact:<>
       <div className="fo-reach">
@@ -188,7 +202,7 @@ export function BusinessTemplate({ content, ownerId, slug, preview=false, exampl
       const target=(e.target as Element).closest<HTMLElement>("[data-picture]")?.dataset.picture;
       if(target && id) editing.drop(target as ImageTarget,id);
     }}>
-    <PageTag className="fo-page" data-tabs={tabs} onKeyDown={e=>{if(e.key==="Escape") setMenu(false);}}>
+    <PageTag className="fo-page" data-type={c.typography} data-tabs={tabs} onKeyDown={e=>{if(e.key==="Escape") setMenu(false);}}>
       <header className="fo-header" ref={header}>
         <a className="fo-brand" data-picture="logo" data-path="logo" aria-label={(c.name||"사이트")+" 홈"} href={"#"+anchor("business-top")} onClick={()=>setMenu(false)}>
           {c.logo ? <img src={imageSource(c.logo,true)} style={imageStyle(c.logo)} alt={c.name}/> : signature ? initialsFor(c.name) : c.name || "Home"}
@@ -201,17 +215,18 @@ export function BusinessTemplate({ content, ownerId, slug, preview=false, exampl
           {menu?<X/>:<Menu/>}
         </button>
       </header>
-      {block("hero",signature ? <ProfileCover content={c} src={c.hero?imageSource(c.hero):undefined} priority anchor={anchor} editing={!!editing}/> :
+      {block("hero",<>{signature ? <ProfileCover {...actionProps} src={c.hero?imageSource(c.hero):undefined} priority editing={!!editing}/> :
         <div className={"region-top layout-"+layout.top}>
           <section className="business-hero business-shell"><div className="business-hero-copy">
             <p data-path="specialty" className="business-label">{[c.specialty || c.industry,c.region].filter(Boolean).join(" · ")}</p>
             <h1 data-path="name">{c.name || "나의 이름"}</h1><p className="business-tagline" data-path="tagline">{c.tagline || "한 줄로 나를 소개해 보세요."}</p>
-            <div className="contact-buttons"><a className="business-button primary" href={"#"+anchor(contactId)}>문의하기</a>
-              {c.phone && action(phoneHref(c.phone),<><Phone size={18}/>전화 문의</>)}{c.kakao && action(c.kakao,"카카오톡 상담")}</div>
+            {actionProps.content.actions?.length ? <CoverActions {...actionProps}/> : <div className="contact-buttons"><a className="business-button primary" href={"#"+anchor(contactId)}>문의하기</a>
+              {c.phone && action(phoneHref(c.phone),<><Phone size={18}/>전화 문의</>)}{c.kakao && action(c.kakao,"카카오톡 상담")}</div>}
           </div><div className="business-hero-image" data-path="hero" data-picture="hero">
             {c.hero && <img src={imageSource(c.hero)} alt={c.name} style={imageStyle(c.hero,c.heroPosition)}/>}
           </div></section>
-        </div>)}
+        </div>}
+        <Highlights rows={c.highlights??[]}/></>)}
       {sections.map(({id})=>id!=="contact" && visible(id) && block(id,sectionsContent[id]))}
       <div hidden={!visible("contact")}>{block("contact",sectionsContent.contact)}</div>
       <footer className="fo-footer"><strong>{c.name}</strong>{preview ? <button onClick={()=>showDestination("/")}>{BRAND.name}로 만든 홈페이지</button> : <Link href="/">{BRAND.name}로 만든 홈페이지</Link>}

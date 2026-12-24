@@ -10,6 +10,7 @@ export const SECTION_TEMPLATES = {
     { id: "cinema", name: "시네마", description: "사진 위에 클래식한 이름", tag: "셰프 · 작가" },
     { id: "studio", name: "스튜디오", description: "밝은 배경과 큰 활자", tag: "디렉터 · 코치" },
     { id: "ocean", name: "오션", description: "현장 사진과 간결한 소개", tag: "강사 · 사진가" },
+    { id: "motion", name: "모션", description: "강한 대비와 선명한 예약 버튼", tag: "트레이너 · 코치" },
     { id: "split", name: "균형 있는 소개", description: "글과 사진을 나란히", tag: "다양한 소개에" },
     { id: "centered", name: "시원한 첫인상", description: "중앙 소개 아래 넓은 사진", tag: "포트폴리오 · 공간" },
     { id: "cover", name: "사진 한 장의 힘", description: "큰 사진 위에 선명한 소개", tag: "꽃집 · 브랜드" },

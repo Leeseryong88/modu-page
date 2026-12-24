@@ -1,3 +1,4 @@
+import { extras } from "./example-extras";
 import { EMPTY_CONTENT, type SiteContent, type SiteImage } from "./schema";
 
 // Fictional examples. A user can explicitly copy one into their own private draft.
@@ -7,6 +8,7 @@ export type BusinessExample = {
   hero: string; detail: string; content: SiteContent; imageSources: Record<string, string>;
 };
 type ExampleInput = Omit<BusinessExample, "content" | "imageSources" | "detail"> & {
+  extras?: typeof extras[keyof typeof extras];
   illustrate?:boolean;
   schedule?: SiteContent["schedule"]; navigation?: SiteContent["navigation"]; gallery?:SiteContent["gallery"];
   specialty?: string; career?: SiteContent["career"]; headings?: SiteContent["headings"];
@@ -16,12 +18,12 @@ type ExampleInput = Omit<BusinessExample, "content" | "imageSources" | "detail">
 };
 function example(data: ExampleInput, index: number): BusinessExample {
   const id = (n: number) => `00000000-0000-4000-8000-${String(index * 100 + n).padStart(12, "0")}`;
-  const photo = (n: number): SiteImage => ({ id: id(n), ...(data.specialty ? n === 1 ? {width: 1672, height: 941} : {width: 414, height: 414} : {width: 1536, height: 1024}) });
+  const photo = (n: number): SiteImage => ({ id: id(n), ...(data.specialty ? n === 1 ? {width: 1672, height: 941} : data.slug==="trainer" ? {width:820,height:820} : {width: 414, height: 414} : {width: 1536, height: 1024}) });
   return {
     audience: data.audience, slug: data.slug, category: data.category, purpose: data.purpose, summary: data.summary, tone: data.tone,
     hero: data.hero, detail: data.photos[0][2], imageSources: { [id(1)]: data.hero, ...Object.fromEntries(data.photos.map((photo, i) => [id(20 + i), photo[2]])) },
     content: {
-      ...EMPTY_CONTENT, name: data.name, industry: data.industry, region: data.region, tagline: data.tagline,
+      ...EMPTY_CONTENT, ...data.extras, name: data.name, industry: data.industry, region: data.region, tagline: data.tagline,
       about: data.about, phone: data.phone ?? "010-0000-0000", kakao: data.audience === "매장·비즈니스" ? "https://pf.kakao.com/example" : "", hours: data.hours,
       color: data.color, hero: photo(1),
       layout: data.layout,
@@ -38,6 +40,7 @@ function example(data: ExampleInput, index: number): BusinessExample {
 const portraits = "/images/examples-expanded";
 export const SIGNATURES: BusinessExample[] = [
   example({
+    extras: extras.chef,
     slug: "chef", audience: "전문가", category: "셰프 · 푸드 디렉터", name: "Jun Seo", specialty: "Chef & Food Director",
     industry: "전문가·상담", region: "서울", color: "charcoal", tone: "#212121", phone: "",
     layout: { top: "cinema", middle: "list", bottom: "compact" },
@@ -50,10 +53,11 @@ export const SIGNATURES: BusinessExample[] = [
     photos: [["봄의 흰살생선","달래와 딜 오일을 곁들인 첫 접시",`${portraits}/chef-1.webp`,"2026 봄 · 다이닝"],["불의 온도","조리 과정을 담은 브랜드 필름",`${portraits}/chef-2.webp`,"2025 가을 · 푸드 스타일링"],["서울의 저녁","해 질 무렵 시작하는 네 사람의 만찬",`${portraits}/chef-3.webp`,"2025 여름 · 프라이빗 디너"]],
   }, 101),
   example({
+    extras: extras.diver,
     slug: "diver", audience: "클래스·모임", category: "프리다이빙 강사", name: "Jin Park", specialty: "Freediver & Photographer",
     industry: "클래스·교육", region: "제주", color: "navy", tone: "#00365d", phone: "",
     layout: { top: "ocean", middle: "gallery", bottom: "banner" },
-    navigation:{mode:"tabs",order:["schedule","services","projects","about","career"],hidden:[],names:{projects:"수중 사진",services:"강습 안내"}},
+    navigation:{mode:"tabs",order:["schedule","services","projects","about","career","reviews","faq"],hidden:[],names:{projects:"수중 사진",services:"강습 안내"}},
     gallery:"tiles",
     illustrate:true,
     schedule:[
@@ -69,10 +73,11 @@ export const SIGNATURES: BusinessExample[] = [
     photos: [["빛의 틈","동굴 사이로 스며드는 여름 햇살",`${portraits}/diver-1.webp`,"서귀포 · 2026"],["느린 만남","노을 아래 스쳐 간 바다거북",`${portraits}/diver-2.webp`,"성산 · 2025"],["버디","두 사람이 함께 내려가는 길",`${portraits}/diver-3.webp`,"문섬 · 2025"]],
   }, 102),
   example({
+    extras: extras.director,
     slug: "director", audience: "개인·창작자", category: "크리에이티브 디렉터", name: "Yuna Lee", specialty: "Creative Director",
     industry: "프리랜서·창작자", region: "서울", color: "brown", tone: "#754732", phone: "",
     layout: { top: "studio", middle: "story", bottom: "compact" },
-    illustrate:true, gallery:"masonry",navigation:{mode:"tabs",order:["projects","about","services","career","schedule"],names:{projects:"작업",services:"작업 방식",contact:"프로젝트 제안"},hidden:[]},
+    illustrate:true, gallery:"masonry",navigation:{mode:"tabs",order:["projects","about","services","career","schedule","reviews","faq"],names:{projects:"작업",services:"작업 방식",contact:"프로젝트 제안"},hidden:[]},
     purpose: "브랜드 디자인과 아트 디렉션", summary: "작업의 배경과 결과물을 함께 담은 포트폴리오입니다.",
     hero: `${portraits}/director.webp`, tagline: "브랜드의 목소리를 시각 언어로 옮깁니다.",
     about: "아트 디렉터 이유나입니다.\n작은 물건의 포장부터 브랜드를 경험하는 공간까지 디자인합니다. 만드는 사람과 사용하는 사람의 이야기를 오래 듣는 일로 프로젝트를 시작합니다.",
@@ -81,6 +86,44 @@ export const SIGNATURES: BusinessExample[] = [
     hours: "", services: [["브랜드 전략", "팀의 이야기를 듣고 브랜드를 설명할 단어를 고릅니다. 고객과 만나는 장면마다 어떤 인상을 남길지 함께 정합니다.","워크숍 · 브랜드 가이드"], ["비주얼 아이덴티티", "로고와 글자, 색을 정하고 패키지와 화면에 적용합니다. 팀이 직접 쓸 수 있는 파일과 사용 예시도 전달합니다.","아이덴티티 · 패키지"], ["아트 디렉션", "캠페인의 첫 이미지부터 매장에 놓일 인쇄물까지, 사진가와 공간 디자이너를 연결해 제작을 이끕니다.","캠페인 · 공간 연출"]],
     photos: [["Form","매일 쓰는 스킨케어 제품을 손으로 구별할 수 있도록 용기별로 종이의 질감과 글자 배치를 달리했습니다.",`${portraits}/director-1.webp`,"2026 · 브랜딩"],["Orbit","서로 다른 여섯 작가의 작업을 한 권에 담았습니다. 펼침면의 여백과 종이를 바꿔 전시장을 걷는 리듬을 만들었습니다.",`${portraits}/director-2.webp`,"2025 · 편집 디자인"],["Surface","텍스타일 브랜드의 첫 매장입니다. 원단 샘플부터 안내 사인까지 색과 소재의 기준을 세웠습니다.",`${portraits}/director-3.webp`,"2024 · 아트 디렉션"]],
   }, 103),
+  example({
+    extras: extras.trainer,
+    slug: "trainer", audience:"클래스·모임", category:"퍼스널 트레이너", name:"Hana Kim", specialty:"Personal Trainer",
+    industry:"클래스·교육", region:"서울 · 성수", color:"green", tone:"#19211e", phone:"",
+    layout:{top:"motion",middle:"cards",bottom:"banner"}, gallery:"tiles", illustrate:true,
+    navigation:{mode:"tabs",order:["services","schedule","about","career","projects","reviews","faq"],hidden:[],
+      names:{services:"프로그램",schedule:"수업 일정",projects:"스튜디오",reviews:"수강 후기",faq:"FAQ",contact:"상담 신청"}},
+    purpose:"개인 수업과 그룹 클래스", summary:"수업 방식과 가능한 시간을 살펴보고 체험 상담을 신청해 보세요.",
+    hero:`${portraits}/trainer.webp`, tagline:"매일을 바꾸는 나만의 운동 습관.",
+    about:"성수에서 움직임을 가르치는 트레이너 김하나입니다.\n\n바쁜 하루 중 운동을 넣을 수 있는 시간부터 함께 찾아요. 수업에서는 하나의 동작을 여러 방법으로 연습하고, 혼자 하는 날에도 떠올릴 수 있도록 짧은 기록을 남깁니다.",
+    headings:{
+      aboutTitle:"내 생활에 맞는 운동",careerTitle:"움직임을 가르쳐 온 시간",
+      servicesKicker:"TRAINING",servicesTitle:"나에게 맞는 프로그램",servicesIntro:"일대일 코칭부터 출근 전 소그룹 수업까지, 원하는 리듬으로 시작해 보세요.",
+      projectsKicker:"STUDIO",projectsTitle:"성수 스튜디오",projectsIntro:"오전의 빛이 들어오는 트레이닝 공간과 수업에 쓰는 도구들입니다.",
+      scheduleTitle:"체험 수업 일정",scheduleIntro:"원하는 날짜를 골라 문의를 남겨주세요. 개별 연락으로 예약을 확정합니다.",
+      reviewsTitle:"함께 운동한 사람들",faqTitle:"첫 수업 전 궁금한 점",contactTitle:"체험 상담 신청",
+      contactIntro:"관심 있는 프로그램과 가능한 요일, 운동해 본 경험을 간단히 알려주세요.",inquiryTitle:"어떤 운동을 시작하고 싶으세요?",
+    },
+    career:[
+      {period:"2023 — 현재",title:"성수 스튜디오 헤드 트레이너",detail:"일대일 근력 수업과 직장인을 위한 아침 소그룹 수업을 운영합니다."},
+      {period:"2019 — 2023",title:"무브먼트 클럽 퍼스널 코치",detail:"첫 운동을 시작하는 회원을 위한 4주 기초 프로그램을 만들었습니다."},
+    ],
+    hours:"월–금 07:00–21:00 · 토 09:00–15:00",
+    services:[
+      ["1:1 퍼스널 트레이닝","기본 동작을 확인하고 원하는 목표에 맞춰 주간 운동 계획을 세워요. 수업이 끝나면 오늘의 기록을 공유합니다.","50분 · 개인 수업"],
+      ["모닝 모빌리티","출근 전 매트 위에서 하루를 시작해요. 작은 그룹으로 어깨와 골반을 부드럽게 움직이는 연습을 합니다.","40분 · 최대 4인"],
+      ["4주 루틴 코칭","집과 헬스장을 오가며 할 수 있는 동작을 고르고 매주 한 번 운동 기록을 보며 다음 주 계획을 다듬어요.","4주 · 주 1회 피드백"],
+    ],
+    photos:[
+      ["프리웨이트 존","무게와 손잡이 크기가 다른 케틀벨을 준비했어요.",`${portraits}/trainer-1.webp`,"Strength"],
+      ["매트 클래스","넓게 자리를 잡고 각자의 속도에 맞춰 움직여요.",`${portraits}/trainer-2.webp`,"Mobility"],
+      ["루틴 키트","집에서도 수업을 이어 갈 수 있는 작은 도구들.",`${portraits}/trainer-3.webp`,"Routine"],
+    ],
+    schedule:[
+      {id:"44444444-0000-4000-8000-000000000001",title:"토요일 1:1 체험",date:"2027-03-06",until:"",start:"10:00",end:"10:50",place:"서울 성수 스튜디오",detail:"간단한 상담 후 첫 근력 수업을 함께합니다.",url:"",status:"open"},
+      {id:"44444444-0000-4000-8000-000000000002",title:"모닝 모빌리티 오픈 클래스",date:"2027-03-10",until:"",start:"07:30",end:"08:10",place:"서울 성수 스튜디오",detail:"매트와 소도구가 준비되어 있습니다. 정원 4명.",url:"",status:"open"},
+    ],
+  }, 104),
 ];
 export const EXAMPLES: BusinessExample[] = [
   ...SIGNATURES,

@@ -1,3 +1,4 @@
+import { blankEvent, copyEvent, includesDate, scheduleChangeSchema } from "@/lib/schedule";
 import { applyDesign, designs, eventSchema, illustrationFor, scheduleSchema, appendPhotos, navigationFor, navigationSchema, sectionsFor, onlyVisible } from "@/lib/site-structure";
 import { identitySchema, personalize, suggestedAddress } from "@/lib/personalize";
 import { describe, expect, it } from "vitest";
@@ -49,8 +50,8 @@ describe("공유 및 검색", () => {
 });
 
 describe("개인 사이트 디자인과 메뉴 편집", () => {
-  it("시작 화면의 세 표지가 실제 편집 디자인과 일치한다", () => {
-    expect(SIGNATURES.map(s=>s.content.layout.top)).toEqual(["cinema","ocean","studio"]);
+  it("시작 화면의 네 표지가 실제 편집 디자인과 일치한다", () => {
+    expect(SIGNATURES.map(s=>s.content.layout.top)).toEqual(["cinema","ocean","studio","motion"]);
     expect(SIGNATURES.map(s=>s.content.layout)).toEqual(designs.map(d=>d.layout));
     expect(designs.some(d=>d.id===EMPTY_CONTENT.layout.top)).toBe(true);
   });
@@ -197,7 +198,7 @@ describe("상단·중단·하단 조립", () => {
     expect(contentSchema.parse(legacy).layout).toEqual(DEFAULT_LAYOUT);
     expect(contentSchema.parse({ ...legacy, layout: { top: "cover" } }).layout).toEqual({ ...DEFAULT_LAYOUT, top: "cover" });
   });
-  it("112가지 조합을 저장해도 입력 내용과 이미지 참조를 유지한다", () => {
+  it("128가지 조합을 저장해도 입력 내용과 이미지 참조를 유지한다", () => {
     const hero = { id: crypto.randomUUID(), width: 1000, height: 800 };
     const original = { ...EMPTY_CONTENT, name: "모로커피", hero, about: "우리 가게 소개", services: [{ id: crypto.randomUUID(), title: "커피", description: "오늘의 커피" }], inquiryEnabled: false };
     for (const top of SECTION_TEMPLATES.top) for (const middle of SECTION_TEMPLATES.middle) for (const bottom of SECTION_TEMPLATES.bottom) {
@@ -217,7 +218,7 @@ describe("퍼스널 브랜딩 빠른 시작", () => {
   it("예시 인물의 경력이나 작업을 새 사용자에게 귀속하지 않는다", () => {
     const example = EXAMPLES.find(item => item.slug === "director")!.content;
     const own = personalize(example,profile);
-    expect(own).toMatchObject({...profile, career:[], services:[], projects:[],about:""});
+    expect(own).toMatchObject({...profile, career:[], services:[], projects:[],about:"",reviews:[],faq:[],actions:[],highlights:[]});
     expect(imageIds(own)).toEqual([example.hero!.id]);
     expect(example.career?.length).toBeGreaterThan(0);
     expect(publishIssues(own)).toEqual([]);
@@ -241,9 +242,39 @@ describe("내 사이트 구성과 일정", () => {
     const navigation = navigationSchema.parse({ mode:"tabs", order:["schedule","projects","services","about","career"], hidden:[], names:{schedule:"강의"} });
     const profile = {...EMPTY_CONTENT,navigation,schedule:[event],about:"소개"};
     expect(sectionsFor(profile,false)).toEqual(["schedule","about","contact"]);
-    expect(sectionsFor(profile,true)).toHaveLength(6);
+    expect(sectionsFor(profile,true)).toEqual([...navigation.order,"reviews","faq","contact"]);
     expect(navigationSchema.safeParse({...navigation,order:Array(5).fill("schedule")}).success).toBe(false);
     expect(navigationSchema.safeParse({...navigation,names:{schedule:"a".repeat(13)}}).success).toBe(false);
+  });
+  it.each(SIGNATURES)("$slug 예시의 버튼은 공개된 메뉴로 이동하며 후기와 질문이 있다",ex=>{
+    const c=ex.content;
+    expect(c.actions).toHaveLength(2);
+    for(const button of c.actions!) expect(sectionsFor(c,false)).toContain(button.target);
+    expect(c.reviews).toHaveLength(3);
+    expect(c.faq).toHaveLength(3);
+    expect(c.highlights?.length).toBeGreaterThanOrEqual(3);
+  });
+  it("숨긴 후기, 질문과 연결 버튼은 공개 데이터에 남지 않는다",()=>{
+    const src=SIGNATURES[3].content;
+    const c=contentSchema.parse({...src,navigation:{...navigationFor(src),hidden:["reviews","faq"]},
+      actions:[{label:"문의",target:"contact"},{label:"수강 후기",target:"reviews"}]});
+    const visible=onlyVisible(c);
+    expect(visible).toMatchObject({reviews:[],faq:[],actions:[{label:"문의",target:"contact"}]});
+    expect(visible.headings?.reviewsTitle).toBeUndefined();
+    expect(visible.headings?.faqTitle).toBeUndefined();
+    expect(c.reviews).toHaveLength(3);
+    expect(publishIssues(visible)).toEqual([]);
+  });
+  it("새로 추가한 빈 항목은 초안으로만 저장하고 안전한 외부 주소만 허용한다",()=>{
+    const c=contentSchema.parse({...SIGNATURES[3].content,reviews:[{quote:"",author:"",role:""}],faq:[{question:"",answer:""}],
+      actions:[{label:"예약",target:"external"}],highlights:[{value:"",label:"경력"}]});
+    expect(publishIssues(c).map(i=>i.path)).toEqual(["actions.0.url","highlights.0.value","reviews.0.quote","reviews.0.author","faq.0.question","faq.0.answer"]);
+    const button={label:"예약",target:"external",url:"https://example.com/signup"};
+    expect(contentSchema.safeParse({...c,actions:[button]}).success).toBe(true);
+    for(const url of ["http://example.com","javascript:alert(1)","https://user@example.com"])
+      expect(contentSchema.safeParse({...c,actions:[{...button,url}]}).success).toBe(false);
+    for(const [k,n] of [["reviews",13],["faq",17],["highlights",5],["actions",3]] as const)
+      expect(contentSchema.safeParse({...c,[k]:Array(n).fill(c[k]![0])}).success).toBe(false);
   });
   it("일정 기간과 시간, 참가 링크, 중복을 검증한다",()=>{
     expect(eventSchema.safeParse(event).success).toBe(true);
@@ -264,5 +295,25 @@ describe("내 사이트 구성과 일정", () => {
     expect(imageIds(published)).toEqual([]);
     expect(published.headings).toEqual({});
     expect(draft.projects).toHaveLength(60);
+  });
+});
+
+describe("일정 관리",()=>{
+  it("복제하면 기간과 시간을 유지하면서 다음 주의 독립적인 일정이 된다",()=>{
+    const event={...blankEvent("2028-02-23"),title:"개인 레슨",until:"2028-02-25",start:"12:30",end:"13:30",place:"스튜디오"};
+    const copy=copyEvent(event);
+    expect(copy).toEqual({...event,id:expect.any(String),date:"2028-03-01",until:"2028-03-03"});
+    expect(copy.id).not.toBe(event.id);
+    expect(includesDate(copy,"2028-03-02")).toBe(true);
+    expect(includesDate(copy,"2028-03-04")).toBe(false);
+  });
+  it("날짜·신청 주소와 변경 범위를 검증하고 이름 없는 일정을 거부한다",()=>{
+    const entry={...blankEvent(),title:"상담"};
+    const valid={action:"save",entry,publish:false,revision:1};
+    expect(scheduleChangeSchema.safeParse(valid).success).toBe(true);
+    for (const override of [{title:"   "},{date:"2027-02-29"},{url:"javascript:alert(1)"},{status:"test"}])
+      expect(scheduleChangeSchema.safeParse({...valid,entry:{...entry,...override}}).success).toBe(false);
+    expect(scheduleChangeSchema.safeParse({...valid,content:EMPTY_CONTENT}).success).toBe(false);
+    expect(scheduleChangeSchema.safeParse({...valid,publish:"true"}).success).toBe(false);
   });
 });

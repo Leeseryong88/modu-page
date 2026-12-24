@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
+import { designs } from "@/lib/site-structure";
 import { SIGNATURES } from "@/lib/examples";
 import { exampleEditorHref } from "@/lib/start-path";
 import { identitySchema, personalize } from "@/lib/personalize";
@@ -22,7 +23,7 @@ export function QuickStart({ initial, close }: { initial: number; close: () => v
       <div className="quick-art">
         <ProfileCover content={personalize(c,value)} src={template.hero}/>
         <div className="quick-choices">{SIGNATURES.map((ex,i) => <button key={ex.slug} aria-pressed={index === i} onClick={() => setIndex(i)}>
-          <img alt="" src={ex.hero}/>{["시네마","오션","스튜디오"][i]}</button>)}</div>
+          <img alt="" src={ex.hero}/>{designs[i].name}</button>)}</div>
       </div>
       <form onSubmit={event => {
         event.preventDefault();

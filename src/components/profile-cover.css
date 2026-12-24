@@ -60,3 +60,43 @@
 .pc-live.pc-studio .pc-copy{width:100%;padding-top:7cqw}
 .pc-live.pc-studio .pc-copy .pc-name{margin:1cqw 0 2cqw}
 }
+
+.pc-more{display:flex;align-items:center;flex-wrap:wrap;gap:1.4cqw 2.2cqw}
+.pc-more>*{max-width:100%;word-break:keep-all;overflow-wrap:anywhere;text-align:left;color:inherit}
+.pc-more svg{flex-shrink:0}
+.pc-live .pc-more{gap:12px 1.65cqw}
+.pc-live .pc-more>*{min-height:42px}
+.pc-live .pc-more button:hover{opacity:.8}
+.pc-studio .pc-copy{max-width:49%}
+.profile-cover[data-type=serif] .pc-copy .pc-name{font-family:Georgia,"Nanum Myeongjo",Batang,serif}
+.profile-cover[data-type=sans] .pc-copy .pc-name{font-family:Arial,var(--font-sans),sans-serif;font-weight:700}
+.pc-motion{background:#17201a}
+.pc-motion .pc-frame>.pc-image{object-position:70% 4%}
+.pc-motion .pc-frame:after{background:linear-gradient(90deg,#0c0f0eed,transparent 73%)}
+.pc-sample.pc-motion .pc-frame:after{background:linear-gradient(90deg,#0c0f0eed,transparent 73%),linear-gradient(#090c0988,transparent 24%)}
+.pc-motion .pc-monogram,.pc-motion .pc-role{color:#cef972;font-family:Arial,sans-serif;font-weight:800}
+.pc-motion .pc-copy .pc-name{font:italic 900 9.1cqw/1 Arial,sans-serif;letter-spacing:-.075em;text-transform:uppercase;margin-left:-.5cqw}
+.pc-motion .pc-more{gap:1cqw}
+.pc-motion .pc-more>*{border:1px solid #fffa;padding:1.1cqw 1.8cqw;font-weight:650;letter-spacing:-.02em;border-radius:.52cqw}
+.pc-motion .pc-more>:first-child{background:#cef972;border-color:#cef972;color:#171d15}
+.pc-motion .pc-more svg{width:1.55cqw;height:1.55cqw}
+.pc-motion.pc-live .pc-more{gap:12px}
+.pc-motion.pc-live .pc-more>*{gap:13px;padding:clamp(11px,1cqw,20px) clamp(16px,1.75cqw,40px);border-radius:6px}
+.pc-motion.pc-live .pc-more>:hover{background:#fff;color:#151716;opacity:1}
+.pc-ocean .pc-more>:first-child:nth-last-child(2){background:#fff;color:#132d43}
+@container(max-width:760px){
+.pc-live .pc-more{gap:10px 16px}
+.pc-live.pc-motion .pc-copy{width:75%}
+.pc-live.pc-motion .pc-more{gap:9px}
+.pc-live.pc-motion .pc-more>*{padding:11px 15px;gap:8px}
+.pc-live .pc-frame:has(.pc-more>:nth-child(2)) .pc-scroll{display:none}
+}
+@container(max-width:550px){
+.pc-live.pc-studio .pc-copy{max-width:none}
+.pc-live.pc-motion .pc-copy{width:100%}
+.pc-live.pc-motion .pc-frame:after{background:linear-gradient(transparent 10%,#0c100e20 26%,#0c100ed9 72%,#0c100eff)}
+.pc-live.pc-motion .pc-frame>.pc-image{object-position:75% 30%}
+.pc-live.pc-motion .pc-copy .pc-name:not(.pc-medium,.pc-long){font-size:15.5cqw}
+.pc-live.pc-motion .pc-role{text-shadow:0 1px 8px #151815}
+.pc-live .pc-scroll{display:none}
+}

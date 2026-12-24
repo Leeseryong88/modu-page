@@ -1,4 +1,4 @@
-import { MAX_PHOTOS, scheduleSchema, navigationSchema, gallerySchema, onlyVisible } from "./site-structure";
+import { paneKeys, MAX_PHOTOS, scheduleSchema, navigationSchema, gallerySchema, onlyVisible } from "./site-structure";
 import { z } from "zod";
 import { SHARE_TITLE_LIMIT, SHARE_DESCRIPTION_LIMIT } from "./sharing";
 import { DEFAULT_LAYOUT } from "./section-layouts";
@@ -25,6 +25,16 @@ export const contentSchema = z.object({
     description: text(SHARE_DESCRIPTION_LIMIT).optional(),
     image: imageSchema.nullable().optional(),
   }).strict().optional(),
+  actions: z.array(z.object({
+    label: text(24), target: z.enum([...paneKeys,"contact","external"]),
+    url: text(1200).refine(value=> !value || (safeHttpUrl(value) && /^https:\/\//i.test(value)), "https://로 시작하는 주소를 입력하세요.").optional(),
+  }).strict()).max(2).optional(),
+  highlights: z.array(z.object({value:text(20),label:text(36)}).strict()).max(4).optional(),
+  reviews: z.array(z.object({author:text(45),quote:text(450),role:text(60)}).strict()).max(12).optional(),
+  faq: z.array(z.object({question:text(100),answer:text(800)}).strict()).max(16).optional(),
+  reviewLayout: z.enum(["cards","spotlight"]).optional(),
+  serviceLayout: z.enum(["auto","cards","rows"]).optional(),
+  typography: z.enum(["default","serif","sans"]).optional(),
   navigation: navigationSchema.optional(),
   gallery: gallerySchema.optional(),
   schedule: scheduleSchema.optional(),
@@ -40,13 +50,15 @@ export const contentSchema = z.object({
   hero: imageSchema.nullable(), logo: imageSchema.nullable(), heroPosition: z.enum(["center", "top", "bottom"]),
   color: z.enum(["navy", "green", "brown", "terracotta", "charcoal"]),
   layout: z.object({
-    top: z.enum(["split", "centered", "cover", "editorial", "cinema", "ocean", "studio"]).default(DEFAULT_LAYOUT.top),
+    top: z.enum(["split", "centered", "cover", "editorial", "cinema", "ocean", "studio", "motion"]).default(DEFAULT_LAYOUT.top),
     middle: z.enum(["cards", "gallery", "story", "list"]).default(DEFAULT_LAYOUT.middle),
     bottom: z.enum(["classic", "compact", "card", "banner"]).default(DEFAULT_LAYOUT.bottom),
   }).strict().default(DEFAULT_LAYOUT),
   services: z.array(z.object({ id: z.string().uuid(), title: text(30), description: text(400), meta:text(80).optional(), image:imageSchema.nullable().optional() }).strict()).max(6),
   projects: z.array(z.object({ id: z.string().uuid(), image: imageSchema.nullable(), title: text(50), description: text(400), meta:text(80).optional() }).strict()).max(MAX_PHOTOS),
   headings: z.object({
+    reviewsTitle:text(60).optional(), reviewsIntro:text(300).optional(),
+    faqTitle:text(60).optional(), faqIntro:text(300).optional(),
     careerTitle:text(60).optional(), careerIntro:text(300).optional(),
     servicesIntro:text(300).optional(), projectsIntro:text(300).optional(),
     scheduleTitle:text(60).optional(), scheduleIntro:text(300).optional(),
@@ -75,6 +87,25 @@ export function publishIssues(draft: SiteContent): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const required = { name: "이름 또는 페이지 이름을 입력해주세요.", industry: "페이지 용도를 선택해주세요.", tagline: "한 줄 소개를 입력해주세요.", hero: "대표 이미지를 등록해주세요." };
   for (const [path, message] of Object.entries(required)) if (!content[path as keyof SiteContent]) issues.push({ path, message, step: fieldStep(path) });
+  function requiredRow(path:string,value:string|undefined,label:string) {
+    if (!value?.trim()) issues.push({path,message:label+" 항목을 채우거나 삭제해 주세요.",step:1});
+  }
+  content.actions?.forEach((row,i)=>{
+    requiredRow(`actions.${i}.label`,row.label,`${i+1}번째 표지 버튼 이름`);
+    if (row.target==="external") requiredRow(`actions.${i}.url`,row.url,`${i+1}번째 표지 버튼의 외부 링크`);
+  });
+  content.highlights?.forEach((row,i)=>{
+    requiredRow(`highlights.${i}.value`,row.value,`${i+1}번째 핵심 정보의 값`);
+    requiredRow(`highlights.${i}.label`,row.label,`${i+1}번째 핵심 정보의 설명`);
+  });
+  content.reviews?.forEach((row,i)=>{
+    requiredRow(`reviews.${i}.quote`,row.quote,`${i+1}번째 후기 내용`);
+    requiredRow(`reviews.${i}.author`,row.author,`${i+1}번째 후기 작성자 이름`);
+  });
+  content.faq?.forEach((row,i)=>{
+    requiredRow(`faq.${i}.question`,row.question,`${i+1}번째 질문`);
+    requiredRow(`faq.${i}.answer`,row.answer,`${i+1}번째 답변`);
+  });
   content.career?.forEach((row, i) => {
     if (!row.title.trim()) issues.push({ path: `career.${i}.title`, message: `${i + 1}번째 경력의 내용을 입력하거나 항목을 삭제해주세요.`, step: 1 });
   });

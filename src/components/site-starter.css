@@ -4,7 +4,7 @@
 
 .site-starter{background:#faf9f7;color:#171715;min-height:100dvh}
 .site-starter .starter-header{background:white}
-.start-looks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin:40px 0}
+.start-looks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin:40px 0}
 .start-looks>button{text-align:left;display:block;align-self:start}
 .start-looks .profile-cover{overflow:hidden;border-radius:12px;box-shadow:0 6px 24px #0001;transition:.22s}
 .start-looks button:hover .profile-cover{transform:translateY(-5px);box-shadow:0 14px 28px #0002}

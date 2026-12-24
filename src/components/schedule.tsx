@@ -1,18 +1,64 @@
 "use client";
 import { useState } from "react";
 import { CalendarDays, Link2, ChevronLeft, ChevronRight, ArrowUpRight, List, Pencil, Plus } from "lucide-react";
+import { blankEvent, byDate, dateLabel, dayInKorea, includesDate, statuses } from "@/lib/schedule";
 import { eventSchema, MAX_EVENTS, type SiteEvent } from "@/lib/site-structure";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { Button } from "./ui/button";
 
-const statuses = { open:"모집 중", closed:"마감", notice:"안내" };
 const pad = (n:number) => String(n).padStart(2,"0");
-const dayInKorea = () => new Date(Date.now()+9*3600000).toISOString().slice(0,10);
-function dateLabel(e: SiteEvent) {
-  return e.date.replaceAll("-", ".") + (e.until && e.until !== e.date ? " – "+e.until.replaceAll("-", ".") : "");
+
+export function EventFields({item,setItem,compact=false}:{item:SiteEvent;setItem:(item:SiteEvent)=>void;compact?:boolean}) {
+  const [expanded,setExpanded]=useState(Boolean(item.url || item.detail));
+  const optional=<>
+    <label>신청·안내 링크 (선택)<input type="url" maxLength={500} value={item.url} placeholder="https://" onChange={e=>setItem({...item,url:e.target.value})}/></label>
+    <label>상세 설명<textarea rows={2} maxLength={300} value={item.detail} onChange={e=>setItem({...item,detail:e.target.value})}/></label>
+  </>;
+  return <>
+    <label>일정 이름<input required maxLength={70} placeholder="예: 제주 프리다이빙 입문반" value={item.title} onChange={e=>setItem({...item,title:e.target.value})}/></label>
+    <div className="event-pair">
+      <label>시작일<input type="date" required value={item.date} onChange={e=>setItem({...item,date:e.target.value})}/></label>
+      <label>종료일 (선택)<input type="date" min={item.date} value={item.until} onChange={e=>setItem({...item,until:e.target.value})}/></label>
+      <label>시작 시각 (선택)<input type="time" value={item.start} onChange={e=>setItem({...item,start:e.target.value})}/></label>
+      <label>종료 시각 (선택)<input type="time" value={item.end} onChange={e=>setItem({...item,end:e.target.value})}/></label>
+    </div>
+    <label>장소<input maxLength={80} placeholder="예: 제주 서귀포 또는 온라인" value={item.place} onChange={e=>setItem({...item,place:e.target.value})}/></label>
+    <label>상태<select value={item.status} onChange={e=>setItem({...item,status:e.target.value as SiteEvent["status"]})}>
+      {Object.entries(statuses).map(([key,value])=><option key={key} value={key}>{value}</option>)}
+    </select></label>
+    {compact ? <details className="plan-optional" open={expanded} onToggle={event=>setExpanded(event.currentTarget.open)}>
+      <summary>신청 링크와 상세 설명 (선택)</summary>
+      {optional}
+    </details> : optional}
+  </>;
 }
-function byDate(a:SiteEvent,b:SiteEvent) { return (a.date + a.start).localeCompare(b.date + b.start); }
-function includesDate(e:SiteEvent, date:string) { return e.date <= date && (e.until || e.date) >= date; }
+
+export function MonthCalendar({month,day,events,select,onMonth,allowEmpty=false,today}:{
+  month:string;day:string;events:SiteEvent[];select:(day:string)=>void;onMonth:(month:string)=>void;
+  allowEmpty?:boolean;today?:string;
+}) {
+  const firstDay = new Date(month+"-01T12:00:00Z");
+  const lastDay = new Date(Date.UTC(firstDay.getUTCFullYear(),firstDay.getUTCMonth()+1,0)).getUTCDate();
+  function changeMonth(delta:number) {
+    const date = new Date(month+"-01T12:00:00Z");
+    date.setUTCMonth(date.getUTCMonth()+delta);
+    onMonth(date.toISOString().slice(0,7));
+  }
+  return <>
+      <div className="month-controls"><button aria-label="이전 달" onClick={()=>changeMonth(-1)}><ChevronLeft/></button>
+        <strong aria-live="polite">{month.slice(0,4)}년 {Number(month.slice(5))}월</strong>
+        <button aria-label="다음 달" onClick={()=>changeMonth(1)}><ChevronRight/></button></div>
+      <div className="month-grid">{[..."일월화수목금토"].map(s=><span key={s}>{s}</span>)}
+        {Array.from({length:firstDay.getUTCDay()},(_,i)=><i key={i}/>)}
+        {Array.from({length:lastDay},(_,i)=>{
+          const date = month+"-"+pad(i+1);
+          const count = events.filter(e=>includesDate(e,date)).length;
+          return <button key={date} disabled={!allowEmpty && !count} aria-current={date===today?"date":undefined} aria-label={date+" 일정 "+count+"개"} aria-pressed={day===date} onClick={()=>select(day===date?"":date)}>{i+1}{count>0 && <i/>}</button>;
+        })}
+      </div>
+  </>;
+}
+
 export function ScheduleEditor({ entries, disabled, onChange }: { entries: SiteEvent[]; disabled: boolean; onChange: (events: SiteEvent[]) => void }) {
   const [item,setItem] = useState<SiteEvent | null>(null);
   const [error,setError] = useState("");
@@ -20,9 +66,7 @@ export function ScheduleEditor({ entries, disabled, onChange }: { entries: SiteE
   function open(e:SiteEvent) { setItem(e); setError(""); setDeleting(false); }
   const exists = entries.some(e => e.id === item?.id);
   return <div className="schedule-builder">
-    <button className="builder-add" disabled={disabled || entries.length >= MAX_EVENTS} onClick={() => open({
-      id: crypto.randomUUID(), date:dayInKorea(), until:"", start:"", end:"", place:"", title:"", detail:"", status:"open", url:"",
-    })}><Plus size={17}/> 일정 추가 ({entries.length}/{MAX_EVENTS})</button>
+    <button className="builder-add" disabled={disabled || entries.length >= MAX_EVENTS} onClick={() => open(blankEvent())}><Plus size={17}/> 일정 추가 ({entries.length}/{MAX_EVENTS})</button>
     {[...entries].sort(byDate).map(e => <button key={e.id} data-field={"schedule."+e.id} data-open-on-edit="true" disabled={disabled} onClick={() => open(e)}>
       <span>{dateLabel(e)} · {statuses[e.status]}</span><strong>{e.title}</strong><Pencil size={15}/>
     </button>)}
@@ -39,19 +83,7 @@ export function ScheduleEditor({ entries, disabled, onChange }: { entries: SiteE
           setItem(null);
         }}>
           <fieldset disabled={disabled || deleting}>
-            <label>일정 이름<input required maxLength={70} placeholder="예: 제주 프리다이빙 입문반" value={item.title} onChange={e=>setItem({...item,title:e.target.value})}/></label>
-            <div className="event-pair">
-              <label>시작일<input type="date" required value={item.date} onChange={e=>setItem({...item,date:e.target.value})}/></label>
-              <label>종료일 (선택)<input type="date" min={item.date} value={item.until} onChange={e=>setItem({...item,until:e.target.value})}/></label>
-              <label>시작 시각 (선택)<input type="time" value={item.start} onChange={e=>setItem({...item,start:e.target.value})}/></label>
-              <label>종료 시각 (선택)<input type="time" value={item.end} onChange={e=>setItem({...item,end:e.target.value})}/></label>
-            </div>
-            <label>장소<input maxLength={80} placeholder="예: 제주 서귀포 또는 온라인" value={item.place} onChange={e=>setItem({...item,place:e.target.value})}/></label>
-            <label>상태<select value={item.status} onChange={e=>setItem({...item,status:e.target.value as SiteEvent["status"]})}>
-              {Object.entries(statuses).map(([key,value])=><option key={key} value={key}>{value}</option>)}
-            </select></label>
-            <label>신청·안내 링크 (선택)<input type="url" maxLength={500} value={item.url} placeholder="https://" onChange={e=>setItem({...item,url:e.target.value})}/></label>
-            <label>상세 설명<textarea rows={2} maxLength={300} value={item.detail} onChange={e=>setItem({...item,detail:e.target.value})}/></label>
+            <EventFields item={item} setItem={setItem}/>
           </fieldset>
           {error && <p className="field-error" role="alert">{error}</p>}
           {deleting ? <div className="dialog-actions"><span>초안에서 삭제할까요?</span><Button type="button" variant="outline" onClick={()=>setDeleting(false)}>취소</Button>
@@ -80,19 +112,12 @@ export function Schedule({ entries, anchor, inquiry, preview, edit, onInquiry }:
       setShare("일정 링크를 복사했어요.");
     } catch { setShare(address); }
   }
-  function changeMonth(delta:number) {
-    const date = new Date(month+"-01T12:00:00Z");
-    date.setUTCMonth(date.getUTCMonth()+delta);
-    setMonth(date.toISOString().slice(0,7)); setDay("");
-  }
   function openCalendar() {
     const today = dayInKorea();
     const first = events.find(e => (e.until || e.date) >= today) ?? events.at(-1);
     const focus = first && includesDate(first,today) ? today : first?.date ?? today;
     setMonth(focus.slice(0,7)); setDay(""); setCalendar(true);
   }
-  const firstDay = new Date(month+"-01T12:00:00Z");
-  const lastDay = new Date(Date.UTC(firstDay.getUTCFullYear(),firstDay.getUTCMonth()+1,0)).getUTCDate();
   const shown = !calendar ? events : events.filter(e => day ? includesDate(e,day) : e.date <= month+"-31" && (e.until || e.date) >= month+"-01");
   return <section aria-label="일정 목록과 달력" className="schedule-block">
     <div className="event-nav">
@@ -103,17 +128,7 @@ export function Schedule({ entries, anchor, inquiry, preview, edit, onInquiry }:
     </div>
     {share && <p role="status" className="event-zone">{share}</p>}
     {calendar && <>
-      <div className="month-controls"><button aria-label="이전 달" onClick={()=>changeMonth(-1)}><ChevronLeft/></button>
-        <strong aria-live="polite">{month.slice(0,4)}년 {Number(month.slice(5))}월</strong>
-        <button aria-label="다음 달" onClick={()=>changeMonth(1)}><ChevronRight/></button></div>
-      <div className="month-grid">{[..."일월화수목금토"].map(s=><span key={s}>{s}</span>)}
-        {Array.from({length:firstDay.getUTCDay()},(_,i)=><i key={i}/>)}
-        {Array.from({length:lastDay},(_,i)=>{
-          const date = month+"-"+pad(i+1);
-          const count = events.filter(e=>includesDate(e,date)).length;
-          return <button key={date} disabled={!count} aria-label={date+" 일정 "+count+"개"} aria-pressed={day===date} onClick={()=>setDay(day===date?"":date)}>{i+1}{count>0 && <i/>}</button>;
-        })}
-      </div>
+      <MonthCalendar month={month} day={day} events={events} select={setDay} onMonth={value=>{setMonth(value);setDay("");}}/>
       {day && <button className="month-reset" onClick={()=>setDay("")}>이달 전체 일정 보기</button>}
     </>}
     <p className="event-zone">한국 시간 (KST) · {shown.length}개 일정</p>

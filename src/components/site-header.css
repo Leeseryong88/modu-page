@@ -29,3 +29,9 @@
 .assembly-header .brand.modu-logo{font-size:17px}
 }
 @media(max-width:355px){.modu-account{gap:8px}.modu-small{padding-inline:9px}.brand.modu-logo{font-size:18px}}
+
+.modu-nav .modu-mobile-schedule{display:none}
+@media(max-width:890px){
+  .modu-nav .modu-mobile-schedule{display:block}
+  .modu-account .modu-desktop-schedule{display:none}
+}

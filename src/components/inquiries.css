@@ -7,3 +7,10 @@
 @container business (max-width:900px){.inquiry-section{gap:30px;grid-template-columns:1fr 1.4fr}}
 @container business (max-width:700px){.inquiry-section{grid-template-columns:1fr;gap:25px;margin-top:40px;padding-top:35px}.inquiry-intro h3{font-size:25px}.inquiry-field-row{gap:12px}.inquiry-received{padding:30px 20px}}
 @container business (max-width:380px){.inquiry-field-row{grid-template-columns:1fr;gap:20px}}
+
+@media(max-width:550px){
+  .dashboard-nav{gap:0;justify-content:space-between;margin-bottom:24px}
+  .dashboard-nav a{font-size:14px;padding-inline:1px;gap:5px;white-space:nowrap}
+  .dashboard-nav a svg{width:16px}
+}
+@media(max-width:355px){.dashboard-nav a svg{display:none}}

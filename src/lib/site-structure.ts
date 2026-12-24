@@ -3,18 +3,20 @@ import type { SiteContent, SiteImage } from "./schema";
 
 export const MAX_PHOTOS = 60;
 export const MAX_EVENTS = 50;
-export const paneKeys = ["about", "career", "services", "projects", "schedule"] as const;
+const classicPanes = ["about", "career", "services", "projects", "schedule"] as const;
+export const paneKeys = [...classicPanes, "reviews", "faq"] as const;
 export type Pane = typeof paneKeys[number];
 export type PageSection = Pane | "contact";
 export type SitePart = PageSection | "hero";
 export const labels: Record<PageSection,string> = {
-  about: "소개", career: "경력", services: "전문 분야", projects: "포트폴리오", schedule: "일정", contact: "문의",
+  about: "소개", career: "경력", services: "전문 분야", projects: "포트폴리오", schedule: "일정", reviews: "후기", faq: "자주 묻는 질문", contact: "문의",
 };
 const pane = z.enum(paneKeys);
 const unique = (list: Pane[]) => new Set(list).size === list.length;
 export const navigationSchema = z.object({
   mode: z.enum(["scroll","tabs"]),
-  order: z.array(pane).length(paneKeys.length).refine(unique),
+  order: z.array(pane).min(classicPanes.length).max(paneKeys.length).refine(unique)
+    .refine(order=>classicPanes.every(p=>order.includes(p))),
   hidden: z.array(pane).max(paneKeys.length).refine(unique),
   names: z.partialRecord(z.enum([...paneKeys,"contact"]),z.string().trim().max(12)),
 }).strict();
@@ -41,8 +43,14 @@ export const scheduleSchema = z.array(eventSchema).max(MAX_EVENTS).refine(list =
 export type SiteEvent = z.infer<typeof eventSchema>;
 
 export function navigationFor(c: SiteContent): Navigation {
-  return c.navigation ?? { mode: "scroll", names: {}, hidden: [],
-    order: c.layout?.middle === "gallery" ? ["projects","about","career","services","schedule"] : [...paneKeys] };
+  const nav = c.navigation;
+  if (nav) {
+    // Complete older menus without changing their saved order or exposing empty pages.
+    const missing = paneKeys.filter(key => !nav.order.includes(key));
+    return missing.length ? { ...nav, order: [...nav.order, ...missing] } : nav;
+  }
+  return {mode:"scroll",names:{},hidden:[],order:c.layout?.middle==="gallery"
+    ? ["projects", ...paneKeys.filter(k=>k!=="projects")] : [...paneKeys]};
 }
 export function hasContent(c: SiteContent, key: PageSection) {
   return key === "contact" || (key === "about" ? !!c.about.trim() : !!c[key]?.length);
@@ -69,6 +77,8 @@ export function onlyVisible(content: SiteContent): SiteContent {
       if (key.startsWith(id)) delete headings[key];
     }
   }
+  if (result.actions) result.actions = result.actions.filter(action =>
+    action.target==="external" || action.target==="contact" || !hidden.includes(action.target));
   if (result.navigation) result.navigation = {...result.navigation,names};
   if (result.sectionPhotos) result.sectionPhotos = photos;
   if (result.headings) result.headings = headings;
@@ -98,6 +108,7 @@ export const designs = [
   {id:"cinema",name:"시네마",hint:"인물과 이야기를 담은 한 페이지",gallery:"classic",color:"charcoal",layout:{top:"cinema",middle:"list",bottom:"compact"}},
   {id:"ocean",name:"오션",hint:"활동 사진과 일정을 담은 클래스",gallery:"tiles",color:"navy",layout:{top:"ocean",middle:"gallery",bottom:"banner"}},
   {id:"studio",name:"스튜디오",hint:"작품을 먼저 보여주는 포트폴리오",gallery:"masonry",color:"brown",layout:{top:"studio",middle:"story",bottom:"compact"}},
+  {id:"motion",name:"모션",hint:"수업 소개와 상담 신청을 담은 코치 사이트",gallery:"tiles",color:"green",layout:{top:"motion",middle:"cards",bottom:"banner"}},
 ] as const;
 
 export function applyDesign(content: SiteContent, design: typeof designs[number]): SiteContent {

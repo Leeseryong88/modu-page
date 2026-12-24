@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Undo2, Redo2, CheckCircle2, Copy, ExternalLink, Eye, Monitor, Pencil, Save, Smartphone } from "lucide-react";
+import { Undo2, Redo2, Eye, Monitor, Pencil, Save, Smartphone } from "lucide-react";
 import { SITE_ORIGIN } from "@/lib/brand";
 import { appendPhotos, navigationFor, partFor, type SitePart } from "@/lib/site-structure";
 
@@ -26,7 +26,7 @@ import { defaultCrop, placeImage, type ImageTarget } from "@/lib/image-layout";
 import { mediaUrl } from "@/lib/media";
 import { PublishSharing, SharingPreview } from "./sharing";
 import { CARD_RATIO } from "@/lib/sharing";
-import { SiteQr } from "./site-qr";
+import { PublicationResult } from "./publication-result";
 
 function fieldId(path: string) { return `field-${path.replaceAll(".", "-")}`; }
 function withLayout(content: SiteContent): SiteContent { return { ...content, layout: { ...DEFAULT_LAYOUT, ...content.layout } }; }
@@ -73,8 +73,9 @@ function EditorWorkspace({ initial, exampleName }: { initial: SiteRecord; exampl
   const [issues, setIssues] = useState<ValidationIssue[]>([]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [success, setSuccess] = useState(false);
+  const [success, setSuccess] = useState<"published" | "updated" | null>(null);
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>("content");
+  const [reviewIndex,setReviewIndex] = useState(0);
   const [selectedPart,setCurrent] = useState<SitePart>("hero");
   const current = selectedPart!=="hero" && selectedPart!=="contact" && content.navigation?.hidden.includes(selectedPart) ? "hero" : selectedPart;
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -163,9 +164,20 @@ function EditorWorkspace({ initial, exampleName }: { initial: SiteRecord; exampl
     if(!frame)return;
     frame.querySelector(".fo-focus")?.classList.remove("fo-focus");
     if(!path)return;
+    const review=path.match(/^reviews\.(\d+)\./);
+    if (review && content.reviewLayout==="spotlight" && reviewIndex!==Number(review[1])) {
+      setReviewIndex(Number(review[1]));
+      requestAnimationFrame(()=>highlightVisible(frame,path));
+      return;
+    }
+    highlightVisible(frame,path);
+  }
+  function highlightVisible(frame:HTMLElement,path:string) {
     const target=frame.querySelector<HTMLElement>('[data-path="'+CSS.escape(path)+'"]') ??
       frame.querySelector<HTMLElement>('[data-part="'+current+'"]');
     if(!target)return;
+    const question=target.closest("details");
+    if (question && path.endsWith(".answer")) question.open=true;
     target.classList.add("fo-focus");
     const rect=target.getBoundingClientRect(),bounds=frame.getBoundingClientRect();
     if(rect.top<bounds.top+62 || rect.top>bounds.bottom-40 || rect.bottom<bounds.top)
@@ -190,8 +202,8 @@ function EditorWorkspace({ initial, exampleName }: { initial: SiteRecord; exampl
     setBusy(true);
     try {
       const next = await api<SiteRecord>(publishing ? "/api/site/publish" : "/api/site", { method: publishing ? "POST" : "PUT", body: JSON.stringify({ content: contentSchema.parse(content), revision: site.revision, ...(publishing ? { slug } : { draftSlug: slug }) }) });
-      setSite(next); setContent(withLayout(next.draft)); setNotice(publishing ? "홈페이지가 공개되었습니다." : "초안을 저장했어요. 공개된 내용은 바뀌지 않아요.");
-      if (publishing) { setPublishOpen(false); setSuccess(true); }
+      setSite(next); setContent(withLayout(next.draft)); setNotice(publishing ? "" : "초안을 저장했어요. 공개된 내용은 바뀌지 않아요.");
+      if (publishing) { setPublishOpen(false); setSuccess(site.status === "published" ? "updated" : "published"); }
     } catch (e) { setError((e as Error).message); if (e instanceof ApiError && e.issues) setIssues(e.issues.map(i => ({ ...i, path: i.path.replace(/^content\./, ""), step: i.step ?? fieldStep(i.path.replace(/^content\./, "")) }))); }
     finally { setBusy(false); }
   }
@@ -255,7 +267,7 @@ function EditorWorkspace({ initial, exampleName }: { initial: SiteRecord; exampl
           {sharing ? <SharingPreview content={content} ownerId={site.ownerId} slug={slug}/> :
           <BusinessTemplate content={content} ownerId={site.ownerId} preview current={current}
             onSection={part=>{if(locked)return;setCurrent(part);if(!preview){setSidebarTab("content");setPicking(null);setSidebarOpen(false);}}}
-            editing={preview?undefined:{open:edit,drop:(target,id)=>{
+            editing={preview?undefined:{open:edit,reviewIndex,setReviewIndex,drop:(target,id)=>{
               const image=images.find(i=>i.id===id);
               if(!locked&&image)putImage(target,image);
             }}}/>}
@@ -274,6 +286,9 @@ function EditorWorkspace({ initial, exampleName }: { initial: SiteRecord; exampl
         </div>
         <p className="notice">공개하면 누구나 이 주소로 방문할 수 있어요. 임시저장한 변경사항도 함께 공개돼요.</p>{feedback}<Button className="full-width" onClick={() => void save(true)} disabled={busy || uploads > 0}>{busy ? "공개 중…" : site.status === "published" ? "공개 내용 업데이트" : site.status === "private" ? "현재 초안으로 다시 공개" : "홈페이지 공개"}</Button>
       </fieldset></DialogContent></Dialog>
-    <Dialog open={success} onOpenChange={setSuccess}><DialogContent><div className="publish-success-icon"><CheckCircle2 size={32} /></div><DialogTitle>홈페이지가 공개되었습니다.</DialogTitle><DialogDescription>나만의 공간이 열렸어요. 아래 주소나 QR로 새로운 사람들과 만나보세요.</DialogDescription><p className="success-url selectable">{SITE_ORIGIN}/{site.slug}</p>{site.slug && <SiteQr url={`${SITE_ORIGIN}/${site.slug}`} label={`${content.name || "홈페이지"} 사이트 QR 코드`} fileName={`${site.slug}-qr.png`} />}<div className="dialog-actions"><Button variant="outline" onClick={async () => { try { await navigator.clipboard.writeText(`${SITE_ORIGIN}/${site.slug}`); setNotice("주소를 복사했어요."); } catch { setNotice("표시된 주소를 직접 선택해 복사해주세요."); } }}><Copy size={16} />주소 복사</Button><Button asChild><a href={`/${site.slug}`} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} />홈페이지 열기</a></Button></div><Button variant="ghost" className="full-width" onClick={() => setSuccess(false)}>계속 수정하기</Button><p role="status" className="field-hint">{notice}</p></DialogContent></Dialog>
+    {success && site.slug && <PublicationResult
+      slug={site.slug} name={content.name} updated={success==="updated"}
+      onClose={()=>setSuccess(null)} restoreFocus={()=>returnFocus.current?.focus({preventScroll:true})}
+    />}
   </div>;
 }

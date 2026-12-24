@@ -187,3 +187,27 @@ describe("브라우저가 사용하는 실제 HTTP 흐름", () => {
   });
   it("로그아웃은 서버 이미지 세션 쿠키를 제거한다", async () => { const response = await fetch(`${base}/api/session`, { method: "DELETE", headers: { Origin: base, Cookie: a.cookie } }); expect(response.status).toBe(200); expect(response.headers.get("set-cookie")).toContain("Expires=Thu, 01 Jan 1970"); });
 });
+
+describe("일정 관리 API",()=>{
+  it("인증과 요청 출처, 소유자, 수정 충돌을 확인하고 일정만 변경한다",async()=>{
+    const owner=await account(), other=await account();
+    const path="/api/site/schedule";
+    const entry={id:crypto.randomUUID(),date:"2027-02-02",title:"일정 테스트",place:"서울",status:"open",until:"",start:"",end:"",url:"",detail:""};
+    const change={action:"save",entry,revision:1,publish:false};
+    for(const user of [owner,other])
+      expect((await request(user,"/api/site","PUT",{content:EMPTY_CONTENT,revision:0})).status).toBe(200);
+    expect((await fetch(base+path,{method:"PATCH",headers:{Origin:base}})).status).toBe(401);
+    expect((await fetch(base+path,{method:"PATCH",headers:{Origin:"https://example.org",Authorization:"Bearer "+owner.idToken}})).status).toBe(403);
+    expect((await request(owner,path,"PATCH",{...change,ownerId:other.localId})).status).toBe(400);
+    expect((await request(owner,path,"PATCH",{...change,entry:{...entry,date:"2027-02-30"}})).status).toBe(400);
+    expect((await request(owner,path,"PATCH",{...change,publish:true})).status).toBe(400);
+    const saved=await request(owner,path,"PATCH",change);
+    expect(saved.status).toBe(200);
+    expect((await saved.json()).draft.schedule).toEqual([entry]);
+    expect((await request(owner,path,"PATCH",change)).status).toBe(409);
+    expect((await request(other,path,"PATCH",{action:"delete",revision:1,id:entry.id})).status).toBe(404);
+    expect((await (await request(owner,"/api/site")).json()).draft.schedule).toEqual([entry]);
+    expect((await request(owner,path,"PATCH",{action:"delete",revision:2,id:entry.id})).status).toBe(200);
+    expect((await (await request(owner,"/api/site")).json()).draft.schedule).toEqual([]);
+  });
+});

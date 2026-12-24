@@ -10,7 +10,7 @@ export type Identity = z.infer<typeof identitySchema>;
 
 export function personalize(content: SiteContent, identity: Identity): SiteContent {
   // Keep the layout and photography without attributing a sample CV to a real person.
-  return { ...content, ...identity, sectionPhotos:{}, about: "", career: [], schedule: [], services: [], projects: [],
+  return { ...content, ...identity, sectionPhotos:{},actions:[],highlights:[],reviews:[],faq:[], about: "", career: [], schedule: [], services: [], projects: [],
     navigation: content.navigation ? {...content.navigation,names:{}} : {mode:"scroll",names:{},order:["about","career","services","projects","schedule"],hidden:[]}, region: "", hours: "", headings: { servicesTitle: "전문 분야", projectsTitle: "주요 작업", contactTitle: "협업 및 문의", contactIntro: "함께하고 싶은 일을 알려주세요." } };
 }
 

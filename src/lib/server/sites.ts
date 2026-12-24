@@ -1,5 +1,6 @@
 import "server-only";
-import { onlyVisible } from "@/lib/site-structure";
+import { MAX_EVENTS, onlyVisible, type SiteEvent } from "@/lib/site-structure";
+import { scheduleHidden, type ScheduleChange } from "@/lib/schedule";
 import { FieldPath } from "firebase-admin/firestore";
 import { EMPTY_CONTENT, imageIds, publishIssues, slugError, type SiteContent, type SiteRecord, type PublicSite } from "@/lib/schema";
 import { admin, AppError } from "./firebase";
@@ -48,6 +49,46 @@ export async function saveSite(uid: string, content: SiteContent, revision: numb
     return updated;
   });
 }
+// Only the selected event may cross from a private draft to the live document.
+export async function changeSchedule(uid:string, change:ScheduleChange):Promise<SiteRecord> {
+  const {db}=admin();
+  const id=change.action==="delete" ? change.id : change.entry.id;
+  function update(entries:SiteEvent[] = []) {
+    if (change.action==="delete") return entries.filter(e=>e.id!==id);
+    if (entries.some(e=>e.id===id)) return entries.map(e=>e.id===id ? change.entry : e);
+    if (entries.length>=MAX_EVENTS) throw new AppError(400,"일정은 최대 50개까지 등록할 수 있어요. 지난 일정을 삭제한 뒤 다시 시도해 주세요.");
+    return [...entries,change.entry];
+  }
+  return db.runTransaction(async tx=>{
+    const ref=db.doc(`sites/${uid}`);
+    const snap=await tx.get(ref);
+    if (!snap.exists) throw new AppError(404,"홈페이지를 먼저 만들어 주세요.");
+    const site=snap.data() as SiteRecord;
+    if (site.revision!==change.revision) throw new AppError(409,"다른 창에서 변경했어요. 최신 일정을 불러온 후 다시 시도해 주세요.");
+    const live=site.status==="published" && site.published && site.slug;
+    const onSite=!!live && site.published?.schedule?.some(e=>e.id===id);
+    if (change.action==="delete" && !onSite && !site.draft.schedule?.some(e=>e.id===id))
+      throw new AppError(404,"이미 삭제된 일정이에요.");
+    const applyLive=change.action==="delete" ? onSite : change.publish;
+    const now=new Date().toISOString();
+    const next:SiteRecord={...site,draft:{...site.draft,schedule:update(site.draft.schedule)},revision:site.revision+1,savedAt:now};
+    if (applyLive) {
+      if (!live || !site.published) throw new AppError(400,"홈페이지를 먼저 공개해 주세요.");
+      if (change.action==="save" && scheduleHidden(site)) throw new AppError(400,"편집기에서 일정 메뉴를 표시하고 홈페이지를 업데이트해 주세요.");
+      const publicRef=db.doc(`publicSites/${site.slug}`);
+      const current=await tx.get(publicRef);
+      if (current.data()?.ownerId!==uid) throw new AppError(409,"공개 상태가 바뀌었어요. 최신 일정을 불러와 주세요.");
+      const schedule=update(site.published.schedule);
+      next.published={...site.published,schedule};
+      next.publishedAt=now;
+      tx.update(publicRef,{"content.schedule":schedule,publishedAt:now});
+    }
+    tx.update(ref,{draft:next.draft,revision:next.revision,savedAt:now,
+      ...(applyLive ? {published:next.published,publishedAt:now} : {})});
+    return next;
+  });
+}
+
 export async function unpublishSite(uid: string, revision: number) {
   const { db } = admin();
   return db.runTransaction(async tx => {

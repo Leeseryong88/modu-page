@@ -1,0 +1,176 @@
+/* Scoped to the editor's post-publication dialog, including the QR component. */
+.dialog-content.publication-result {
+  width: min(460px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 32px 28px 26px;
+  border: 0;
+  border-radius: 22px;
+  color: #19191b;
+  box-shadow: 0 20px 70px #11131a26;
+  overscroll-behavior: contain;
+  letter-spacing: -.025em;
+}
+
+.publication-result .dialog-close {
+  top: 10px;
+  right: 10px;
+  color: #66666b;
+  border-radius: 50%;
+}
+
+.publication-result header {
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.publication-check {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 15px;
+  border-radius: 50%;
+  background: #e6f7ed;
+  color: #167b4c;
+}
+
+.publication-result h2 {
+  font-size: 23px;
+  line-height: 1.4;
+  font-weight: 680;
+  outline: none;
+}
+
+.publication-result header p {
+  margin: 7px 0 0;
+  color: #66666d;
+  font-size: 14px;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+
+.publication-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 7px 6px 15px;
+  border-radius: 12px;
+  background: #f5f5f6;
+}
+
+.publication-link > span {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  letter-spacing: -.012em;
+  line-height: 1.5;
+  color: #34343a;
+}
+
+.publication-link button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 82px;
+  min-height: 40px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid #e3e3e6;
+  border-radius: 8px;
+  background: white;
+  box-shadow: 0 1px 2px #17171c08;
+}
+
+.publication-link button:hover { border-color: #b6b6bb; }
+.publication-link button[data-copied=true] { color: #137049; }
+.publication-result .publication-help { margin: 6px 0 0; font-size: 13px; color: #8e421e; }
+
+.publication-result .site-qr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 22px 0;
+}
+
+.publication-result .site-qr img,
+.publication-result .site-qr-pending {
+  flex: none;
+  width: 116px;
+  height: 116px;
+  padding: 5px;
+  border: 1px solid #e7e7ea;
+  border-radius: 12px;
+  background: white;
+  font-size: 12px;
+}
+
+.publication-result .site-qr figcaption {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.publication-result .site-qr .button {
+  min-height: 40px;
+  padding: 8px 13px;
+  gap: 6px;
+  border-color: #dedee2;
+  border-radius: 9px;
+  font-size: 13px;
+  color: #39393e;
+}
+
+.publication-result footer {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 10px;
+  padding-top: 20px;
+  border-top: 1px solid #ededee;
+}
+
+.publication-result footer .button {
+  border-radius: 11px;
+  padding-inline: 8px;
+  gap: 5px;
+  letter-spacing: -.03em;
+}
+.publication-result footer .button-outline { border-color: #dedee2; color: #363638; }
+.publication-result .button-outline:hover:not(:disabled) { background: #f6f6f7; }
+.publication-result :is(button,a):focus-visible { outline: 2px solid #575861; outline-offset: 2px; }
+
+@media (max-width: 480px) {
+  .dialog-content.publication-result { padding: 26px 18px 18px; border-radius: 18px; }
+  .publication-result .dialog-close { top: 5px; right: 5px; }
+  .publication-result header { margin-bottom: 18px; }
+  .publication-result h2 { font-size: 21px; }
+  .publication-result header p { font-size: 13px; }
+  .publication-result .site-qr { gap: 14px; padding: 19px 0; }
+  .publication-result .site-qr img, .publication-result .site-qr-pending { width: 104px; height: 104px; }
+  .publication-link { padding-left: 12px; gap: 7px; }
+  .publication-link > span { font-size: 13px; }
+  .publication-link button { width: 76px; min-height: 44px; }
+  .publication-result .site-qr .button { min-height: 44px; }
+  .publication-result footer { padding-top: 16px; gap: 8px; }
+  .publication-result footer .button { font-size: 14px; padding-inline: 4px; }
+}
+
+@media (max-width: 350px) {
+  .publication-result footer { grid-template-columns: 1fr; }
+  .publication-result footer a { grid-row: 1; }
+}
+@media (max-height: 530px) {
+  .dialog-content.publication-result { padding-block: 18px; }
+  .publication-result header { margin-bottom: 13px; }
+  .publication-check { display: none; }
+  .publication-result h2 { padding-inline: 22px; font-size: 19px; }
+  .publication-result .site-qr { padding-block: 12px; }
+  .publication-result footer { padding-top: 12px; }
+}

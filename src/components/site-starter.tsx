@@ -51,7 +51,7 @@ export function SiteStarter({ site, exampleSlug, onStarted, onContinue }: {
     } catch (e) { setError((e as Error).message); }
     finally { pending.current = false; setBusy(false); }
   }
-  const replacementNotice = replacing ? `현재 초안 ‘${site.draft.name || "작성 중인 홈페이지"}’의 내용을 바꿉니다. 공개 중인 홈페이지와 주소는 유지돼요.` : identity ? "이름과 소개, 표지 사진만 비공개로 저장합니다. 경력과 작업은 직접 추가하세요." : "예시의 글과 사진, 디자인을 비공개로 복사해요. 공개 전 이름과 경력을 내 정보로 바꿔주세요.";
+  const replacementNotice = replacing ? `현재 초안 ‘${site.draft.name || "작성 중인 홈페이지"}’의 내용을 바꿉니다. 공개 중인 홈페이지와 주소는 유지돼요.` : identity ? "이름과 소개, 표지 사진만 비공개로 저장합니다. 경력과 작업은 직접 추가하세요." : "예시의 글과 사진, 디자인을 비공개로 복사해요. 공개 전 이름·경력·수치·후기·일정을 내 정보로 바꿔주세요.";
   return <div className="site-starter">
     <header className="starter-header"><BrandLogo /><Link href="/dashboard">관리 화면</Link></header>
     <main id="main" className="starter-main">

@@ -104,3 +104,9 @@
 .new-workspace .work-canvas .fo-page{--bar:54px}
 }
 @media(max-height:540px) and (max-width:900px){.new-workspace .work-bar>span,.new-workspace .sidebar-heading{display:none}.new-workspace .sidebar-body{max-height:42dvh}}
+
+.cp-group{display:grid;gap:12px;border-top:1px solid #e2e7df;padding-top:18px}
+.cp-group h3{font-size:16px;font-weight:650;margin:0}
+.cp-group p,.content-panel .cp-note{font-size:13px;line-height:1.6;margin:0;color:#616963;word-break:keep-all}
+.cp-group summary{overflow-wrap:anywhere}
+.look-picker .cp-field{width:100%;min-width:0}

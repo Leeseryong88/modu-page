@@ -3,7 +3,8 @@ import { EMPTY_CONTENT, contentSchema, imageIds, publishIssues, type SiteContent
 import { EXAMPLES } from "@/lib/examples";
 import { startSite } from "@/lib/server/start-site";
 import { admin } from "@/lib/server/firebase";
-import { deleteSite, getSite, getPublicSite, listPublicSites, saveSite, unpublishSite } from "@/lib/server/sites";
+import { blankEvent, scheduleRows } from "@/lib/schedule";
+import { changeSchedule, deleteSite, getSite, getPublicSite, listPublicSites, saveSite, unpublishSite } from "@/lib/server/sites";
 beforeAll(() => {
   if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error("이 검증은 Firebase Emulator에서만 실행할 수 있습니다. npm run test:firebase를 실행하세요.");
   process.env.FIREBASE_PROJECT_ID = "demo-woori"; process.env.FIREBASE_STORAGE_BUCKET = "demo-woori.appspot.com"; process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS = "true";
@@ -40,7 +41,7 @@ describe("예시에서 내 홈페이지 시작하기", () => {
     await saveSite(owner,draft,saved.revision,slug);
     expect((await getPublicSite(slug))!.content).toEqual(draft);
   });
-  it.each(["workshop", "bookclub", "cafe", "chef", "diver", "director"])("%s의 디자인·글·사진을 독립된 초안으로 복사하고 수정·공개한다", async exampleSlug => {
+  it.each(["workshop", "bookclub", "cafe", "chef", "diver", "director", "trainer"])("%s의 디자인·글·사진을 독립된 초안으로 복사하고 수정·공개한다", async exampleSlug => {
     const owner = uid(); const example = EXAMPLES.find(item => item.slug === exampleSlug)!;
     const before = structuredClone(example);
     const site = await startSite(owner, exampleSlug, 0);
@@ -217,5 +218,68 @@ describe("실제 Firestore 트랜잭션", () => {
     const owner = uid(), content = await validContent(owner), slug = `image-${crypto.randomUUID().slice(0, 8)}`;
     const site = await saveSite(owner, content, 0, slug); await saveSite(owner, { ...content, hero: null }, site.revision);
     expect((await getPublicSite(slug))?.content.hero).toEqual(content.hero); expect((await admin().db.doc(`sites/${owner}/media/${content.hero!.id}`).get()).exists).toBe(true);
+  });
+});
+
+describe("홈페이지와 독립적인 일정 관리",()=>{
+  const make=(title:string)=>({...blankEvent("2027-05-09"),title});
+  it("선택한 일정만 즉시 반영하고 글, 이미지, 다른 일정의 비공개 편집을 보호한다",async()=>{
+    const owner=uid(),slug="plan-"+crypto.randomUUID().slice(0,8);
+    const original={...await validContent(owner),schedule:[make("수업"),make("촬영")]};
+    const first=await saveSite(owner,original,0,slug);
+    const draft={...original,hero:null,name:"아직 공개하지 않을 초안",schedule:[original.schedule[0],{...original.schedule[1],title:"다른 초안"}]};
+    const edited=await saveSite(owner,draft,first.revision);
+    const event={...original.schedule[0],title:"수정한 수업",status:"closed" as const};
+    const change={action:"save" as const,entry:event,publish:true,revision:edited.revision};
+    const saved=await changeSchedule(owner,change);
+    expect(saved.revision).toBe(edited.revision+1);
+    expect(saved.firstPublishedAt).toBe(first.firstPublishedAt);
+    expect(saved.draft).toEqual({...draft,schedule:[event,draft.schedule[1]]});
+    expect(saved.published).toEqual({...original,schedule:[event,original.schedule[1]]});
+    expect((await getPublicSite(slug))?.content).toEqual(saved.published);
+    expect(scheduleRows(saved).filter(row=>row.changed).map(row=>row.entry.title)).toEqual(["다른 초안"]);
+    await expect(changeSchedule(owner,change)).rejects.toThrow("다른 창");
+    const pending=make("연습");
+    const updated=await changeSchedule(owner,{...change,entry:pending,publish:false,revision:saved.revision});
+    expect(updated.publishedAt).toBe(saved.publishedAt);
+    expect(updated.draft.schedule).toHaveLength(3);
+    expect((await getPublicSite(slug))?.content).toEqual(saved.published);
+    const removed=await changeSchedule(owner,{action:"delete",id:event.id,revision:updated.revision});
+    expect(removed.draft.schedule).toEqual([draft.schedule[1],pending]);
+    expect((await getPublicSite(slug))?.content.schedule).toEqual([original.schedule[1]]);
+    await unpublishSite(owner,removed.revision);
+  });
+  it("초안에서 먼저 삭제한 공개 일정도 찾아서 제거하고 비공개 전환 후에는 자동 공개하지 않는다",async()=>{
+    const owner=uid(),slug="plan-"+crypto.randomUUID().slice(0,8);
+    const entry=make("개별 상담");
+    const original=await validContent(owner);
+    const first=await saveSite(owner,original,0,slug);
+    const added=await changeSchedule(owner,{action:"save",revision:first.revision,entry,publish:true});
+    expect((await getPublicSite(slug))?.content.schedule).toEqual([entry]);
+    const edited=await saveSite(owner,original,added.revision);
+    expect(scheduleRows(edited)[0].onlyPublic).toBe(true);
+    const result=await changeSchedule(owner,{action:"delete",revision:edited.revision,id:entry.id});
+    expect((await getPublicSite(slug))?.content.schedule).toEqual([]);
+    const off=await unpublishSite(owner,result.revision);
+    await expect(changeSchedule(owner,{action:"save",revision:off.revision,entry,publish:true})).rejects.toThrow("먼저 공개");
+    const next=await changeSchedule(owner,{action:"save",revision:off.revision,entry,publish:false});
+    expect(next.status).toBe("private");
+    expect(next.draft.schedule).toEqual([entry]);
+    expect(await getPublicSite(slug)).toBeNull();
+  });
+  it("일정이 숨겨져 있거나 가득 찬 경우 새 일정을 공개하지 않는다",async()=>{
+    const owner=uid(),slug="plan-"+crypto.randomUUID().slice(0,8);
+    const content=contentSchema.parse({...await validContent(owner),
+      navigation:{hidden:["schedule"],mode:"tabs",names:{},order:["schedule","about","career","services","projects"]}});
+    const site=await saveSite(owner,content,0,slug);
+    const entry=make("비공개 수업");
+    await expect(changeSchedule(owner,{action:"save",revision:site.revision,entry,publish:true})).rejects.toThrow("일정 메뉴");
+    const stored=await changeSchedule(owner,{action:"save",revision:site.revision,entry,publish:false});
+    expect(stored.draft.schedule).toEqual([entry]);
+    expect((await getPublicSite(slug))?.content.schedule).toEqual([]);
+    const full=await saveSite(owner,{...content,schedule:Array.from({length:50},()=>make("수업"))},stored.revision);
+    await expect(changeSchedule(owner,{action:"save",revision:full.revision,entry,publish:false})).rejects.toThrow("50개");
+    expect((await getSite(owner)).revision).toBe(full.revision);
+    await unpublishSite(owner,full.revision);
   });
 });

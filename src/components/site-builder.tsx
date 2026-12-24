@@ -59,6 +59,31 @@ export function DesignPresets({content:c,change,choose,ownerId}:{content:SiteCon
         <span><b>{d.name}</b>{chosen && <Check size={17}/>}</span>
       </button>;
     })}
+    <h3>글꼴과 배치</h3>
+    <label className="cp-field"><span>제목 글꼴</span>
+      <select value={c.typography??"default"} onChange={e=>{
+        const typography=e.target.value as SiteContent["typography"];
+        change(o=>({...o,typography}));choose("hero");
+      }}>
+        <option value="default">디자인 기본</option><option value="sans">고딕</option><option value="serif">명조</option>
+      </select>
+    </label>
+    <label className="cp-field"><span>전문 분야 배치</span>
+      <select value={c.serviceLayout??"auto"} onChange={e=>{
+        const serviceLayout=e.target.value as SiteContent["serviceLayout"];
+        change(o=>({...o,serviceLayout}));if(!nav.hidden.includes("services"))choose("services");
+      }}>
+        <option value="auto">사진에 맞춰 자동</option><option value="cards">카드형</option><option value="rows">목록형</option>
+      </select>
+    </label>
+    <label className="cp-field"><span>후기 배치</span>
+      <select value={c.reviewLayout??"cards"} onChange={e=>{
+        const reviewLayout=e.target.value as SiteContent["reviewLayout"];
+        change(o=>({...o,reviewLayout}));if(!nav.hidden.includes("reviews"))choose("reviews");
+      }}>
+        <option value="cards">카드 모아 보기</option><option value="spotlight">하나씩 넘겨 보기</option>
+      </select>
+    </label>
     <h3>강조 색상</h3>
     <div className="look-swatches">{Object.entries(COLORS).map(([color,swatch])=>
       <button key={color} aria-label={swatch.name} title={swatch.name} aria-pressed={c.color===color}

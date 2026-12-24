@@ -101,7 +101,7 @@
 .quick-art{background:#f5f3f0;padding:32px;display:grid;align-content:center;gap:24px}
 .quick-art .profile-cover{border-radius:9px;overflow:hidden;box-shadow:0 12px 26px #0002}
 .quick-art .pc-frame{min-height:54cqw}
-.quick-choices{display:flex;gap:18px;justify-content:center;font-size:13px}
+.quick-choices{display:flex;gap:clamp(9px,1vw,16px);justify-content:center;font-size:13px}
 .quick-choices img{width:88px;aspect-ratio:1.76;object-fit:cover;border-radius:5px;margin-bottom:7px}
 .quick-choices [aria-pressed=true] img{outline:2px solid #ff592c;outline-offset:2px}
 .quick-dialog form{padding:46px 38px 30px}
@@ -197,4 +197,4 @@
 .mp-designs{display:flex;gap:4px;align-items:center;background:#f4f4f4;padding:4px;border-radius:30px}
 .mp-designs button{padding:8px 15px;font-size:14px;letter-spacing:-.05em;border-radius:24px;color:#656565}
 .mp-designs button[aria-pressed=true]{color:white;background:#171717}
-@media(max-width:710px){.mp-show .mp-caption{justify-content:center;width:95%;margin-top:18px}.mp-designs{margin:0 20%}.mp-show .mp-caption>:is(button,a){font-size:13px}.mp-designs button{white-space:nowrap}}
+@media(max-width:710px){.mp-show .mp-caption{justify-content:center;width:95%;margin-top:18px}.mp-designs{margin:0 auto;flex-basis:100%;justify-content:center}.mp-show .mp-caption>:is(button,a){font-size:13px}.mp-designs button{white-space:nowrap;padding-inline:clamp(8px,3vw,15px)}}
