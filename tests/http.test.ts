@@ -22,6 +22,29 @@ beforeAll(async () => {
   [a, b] = await Promise.all([account(), account()]);
 });
 describe("브라우저가 사용하는 실제 HTTP 흐름", () => {
+  it("메인 주소의 최초 응답에 카카오톡과 SNS용 대표 이미지가 포함된다", async () => {
+    const headers = { "User-Agent": "Kakaotalk-scrap/1.0" };
+    const response = await fetch(base + "/", { headers });
+    expect(response.status).toBe(200);
+    const head = (await response.text()).split("</head>")[0];
+    expect(head).toContain('property="og:site_name" content="모두의페이지"');
+    expect(head).toContain('property="og:title" content="모두의페이지 | 퍼스널 브랜딩 사이트 만들기"');
+    expect(head).toContain('property="og:description" content="내 소개와 포트폴리오');
+    const canonical = head.match(/property="og:url" content="([^"]+)"/)?.[1];
+    expect(new URL(canonical!).href).toBe(new URL("/", base).href);
+    expect(head).toContain('property="og:image:width" content="1200"');
+    expect(head).toContain('property="og:image:height" content="630"');
+    expect(head).toContain('name="twitter:card" content="summary_large_image"');
+    const images = Array.from(head.matchAll(/property="og:image" content="([^"]+)"/g), match => match[1]);
+    expect(images).toHaveLength(1);
+    expect(images[0]).toMatch(/^https?:\/\//);
+    expect(new URL(images[0]).origin).toBe(base);
+    expect(head).toContain('name="twitter:image" content="' + images[0] + '"');
+    const image = await fetch(images[0], { headers, redirect: "error" });
+    expect(image.status).toBe(200);
+    expect(image.headers.get("content-type")).toBe("image/jpeg");
+    expect(await sharp(Buffer.from(await image.arrayBuffer())).metadata()).toMatchObject({format:"jpeg",width:1200,height:630});
+  });
   it("브라우저에서 최적화한 WebP는 재압축하지 않고 전송 한도와 메타데이터 제거를 지킨다", async()=>{
     const owner=await account();
     const send=(image:Buffer)=>fetch(base+"/api/media/upload",{method:"POST",headers:{
