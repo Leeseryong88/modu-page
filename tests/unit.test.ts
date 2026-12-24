@@ -1,15 +1,90 @@
-import { eventSchema, scheduleSchema, appendPhotos, navigationFor, navigationSchema, sectionsFor, onlyVisible } from "@/lib/site-structure";
+import { applyDesign, designs, eventSchema, illustrationFor, scheduleSchema, appendPhotos, navigationFor, navigationSchema, sectionsFor, onlyVisible } from "@/lib/site-structure";
 import { identitySchema, personalize, suggestedAddress } from "@/lib/personalize";
 import { describe, expect, it } from "vitest";
 import { COLORS } from "@/lib/brand";
 import { authReturnPath, exampleEditorHref } from "@/lib/start-path";
-import { EXAMPLES } from "@/lib/examples";
+import { EXAMPLES, SIGNATURES } from "@/lib/examples";
 import { getExampleStory } from "@/lib/example-stories";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { DEFAULT_LAYOUT, SECTION_TEMPLATES, sectionForField } from "@/lib/section-layouts";
 import { contentSchema, EMPTY_CONTENT, imageIds, kakaoUrl, publishIssues, safeHttpUrl, slugError } from "@/lib/schema";
 import { defaultCrop, dragCrop, imageStyle, placeImage } from "@/lib/image-layout";
+import { shareInfo } from "@/lib/sharing";
+import { renderShareImage } from "@/lib/server/share-image";
+import sharp from "sharp";
+
+describe("공유 및 검색", () => {
+  const original = SIGNATURES[0].content;
+  const image = original.projects[0].image!;
+  it("이전 사이트와 비어 있는 항목은 현재 이름, 소개, 표지 사진을 따라간다", () => {
+    const info = shareInfo(original);
+    expect(info).toMatchObject({title:original.name,description:original.tagline,image:{id:original.hero!.id}});
+    const c = {...original,sharing:{title:"  ",description:" 새 소개 ",image:null},name:"이름 수정",heroPosition:"top" as const};
+    expect(shareInfo(c)).toMatchObject({title:"이름 수정",description:"새 소개",image:{crop:{y:0}}});
+    expect(shareInfo({...c,hero:null}).image).toBeNull();
+    expect(shareInfo({...original,sharing:{title:"다른 제목"}}).description).toBe(original.tagline);
+  });
+  it("공유 사진과 구도는 표지 및 포트폴리오와 독립적으로 저장한다", () => {
+    const changed=placeImage({...original,projects:[],sharing:{title:"새 제목"}},"share",{...image,crop:defaultCrop("bottom")});
+    expect(shareInfo(changed)).toMatchObject({title:"새 제목",image:{id:image.id,crop:{y:100}}});
+    expect(changed.hero).toEqual(original.hero);
+    expect(imageIds(changed)).toEqual([original.hero!.id,image.id]);
+    expect(contentSchema.parse(changed)).toEqual(changed);
+    expect(imageIds(placeImage(changed,"share",original.hero!))).toEqual([original.hero!.id]);
+  });
+  it.each([{title:"글".repeat(81)},{description:"글".repeat(201)},{image:{...image,id:"다른경로"}},{url:"https://example.org"}])("공유 설정의 잘못된 입력 차단 %#", sharing=>{
+    expect(contentSchema.safeParse({...original,sharing}).success).toBe(false);
+  });
+  it("미리보기 구도를 따라 위·아래 선택과 전체 보기 여백을 공유용 JPEG에 반영한다", async()=>{
+    const data = await sharp({create:{width:80,height:160,channels:3,background:"#ff0000"}})
+      .composite([{input:{create:{width:80,height:80,channels:3,background:"#0000ff"}},top:80,left:0}]).png().toBuffer();
+    const first=await renderShareImage(data,defaultCrop("top"));
+    expect(await sharp(first).metadata()).toMatchObject({format:"jpeg",width:1200,height:630});
+    const color=async (jpeg:Buffer)=>Array.from(await sharp(jpeg).extract({left:10,top:10,width:1,height:1}).raw().toBuffer());
+    expect((await color(first))[0]).toBeGreaterThan(245);
+    expect((await color(await renderShareImage(data,{...defaultCrop("bottom"),zoom:2})))[2]).toBeGreaterThan(245);
+    expect(Math.min(...await color(await renderShareImage(data,defaultCrop("center","contain"))))).toBeGreaterThan(230);
+  });
+});
+
+describe("개인 사이트 디자인과 메뉴 편집", () => {
+  it("시작 화면의 세 표지가 실제 편집 디자인과 일치한다", () => {
+    expect(SIGNATURES.map(s=>s.content.layout.top)).toEqual(["cinema","ocean","studio"]);
+    expect(SIGNATURES.map(s=>s.content.layout)).toEqual(designs.map(d=>d.layout));
+    expect(designs.some(d=>d.id===EMPTY_CONTENT.layout.top)).toBe(true);
+  });
+  it.each(designs)("$name 디자인으로 바꿔도 내 사진, 문구, 탭과 비공개 설정을 보존한다", design=>{
+    const c = SIGNATURES[1].content;
+    const navigation = navigationSchema.parse({...navigationFor(c),hidden:["career"]});
+    const next = applyDesign({...c,navigation},design);
+    expect(contentSchema.parse(next)).toEqual({...c,navigation,layout:design.layout,color:design.color,gallery:design.gallery});
+    expect(navigationFor(applyDesign(SIGNATURES[0].content,design))).toEqual(navigationFor(SIGNATURES[0].content));
+  });
+  it("공개에서 제외한 소개·서비스·일정에만 등록된 사진과 제목을 제거한다",()=>{
+    const src = SIGNATURES[1].content;
+    const photo=()=>({id:crypto.randomUUID(),width:900,height:600});
+    const about=photo(), service=photo(), schedule=photo(), career=photo();
+    let draft=placeImage(src,"about",about);
+    draft=placeImage(draft,"schedule",schedule);
+    draft=placeImage(draft,"career",career);
+    draft=placeImage(draft,`service:${draft.services[1].id}`,service);
+    const saved=contentSchema.parse({...draft,navigation:{...navigationFor(src),hidden:["about","services","schedule"]}});
+    expect(saved.services[1].image).toEqual(service);
+    expect(imageIds(saved)).toEqual(expect.arrayContaining([about.id,service.id,schedule.id,career.id]));
+    const visible=onlyVisible(saved);
+    expect(visible.sectionPhotos).toEqual({career});
+    expect(visible.headings?.servicesIntro).toBeUndefined();
+    expect(visible.navigation?.names.services).toBeUndefined();
+    expect(imageIds(visible).sort()).toEqual([...imageIds(src),career.id].sort());
+  });
+  it("명시적으로 지운 사진과 비공개 작업을 자동 배치하지 않는다",()=>{
+    const c=SIGNATURES[1].content;
+    expect(illustrationFor(c,undefined,0)).toEqual(c.projects[0].image);
+    expect(illustrationFor(c,null,0)).toBeNull();
+    expect(illustrationFor({...c,navigation:{...navigationFor(c),hidden:["projects"]}},undefined,0)).toBeUndefined();
+  });
+});
 
 describe("사진 배치와 구도 호환성", () => {
   const image = { id: "00000000-0000-4000-8000-000000000001", width: 1200, height: 800 };

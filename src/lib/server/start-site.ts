@@ -38,9 +38,11 @@ export async function startSite(uid: string, exampleSlug: string | null, revisio
       images.set(oldId, image);
     }
     const copied = (image: SiteImage | null) => image ? images.get(image.id)! : null;
+    if (content.sharing?.image) content.sharing.image = copied(content.sharing.image);
     content.hero = copied(content.hero); content.logo = copied(content.logo);
     content.projects = content.projects.map(item => ({ ...item, id: crypto.randomUUID(), image: copied(item.image) }));
-    content.services = content.services.map(item => ({ ...item, id: crypto.randomUUID() }));
+    content.services = content.services.map(item => ({ ...item, id: crypto.randomUUID(), ...(item.image && {image:copied(item.image)}) }));
+    if (content.sectionPhotos) content.sectionPhotos = Object.fromEntries(Object.entries(content.sectionPhotos).map(([key,value])=>[key,copied(value ?? null)]));
     // Fictional contact destinations must never receive a real visitor's inquiry.
     content.phone = ""; content.kakao = ""; content.address = ""; content.links = [];
   }

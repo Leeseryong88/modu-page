@@ -22,6 +22,84 @@ beforeAll(async () => {
   [a, b] = await Promise.all([account(), account()]);
 });
 describe("브라우저가 사용하는 실제 HTTP 흐름", () => {
+  it("브라우저에서 최적화한 WebP는 재압축하지 않고 전송 한도와 메타데이터 제거를 지킨다", async()=>{
+    const owner=await account();
+    const send=(image:Buffer)=>fetch(base+"/api/media/upload",{method:"POST",headers:{
+      Origin:base,Authorization:"Bearer "+owner.idToken,"Content-Type":"image/webp","X-Image-Id":crypto.randomUUID()
+    },body:new Uint8Array(image)});
+    const load=async (image:Buffer)=>{
+      const result=await send(image);
+      expect(result.status).toBe(200);
+      const info=await result.json();
+      const file=await fetch(base+"/api/media/"+owner.localId+"/"+info.id,{headers:{Cookie:owner.cookie}});
+      expect(file.status).toBe(200);
+      return Buffer.from(await file.arrayBuffer());
+    };
+    const input=sharp({create:{width:3200,height:800,channels:3,background:"#b23674"}});
+    const clean=await input.clone().webp({quality:94}).toBuffer();
+    expect((await load(clean)).equals(clean)).toBe(true);
+    const tagged=await input.clone().withMetadata().webp().toBuffer();
+    expect((await sharp(tagged).metadata()).exif).toBeDefined();
+    expect((await sharp(await load(tagged)).metadata()).exif).toBeUndefined();
+    expect((await send(Buffer.alloc(4000001))).status).toBe(413);
+  });
+  it("카카오톡과 SNS는 공개본의 공유 문구와 전용 사진만 읽고, 초기화하면 홈페이지 정보를 사용한다", async()=>{
+    const owner=await account();
+    const hero=await upload(owner,"#174ac7"), photo=await upload(owner,"#f22525");
+    const slug="share-"+crypto.randomUUID().slice(0,8);
+    const content={...EMPTY_CONTENT,hero,name:"한지우",tagline:"브랜드 디자이너",industry:"프리랜서·창작자"};
+    const sharing={title:"한지우 작업실",description:"브랜드 디자인과 협업 문의",image:photo};
+    const url=base+"/"+slug;
+    const raw=base+"/api/media/"+owner.localId+"/"+photo.id;
+    const head=async (agent="Kakaotalk-scrap/1.0")=>{
+      const res=await fetch(url,{headers:{"User-Agent":agent}});
+      expect(res.status).toBe(200);
+      return (await res.text()).split("</head>")[0];
+    };
+    const imageUrl=(html:string)=>{
+      const src=html.match(/property="og:image" content="([^"]+)"/)?.[1];
+      expect(src?.startsWith(url+"/share/")).toBe(true);
+      return src!;
+    };
+    const custom={...content,sharing};
+    const save=async (revision:number,publish:boolean,draft:unknown)=>{
+      const res=await request(owner,publish?"/api/site/publish":"/api/site",publish?"POST":"PUT",{content:draft,revision,...(publish?{slug}:{})});
+      expect(res.status).toBe(200);
+      return (await res.json()) as SiteRecord;
+    };
+    const draft=await save(0,false,custom);
+    expect(draft.draft.sharing).toEqual(sharing);
+    expect((await fetch(raw)).status).toBe(404);
+    expect((await fetch(url+"/share/1.jpg")).status).toBe(404);
+    const published=await save(draft.revision,true,custom);
+    const html=await head();
+    expect(html).toContain("<title>"+sharing.title+"</title>");
+    expect(html).toContain('name="description" content="'+sharing.description+'"');
+    expect(html).toContain('property="og:title" content="'+sharing.title+'"');
+    expect(html).toContain('property="og:description" content="'+sharing.description+'"');
+    const photoUrl=imageUrl(html);
+    const twitter=await head("Twitterbot/1.0");
+    expect(twitter).toContain('name="twitter:card" content="summary_large_image"');
+    expect(twitter).toContain('name="twitter:image" content="'+photoUrl+'"');
+    const jpeg=await fetch(photoUrl);
+    expect(jpeg.headers.get("content-type")).toBe("image/jpeg");
+    const data=Buffer.from(await jpeg.arrayBuffer());
+    expect(await sharp(data).metadata()).toMatchObject({width:1200,height:630});
+    expect((await sharp(data).stats()).channels[0].mean).toBeGreaterThan(220);
+    const next=await save(published.revision,false,content);
+    expect(imageUrl(await head())).toBe(photoUrl);
+    const reset=await save(next.revision,true,content);
+    const restored=await head();
+    expect(restored).toContain('property="og:title" content="'+content.name+'"');
+    expect(restored).toContain('property="og:description" content="'+content.tagline+'"');
+    const heroUrl=imageUrl(restored);
+    expect(heroUrl).not.toBe(photoUrl);
+    expect((await fetch(photoUrl)).status).toBe(404);
+    expect((await fetch(raw)).status).toBe(404);
+    expect((await fetch(heroUrl)).status).toBe(200);
+    expect((await request(owner,"/api/site/unpublish","POST",{revision:reset.revision})).status).toBe(200);
+    expect((await fetch(heroUrl)).status).toBe(404);
+  },60000);
   it("이미지 보관함은 소유자만 조회하며 미배치 사진은 공개하지 않는다", async () => {
     const owner = await account();
     const image = await upload(owner);

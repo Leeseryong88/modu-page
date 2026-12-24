@@ -7,11 +7,12 @@ export type BusinessExample = {
   hero: string; detail: string; content: SiteContent; imageSources: Record<string, string>;
 };
 type ExampleInput = Omit<BusinessExample, "content" | "imageSources" | "detail"> & {
+  illustrate?:boolean;
   schedule?: SiteContent["schedule"]; navigation?: SiteContent["navigation"]; gallery?:SiteContent["gallery"];
   specialty?: string; career?: SiteContent["career"]; headings?: SiteContent["headings"];
   name: string; industry: SiteContent["industry"]; region: string; tagline: string; about: string;
   color: SiteContent["color"]; hours: string; layout: SiteContent["layout"]; phone?: string;
-  services: [string, string][]; photos: [title: string, description: string, image: string][];
+  services: [string, string, string?][]; photos: [title: string, description: string, image: string, meta?:string][];
 };
 function example(data: ExampleInput, index: number): BusinessExample {
   const id = (n: number) => `00000000-0000-4000-8000-${String(index * 100 + n).padStart(12, "0")}`;
@@ -24,12 +25,13 @@ function example(data: ExampleInput, index: number): BusinessExample {
       about: data.about, phone: data.phone ?? "010-0000-0000", kakao: data.audience === "매장·비즈니스" ? "https://pf.kakao.com/example" : "", hours: data.hours,
       color: data.color, hero: photo(1),
       layout: data.layout,
+      ...(data.illustrate ? {illustrate:true} : {}),
       ...(data.schedule ? {schedule:data.schedule} : {}),
       ...(data.navigation ? {navigation:data.navigation} : {}),
       ...(data.gallery ? {gallery:data.gallery} : {}),
       ...(data.specialty ? {specialty: data.specialty, career: data.career, headings: data.headings} : {}),
-      services: data.services.map(([title, description], i) => ({ id: id(i + 3), title, description })),
-      projects: data.photos.map(([title, description], i) => ({ id: id(i + 6), title, description, image: photo(20 + i) })),
+      services: data.services.map(([title, description, meta], i) => ({ id: id(i + 3), title, description, ...(meta ? {meta} : {}) })),
+      projects: data.photos.map(([title, description, , meta], i) => ({ id: id(i + 6), title, description, ...(meta ? {meta} : {}), image: photo(20 + i) })),
     },
   };
 }
@@ -42,10 +44,10 @@ export const SIGNATURES: BusinessExample[] = [
     purpose: "다이닝과 브랜드 협업", summary: "계절을 담은 요리와 셰프의 경력을 함께 소개합니다.",
     hero: `${portraits}/chef.webp`, tagline: "계절의 맛을 한 접시에 담습니다.",
     about: "서울에서 요리하는 셰프 서준입니다.\n시장에서 만나는 제철 재료를 중심으로 코스를 짭니다. 식탁에 오르기 전의 이야기를 찾아 산지를 여행하고, 그곳에서 배운 조리법을 레스토랑과 브랜드의 메뉴로 풀어냅니다.",
-    headings: { aboutTitle: "시장에서 시작되는 코스", servicesKicker: "SERVICES", servicesTitle: "함께 만드는 식탁", projectsTitle: "다이닝 기록", projectsKicker: "SELECTED WORK", contactTitle: "협업과 다이닝 문의", contactIntro: "행사 날짜와 인원, 공간을 알려주시면 함께 메뉴를 구상합니다.", inquiryTitle: "어떤 자리를 준비하고 계신가요?" },
-    career: [{ period: "2023 — 현재", title: "키친 서준 · 오너 셰프" }, { period: "2019 — 2023", title: "스튜디오 온 · 메뉴 개발 디렉터" }],
-    hours: "", services: [["프라이빗 다이닝", "한 팀만을 위한 계절 코스를 준비합니다."], ["메뉴 개발", "생산자와 브랜드를 위한 레시피를 개발합니다."], ["쿠킹 클래스", "시장 투어와 함께하는 소규모 요리 수업입니다."]],
-    photos: [["봄의 흰살생선","달래와 딜 오일을 곁들인 첫 접시",`${portraits}/chef-1.webp`],["불의 온도","조리 과정을 담은 브랜드 필름",`${portraits}/chef-2.webp`],["서울의 저녁","해 질 무렵 시작하는 네 사람의 만찬",`${portraits}/chef-3.webp`]],
+    headings: { careerTitle:"주방에서 걸어온 길", projectsIntro:"메뉴를 구상하는 순간부터 마지막 접시가 놓이기까지, 식탁 너머의 풍경을 기록합니다.", servicesIntro:"인원과 장소에 맞춰 계절 메뉴와 프로그램을 함께 정합니다.", aboutTitle: "시장에서 시작되는 코스", servicesKicker: "SERVICES", servicesTitle: "함께 만드는 식탁", projectsTitle: "다이닝 기록", projectsKicker: "SELECTED WORK", contactTitle: "협업과 다이닝 문의", contactIntro: "행사 날짜와 인원, 공간을 알려주시면 함께 메뉴를 구상합니다.", inquiryTitle: "어떤 자리를 준비하고 계신가요?" },
+    career: [{ period: "2023 — 현재", title: "키친 서준 · 오너 셰프", detail:"한 달에 한 번 산지를 찾아 생산자를 만나고, 제철 재료를 주제로 작은 저녁 식사회를 엽니다." }, { period: "2019 — 2023", title: "스튜디오 온 · 메뉴 개발 디렉터",detail:"지역 농가와 함께 제철 채소를 활용한 레시피를 개발하고 식품 브랜드의 촬영을 디렉팅했습니다." }, {period:"2015 — 2019", title:"비스트로 해원 · 수셰프", detail:"생선과 해산물 코스를 맡아 매일 달라지는 수확량에 맞춰 메뉴를 구성했습니다." }],
+    hours: "", services: [["프라이빗 다이닝", "예약한 한 팀을 위해 다섯 코스를 준비합니다. 못 드시는 재료를 알려주시면 각 접시를 조정합니다.","4–8인 · 저녁 2시간"], ["메뉴 개발", "원재료의 맛을 살리는 조리법을 찾고, 매장에서 재현할 수 있도록 표준 레시피와 조리 가이드를 전달합니다.","브랜드 협업 · 4주부터"], ["쿠킹 클래스", "아침 시장에서 재료를 고르고 주방으로 돌아와 전채와 본 요리를 완성합니다.","시장 투어 포함 · 6명 정원"]],
+    photos: [["봄의 흰살생선","달래와 딜 오일을 곁들인 첫 접시",`${portraits}/chef-1.webp`,"2026 봄 · 다이닝"],["불의 온도","조리 과정을 담은 브랜드 필름",`${portraits}/chef-2.webp`,"2025 가을 · 푸드 스타일링"],["서울의 저녁","해 질 무렵 시작하는 네 사람의 만찬",`${portraits}/chef-3.webp`,"2025 여름 · 프라이빗 디너"]],
   }, 101),
   example({
     slug: "diver", audience: "클래스·모임", category: "프리다이빙 강사", name: "Jin Park", specialty: "Freediver & Photographer",
@@ -53,6 +55,7 @@ export const SIGNATURES: BusinessExample[] = [
     layout: { top: "ocean", middle: "gallery", bottom: "banner" },
     navigation:{mode:"tabs",order:["schedule","services","projects","about","career"],hidden:[],names:{projects:"수중 사진",services:"강습 안내"}},
     gallery:"tiles",
+    illustrate:true,
     schedule:[
       {id:"11111111-0000-4000-8000-000000000001",title:"제주 바다 입문반",date:"2027-03-06",until:"",start:"10:00",end:"13:00",place:"제주 서귀포",detail:"입문자를 위한 소규모 수업입니다. 준비물은 신청 후 안내합니다.",url:"",status:"open"},
       {id:"11111111-0000-4000-8000-000000000002",title:"수중 프로필 촬영",date:"2027-03-13",until:"2027-03-14",start:"",end:"",place:"제주 성산",detail:"개인별 촬영과 보정본을 제공합니다.",url:"",status:"closed"},
@@ -60,23 +63,23 @@ export const SIGNATURES: BusinessExample[] = [
     purpose: "강습과 촬영 의뢰", summary: "수중 사진과 강습 과정을 보여주고 투어 문의를 받습니다.",
     hero: `${portraits}/diver.webp`, tagline: "한 번의 호흡, 그 아래의 세계.",
     about: "제주에서 프리다이빙을 가르치고 수중 사진을 찍는 박진입니다.\n수심보다 편안한 움직임에 집중합니다. 처음 물에 들어서는 순간부터 버디와 바다를 누비기까지, 각자의 속도에 맞춰 함께합니다.",
-    headings: { aboutTitle: "물 안에서 만나는 나", servicesTitle: "강습과 촬영", servicesKicker: "PROGRAMS", projectsTitle: "바다의 장면들", projectsKicker: "PORTFOLIO", contactTitle: "다음 다이빙을 함께해요.", contactIntro: "희망 날짜와 경험 수준을 알려주세요.", inquiryTitle: "강습과 투어 문의" },
-    career: [{ period: "2022 — 현재", title: "제주 프리다이빙 강사 · 수중 포토그래퍼" }, { period: "2021", title: "사진전 〈수면 아래〉 전시" }],
-    hours: "", services: [["입문 과정", "실내 풀에서 시작하는 소그룹 강습입니다."], ["제주 투어", "버디와 함께 제주의 바다를 탐험합니다."], ["수중 촬영", "개인 프로필과 아웃도어 브랜드의 캠페인을 촬영합니다."]],
-    photos: [["빛의 틈","동굴 사이로 스며드는 여름 햇살",`${portraits}/diver-1.webp`],["느린 만남","노을 아래 스쳐 간 바다거북",`${portraits}/diver-2.webp`],["버디","두 사람이 함께 내려가는 길",`${portraits}/diver-3.webp`]],
+    headings: {careerTitle:"바다에서 쌓은 시간",scheduleTitle:"강습과 투어 일정",scheduleIntro:"처음 오신다면 입문반을 선택해 주세요. 바다 수업은 기상 상황에 따라 날짜나 장소를 조정할 수 있습니다.",projectsIntro:"제주의 수면 아래에서 만난 빛과 움직임을 담았습니다. 사진을 눌러 전체 장면을 감상하세요.",servicesIntro:"첫 잠수부터 야외 촬영까지, 경험에 맞는 프로그램을 선택하세요. 장비 대여는 신청할 때 함께 문의해 주세요.",aboutTitle: "물 안에서 만나는 나", servicesTitle: "강습과 촬영", servicesKicker: "PROGRAMS", projectsTitle: "바다의 장면들", projectsKicker: "PORTFOLIO", contactTitle: "다음 다이빙을 함께해요.", contactIntro: "희망 날짜와 경험 수준을 알려주세요.", inquiryTitle: "강습과 투어 문의" },
+    career: [{ period: "2022 — 현재", title: "제주 프리다이빙 강사 · 수중 포토그래퍼", detail:"제주 서귀포를 기반으로 입문 과정과 해양 투어를 운영하고 있습니다." }, { period: "2021", title: "사진전 〈수면 아래〉 전시",detail:"같은 해안에서 사계절 동안 기록한 열두 점의 사진으로 첫 개인전을 열었습니다."},{period:"2019",title:"독립 수중 촬영 시작",detail:"여행 매거진의 제주 특집을 시작으로 바다에 사는 사람들을 기록합니다." }],
+    hours: "화요일 – 일요일 · 09:00 – 18:00", services: [["입문 과정", "물에 들어가기 전 호흡과 이완을 익히고, 수영장에서 짝과 함께 첫 잠수를 연습합니다. 수영 경험과 관계없이 신청할 수 있어요.", "실내 풀 · 3시간 · 정원 4인"], ["제주 투어", "그날의 바람과 물때에 맞춰 다이빙 포인트를 정합니다. 버디와 함께 해안선을 따라가며 제주의 수중 지형을 만나요.", "제주 남부 · 반일 · 자격증 소지자"], ["수중 촬영", "무드와 의상 상담부터 포인트 선정, 촬영과 색보정까지 함께합니다. 개인 프로필과 브랜드 캠페인 모두 가능합니다.", "일대일 · 사전 상담 · 보정본 5컷"]],
+    photos: [["빛의 틈","동굴 사이로 스며드는 여름 햇살",`${portraits}/diver-1.webp`,"서귀포 · 2026"],["느린 만남","노을 아래 스쳐 간 바다거북",`${portraits}/diver-2.webp`,"성산 · 2025"],["버디","두 사람이 함께 내려가는 길",`${portraits}/diver-3.webp`,"문섬 · 2025"]],
   }, 102),
   example({
     slug: "director", audience: "개인·창작자", category: "크리에이티브 디렉터", name: "Yuna Lee", specialty: "Creative Director",
     industry: "프리랜서·창작자", region: "서울", color: "brown", tone: "#754732", phone: "",
     layout: { top: "studio", middle: "story", bottom: "compact" },
-    gallery:"masonry",
+    illustrate:true, gallery:"masonry",navigation:{mode:"tabs",order:["projects","about","services","career","schedule"],names:{projects:"작업",services:"작업 방식",contact:"프로젝트 제안"},hidden:[]},
     purpose: "브랜드 디자인과 아트 디렉션", summary: "작업의 배경과 결과물을 함께 담은 포트폴리오입니다.",
     hero: `${portraits}/director.webp`, tagline: "브랜드의 목소리를 시각 언어로 옮깁니다.",
     about: "아트 디렉터 이유나입니다.\n작은 물건의 포장부터 브랜드를 경험하는 공간까지 디자인합니다. 만드는 사람과 사용하는 사람의 이야기를 오래 듣는 일로 프로젝트를 시작합니다.",
-    headings: { aboutTitle: "손에 닿는 디자인", servicesTitle: "전문 분야", servicesKicker: "PRACTICE", projectsTitle: "주요 작업", projectsKicker: "SELECTED WORK", contactTitle: "프로젝트 제안", contactIntro: "만들고 싶은 브랜드와 프로젝트 일정을 들려주세요.", inquiryTitle: "함께할 일을 이야기해요." },
-    career: [{ period: "2020 — 현재", title: "유나 스튜디오 대표 · 크리에이티브 디렉터" }, { period: "2016 — 2020", title: "매거진 오브제 · 아트 디렉터" }],
-    hours: "", services: [["브랜드 전략", "인터뷰와 워크숍으로 브랜드의 방향을 찾습니다."], ["비주얼 아이덴티티", "로고, 패키지, 온라인 채널에 적용할 디자인 체계를 만듭니다."], ["아트 디렉션", "시즌 캠페인의 촬영부터 전시까지 함께합니다."]],
-    photos: [["Form","스킨케어 브랜드 아이덴티티와 패키지",`${portraits}/director-1.webp`],["Orbit","현대미술 전시 도록 디자인",`${portraits}/director-2.webp`],["Surface","텍스타일 브랜드의 첫 공간",`${portraits}/director-3.webp`]],
+    headings: {projectsIntro:"브랜드의 첫인상이 만들어지는 세 가지 순간. 패키지, 인쇄물, 공간을 위한 작업을 모았습니다.",servicesIntro:"브랜드를 처음 만나는 자리부터 마지막 제작 감리까지 함께합니다.",careerTitle:"스튜디오의 발자취",aboutTitle: "손에 닿는 디자인", servicesTitle: "전문 분야", servicesKicker: "PRACTICE", projectsTitle: "주요 작업", projectsKicker: "SELECTED WORK", contactTitle: "프로젝트 제안", contactIntro: "만들고 싶은 브랜드와 프로젝트 일정을 들려주세요.", inquiryTitle: "함께할 일을 이야기해요." },
+    career: [{ period: "2020 — 현재", title: "유나 스튜디오 대표 · 크리에이티브 디렉터",detail:"라이프스타일 브랜드의 시각 시스템과 전시를 기획하고, 독립 스튜디오를 운영합니다." }, { period: "2016 — 2020", title: "매거진 오브제 · 아트 디렉터",detail:"계간지의 디자인 리뉴얼과 촬영, 인쇄 감리를 담당했습니다." }],
+    hours: "", services: [["브랜드 전략", "팀의 이야기를 듣고 브랜드를 설명할 단어를 고릅니다. 고객과 만나는 장면마다 어떤 인상을 남길지 함께 정합니다.","워크숍 · 브랜드 가이드"], ["비주얼 아이덴티티", "로고와 글자, 색을 정하고 패키지와 화면에 적용합니다. 팀이 직접 쓸 수 있는 파일과 사용 예시도 전달합니다.","아이덴티티 · 패키지"], ["아트 디렉션", "캠페인의 첫 이미지부터 매장에 놓일 인쇄물까지, 사진가와 공간 디자이너를 연결해 제작을 이끕니다.","캠페인 · 공간 연출"]],
+    photos: [["Form","매일 쓰는 스킨케어 제품을 손으로 구별할 수 있도록 용기별로 종이의 질감과 글자 배치를 달리했습니다.",`${portraits}/director-1.webp`,"2026 · 브랜딩"],["Orbit","서로 다른 여섯 작가의 작업을 한 권에 담았습니다. 펼침면의 여백과 종이를 바꿔 전시장을 걷는 리듬을 만들었습니다.",`${portraits}/director-2.webp`,"2025 · 편집 디자인"],["Surface","텍스타일 브랜드의 첫 매장입니다. 원단 샘플부터 안내 사인까지 색과 소재의 기준을 세웠습니다.",`${portraits}/director-3.webp`,"2024 · 아트 디렉션"]],
   }, 103),
 ];
 export const EXAMPLES: BusinessExample[] = [

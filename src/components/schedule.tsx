@@ -23,7 +23,7 @@ export function ScheduleEditor({ entries, disabled, onChange }: { entries: SiteE
     <button className="builder-add" disabled={disabled || entries.length >= MAX_EVENTS} onClick={() => open({
       id: crypto.randomUUID(), date:dayInKorea(), until:"", start:"", end:"", place:"", title:"", detail:"", status:"open", url:"",
     })}><Plus size={17}/> 일정 추가 ({entries.length}/{MAX_EVENTS})</button>
-    {[...entries].sort(byDate).map(e => <button key={e.id} disabled={disabled} onClick={() => open(e)}>
+    {[...entries].sort(byDate).map(e => <button key={e.id} data-field={"schedule."+e.id} data-open-on-edit="true" disabled={disabled} onClick={() => open(e)}>
       <span>{dateLabel(e)} · {statuses[e.status]}</span><strong>{e.title}</strong><Pencil size={15}/>
     </button>)}
     <Dialog open={!!item} onOpenChange={value => { if (!value) setItem(null); }}>
@@ -64,8 +64,8 @@ export function ScheduleEditor({ entries, disabled, onChange }: { entries: SiteE
   </div>;
 }
 
-export function Schedule({ entries, anchor, inquiry, preview, title, edit, onInquiry }: {
-  entries: SiteEvent[]; anchor:string; inquiry?:string; preview:boolean; title:string; edit?:()=>void; onInquiry:(name:string)=>void;
+export function Schedule({ entries, anchor, inquiry, preview, edit, onInquiry }: {
+  entries: SiteEvent[]; anchor:string; inquiry?:string; preview:boolean; edit?:()=>void; onInquiry:(name:string)=>void;
 }) {
   const events = [...entries].sort(byDate);
   const [calendar,setCalendar] = useState(false);
@@ -94,9 +94,7 @@ export function Schedule({ entries, anchor, inquiry, preview, title, edit, onInq
   const firstDay = new Date(month+"-01T12:00:00Z");
   const lastDay = new Date(Date.UTC(firstDay.getUTCFullYear(),firstDay.getUTCMonth()+1,0)).getUTCDate();
   const shown = !calendar ? events : events.filter(e => day ? includesDate(e,day) : e.date <= month+"-31" && (e.until || e.date) >= month+"-01");
-  return <section id={anchor} className="business-section business-shell schedule-block" data-edit-path="schedule" tabIndex={-1}>
-    <p className="section-kicker">SCHEDULE</p>
-    <h2>{title}</h2>
+  return <section aria-label="일정 목록과 달력" className="schedule-block">
     <div className="event-nav">
       <button aria-pressed={!calendar} onClick={()=>setCalendar(false)}><List size={16}/>목록</button>
       <button aria-pressed={calendar} onClick={openCalendar}><CalendarDays size={16}/>달력</button>
@@ -120,7 +118,7 @@ export function Schedule({ entries, anchor, inquiry, preview, title, edit, onInq
     </>}
     <p className="event-zone">한국 시간 (KST) · {shown.length}개 일정</p>
     {!shown.length && <p>{edit ? "일정 관리에서 수업, 행사, 상담 가능일을 추가하세요." : "등록된 일정이 없습니다."}</p>}
-    {shown.map(e=><article key={e.id} className="event-row">
+    {shown.map(e=><article key={e.id} className="event-row" data-path={"schedule."+e.id}>
       <div><strong>{dateLabel(e)}</strong><p>{e.start || "종일"}{e.end && " – "+e.end}</p></div>
       <div><span className={`event-status status-${e.status}`}>{statuses[e.status]}</span>
         <h3>{e.title}</h3>{e.place && <p>{e.place}</p>}{e.detail && <p className="preserve-lines">{e.detail}</p>}</div>

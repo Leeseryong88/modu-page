@@ -2,7 +2,8 @@ import { MAX_PHOTOS } from "./site-structure";
 import type { CSSProperties } from "react";
 import type { ImageCrop, SiteContent, SiteImage } from "./schema";
 
-export type ImageTarget = "hero" | "logo" | "new-project" | `project:${string}`;
+export type SectionImage = "about" | "career" | "schedule";
+export type ImageTarget = SectionImage | "share" | `service:${string}` | "hero" | "logo" | "new-project" | `project:${string}`;
 export const IMAGE_DRAG_TYPE = "application/x-modu-image";
 export function defaultCrop(position = "center", fit: ImageCrop["fit"] = "cover"): ImageCrop {
   return { x: 50, y: position === "top" ? 0 : position === "bottom" ? 100 : 50, zoom: 1, fit };
@@ -13,7 +14,10 @@ export function imageStyle(image: SiteImage, position = "center"): CSSProperties
   return { objectFit: fit, objectPosition: `${x}% ${y}%`, transform: `scale(${zoom})`, transformOrigin: `${x}% ${y}%` };
 }
 export function placeImage(content: SiteContent, target: ImageTarget, image: SiteImage): SiteContent {
+  if (target === "share") return { ...content, sharing: { ...content.sharing, image } };
   if (target === "hero" || target === "logo") return { ...content, [target]: image };
+  if (target === "about" || target === "career" || target === "schedule") return {...content,sectionPhotos:{...content.sectionPhotos,[target]:image}};
+  if (target.startsWith("service:")) return {...content,services:content.services.map(row=>target==="service:"+row.id ? {...row,image} : row)};
   if (target === "new-project") {
     if (content.projects.length >= MAX_PHOTOS) return content;
     return { ...content, projects: [...content.projects, { id: crypto.randomUUID(), image, title: "", description: "" }] };

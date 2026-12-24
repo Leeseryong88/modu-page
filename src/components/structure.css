@@ -20,7 +20,7 @@
 .business-site [hidden]{display:none!important}
 .assembly-editor .business-site :is(.business-section,.business-contact,.region-top,.site-panes){scroll-margin-top:110px}
 .assembly-editor .editor-sidebar{color:#202020;background:#fff;min-height:calc(100dvh - 80px);border-color:#e6e6e6}
-.assembly-editor .sidebar-tabs{grid-template-columns:repeat(4,minmax(0,1fr));border-color:#eee}
+.assembly-editor .sidebar-tabs{grid-template-columns:repeat(5,minmax(0,1fr));border-color:#eee}
 .assembly-editor .sidebar-tabs button{font-weight:540;color:#676767;font-size:14px}
 .assembly-editor .sidebar-tabs button[aria-pressed=true]{color:#1c1c1c;background:#fff5f0;border-color:#ff592c}
 .assembly-editor .sidebar-help,.assembly-editor .sidebar-heading span{color:#666}

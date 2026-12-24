@@ -2,7 +2,7 @@ export const BRAND = {
   name: "모두의페이지",
   logoText: "modu.page",
   description: "전문가를 위한 퍼스널 브랜딩 사이트. 디자인을 고르고 내 이름과 경력, 포트폴리오를 담아 하나의 주소로 공유하세요.",
-  templateName: "상·중·하단 조립형",
+  templateName: "퍼스널 브랜딩",
 };
 export const SITE_ORIGIN = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
 export const COLORS = {

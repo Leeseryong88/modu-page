@@ -2,9 +2,14 @@ import { firebaseClient } from "./firebase-client";
 import { prepareImage } from "./image-client";
 import type { SiteImage } from "./schema";
 
-export async function uploadLibraryImage(file: File, onProgress: (value: number) => void): Promise<SiteImage> {
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024 || !file.size) throw new Error("5MB 이하의 JPG, PNG, WebP 사진을 선택해주세요.");
-  const prepared = await prepareImage(file);
+// Uploads can overlap but only one full-resolution bitmap is held at a time.
+let processing = Promise.resolve();
+
+export async function uploadLibraryImage(file: File, onProgress: (status: string) => void): Promise<SiteImage> {
+  const task = processing.then(() => prepareImage(file, onProgress));
+  processing = task.then(() => {}, () => {});
+  const prepared = await task;
+  onProgress("전송 준비 중");
   const token = await firebaseClient().auth.currentUser?.getIdToken();
   if (!token) throw new Error("로그인을 다시 확인해주세요.");
   return new Promise((resolve, reject) => {
@@ -14,7 +19,8 @@ export async function uploadLibraryImage(file: File, onProgress: (value: number)
     xhr.setRequestHeader("Content-Type", prepared.type);
     xhr.setRequestHeader("X-Image-Id", crypto.randomUUID());
     xhr.timeout = 90000;
-    xhr.upload.onprogress = event => { if (event.lengthComputable) onProgress(Math.min(99, Math.round(event.loaded / event.total * 100))); };
+    xhr.upload.onprogress = event => { if (event.lengthComputable) onProgress("전송 중 " + Math.min(99, Math.round(event.loaded / event.total * 100)) + "%"); };
+    xhr.upload.onload = () => onProgress("저장 중");
     xhr.onerror = () => reject(new Error("인터넷 연결을 확인하고 다시 올려주세요."));
     xhr.ontimeout = () => reject(new Error("등록 시간이 초과됐어요. 다시 올려주세요."));
     xhr.onload = () => {

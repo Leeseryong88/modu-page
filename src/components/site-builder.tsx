@@ -1,5 +1,9 @@
-import { ArrowDown, ArrowUp, Eye, EyeOff, Layers, PanelTop, Rows3, PanelsTopLeft, Pencil } from "lucide-react";
-import { hasContent, labels, navigationFor, presets, type Navigation, type PageSection } from "@/lib/site-structure";
+import { ArrowUp,ArrowDown,Eye,EyeOff,Rows3,PanelsTopLeft,Pencil,PanelTop,Check,GalleryHorizontal,Grid2X2,Columns2,RectangleHorizontal } from "lucide-react";
+import { applyDesign, designs, hasContent,labels,navigationFor,type Navigation,type PageSection,type SitePart } from "@/lib/site-structure";
+import { COLORS } from "@/lib/brand";
+import { SIGNATURES } from "@/lib/examples";
+import { mediaUrl } from "@/lib/media";
+import { ProfileCover } from "./profile-cover";
 import type { SiteContent } from "@/lib/schema";
 
 export type ChangeSite = (update: (c:SiteContent)=>SiteContent) => void;
@@ -9,7 +13,7 @@ export function SiteBuilder({content:c, disabled, change, jump, choose}:{
   const nav = navigationFor(c);
   function patch(settings:Partial<Navigation>) { change(old=>({...old,navigation:{...navigationFor(old),...settings}})); }
   function reorder(i:number,direction:number) {
-    const order = [...nav.order]; order.splice(i+direction,0,...order.splice(i,1)); patch({order});
+    const order = [...nav.order]; order.splice(i+direction,0,...order.splice(i,1)); patch({order}); if(!nav.hidden.includes(nav.order[i]))choose(nav.order[i]);
   }
   return <fieldset disabled={disabled} className="builder">
     <legend className="sr-only">사이트 구성</legend>
@@ -17,7 +21,7 @@ export function SiteBuilder({content:c, disabled, change, jump, choose}:{
       <button key={mode} aria-pressed={nav.mode===mode} onClick={()=>{patch({mode});choose(nav.order.find(id=>!nav.hidden.includes(id) && hasContent(c,id)) ?? nav.order.find(id=>!nav.hidden.includes(id)) ?? "contact");}}>
         <Icon size={23}/>{title}
       </button>)}</div>
-    <p>{nav.mode === "tabs" ? "표지 아래에서 메뉴를 선택하면 해당 내용만 보여요." : "한 페이지에서 모든 내용을 위에서 아래로 읽어요."}</p>
+    <p>{nav.mode === "tabs" ? "맨 위의 메뉴를 누르면 선택한 내용만 열려요." : "한 페이지에서 모든 내용을 위에서 아래로 읽어요."}</p>
     <h3>메뉴와 순서</h3>
     <p>이름을 눌러 편집 위치로 이동하세요. 빈 메뉴는 공개할 때 자동으로 빠져요.</p>
     <button className="builder-cover" onClick={()=>jump("hero")}><PanelTop size={18}/>표지와 프로필<Pencil size={14}/></button>
@@ -29,7 +33,7 @@ export function SiteBuilder({content:c, disabled, change, jump, choose}:{
         {id !== "contact" && <>
           <button aria-label={title+" 위로"} disabled={i===0} onClick={()=>reorder(i,-1)}><ArrowUp/></button>
           <button aria-label={title+" 아래로"} disabled={i===nav.order.length-1} onClick={()=>reorder(i,1)}><ArrowDown/></button>
-          <button aria-label={title+(hidden ? " 표시" : " 숨기기")} onClick={()=>patch({hidden:hidden ? nav.hidden.filter(k=>k!==id):[...nav.hidden,id]})}>{hidden?<EyeOff/>:<Eye/>}</button>
+          <button aria-label={title+(hidden ? " 표시" : " 숨기기")} onClick={()=>{patch({hidden:hidden ? nav.hidden.filter(k=>k!==id):[...nav.hidden,id]}); if(hidden)choose(id);}}>{hidden?<EyeOff/>:<Eye/>}</button>
         </>}
       </div>;
     })}
@@ -41,18 +45,31 @@ export function SiteBuilder({content:c, disabled, change, jump, choose}:{
     <p>숨긴 내용은 초안에만 보관돼요. 변경 후 공개해야 방문자 화면에 반영돼요.</p>
   </fieldset>;
 }
-export function DesignPresets({content,change,choose}:{content: SiteContent;change:ChangeSite;choose:(key:PageSection)=>void}) {
-  const nav = navigationFor(content);
-  return <div className="design-presets"><h3><Layers size={16}/>추천 구성</h3>
-    <p>글과 사진을 유지하면서 표지, 순서, 메뉴 방식을 함께 바꿔요.</p>
-    {presets.map(preset=><button key={preset.title} onClick={()=>{
-      change(c=>({...c,layout:preset.layout,gallery:preset.gallery,navigation:{...navigationFor(c),order:preset.order,mode:preset.mode}}));
-      choose(preset.order.find(id=>!nav.hidden.includes(id)) ?? "contact");
-    }}><img src={preset.photo==="professional" ? "/images/use-cases/professional.webp" : "/images/examples-expanded/"+preset.photo+".webp"} alt=""/>
-      <span><b>{preset.title}</b><small>{preset.description}</small></span></button>)}
-    <h3>갤러리 모양</h3>
-    <div className="gallery-choices">{([["classic","기본"],["tiles","정사각 격자"],["masonry","원본 비율"],["feature","큰 사진"]] as const).map(([value,label])=>
-      <button key={value} aria-pressed={(content.gallery??"classic")===value} onClick={()=>{change(c=>({...c,gallery:value}));choose("projects");}}>{label}</button>)}</div>
-    <h3>영역별 세부 디자인</h3>
+
+export function DesignPresets({content:c,change,choose,ownerId}:{content:SiteContent;change:ChangeSite;choose:(key:SitePart)=>void;ownerId:string}) {
+  const nav=navigationFor(c);
+  return <div className="look-picker">
+    <p>{c.hero?"내 사진과 글을 적용한 모습입니다.":"대표 사진을 넣으면 내 사진으로 비교할 수 있어요."} 선택하면 전체 화면에 바로 적용돼요.</p>
+    {designs.map((d,i)=>{
+      const sample=SIGNATURES[i];
+      const chosen=d.id===c.layout.top;
+      return <button key={d.id} aria-label={d.name+" 디자인"} className="look-card" aria-pressed={chosen}
+        onClick={()=>{change(o=>applyDesign(o,d));choose("hero");}}>
+        <ProfileCover content={applyDesign(c.hero?c:sample.content,d)} src={c.hero?mediaUrl(ownerId,c.hero)+"?size=thumb":sample.hero}/>
+        <span><b>{d.name}</b>{chosen && <Check size={17}/>}</span>
+      </button>;
+    })}
+    <h3>강조 색상</h3>
+    <div className="look-swatches">{Object.entries(COLORS).map(([color,swatch])=>
+      <button key={color} aria-label={swatch.name} title={swatch.name} aria-pressed={c.color===color}
+        style={{background:swatch.value}} onClick={()=>{change(o=>({...o,color:color as SiteContent["color"]}));choose(nav.order.find(k=>!nav.hidden.includes(k)&&hasContent(c,k))??"contact");}}>
+        {c.color===color && <Check size={17}/>}</button>)}</div>
+    <h3>포트폴리오 배치</h3>
+    <div className="gallery-choices">{([["classic","대표작 강조",GalleryHorizontal],["tiles","정사각 격자",Grid2X2],["masonry","원본 비율",Columns2],["feature","큰 사진",RectangleHorizontal]] as const).map(([value,label,Icon])=>
+      <button key={value} aria-pressed={(c.gallery??"classic")===value} onClick={()=>{change(o=>({...o,gallery:value}));if(!nav.hidden.includes("projects"))choose("projects");}}>
+        <Icon size={18}/>{label}</button>)}</div>
+    <label className="cp-check"><input type="checkbox" checked={!!c.illustrate} onChange={()=>{change(o=>({...o,illustrate:!o.illustrate}));choose(nav.order.find(k=>k!=="projects"&&!nav.hidden.includes(k)&&hasContent(c,k))??"hero");}}/>
+    작업 사진을 소개와 활동에도 활용</label>
+    <p>사진이 비어 있는 소개, 경력, 전문 분야, 일정에 공개한 작업 사진을 순서대로 보여줍니다.</p>
   </div>;
 }

@@ -1,33 +1,33 @@
 "use client";
 import { useLayoutEffect, useRef, useState } from "react";
-import { ImagePlus, Layers3, CalendarDays, LayoutList, Upload, X } from "lucide-react";
+import { Share2, ImagePlus, Layers3, PencilLine, LayoutList, Upload, X } from "lucide-react";
 import { DesignPresets, SiteBuilder, type ChangeSite } from "./site-builder";
-import { ScheduleEditor } from "./schedule";
-import { MAX_PHOTOS, reveal, type PageSection } from "@/lib/site-structure";
-import { SECTION_INFO, type SiteSection } from "@/lib/section-layouts";
+import { SharingSettings } from "./sharing";
+import { ContentPanel,type MediaTools } from "./content-panel";
+import { MAX_PHOTOS, reveal, type SitePart } from "@/lib/site-structure";
 import { IMAGE_DRAG_TYPE } from "@/lib/image-layout";
 import { mediaUrl } from "@/lib/media";
+import { PHOTO_ACCEPT, PHOTO_LIMIT_MB } from "@/lib/photo-limits";
 import { uploadLibraryImage } from "@/lib/upload-image";
 import type { SiteContent, SiteImage } from "@/lib/schema";
-import { SectionTemplatePicker } from "./section-template-picker";
 import { Button } from "./ui/button";
 
-export type SidebarTab = "templates" | "images" | "structure" | "schedule";
+export type SidebarTab = "templates" | "images" | "structure" | "content" | "sharing";
 
-export function EditorSidebar({ content, ownerId, tab, setTab, open, setOpen, disabled, images, selectedImage, onSelect, onUpload, onLayout, onJump, change, choose, addPhotos, onBusy, loading, libraryError, hasMore, loadMore }: {
+export function EditorSidebar({ content, ownerId, tab, setTab, open, setOpen, disabled, images, part, issues, media, picking, cancelPick, onSelect, onUpload, onJump, change, choose, addPhotos, onBusy, loading, libraryError, hasMore, loadMore }: {
   content: SiteContent; ownerId: string; tab: SidebarTab; setTab: (tab: SidebarTab) => void;
   open: boolean; setOpen: (open: boolean) => void; disabled: boolean;
-  images: SiteImage[]; selectedImage: SiteImage | null; onSelect: (image: SiteImage) => void; onUpload: (image: SiteImage) => void;
-  onLayout: (layout: SiteContent["layout"]) => void; onJump: (path: PageSection | "hero") => void;
-  choose: (id: PageSection) => void; change:ChangeSite; addPhotos:(images:SiteImage[])=>void;
+  images: SiteImage[]; part:SitePart;issues:{path:string;message:string}[];media:MediaTools;picking:string; cancelPick:()=>void; onSelect: (image: SiteImage) => void; onUpload: (image: SiteImage) => void;
+  onJump:(id:SitePart,path?:string)=>void;
+  choose: (id: SitePart) => void; change:ChangeSite; addPhotos:(images:SiteImage[])=>void;
   onBusy: (delta: number) => void; loading: boolean; libraryError: string; hasMore: boolean; loadMore: () => void;
 }) {
   const panel = useRef<HTMLElement>(null);
-  useLayoutEffect(()=>{ if (panel.current) panel.current.scrollTop = 0; },[tab]);
-  const privatePane = tab === "images" ? "projects" : tab === "schedule" ? "schedule" : null;
-  const [region, setRegion] = useState<SiteSection>("top");
+  useLayoutEffect(()=>{ if (panel.current) panel.current.scrollTop = 0; },[tab,part,picking]);
+  const privatePane = tab==="images" && !picking ? "projects" : null;
   const [uploading, setUploading] = useState(false);
   const [uploadMessage, setUploadMessage] = useState("");
+  const [inFlight,setInFlight] = useState<Record<number,string>>({});
   const [errors, setErrors] = useState<string[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
   const uploadLock = useRef(false);
@@ -41,9 +41,10 @@ export function EditorSidebar({ content, ownerId, tab, setTab, open, setOpen, di
   const cancelled = useRef(false);
   async function upload(files: File[], intoGallery = direct) {
     if (disabled || uploadLock.current || !files.length) return;
+    if(picking && files.length>1){setErrors(["사진 한 장을 선택하세요."]);return;}
     if (files.length > MAX_PHOTOS) { setErrors(["한 번에 최대 60장까지 선택하세요."]); return; }
     uploadLock.current = true; cancelled.current = false;
-    setUploading(true); onBusy(1); setErrors([]); setRetry([]);
+    setInFlight({}); setUploading(true); onBusy(1); setErrors([]); setRetry([]);
     const added: (SiteImage | undefined)[] = Array(files.length);
     const failed: File[] = [];
     const failures:string[] = [];
@@ -53,11 +54,12 @@ export function EditorSidebar({ content, ownerId, tab, setTab, open, setOpen, di
       while (cursor < files.length && !cancelled.current) {
         const index = cursor++, file = files[index];
         try {
-          const image = await uploadLibraryImage(file,percent=> {
-            if (files.length === 1) setUploadMessage(`사진 등록 중 ${percent}%`);
-          });
+          const progress = (stage:string) => setInFlight(old=>({...old,[index]:file.name+" · "+stage}));
+          progress("대기 중");
+          const image = await uploadLibraryImage(file,progress);
           added[index] = image; onUpload(image);
         } catch(error) { failed.push(file); failures.push(file.name+" · "+(error as Error).message); }
+        setInFlight(old=>{const next={...old};delete next[index];return next;});
         done++; update();
       }
     }
@@ -65,7 +67,8 @@ export function EditorSidebar({ content, ownerId, tab, setTab, open, setOpen, di
       update();
       await Promise.all([worker(),worker()]);
       const saved = added.filter((image):image is SiteImage=>!!image);
-      const inserted = intoGallery ? saved.slice(0,space) : [];
+      if(picking && saved[0]) onSelect(saved[0]);
+      const inserted = !picking && intoGallery ? saved.slice(0,space) : [];
       if (inserted.length) addPhotos(inserted);
       const remaining = [...failed,...files.slice(cursor)];
       setRetry(remaining); setErrors(failures);
@@ -74,30 +77,34 @@ export function EditorSidebar({ content, ownerId, tab, setTab, open, setOpen, di
   }
   return <aside ref={panel} className={`editor-sidebar ${open ? "sidebar-open" : ""}`} aria-label="홈페이지 편집 도구">
     <nav className="sidebar-tabs" aria-label="편집 도구 선택">{([
-      ["structure","구성",LayoutList], ["templates","디자인",Layers3], ["images","사진",ImagePlus], ["schedule","일정",CalendarDays],
+      ["content","내용",PencilLine], ["templates","디자인",Layers3], ["structure","메뉴",LayoutList], ["images","사진",ImagePlus], ["sharing","공유",Share2],
     ] as const).map(([value, label, Icon]) => <button type="button" key={value} aria-pressed={tab === value} disabled={uploading} onClick={() => { setTab(value); setOpen(tab !== value || !open); }}><Icon size={18} />{label}</button>)}</nav>
-    <div className="sidebar-body" key={tab}>
-      <div className="sidebar-heading"><div><span>사이트 편집</span><h2>{tab === "templates" ? "어떤 모습으로 만들까요?" : tab === "images" ? "내 사진으로 채워보세요" : tab === "schedule" ? "공개 일정 관리" : "페이지 구성"}</h2></div><button className="sidebar-close" onClick={() => setOpen(false)} aria-label="편집 도구 접기"><X size={20} /></button></div>
+    <div className="sidebar-body" key={tab+(tab==="content"?part:"")+picking}>
+      <div className="sidebar-heading"><div><span>사이트 편집</span><h2>{tab==="templates" ? "디자인" : tab==="images" ? picking ? picking+" 선택" : "사진 보관함" : tab==="structure" ? "메뉴와 순서" : tab==="sharing" ? "공유 및 검색 설정" : "내용 편집"}</h2></div><button className="sidebar-close" onClick={() => setOpen(false)} aria-label="편집 도구 접기"><X size={20} /></button></div>
       {privatePane && content.navigation?.hidden.includes(privatePane) && <div className="sidebar-private">이 메뉴를 숨긴 상태예요. 추가한 내용은 초안에만 남습니다.<button disabled={disabled} onClick={()=>{change(c=>reveal(c,privatePane));onJump(privatePane);}}>메뉴에 표시하기</button></div>}
-      {tab === "templates" && <fieldset disabled={disabled} className="sidebar-fieldset"><DesignPresets content={content} change={change} choose={choose}/><div className="sidebar-regions" role="group" aria-label="템플릿 영역">{(["top", "middle", "bottom"] as const).map(key => <button type="button" key={key} aria-pressed={region === key} onClick={() => setRegion(key)}>{SECTION_INFO[key].label}</button>)}</div><SectionTemplatePicker section={region} layout={content.layout} onChange={onLayout} /></fieldset>}
+      {tab==="sharing" && <SharingSettings content={content} ownerId={ownerId} disabled={disabled} media={media} change={change}/>}
+      {tab==="content" && <ContentPanel content={content} ownerId={ownerId} part={part} disabled={disabled} issues={issues} media={media} change={change} jump={onJump}/>}
+      {tab==="templates" && <fieldset disabled={disabled} className="sidebar-fieldset"><DesignPresets content={content} ownerId={ownerId} change={change} choose={choose}/></fieldset>}
       {tab === "images" && <>
-        <p className="sidebar-help">여러 장을 함께 올리거나 보관함의 사진을 골라 배치하세요. 제목은 자동으로 붙고 나중에 수정할 수 있어요.</p>
+        {picking ? <><p className="sidebar-help">새 사진 한 장을 올리거나 보관함에서 골라주세요.</p><button className="share-cancel-pick" disabled={disabled} onClick={cancelPick}>사진 선택 취소</button></> : <><p className="sidebar-help">여러 장을 함께 올리거나 보관함에서 선택하세요. 사진을 원하는 위치로 끌어 놓을 수도 있어요.</p>
         <label className="direct-upload"><input type="checkbox" checked={direct} disabled={disabled} onChange={event=>setDirect(event.target.checked)}/>업로드하고 갤러리에 바로 추가</label>
-        <p className="upload-space">갤러리 {content.projects.length}/{MAX_PHOTOS}장 · 남은 칸을 넘는 사진은 보관함에만 저장됩니다.</p>
+        <p className="upload-space">갤러리 {content.projects.length}/{MAX_PHOTOS}장 · 남은 칸을 넘는 사진은 보관함에만 저장됩니다.</p></>}
         <div className="library-upload" onDragOver={event => { if (!disabled && !uploading && event.dataTransfer.types.includes("Files")) event.preventDefault(); }} onDrop={event => { if (event.dataTransfer.files.length) { event.preventDefault(); void upload(Array.from(event.dataTransfer.files)); } }}>
-          <Upload size={23} /><strong>사진을 올려 보관하세요</strong><span>JPG · PNG · WebP / 장당 5MB · 한 번에 60장</span><Button variant="outline" disabled={disabled || uploading} onClick={() => fileInput.current?.click()}>사진 업로드</Button><input ref={fileInput} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-label="보관함에 사진 업로드" disabled={disabled || uploading} onChange={event => void upload(Array.from(event.target.files ?? []))} />
+          <Upload size={23} /><strong>사진을 올려 보관하세요</strong><span>JPG · PNG · WebP · HEIC · HEIF<br/>장당 {PHOTO_LIMIT_MB}MB{!picking && " · 한 번에 60장"}<br/>큰 사진은 화질을 유지하도록 자동으로 줄여요.</span><Button variant="outline" disabled={disabled || uploading} onClick={() => fileInput.current?.click()}>사진 업로드</Button><input ref={fileInput} className="sr-only" type="file" accept={PHOTO_ACCEPT} multiple={!picking} aria-label="보관함에 사진 업로드" disabled={disabled || uploading} onChange={event => void upload(Array.from(event.target.files ?? []))} />
         </div>
         {uploadMessage && <p className="sidebar-help" role="status">{uploadMessage}</p>}
+        {uploading && <ul className="upload-progress">{Object.entries(inFlight).map(([index,status])=><li key={index}>{status}</li>)}</ul>}
         {uploading && <button className="batch-button" onClick={()=>{cancelled.current=true;setUploadMessage("현재 파일을 마치고 중단합니다.");}}>남은 업로드 중단</button>}
         {!!retry.length && <button className="batch-button" disabled={disabled} onClick={()=>void upload(retry)}>미등록 {retry.length}장 다시 시도</button>}
         {!!errors.length && <ul className="library-errors" role="alert">{errors.map((message,i) => <li key={i}>{message}</li>)}</ul>}
-        <div className="library-count"><strong>내 이미지 <span>{images.length}</span></strong><button className="batch-button" disabled={disabled} onClick={()=>{setBulk(!bulk);setChosen([]);}}>{bulk?"선택 취소":"여러 장 선택"}</button></div>
-        {bulk && <div className="photo-actions">
+        <div className="library-count"><strong>내 이미지 <span>{images.length}</span></strong>{!picking && <button className="batch-button" disabled={disabled} onClick={()=>{setBulk(!bulk);setChosen([]);}}>{bulk?"선택 취소":"여러 장 선택"}</button>}</div>
+        {bulk && !picking && <div className="photo-actions">
           <button disabled={disabled} onClick={()=>setChosen(images.filter(image=>!used.has(image.id)).slice(0,space))}>보이는 사진 모두 선택</button>
           <button disabled={disabled || !pending.length || !space} onClick={()=>{addPhotos(pending.slice(0,space));setChosen([]);setBulk(false);setOpen(false);}}>{Math.min(space,pending.length)}장 추가</button>
         </div>}
-        <div className="library-grid">{images.map((image, index) => <button type="button" key={image.id} disabled={disabled || (bulk && used.has(image.id))} draggable={!disabled && !bulk} aria-pressed={bulk ? pending.some(row=>row.id===image.id) : selectedImage?.id === image.id} aria-label={`보관함 사진 ${index + 1} 선택`} onClick={() => {
-          if (!bulk) { onSelect(image); setOpen(false); return; }
+        <div className="library-grid">{images.map((image, index) => <button type="button" key={image.id} disabled={disabled || (!picking && (used.has(image.id) || !space))} draggable={!disabled && !bulk} aria-pressed={!picking && bulk && pending.some(row=>row.id===image.id)} aria-label={`보관함 사진 ${index + 1} 선택`} onClick={() => {
+          if (picking) {onSelect(image);return;}
+          if (!bulk) {addPhotos([image]);return;}
           if (pending.some(row=>row.id===image.id)) setChosen(pending.filter(row=>row.id!==image.id));
           else if (pending.length < space) setChosen([...pending,image]);
         }} onDragStart={event => { event.dataTransfer.setData(IMAGE_DRAG_TYPE, image.id); event.dataTransfer.effectAllowed = "copy"; }}><img src={mediaUrl(ownerId, image)+"?size=thumb"} width={image.width} height={image.height} alt={`내 사진 ${index + 1}`} draggable={false} loading="lazy" /><span>{image.width} × {image.height}</span></button>)}</div>
@@ -107,13 +114,6 @@ export function EditorSidebar({ content, ownerId, tab, setTab, open, setOpen, di
         {loading && <p role="status" className="sidebar-help">사진을 불러오고 있어요…</p>}
       </>}
       {tab === "structure" && <SiteBuilder content={content} disabled={disabled} change={change} choose={choose} jump={onJump}/>}
-      {tab === "schedule" && <>
-        <p className="sidebar-help">강습, 행사, 상담 일정을 등록하세요. 신청 링크를 비워두면 모집 중인 일정에서 문의 양식으로 연결됩니다.</p>
-        <ScheduleEditor entries={content.schedule ?? []} disabled={disabled} onChange={entries=>{
-          change(c=>({...c,schedule:entries}));
-          if (!content.navigation?.hidden.includes("schedule")) onJump("schedule");
-        }}/>
-      </>}
     </div>
   </aside>;
 }

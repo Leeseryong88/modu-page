@@ -1,5 +1,6 @@
 import { MAX_PHOTOS, scheduleSchema, navigationSchema, gallerySchema, onlyVisible } from "./site-structure";
 import { z } from "zod";
+import { SHARE_TITLE_LIMIT, SHARE_DESCRIPTION_LIMIT } from "./sharing";
 import { DEFAULT_LAYOUT } from "./section-layouts";
 export const INDUSTRIES = ["이력서·포트폴리오", "프리랜서·창작자", "전문가·상담", "클래스·교육", "모임·커뮤니티", "행사·프로젝트", "카페", "꽃집", "이사·운송", "인테리어", "도배·장판", "설비", "청소", "기타"] as const;
 const text = (max: number) => z.string().trim().max(max, `${max}자 이내로 입력해주세요.`);
@@ -19,11 +20,18 @@ export const imageCropSchema = z.object({
 export type ImageCrop = z.infer<typeof imageCropSchema>;
 export const imageSchema = z.object({ id: z.string().uuid(), width: z.number().int().positive(), height: z.number().int().positive(), crop: imageCropSchema.optional() }).strict();
 export const contentSchema = z.object({
+  sharing: z.object({
+    title: text(SHARE_TITLE_LIMIT).optional(),
+    description: text(SHARE_DESCRIPTION_LIMIT).optional(),
+    image: imageSchema.nullable().optional(),
+  }).strict().optional(),
   navigation: navigationSchema.optional(),
   gallery: gallerySchema.optional(),
   schedule: scheduleSchema.optional(),
+  illustrate:z.boolean().optional(),
+  sectionPhotos: z.object({about:imageSchema.nullable().optional(),career:imageSchema.nullable().optional(),schedule:imageSchema.nullable().optional()}).strict().optional(),
   specialty: text(60).optional(),
-  career: z.array(z.object({ period: text(30), title: text(100) }).strict()).max(10).optional(),
+  career: z.array(z.object({ period: text(30), title: text(100), detail: text(300).optional() }).strict()).max(10).optional(),
   name: text(30), industry: z.union([z.enum(INDUSTRIES), z.literal("")]), region: text(50), tagline: text(80), about: text(1000),
   phone: text(24).refine(v => !v || /^\+?[\d\s()-]+$/.test(v) && v.replace(/\D/g, "").length >= 8 && v.replace(/\D/g, "").length <= 15, "전화번호를 확인해주세요."),
   kakao: text(2000).refine(v => !v || kakaoUrl(v), "https://로 시작하는 카카오톡 채널 또는 채팅 주소를 입력해주세요."),
@@ -36,9 +44,12 @@ export const contentSchema = z.object({
     middle: z.enum(["cards", "gallery", "story", "list"]).default(DEFAULT_LAYOUT.middle),
     bottom: z.enum(["classic", "compact", "card", "banner"]).default(DEFAULT_LAYOUT.bottom),
   }).strict().default(DEFAULT_LAYOUT),
-  services: z.array(z.object({ id: z.string().uuid(), title: text(30), description: text(160) }).strict()).max(6),
-  projects: z.array(z.object({ id: z.string().uuid(), image: imageSchema.nullable(), title: text(50), description: text(200) }).strict()).max(MAX_PHOTOS),
+  services: z.array(z.object({ id: z.string().uuid(), title: text(30), description: text(400), meta:text(80).optional(), image:imageSchema.nullable().optional() }).strict()).max(6),
+  projects: z.array(z.object({ id: z.string().uuid(), image: imageSchema.nullable(), title: text(50), description: text(400), meta:text(80).optional() }).strict()).max(MAX_PHOTOS),
   headings: z.object({
+    careerTitle:text(60).optional(), careerIntro:text(300).optional(),
+    servicesIntro:text(300).optional(), projectsIntro:text(300).optional(),
+    scheduleTitle:text(60).optional(), scheduleIntro:text(300).optional(),
     aboutKicker: text(30).optional(), aboutTitle: text(60).optional(),
     servicesKicker: text(30).optional(), servicesTitle: text(60).optional(),
     projectsKicker: text(30).optional(), projectsTitle: text(60).optional(),
@@ -50,7 +61,7 @@ export const contentSchema = z.object({
 export type HeadingKey = keyof NonNullable<SiteContent["headings"]>;
 export type SiteContent = z.infer<typeof contentSchema>;
 export type SiteImage = z.infer<typeof imageSchema>;
-export const EMPTY_CONTENT: SiteContent = { name: "", industry: "", region: "", tagline: "", about: "", phone: "", kakao: "", address: "", hours: "", inquiryEnabled: true, links: [], hero: null, logo: null, heroPosition: "center", color: "navy", layout: DEFAULT_LAYOUT, services: [], projects: [] };
+export const EMPTY_CONTENT: SiteContent = { name: "", industry: "", region: "", tagline: "", about: "", phone: "", kakao: "", address: "", hours: "", inquiryEnabled: true, links: [], hero: null, logo: null, heroPosition: "center", color: "charcoal", layout: {top:"cinema",middle:"list",bottom:"compact"}, services: [], projects: [] };
 export const RESERVED_SLUGS = new Set(["api", "dashboard", "login", "signup", "logout", "reset-password", "admin", "www", "mail", "support", "help", "about", "contact", "terms", "privacy", "robots", "sitemap", "favicon", "assets", "images", "static", "auth", "account", "settings", "preview", "examples", "use-cases", "null", "undefined"]);
 export function slugError(value: string): string | null {
   if (!/^[a-z0-9](?:[a-z0-9-]{1,28})[a-z0-9]$/.test(value)) return "영문 소문자·숫자·하이픈으로 3~30자, 처음과 끝은 영문 또는 숫자로 입력해주세요.";
@@ -75,6 +86,6 @@ export function publishIssues(draft: SiteContent): ValidationIssue[] {
   content.links.forEach((l, i) => { if (!l.label || !l.url) issues.push({ path: `links.${i}.${!l.label ? "label" : "url"}`, message: `${i + 1}번째 외부 링크 이름과 주소를 모두 입력하거나 삭제해주세요.`, step: 0 }); });
   return issues;
 }
-export function imageIds(content: SiteContent) { return [...new Set([content.hero?.id, content.logo?.id, ...content.projects.map(p => p.image?.id)].filter((s): s is string => !!s))]; }
+export function imageIds(content: SiteContent) { return [...new Set([content.hero?.id, content.logo?.id, content.sharing?.image?.id, ...Object.values(content.sectionPhotos ?? {}).map(p=>p?.id), ...content.services.map(s=>s.image?.id), ...content.projects.map(p => p.image?.id)].filter((s): s is string => !!s))]; }
 export type SiteRecord = { ownerId: string; draft: SiteContent; draftSlug: string; published: SiteContent | null; slug: string | null; status: "draft" | "published" | "private"; revision: number; savedAt: string | null; firstPublishedAt: string | null; publishedAt: string | null };
 export type PublicSite = { ownerId: string; slug: string; content: SiteContent; firstPublishedAt: string; publishedAt: string };

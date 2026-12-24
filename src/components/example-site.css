@@ -4,3 +4,15 @@
 @media(max-width:560px){.example-toolbar{padding:10px 16px;min-height:76px;gap:12px}.example-toolbar>div{gap:13px}.example-toolbar>div>a{font-size:12px}.example-toolbar strong{font-size:12px}.example-toolbar small{font-size:10px}.example-toolbar .button{font-size:12px;padding-inline:12px;white-space:nowrap}.example-page .business-header{top:76px}.example-page .business-projects:has(article:nth-child(2):last-child){grid-template-columns:1fr}}
 .example-page .business-main{scroll-margin-top:165px}
 @media(max-width:560px){.example-toolbar small{font-size:11px}}
+
+.example-page .example-toolbar{position:relative;background:#fafafa;color:#313131;border-color:#e6e6e6;min-height:60px;padding-block:8px}
+.example-toolbar .button{background:#1b1b1b;border-radius:30px}
+.example-toolbar>div>a{white-space:nowrap}
+@media(max-width:560px){
+  .example-toolbar>div{min-width:0;gap:10px}
+  .example-toolbar>div>span{min-width:0}
+  .example-toolbar strong{line-height:1.4;word-break:keep-all}
+  .example-toolbar small{display:none}
+  .example-toolbar .button{flex-shrink:0}
+}
+@media(max-width:360px){.example-toolbar>div>span{display:none}}

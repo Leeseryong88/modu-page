@@ -1,54 +1,54 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { labels, navigationFor, sectionsFor, type PageSection } from "@/lib/site-structure";
+import { labels, navigationFor, sectionsFor, type PageSection, type SitePart } from "@/lib/site-structure";
 import type { SiteContent } from "@/lib/schema";
 
-export function useSiteNavigation(c: SiteContent, editing: boolean, preview: boolean, anchor:(id:string)=>string,
-  current?:PageSection, onSection?:(id:PageSection)=>void) {
+// One menu for both reading modes. Each preview instance has its own anchor namespace.
+export function useSiteNavigation(c: SiteContent, preview: boolean, anchor:(id:string)=>string,
+  current?:SitePart, onSection?:(id:SitePart)=>void, editing=false) {
   const config = navigationFor(c);
   const tabs = config.mode === "tabs";
-  const keys = sectionsFor(c,editing);
-  const [section,setSection] = useState<PageSection>();
-  const active = keys.find(key => key === (current ?? section)) ?? keys[0];
-  const bar = useRef<HTMLElement>(null);
-  const sections = keys.map(id=>({id, label:config.names[id]?.trim() || labels[id]}));
+  const keys = sectionsFor(c,false);
+  if (editing && current && current!=="hero" && current!=="contact" && !keys.includes(current) && !config.hidden.includes(current)) {
+    keys.splice(keys.length-1,0,current);
+  }
+  const [section,setSection] = useState<SitePart>("hero");
+  const active = keys.find(key=>key===(current ?? section)) ?? keys[0];
+  const header = useRef<HTMLElement>(null);
+  const sections = keys.map(id=>({id,label:config.names[id]?.trim() || labels[id]}));
   const keyList = keys.join(",");
   useEffect(()=>{
-    if (!tabs || preview) return;
+    if (preview) return;
     function followLink() {
       const name = location.hash.slice(1);
       const target = name === "inquiry" ? "contact" : name;
       if (keyList.split(",").includes(target)) {
         setSection(target as PageSection);
-        requestAnimationFrame(()=> (name === "inquiry" ? document.getElementById(name) ?? bar.current : bar.current)?.scrollIntoView({block:"start"}));
-      } else if (!name) setSection(undefined);
+        requestAnimationFrame(()=>document.getElementById(name)?.scrollIntoView({block:"start"}));
+      } else if (!name || name==="business-top") setSection("hero");
     }
     followLink();
     window.addEventListener("hashchange",followLink);
     window.addEventListener("popstate",followLink);
     return ()=>{window.removeEventListener("hashchange",followLink);window.removeEventListener("popstate",followLink);};
-  },[tabs,preview,keyList]);
+  },[preview,keyList]);
 
   function navigate(event:MouseEvent<HTMLElement>) {
-    if (!tabs || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const href = (event.target as Element).closest("a")?.getAttribute("href");
     if (!href?.startsWith("#")) return;
     const inquiry = href === "#"+anchor("inquiry");
-    const target = inquiry ? "contact" : keys.find(key => href === "#"+anchor(key));
+    const target = inquiry ? "contact" : href==="#"+anchor("business-top") ? "hero" : keys.find(key => href === "#"+anchor(key));
     if (!target) return;
     event.preventDefault();
     if (!preview && window.location.hash !== href) history.pushState(null,"",href);
     setSection(target);
     onSection?.(target);
     requestAnimationFrame(()=>{
-      const node = inquiry ? document.getElementById(anchor("inquiry")) ?? bar.current : bar.current;
-      if (node) {
-        node.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
-        node.querySelector<HTMLElement>(inquiry ? "input:not([type=hidden])" : 'a[aria-current]')?.focus({preventScroll:true});
-      }
+      const node = document.getElementById(href.slice(1));
+      node?.scrollIntoView({block:"start",behavior:tabs || window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
+      if (inquiry && !editing) node?.querySelector<HTMLInputElement>("input:not([type=hidden])")?.focus({preventScroll:true});
+      else node?.focus({preventScroll:true});
     });
   }
-  const navigation = tabs && <nav aria-label="사이트 탭" ref={bar} className="site-panes">
-    {sections.map(({id,label})=><a key={id} href={"#"+anchor(id)} aria-current={active===id ? "page" : undefined}>{label}</a>)}
-  </nav>;
-  return {sections, navigation, navigate, active, tabs, visible:(id:PageSection)=>keys.includes(id) && (!tabs || active===id)};
+  return {header, sections, navigate, active, tabs, visible:(id:PageSection)=>keys.includes(id) && (!tabs || active===id)};
 }

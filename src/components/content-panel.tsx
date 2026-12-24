@@ -1,0 +1,158 @@
+"use client";
+import { ArrowDown, ArrowUp, ChevronRight, Crop, ImagePlus, Plus, Trash2, X } from "lucide-react";
+import { INDUSTRIES, type HeadingKey, type SiteContent, type SiteImage } from "@/lib/schema";
+import { businessCopy } from "@/lib/business-copy";
+import { illustrationFor, labels, navigationFor, type SitePart } from "@/lib/site-structure";
+import { mediaUrl } from "@/lib/media";
+import type { ImageTarget } from "@/lib/image-layout";
+import type { ChangeSite } from "./site-builder";
+import { ScheduleEditor } from "./schedule";
+
+export type MediaTools = {
+  pick:(target:ImageTarget|null,label:string)=>void;
+  crop:(target:ImageTarget,image:SiteImage)=>void;
+};
+
+export function ContentPanel({content:c,ownerId,part,change,jump,media,disabled,issues}:{
+  content:SiteContent;ownerId:string;part:SitePart;change:ChangeSite;jump:(p:SitePart,path?:string)=>void;
+  media:MediaTools;disabled:boolean;issues:{path:string;message:string}[];
+}) {
+  const nav=navigationFor(c);
+  const copy=businessCopy(c.industry);
+  function input(path:string,label:string,value:string|undefined,max:number,onValue:(v:string)=>void,placeholder="",rows=0) {
+    const error=issues.find(i=>i.path===path)?.message;
+    const props={"data-field":path,"aria-label":label,placeholder,maxLength:max,value:value??"",onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>onValue(e.target.value)};
+    return <label className="cp-field" key={path}><span>{label}</span>
+      {rows ? <textarea {...props} rows={rows}/> : <input {...props}/>}
+      {error && <small className="field-error">{error}</small>}</label>;
+  }
+  function field(key:"name"|"specialty"|"region"|"tagline"|"about"|"hours"|"phone"|"address"|"kakao",title:string,max:number,hint="",rows=0){
+    return input(key,title,c[key],max,v=>change(old=>({...old,[key]:v})),hint,rows);
+  }
+  function heading(key:HeadingKey,title:string,placeholder:string,max=60,rows=0) {
+    return input("headings."+key,title,c.headings?.[key]??placeholder,max,v=>change(old=>({...old,headings:{...old.headings,[key]:v}})),placeholder,rows);
+  }
+  function photo(target:ImageTarget,label:string,image:SiteImage|null|undefined,remove?:()=>void,path:string=target) {
+    return <div className="cp-photo">
+      <button type="button" data-field={path} onClick={()=>media.pick(target,label)}>
+        {image?<img src={mediaUrl(ownerId,image)+"?size=thumb"} alt=""/>:<ImagePlus size={21}/>}
+        <span>{label} {image?"교체":"추가"}</span><ChevronRight size={15}/></button>
+      {image && <button aria-label={label+" 구도 조절"} title="구도 조절" onClick={()=>media.crop(target,image)}><Crop size={16}/></button>}
+      {remove && image && <button aria-label={label+" 삭제"} title="삭제" onClick={remove}><X size={16}/></button>}
+    </div>;
+  }
+  function illustration(key:"about"|"career"|"schedule"){
+    return photo(key,"섹션 사진",illustrationFor(c,c.sectionPhotos?.[key],{about:0,career:1,schedule:2}[key]),()=>change(old=>({...old,sectionPhotos:{...old.sectionPhotos,[key]:null}})),"sectionPhotos."+key);
+  }
+  function tools(key:"projects"|"services"|"career"|"links",i:number){
+    const count=c[key]?.length??0;
+    const itemLabel=(i+1)+"번째 항목 ";
+    function move(offset:number) {
+      if (!offset && !window.confirm("초안에서 이 항목을 삭제할까요?"))return;
+      change(old=>{
+        const rows=[...(old[key]??[])];
+        const [row]=rows.splice(i,1);
+        if (offset) rows.splice(i+offset,0,row);
+        return {...old,[key]:rows};
+      });
+      if(offset) jump(part,key+"."+(i+offset)+"."+(key==="links"?"label":"title"));
+    }
+    return <div className="cp-actions"><button disabled={!i} aria-label={itemLabel+"위로"} onClick={()=>move(-1)}><ArrowUp/></button>
+      <button disabled={i===count-1} aria-label={itemLabel+"아래로"} onClick={()=>move(1)}><ArrowDown/></button>
+      <button aria-label={itemLabel+"삭제"} onClick={()=>move(0)}><Trash2/>삭제</button></div>;
+  }
+  function add(name:string,update:(old:SiteContent)=>SiteContent,path:string) {
+    return <button className="cp-add" onClick={()=>{change(update);jump(part,path);}}><Plus size={16}/>{name}</button>;
+  }
+  const career=c.career??[];
+  return <fieldset className="content-panel" disabled={disabled}>
+    <label className="cp-select">편집할 내용
+      <select aria-label="편집할 내용" value={part} onChange={e=>jump(e.target.value as SitePart)}>
+        <option value="hero">홈 · 프로필</option>
+        {nav.order.filter(k=>!nav.hidden.includes(k)).map(k=><option key={k} value={k}>{nav.names[k]||labels[k]}</option>)}
+        <option value="contact">{nav.names.contact||"문의"}</option>
+      </select>
+    </label>
+    {part==="hero" && <>
+      {photo("hero","대표 사진",c.hero)}
+      {field("name","이름 · 활동명",30,"이름을 입력하세요")}
+      {field("specialty","직업 · 전문 분야",60,"예를 들어 푸드 디렉터")}
+      {field("tagline","한 줄 소개",80,"어떤 일을 하나요?",2)}
+      <label className="cp-field"><span>페이지 용도</span><select aria-label="페이지 용도" data-field="industry" value={c.industry}
+        onChange={event=>{const industry=event.target.value as SiteContent["industry"];change(old=>({...old,industry}));}}>
+        <option value="">선택해주세요</option>{INDUSTRIES.map(item=><option key={item}>{item}</option>)}</select></label>
+      {field("region","활동 지역",50,"예를 들어 서울, 온라인")}
+      {photo("logo","로고",c.logo,()=>change(old=>({...old,logo:null})))}
+      <button className="cp-next" onClick={()=>jump(nav.order.find(id=>!nav.hidden.includes(id))??"contact")}>다음 내용 편집하기 <ChevronRight size={17}/></button>
+    </>}
+    {part==="about" && <>
+      {heading("aboutKicker","작은 제목","ABOUT",30)}{heading("aboutTitle","소개 제목",copy.about)}
+      {field("about","소개글",1000,"어떻게 시작했나요? 어떤 사람과 어떤 방식으로 일하나요?",8)}
+      {illustration("about")}
+    </>}
+    {part==="career" && <>
+      {heading("careerTitle","경력 제목","경력과 활동")}{heading("careerIntro","소개 문구","",300,2)}
+      {illustration("career")}
+      {career.map((row,i)=>{
+        const set=(key:"title"|"detail"|"period")=>(v:string)=>change(o=>({...o,career:o.career?.map((item,k)=>i===k?{...item,[key]:v}:item)}));
+        return <details className="cp-row" key={i}><summary>{row.period} {row.title||"새 경력"}</summary>
+          {input(`career.${i}.title`,"경력 · 활동",row.title,100,set("title"))}
+          {input(`career.${i}.period`,"기간",row.period,30,set("period"),"2024 — 현재")}
+          {input(`career.${i}.detail`,"담당 업무 · 성과",row.detail,300,set("detail"),"",4)}
+          {tools("career",i)}</details>;
+      })}
+      {career.length<10 && add("경력 추가",o=>({...o,career:[...o.career??[],{period:"",title:""}]}),`career.${career.length}.title`)}
+    </>}
+    {part==="services" && <>
+      {heading("servicesKicker","작은 제목","SERVICES",30)}{heading("servicesTitle","제목",copy.servicesTitle)}
+      {heading("servicesIntro","소개 문구","",300,3)}
+      {c.services.map((row,i)=>{
+        const set=(key:"title"|"description"|"meta")=>(v:string)=>change(o=>({...o,services:o.services.map(item=>item.id===row.id?{...item,[key]:v}:item)}));
+        return <details className="cp-row" key={row.id}><summary>{row.title||"새 항목"}</summary>
+          {input(`services.${i}.title`,"항목 이름",row.title,30,set("title"))}
+          {input(`services.${i}.meta`,"대상 · 시간 · 비용",row.meta,80,set("meta"),"입문자 · 90분 · 1:1")}
+          {input(`services.${i}.description`,"상세 설명",row.description,400,set("description"),"",4)}
+          {photo("service:"+row.id as ImageTarget,"항목 사진",illustrationFor(c,row.image,i),()=>change(o=>({...o,services:o.services.map(item=>item.id===row.id?{...item,image:null}:item)})),`services.${i}.image`)}
+          {tools("services",i)}</details>;
+      })}
+      {c.services.length<6 && add("항목 추가",o=>({...o,services:[...o.services,{id:crypto.randomUUID(),title:"",description:""}]}),`services.${c.services.length}.title`)}
+    </>}
+    {part==="projects" && <>
+      {heading("projectsKicker","작은 제목","SELECTED WORK",30)}{heading("projectsTitle","작업 제목",copy.projects)}
+      {heading("projectsIntro","소개 문구","",300,3)}
+      <button className="cp-add" onClick={()=>media.pick(null,"")}><ImagePlus size={17}/>사진 추가 · {c.projects.length}/60</button>
+      {c.projects.map((row,i)=>{
+        const set=(key:"title"|"description"|"meta")=>(v:string)=>change(o=>({...o,projects:o.projects.map(item=>item.id===row.id?{...item,[key]:v}:item)}));
+        return <details className="cp-row" key={row.id}><summary>{row.image && <img loading="lazy" src={mediaUrl(ownerId,row.image)+"?size=thumb"} alt=""/>}{row.title||"새 작업"}</summary>
+          {input(`projects.${i}.title`,"작업 이름",row.title,50,set("title"))}
+          {input(`projects.${i}.meta`,"연도 · 역할",row.meta,80,set("meta"),"2026 · 아트 디렉션")}
+          {input(`projects.${i}.description`,"작업 설명",row.description,400,set("description"),"",4)}
+          {photo("project:"+row.id as ImageTarget,"작업 사진",row.image,undefined,`projects.${i}.image`)}
+          {tools("projects",i)}</details>;
+      })}
+    </>}
+    {part==="schedule" && <>
+      <ScheduleEditor entries={c.schedule??[]} disabled={disabled} onChange={schedule=>{change(o=>({...o,schedule}));jump("schedule");}}/>
+      <p>신청 링크가 없는 모집 중 일정은 문의 양식이 켜져 있으면 일정 문의로 연결돼요.</p>
+      {heading("scheduleTitle","일정 제목",nav.names.schedule||"공개 일정")}{heading("scheduleIntro","참여 방법 · 공지","",300,4)}
+      {illustration("schedule")}
+    </>}
+    {part==="contact" && <>
+      {heading("contactTitle","문의 제목",copy.contactTitle,80,2)}{heading("contactIntro","안내 문구",copy.contactIntro,200,3)}
+      <label className="cp-check"><input data-field="inquiryEnabled" type="checkbox" checked={c.inquiryEnabled!==false} onChange={()=>change(o=>({...o,inquiryEnabled:o.inquiryEnabled===false}))}/>온라인 문의 받기</label>
+      {field("phone","전화번호",24)}{field("kakao","카카오톡 링크",2000,"https://")}
+      {field("address","주소",200)}{field("hours","연락 가능한 시간",100)}
+      {c.links.map((row,i)=><details className="cp-row" key={row.id}><summary>{row.label||"새 링크"}</summary>
+        {input(`links.${i}.label`,"링크 이름",row.label,40,v=>change(o=>({...o,links:o.links.map(item=>item.id===row.id?{...item,label:v}:item)})))}
+        {input(`links.${i}.url`,"링크 주소",row.url,2000,v=>change(o=>({...o,links:o.links.map(item=>item.id===row.id?{...item,url:v}:item)})),"https://")}
+        {tools("links",i)}</details>)}
+      {c.links.length<3 && add("외부 링크 추가",o=>({...o,links:[...o.links,{id:crypto.randomUUID(),url:"",label:""}]}),`links.${c.links.length}.label`)}
+      <details className="cp-row"><summary>문의 문구 세부 설정</summary>
+        {heading("contactKicker","작은 제목","CONTACT",30)}
+        {heading("contactActionTitle","연락 버튼 제목","",40)}{heading("contactActionText","연락 버튼 설명","",100)}
+        {heading("inquiryKicker","양식 작은 제목","INQUIRY",30)}{heading("inquiryTitle","양식 제목","문의 남기기",80)}
+        {heading("inquiryIntro","양식 안내","내용을 확인한 뒤 남겨주신 연락처로 답변드릴게요.",200,3)}
+      </details>
+    </>}
+  </fieldset>;
+}

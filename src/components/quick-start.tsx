@@ -42,7 +42,7 @@ export function QuickStart({ initial, close }: { initial: number; close: () => v
         </label>)}
         {error && <p role="alert" className="field-error">{error}</p>}
         <button className="mp-cta" type="submit">편집기로 이어가기 <ArrowRight size={19}/></button>
-        <Link href="/dashboard/editor">입력 없이 전체 템플릿에서 시작하기</Link>
+        <Link href="/dashboard/editor">입력 없이 디자인 고르기</Link>
       </form>
     </DialogContent>
   </Dialog>;

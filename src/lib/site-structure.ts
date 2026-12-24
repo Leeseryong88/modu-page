@@ -6,6 +6,7 @@ export const MAX_EVENTS = 50;
 export const paneKeys = ["about", "career", "services", "projects", "schedule"] as const;
 export type Pane = typeof paneKeys[number];
 export type PageSection = Pane | "contact";
+export type SitePart = PageSection | "hero";
 export const labels: Record<PageSection,string> = {
   about: "소개", career: "경력", services: "전문 분야", projects: "포트폴리오", schedule: "일정", contact: "문의",
 };
@@ -56,10 +57,12 @@ export function onlyVisible(content: SiteContent): SiteContent {
   const hidden = content.navigation?.hidden;
   if (!hidden?.length) return content;
   const result = {...content};
+  const photos = {...content.sectionPhotos};
   const headings = {...content.headings};
   const names = {...content.navigation?.names};
   for (const id of hidden) {
     delete names[id];
+    if (id === "about" || id === "career" || id === "schedule") delete photos[id];
     if (id === "about") result.about = "";
     else result[id] = [];
     for (const key of Object.keys(headings) as (keyof typeof headings)[]) {
@@ -67,6 +70,7 @@ export function onlyVisible(content: SiteContent): SiteContent {
     }
   }
   if (result.navigation) result.navigation = {...result.navigation,names};
+  if (result.sectionPhotos) result.sectionPhotos = photos;
   if (result.headings) result.headings = headings;
   return result;
 }
@@ -74,6 +78,13 @@ export function reveal(c: SiteContent, key: Pane) {
   const nav = navigationFor(c);
   return nav.hidden.includes(key) ? { ...c, navigation: { ...nav, hidden: nav.hidden.filter(id => id !== key) } } : c;
 }
+// null is an explicit removal. Only unassigned slots can borrow a visible portfolio photo.
+export function illustrationFor(c:SiteContent, assigned:SiteImage|null|undefined, index:number) {
+  if (assigned !== undefined) return assigned;
+  if (!c.illustrate || c.navigation?.hidden.includes("projects")) return undefined;
+  return c.projects[index]?.image;
+}
+
 export function appendPhotos(c: SiteContent, images: SiteImage[]) {
   const seen = new Set(c.projects.map(item => item.image?.id));
   const fresh = images.filter(image => !seen.has(image.id) && seen.add(image.id)).slice(0,MAX_PHOTOS - c.projects.length);
@@ -82,9 +93,19 @@ export function appendPhotos(c: SiteContent, images: SiteImage[]) {
   }))] };
 }
 
-export const presets: { title: string; description: string; layout: SiteContent["layout"]; mode: Navigation["mode"]; order: Pane[]; gallery: SiteContent["gallery"]; photo: string }[] = [
-  {title:"작업 중심",description:"사진을 먼저 보여주는 갤러리",photo:"director",layout:{top:"studio",middle:"gallery",bottom:"compact"},mode:"tabs",order:["projects","about","career","services","schedule"],gallery:"masonry"},
-  {title:"강습과 일정",description:"일정과 수강 안내를 탭으로",photo:"diver",layout:{top:"ocean",middle:"list",bottom:"banner"},mode:"tabs",order:["schedule","services","projects","about","career"],gallery:"tiles"},
-  {title:"프로필 중심",description:"소개와 경력을 한 페이지에",photo:"chef",layout:{top:"cinema",middle:"story",bottom:"compact"},mode:"scroll",order:["about","career","services","projects","schedule"],gallery:"feature"},
-  {title:"상담과 서비스",description:"제공하는 서비스를 먼저 소개",photo:"professional",layout:{top:"split",middle:"cards",bottom:"card"},mode:"scroll",order:["services","about","career","projects","schedule"],gallery:"classic"},
-];
+
+export const designs = [
+  {id:"cinema",name:"시네마",hint:"인물과 이야기를 담은 한 페이지",gallery:"classic",color:"charcoal",layout:{top:"cinema",middle:"list",bottom:"compact"}},
+  {id:"ocean",name:"오션",hint:"활동 사진과 일정을 담은 클래스",gallery:"tiles",color:"navy",layout:{top:"ocean",middle:"gallery",bottom:"banner"}},
+  {id:"studio",name:"스튜디오",hint:"작품을 먼저 보여주는 포트폴리오",gallery:"masonry",color:"brown",layout:{top:"studio",middle:"story",bottom:"compact"}},
+] as const;
+
+export function applyDesign(content: SiteContent, design: typeof designs[number]): SiteContent {
+  // Freeze the effective order before changing the legacy layout used to infer it.
+  return {...content,navigation:navigationFor(content),layout:design.layout,color:design.color,gallery:design.gallery};
+}
+export function partFor(path: string): SitePart {
+  const field = path.replace(/^(headings|sectionPhotos)\./,"");
+  return paneKeys.find(id=>field.startsWith(id)) ??
+    (/^(contact|inquiry|phone|address|hours|links|kakao)/.test(field) ? "contact" : "hero");
+}

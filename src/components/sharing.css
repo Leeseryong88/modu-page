@@ -1,0 +1,94 @@
+/* Sharing controls in the editor and publication dialog */
+.share-form{display:flex;flex-direction:column;gap:22px;border:0;padding:0;margin:0;min-width:0;color:#202024;font-size:14px;letter-spacing:-.025em}
+.share-form>p{font-size:13px;line-height:1.7;margin:0;color:#636369;word-break:keep-all}
+.share-label,.share-field-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.share-label{min-height:26px;margin-bottom:8px}
+.share-label label,.share-label strong{font-weight:640;font-size:15px}
+.share-label small{background:#f0f1f3;color:#54565b;font-size:12px;padding:3px 9px;border-radius:20px}
+.share-label button,.share-field-foot button,.share-cancel-pick{color:#a63c1b;font-weight:580;font-size:13px;display:inline-flex;align-items:center;gap:5px;min-height:28px}
+.share-cancel-pick{margin:0 0 12px}
+.share-field-foot{margin-top:6px;font-size:12px;line-height:1.4;color:#65656a}
+.share-field input,.share-field textarea{background:white;display:block;box-sizing:border-box;width:100%;min-width:0;border:1px solid #d9d9df;border-radius:9px;padding:11px 12px;font:inherit;line-height:1.55;resize:vertical}
+.share-field :is(input,textarea)::placeholder{color:#787880}
+.share-field :is(input,textarea):focus,.share-form button:focus-visible,.share-switch button:focus-visible{outline:2px solid #fb693d;outline-offset:2px}
+.share-art{position:relative;overflow:hidden;display:grid;place-items:center;width:100%;aspect-ratio:1200/630;background:#f3f4f6;color:#62656a}
+.share-art img{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:cover}
+.share-art>span{display:grid;justify-items:center;gap:8px;font-size:13px}
+.share-pick{display:block;position:relative;width:100%;border-radius:10px;overflow:hidden}
+.share-pick>span+span{display:flex;align-items:center;gap:6px;background:#101013cd;color:#fff;position:absolute;bottom:10px;right:10px;padding:7px 11px;border-radius:20px;font-weight:530;font-size:13px}
+.share-reset{border:1px solid #dadade;border-radius:9px;min-height:43px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:560}
+.share-reset:disabled{opacity:.46}
+.publish-sharing{display:flex;width:100%;text-align:left;gap:12px;align-items:center;border:1px solid #dddde0;border-radius:12px;padding:12px;margin:16px 0;color:#252528;background:white}
+.publish-sharing:hover,.share-reset:hover:not(:disabled){background:#f8f8fa}
+.publish-sharing .share-art{border-radius:5px;width:25%;flex:none}
+.publish-sharing .share-art span{font-size:0;gap:0}
+.publish-sharing>span:nth-child(2){display:grid;min-width:0;gap:3px;flex:1}
+.publish-sharing>span:nth-child(2)>*{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.publish-sharing small,.publish-sharing span span{font-size:12px;color:#67676d}
+.publish-sharing strong{font-size:15px;font-weight:630}
+/* The card always follows the editable draft. The public image only follows a publication. */
+.work-canvas.work-sharing{container:share-space / size;max-width:1400px;scrollbar-gutter:stable both-edges;background:#fff}
+.share-preview{display:grid;place-items:center;min-height:100%;padding:clamp(24px,5cqw,58px);font-size:14px;letter-spacing:-.025em;color:#1b1b20}
+.share-preview-inner{max-width:640px;min-width:0;width:100%}
+.share-preview header{text-align:center;margin-bottom:24px}
+.share-preview header span{display:inline-flex;align-items:center;gap:6px;color:#6d6e75;font-size:14px;font-weight:520}
+.share-preview h2{font-size:clamp(24px,3.7cqw,35px);line-height:1.3;font-weight:680;letter-spacing:-.055em;margin:7px 0 0}
+.share-switch{display:flex;margin:0 auto 20px;max-width:410px;padding:4px;gap:4px;border-radius:11px;background:#f1f1f3}
+.share-switch button{flex:1 1 0;white-space:nowrap;min-width:0;border-radius:8px;min-height:37px;font-size:14px;font-weight:540;color:#61616a}
+.share-switch button[aria-pressed=true]{box-shadow:0 1px 5px #17171d1a;color:#1b1c1f;background:white;font-weight:660}
+.share-scene{overflow:hidden;display:grid;place-items:center;min-height:400px;padding:30px;border-radius:19px;background:#f3f4f6;transition:background .18s}
+.share-card,.share-chat,.share-result,.share-x-card{min-width:0;width:100%;max-width:455px}
+.share-card,.share-result{border-radius:14px;overflow:hidden;box-shadow:0 1px 3px #1c28341c;background:white;color:#15171d}
+.share-copy{padding:14px 16px;display:grid;gap:4px}
+.share-copy>*,.share-x-card strong,.share-result>strong,.share-result>p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.42;margin:0;text-align:left}
+.share-copy strong{font-size:16px;font-weight:630}
+.share-copy p{font-size:14px;color:#63646a}
+.share-scene small{display:block;font-size:12px;color:#73747b;line-height:1.45;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.share-kakao{background:#b3c8d9}
+.share-chat{max-width:312px}
+.share-chat .share-card{border-radius:4px 4px 13px 13px}
+.share-message{position:relative;background:#ffe812;overflow-wrap:anywhere;border-radius:13px 13px 4px 4px;margin:0 0 3px;padding:11px 15px;line-height:1.45;color:#163f86;text-decoration:underline;text-underline-offset:2px;text-align:left;font-size:14px}
+.share-message:after{position:absolute;right:-6px;top:0;content:"";border-top:12px solid #ffe812;border-right:16px solid transparent}
+.share-kakao small{margin-top:6px}
+.share-facebook{background:#e9edf4}
+.share-facebook .share-card{border:1px solid #d1d6de;border-radius:8px}
+.share-facebook .share-copy{background:#f7f8fa}
+.share-facebook small{text-transform:uppercase;letter-spacing:.02em}
+.share-facebook p{-webkit-line-clamp:1}
+.share-x{background:#eff2f4}
+.share-x-card .share-card{position:relative;border:1px solid #cfd9df}
+.share-x-card strong{position:absolute;left:12px;right:12px;bottom:12px;width:fit-content;background:#070708ce;color:#fff;padding:5px 9px;border-radius:5px;font-size:14px;font-weight:530;white-space:nowrap;text-overflow:ellipsis;display:block;max-width:calc(100% - 24px)}
+.share-x-card small{margin:8px 0 0 3px}
+.share-result{padding:24px;max-width:530px;letter-spacing:-.015em}
+.share-result>div{display:flex;align-items:center;gap:12px;overflow-wrap:anywhere}
+.share-result>div>span{min-width:0}
+.share-result svg{flex:none}
+.share-result>strong{color:#1a0dab;font-size:20px;font-weight:450;margin:14px 0 6px}
+.share-result>p{font-size:14px;color:#4d5156;line-height:1.6;-webkit-line-clamp:3}
+.share-caption,.share-help{display:flex;gap:7px;align-items:flex-start;color:#61636a;line-height:1.65;font-size:13px;margin-top:18px;word-break:keep-all}
+.share-caption svg,.share-help svg{margin-top:2px;flex:none}
+.share-help{margin-top:4px}
+@container share-space (max-width:540px) or (max-height:630px){
+  .share-preview{padding:12px;align-items:start}
+  .share-preview header{display:none}
+  .share-switch{margin-bottom:12px}
+  .share-switch button{min-height:33px;font-size:13px}
+  .share-scene{min-height:280px;padding:16px;border-radius:12px}
+  .share-caption,.share-help{font-size:12px;margin-top:10px}
+  .share-result{padding:16px}
+}
+@container share-space (max-height:430px){
+  .share-preview{padding:7px 6px}
+  .share-switch{margin-bottom:6px;padding:3px}
+  .share-scene{padding:10px;min-height:200px}
+  .share-chat,.share-facebook .share-card,.share-x-card{max-width:clamp(200px,calc((100cqh - 190px) * 1.9),300px)}
+  .share-message{font-size:11px;padding:6px 9px}
+  .share-copy{padding:8px 10px;gap:2px}
+  .share-copy strong{font-size:13px}
+  .share-copy p,.share-copy small{font-size:11px}
+  .share-copy small{margin-top:0}
+}
+@media(max-width:540px){
+  .new-workspace .editor-sidebar .sidebar-tabs button{gap:4px;padding-inline:0;font-size:12px}
+  .share-field input,.share-field textarea{font-size:16px}
+}

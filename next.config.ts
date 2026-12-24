@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
+  // Link scrapers, including KakaoTalk, need the metadata in the initial <head>.
+  htmlLimitedBots: /.*/,
   serverExternalPackages: ["firebase-admin"],
   outputFileTracingIncludes: {
     "/api/site/start": ["./public/images/examples/*.webp", "./public/images/examples-expanded/*.webp", "./public/images/use-cases/*.webp"],

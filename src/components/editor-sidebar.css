@@ -31,7 +31,8 @@
 .editor-sidebar .template-reassurance { font-size: 13px; line-height: 1.8; }
 .library-upload { display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 22px 12px; border: 1px dashed #a8bfac; border-radius: 9px; background: #f6f9f3; color: #42634c; }
 .library-upload strong { font-size: 15px; }
-.library-upload > span { font-size: 12px; color: #6d7d6c; }
+.upload-progress {display:grid;gap:4px;list-style:none;margin:8px 0;padding:0;color:#505259;overflow-wrap:anywhere;font-size:13px;line-height:1.5}
+.library-upload > span { text-align:center;line-height:1.7; font-size: 12px; color: #6d7d6c; }
 .library-upload .button { font-size: 14px; margin-top: 5px; width: 100%; }
 .library-count { display: flex; justify-content: space-between; align-items: center; margin: 25px 0 12px; gap: 8px; }
 .library-count strong { font-size: 15px; }
