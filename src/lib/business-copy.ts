@@ -1,5 +1,9 @@
 import type { SiteContent } from "./schema";
 
+export function isBusiness(industry: SiteContent["industry"]) {
+  return ["카페", "꽃집", "이사·운송", "인테리어", "도배·장판", "설비", "청소"].includes(industry);
+}
+
 export function businessCopy(industry: SiteContent["industry"]) {
   if (industry === "이력서·포트폴리오") return {
     services: "경험과 역량", servicesTitle: "이런 일을 할 수 있어요", projects: "선택한 작업", about: "저를 소개합니다",
@@ -41,4 +45,24 @@ export function businessCopy(industry: SiteContent["industry"]) {
     services: "활동과 서비스", servicesTitle: "이런 일을 하고 있어요", projects: "사진과 이야기", about: "소개",
     contactTitle: "궁금한 점을\n편하게 이야기해주세요.", contactIntro: "관심 있는 활동이나 궁금한 점을 아래에 남겨주세요.", region: "활동 지역",
   };
+}
+
+// Avoid inviting a visitor to use a channel the owner hasn't set up.
+export function contactCopy(c: SiteContent) {
+  const copy = businessCopy(c.industry);
+  if (!c.designVersion) return copy;
+  if (c.inquiryEnabled === false) {
+    return {
+      contactTitle: c.phone || c.kakao ? "연락하기" : "이용 안내",
+      contactIntro: c.phone && c.kakao ? "전화 또는 카카오톡으로 문의해 주세요."
+        : c.phone ? "전화로 문의해 주세요." : c.kakao ? "카카오톡으로 문의해 주세요." : "",
+    };
+  }
+  if (!c.phone && c.industry === "카페") {
+    return { ...copy, contactIntro: "메뉴와 영업시간, 단체 방문이 궁금하다면 문의를 남겨주세요." };
+  }
+  if (!c.phone && c.industry === "이사·운송") {
+    return { ...copy, contactIntro: "이사 날짜와 출발·도착 지역, 짐의 양을 알려주시면 상담에 도움이 됩니다." };
+  }
+  return copy;
 }

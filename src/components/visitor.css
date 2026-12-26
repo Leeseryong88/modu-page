@@ -1,0 +1,32 @@
+/* One shared stylesheet entry for the public page and every preview. */
+@import "./profile-cover.css";
+@import "./business-template.css";
+@import "./inquiry-form.css";
+@import "./events.css";
+@import "./folio.css";
+@import "./collection-themes.css";
+
+.business-site [hidden] {
+  display: none !important;
+}
+
+/* Keep the contact bar in flow so it never covers the final controls. */
+@media (max-width: 699px) {
+  .public-site > .public-mobile-contact {
+    position: sticky;
+    bottom: 0;
+  }
+  html:has(.public-mobile-contact) {
+    scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Let the browser prioritize the cover while connecting a long public page.
+   Resolve all positions before enabling menu navigation. Direct fragment
+   links and printing always use the entire layout from the beginning. */
+@media screen {
+  .public-site .fo-page[data-tabs="false"]:not([data-interactive], :has(:target)) .fo-block:not(.fo-section-hero) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 670px;
+  }
+}

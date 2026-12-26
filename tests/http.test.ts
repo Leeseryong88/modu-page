@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import sharp from "sharp";
 import { EMPTY_CONTENT, type SiteImage, type SiteRecord } from "@/lib/schema";
+import { insertSection, toggleSection, updateSection } from "@/lib/section-edit";
 const base = process.env.NEXT_PUBLIC_SITE_URL || "http://127.0.0.1:3000";
 type Account = { idToken: string; localId: string; email: string; cookie: string };
 let a: Account, b: Account;
@@ -22,6 +23,43 @@ beforeAll(async () => {
   [a, b] = await Promise.all([account(), account()]);
 });
 describe("브라우저가 사용하는 실제 HTTP 흐름", () => {
+  it("추가 영역을 숨겨 공개하면 HTML·초기 데이터·사진에서 빠지고 초안에는 보존된다", async () => {
+    const owner = await account();
+    const [hero, photo] = await Promise.all([upload(owner), upload(owner, "#765100")]);
+    const slug = "draft-" + crypto.randomUUID().slice(0, 10);
+    const { content, id } = insertSection({
+      ...EMPTY_CONTENT, hero, name: "기록 공방", tagline: "목공예 작업실", industry: "기타",
+    }, "about", "hero");
+    const draft = updateSection(content, id, view => ({
+      ...view, about: "출시 전 작품 이야기", sectionPhotos: { about: photo },
+    }));
+    const hidden = toggleSection(draft, id);
+    const result = await request(owner, "/api/site/publish", "POST", { content: hidden, revision: 0, slug });
+    expect(result.status).toBe(200);
+    const saved: SiteRecord = await result.json();
+    expect(saved.draft.blocks).toEqual(draft.blocks);
+    expect(saved.published?.blocks).toEqual([]);
+    const url = base + "/" + slug;
+    const media = base + "/api/media/" + owner.localId + "/" + photo.id + "?size=thumb&site=" + slug;
+    const visitor = await fetch(url);
+    expect(visitor.status).toBe(200);
+    expect(visitor.headers.get("cache-control")).toContain("no-store");
+    const markup = await visitor.text();
+    expect(markup).toContain("기록 공방");
+    expect(markup).not.toContain("출시 전 작품 이야기");
+    expect(markup).not.toContain(photo.id);
+    expect(markup).not.toContain(id);
+    expect((await fetch(media)).status).toBe(404);
+    const changed = await request(owner, "/api/site", "PUT", { content: draft, revision: saved.revision });
+    expect(changed.status).toBe(200);
+    expect(await (await fetch(url)).text()).not.toContain(photo.id);
+    const updated = await request(owner, "/api/site/publish", "POST", {
+      content: draft, revision: (await changed.json()).revision, slug,
+    });
+    expect(updated.status).toBe(200);
+    expect(await (await fetch(url)).text()).toContain("출시 전 작품 이야기");
+    expect((await fetch(media)).status).toBe(200);
+  }, 30000);
   it("메인 주소의 최초 응답에 카카오톡과 SNS용 대표 이미지가 포함된다", async () => {
     const headers = { "User-Agent": "Kakaotalk-scrap/1.0" };
     const response = await fetch(base + "/", { headers });
@@ -96,7 +134,8 @@ describe("브라우저가 사용하는 실제 HTTP 흐름", () => {
     expect((await fetch(url+"/share/1.jpg")).status).toBe(404);
     const published=await save(draft.revision,true,custom);
     const html=await head();
-    expect(html).toContain("<title>"+sharing.title+"</title>");
+    // Next adds head tracking attributes. Exactly one title must carry the public text.
+    expect(Array.from(html.matchAll(/<title\b[^>]*>([^<]*)<\/title>/gi),m=>m[1])).toEqual([sharing.title]);
     expect(html).toContain('name="description" content="'+sharing.description+'"');
     expect(html).toContain('property="og:title" content="'+sharing.title+'"');
     expect(html).toContain('property="og:description" content="'+sharing.description+'"');
@@ -170,7 +209,32 @@ describe("브라우저가 사용하는 실제 HTTP 흐름", () => {
     expect(published.status).toBe(200); site = await published.json();
     expect((await fetch(imageUrl)).status).toBe(200);
     expect((await fetch(`${base}/${slug}`)).status).toBe(200);
+    const small = imageUrl+"?size=thumb&site="+slug;
+    const first = await fetch(small);
+    expect(first.status).toBe(200);
+    const photo = await sharp(Buffer.from(await first.arrayBuffer())).metadata();
+    expect(photo.format).toBe("webp");
+    expect(Math.max(photo.width!,photo.height!)).toBeLessThanOrEqual(640);
+    expect(first.headers.get("cache-control")).toMatch(/no-cache/);
+    const tag = first.headers.get("etag");
+    expect(tag).toBeTruthy();
+    const headers = { "If-None-Match": tag! };
+    const variant=small.replace("size=thumb","size=compact");
+    const avif=await fetch(variant,{headers:{Accept:"image/avif,image/webp,*/*"}});
+    expect(avif.headers.get("content-type")).toBe("image/avif");
+    expect(avif.headers.get("vary")).toContain("Accept");
+    expect((await sharp(Buffer.from(await avif.arrayBuffer())).metadata()).format).toBe("heif");
+    const legacy=await fetch(variant,{headers:{Accept:"image/webp","If-None-Match":avif.headers.get("etag")!}});
+    expect(legacy.status).toBe(200);
+    expect(legacy.headers.get("content-type")).toBe("image/webp");
+    expect((await fetch(small,{headers})).status).toBe(304);
+    expect((await fetch(small.replace(slug,"invalid-site"))).status).toBe(404);
     await request(owner, "/api/site/unpublish", "POST", { revision: site.revision });
+    expect((await fetch(small,{headers})).status).toBe(404);
+    expect((await fetch(imageUrl+"?size=thumb",{headers})).status).toBe(404);
+    const privateImage = await fetch(small,{headers:{...headers,Cookie:owner.cookie}});
+    expect(privateImage.status).toBe(200);
+    expect(privateImage.headers.get("cache-control")).toContain("no-store");
   });
   it("인증 없이 초안 조회 차단, 다른 Origin 변경 요청 차단", async () => { expect((await fetch(`${base}/api/site`)).status).toBe(401); expect((await fetch(`${base}/api/site`, { method: "PUT", headers: { Origin: "https://evil.example", Authorization: `Bearer ${a.idToken}`, "Content-Type": "application/json" }, body: JSON.stringify({ content: EMPTY_CONTENT, revision: 0 }) })).status).toBe(403); });
   it("로그인·비밀번호 재설정 요청이 에뮬레이터에 실제로 전달됨", async () => {

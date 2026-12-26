@@ -9,7 +9,7 @@ const emulator = process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS === "true";
 if (emulator) { process.env.FIRESTORE_EMULATOR_HOST ||= "127.0.0.1:8080"; process.env.FIREBASE_STORAGE_EMULATOR_HOST ||= "127.0.0.1:9199"; }
 initializeApp({ projectId, storageBucket, ...(emulator ? {} : { credential: process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY ? cert({ projectId, clientEmail: process.env.FIREBASE_CLIENT_EMAIL, privateKey: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n") }) : applicationDefault() }) });
 const db = getFirestore(), bucket = getStorage().bucket(), apply = process.argv.includes("--apply"), cutoff = Date.now() - 7 * 86400000;
-function referenced(content, id) { return content && [content.hero?.id, content.logo?.id, content.sharing?.image?.id, ...Object.values(content.sectionPhotos || {}).map(p=>p?.id), ...(content.services || []).map(s=>s.image?.id), ...(content.projects || []).map(p => p.image?.id)].includes(id); }
+function referenced(content, id) { return content && (content.blocks?.some(block=>referenced(block.data,id)) || [content.hero?.id, content.logo?.id, content.sharing?.image?.id, ...Object.values(content.sectionPhotos || {}).map(p=>p?.id), ...(content.services || []).map(s=>s.image?.id), ...(content.projects || []).map(p => p.image?.id)].includes(id)); }
 let count = 0;
 for (const item of (await db.collectionGroup("media").get()).docs) {
   const parent = item.ref.parent.parent;
@@ -30,7 +30,7 @@ for (const item of (await db.collectionGroup("media").get()).docs) {
   count++;
   if (apply) {
     const path = `users/${parent.id}/media/${item.id}`;
-    await bucket.file(path+"-thumb").delete({ ignoreNotFound: true });
+    for (const key of ["thumb","compact","compact-avif","display"]) await bucket.file(path+"-"+key).delete({ ignoreNotFound: true });
     await bucket.file(path).delete({ ignoreNotFound: true });
     await item.ref.delete();
   }

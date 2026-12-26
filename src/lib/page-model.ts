@@ -1,0 +1,174 @@
+import type { SiteContent, SiteImage } from "./schema";
+import type { Navigation } from "./site-structure";
+
+export const MAX_PHOTOS = 60;
+export const MAX_EVENTS = 50;
+export const classicPanes = ["about", "career", "services", "projects", "schedule"] as const;
+export const paneKeys = [...classicPanes, "reviews", "faq"] as const;
+export type Pane = (typeof paneKeys)[number];
+export type PageSection = Pane | "contact";
+export type BlockId = `block-${string}`;
+export type SectionId = PageSection | BlockId;
+export type SitePart = SectionId | "hero";
+export const repeatable = ["about", "services", "projects", "career", "faq", "reviews"] as const;
+export type Repeatable = (typeof repeatable)[number];
+export const MAX_BLOCKS = 20;
+export function isBlock(id: SitePart): id is BlockId {
+  return id.startsWith("block-");
+}
+export const labels: Record<PageSection, string> = {
+  about: "소개",
+  career: "경력",
+  services: "전문 분야",
+  projects: "포트폴리오",
+  schedule: "일정",
+  reviews: "후기",
+  faq: "자주 묻는 질문",
+  contact: "문의",
+};
+
+export function navigationFor(c: SiteContent): Navigation {
+  const nav = c.navigation;
+  if (nav) {
+    // Complete older menus without changing their saved order or exposing empty pages.
+    const missing = paneKeys.filter((key) => !nav.order.includes(key));
+    return missing.length ? { ...nav, order: [...nav.order, ...missing] } : nav;
+  }
+  return {
+    mode: "scroll",
+    names: {},
+    hidden: [],
+    order:
+      c.layout?.middle === "gallery" ? ["projects", ...paneKeys.filter((k) => k !== "projects")] : [...paneKeys],
+  };
+}
+
+export function sectionOrder(c: SiteContent): SectionId[] {
+  const order = [...navigationFor(c).order];
+  if (!order.includes("contact")) order.push("contact");
+  return order;
+}
+
+export function kindFor(c: SiteContent, id: SitePart): PageSection | "hero" {
+  return isBlock(id) ? (c.blocks?.find((b) => b.id === id)?.kind ?? "about") : id;
+}
+
+export function labelFor(c: SiteContent, id: SitePart) {
+  if (id === "hero") return "표지";
+  return c.navigation?.names[id]?.trim() || labels[kindFor(c, id) as PageSection];
+}
+
+// Give the renderer and editor the same view of one section. Extra sections
+// own only their fields. Identity, links and the site-wide palette stay shared.
+export function sectionView(c: SiteContent, id: SitePart): SiteContent {
+  if (!isBlock(id)) return c;
+  const block = c.blocks?.find((b) => b.id === id);
+  if (!block) return c;
+  const { data } = block;
+  return {
+    ...c,
+    ...data,
+    headings: data.headings,
+    sectionPhotos: data.sectionPhotos,
+    aboutLayout: data.aboutLayout,
+    serviceLayout: data.serviceLayout,
+    reviewLayout: data.reviewLayout,
+    gallery: data.gallery,
+    illustrate: false,
+  };
+}
+
+export function hasContent(c: SiteContent, id: SectionId) {
+  const view = sectionView(c, id);
+  const kind = kindFor(c, id);
+  if (kind === "contact") {
+    return (
+      !view.designVersion ||
+      view.inquiryEnabled !== false ||
+      !!(
+        view.phone ||
+        view.kakao ||
+        view.address ||
+        view.hours ||
+        view.region ||
+        view.links.length ||
+        view.headings?.contactTitle ||
+        view.headings?.contactIntro
+      )
+    );
+  }
+  return kind === "hero" || (kind === "about" ? !!view.about.trim() : !!view[kind]?.length);
+}
+
+export function sectionsFor(c: SiteContent, editing: boolean): SectionId[] {
+  const nav = navigationFor(c);
+  return sectionOrder(c).filter((id) => !nav.hidden.includes(id) && (editing || hasContent(c, id)));
+}
+
+// A hidden section must also disappear from the public document and media allowlist.
+export function onlyVisible(content: SiteContent): SiteContent {
+  const hidden = content.navigation?.hidden;
+  if (!hidden?.length) return content;
+  const result = { ...content };
+  const photos = { ...content.sectionPhotos };
+  const headings = { ...content.headings };
+  const names = { ...content.navigation?.names };
+  for (const id of hidden) {
+    delete names[id];
+    if (isBlock(id)) continue;
+    if (id === "contact") {
+      result.phone = result.address = result.kakao = result.hours = "";
+      result.links = [];
+      result.inquiryEnabled = false;
+      for (const key of Object.keys(headings) as (keyof typeof headings)[]) {
+        if (/^(contact|inquiry)/.test(key)) delete headings[key];
+      }
+      continue;
+    }
+    if (id === "about" || id === "career" || id === "schedule") delete photos[id];
+    if (id === "about") result.about = "";
+    else result[id] = [];
+    for (const key of Object.keys(headings) as (keyof typeof headings)[]) {
+      if (key.startsWith(id)) delete headings[key];
+    }
+  }
+  if (result.actions)
+    result.actions = result.actions.filter(
+      (action) => action.target === "external" || !hidden.includes(action.target),
+    );
+  if (result.blocks) result.blocks = result.blocks.filter((b) => !hidden.includes(b.id));
+  if (result.navigation) {
+    const keep = (id: SectionId) => !(isBlock(id) && hidden.includes(id));
+    const nav = result.navigation;
+    result.navigation = {
+      ...nav,
+      names,
+      order: nav.order.filter(keep),
+      hidden: nav.hidden.filter(keep),
+      ...(nav.menuHidden && { menuHidden: nav.menuHidden.filter(keep) }),
+    };
+  }
+  if (result.surfaces) {
+    result.surfaces = { ...result.surfaces };
+    for (const key of hidden) delete result.surfaces[key];
+  }
+  if (result.sectionPhotos) result.sectionPhotos = photos;
+  if (result.headings) result.headings = headings;
+  return result;
+}
+
+// null is an explicit removal. Only unassigned slots can borrow a visible portfolio photo.
+export function illustrationFor(c: SiteContent, assigned: SiteImage | null | undefined, index: number) {
+  if (assigned !== undefined) return assigned;
+  if (!c.illustrate || c.navigation?.hidden.includes("projects")) return undefined;
+  return c.projects[index]?.image;
+}
+
+// A generated action should become editable without changing its destination.
+export function defaultCoverAction(c: SiteContent) {
+  const menu = sectionsFor(c, false);
+  const target: SectionId | undefined =
+    menu[0] === "schedule" ? "schedule" : menu.includes("projects") ? "projects" : menu[0];
+  if (!target) return;
+  return { label: labelFor(c, target) + (target === "contact" ? "하기" : " 보기"), target };
+}

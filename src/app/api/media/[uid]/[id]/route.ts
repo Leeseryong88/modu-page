@@ -1,33 +1,120 @@
 import { NextRequest, NextResponse } from "next/server";
-import { imageIds, type PublicSite, type SiteRecord } from "@/lib/schema";
+import { imageIds, slugError, type PublicSite, type SiteRecord } from "@/lib/schema";
+import { imageSizes, type ImageSize } from "@/lib/media";
 import { admin, AppError } from "@/lib/server/firebase";
 import { errorResponse, noStore } from "@/lib/server/http";
+
 export const runtime = "nodejs";
+const missing = () => new AppError(404, "사진을 찾지 못했어요.");
+
+// Coalesce only overlapping reads. A later request always sees a takedown.
+const active = new Map<string, Promise<PublicSite | undefined>>();
+function readPublic(slug: string) {
+  const pending = active.get(slug);
+  if (pending) return pending;
+  const read = admin()
+    .db.doc("publicSites/" + slug)
+    .get()
+    .then((s) => s.data() as PublicSite | undefined)
+    .finally(() => active.delete(slug));
+  active.set(slug, read);
+  return read;
+}
+async function download(path: string) {
+  try {
+    return (await admin().bucket.file(path).download())[0];
+  } catch (e) {
+    if (Number((e as { code?: number }).code) === 404) return null;
+    throw e;
+  }
+}
+// Originals are immutable. Cache only generated fallbacks for legacy photos,
+// never their authorization. Bound memory and share concurrent conversions.
+const fallback = new Map<string, Buffer>();
+const inflight = new Map<string, Promise<Buffer>>();
+let bytes = 0;
+async function readPhoto(
+  path: string,
+  variantPath: string,
+  cacheKey: string,
+  size: ImageSize | undefined,
+  avif: boolean,
+) {
+  const cached = fallback.get(cacheKey);
+  if (cacheKey && cached) return cached;
+  if (size) {
+    const variant = await download(variantPath);
+    if (variant) return variant;
+  }
+  const original = await download(path);
+  if (!original) throw missing();
+  if (!size) return original;
+  // Pre-generated variants and 304 responses don't need the image processor.
+  const { imageDerivative } = await import("@/lib/server/webp");
+  const resized = await imageDerivative(original, size, avif);
+  if (!cacheKey) return resized;
+  fallback.set(cacheKey, resized);
+  bytes += resized.length;
+  while (bytes > 8 * 1024 * 1024 || fallback.size > 80) {
+    const oldest = fallback.keys().next().value!;
+    bytes -= fallback.get(oldest)!.length;
+    fallback.delete(oldest);
+  }
+  return resized;
+}
+function load(path: string, size: ImageSize | undefined, avif: boolean, version?: string) {
+  const variantPath = size ? path + "-" + size + (avif ? "-avif" : "") : path;
+  const cacheKey = version ? variantPath + "@" + version : "";
+  const lookup = cacheKey || variantPath;
+  const pending = inflight.get(lookup);
+  if (pending) return pending;
+  const read = readPhoto(path, variantPath, cacheKey, size, avif).finally(() => inflight.delete(lookup));
+  inflight.set(lookup, read);
+  return read;
+}
 export async function GET(req: NextRequest, { params }: { params: Promise<{ uid: string; id: string }> }) {
   try {
     const { uid, id } = await params;
-    if (!/^[\w-]{1,128}$/.test(uid) || !/^[\da-f-]{36}$/.test(id)) throw new AppError(404, "사진을 찾지 못했어요.");
-    const { auth, db, bucket } = admin();
-    const siteSnap = await db.doc(`sites/${uid}`).get();
-    const site = siteSnap.data() as SiteRecord | undefined;
-    let allowed = false;
-    if (site?.status === "published" && site.slug) {
-      const pub = (await db.doc(`publicSites/${site.slug}`).get()).data() as PublicSite | undefined;
-      allowed = !!pub && imageIds(pub.content).includes(id);
+    if (!/^[\w-]{1,128}$/.test(uid) || !/^[\da-f-]{36}$/.test(id)) throw missing();
+    const { db, auth } = admin();
+    let slug = req.nextUrl.searchParams.get("site");
+    if (!slug) {
+      const site = (await db.doc("sites/" + uid).get()).data() as SiteRecord | undefined;
+      if (site?.status === "published") slug = site.slug;
     }
-    if (!allowed) {
-      const session = req.cookies.get("__session")?.value;
-      if (session) { try { allowed = (await auth.verifySessionCookie(session, true)).uid === uid; } catch { /* Return the same 404 for all denied images. */ } }
+    const pub = slug && !slugError(slug) ? await readPublic(slug) : undefined;
+    const shared = pub?.ownerId === uid && imageIds(pub.content).includes(id);
+    if (!shared) {
+      const cookie = req.cookies.get("__session")?.value;
+      if (
+        !cookie ||
+        (await auth.verifySessionCookie(cookie, true).then(
+          (u) => u.uid !== uid,
+          () => true,
+        ))
+      )
+        throw missing();
     }
-    if (!allowed) throw new AppError(404, "사진을 찾지 못했어요.");
-    const path = `users/${uid}/media/${id}`;
-    let file = bucket.file(path);
-    if (req.nextUrl.searchParams.get("size") === "thumb") {
-      const thumbnail = bucket.file(path + "-thumb");
-      if ((await thumbnail.exists())[0]) file = thumbnail;
-    }
-    if (!(await file.exists())[0]) throw new AppError(404, "사진을 찾지 못했어요.");
-    const [buffer] = await file.download();
-    return new NextResponse(new Uint8Array(buffer), { headers: { ...noStore, "Content-Type": "image/webp", "X-Content-Type-Options": "nosniff", "Content-Disposition": "inline" } });
-  } catch (e) { return errorResponse(e); }
+    const key = req.nextUrl.searchParams.get("size");
+    const size = key && Object.hasOwn(imageSizes, key) ? (key as ImageSize) : undefined;
+    const avif = size === "compact" && /(?:^|,)\s*image\/avif(?:\s*,|\s*$)/i.test(req.headers.get("accept") ?? "");
+    const etag = `"${id}-${avif ? "avif" : (size ?? "full")}-${pub ? Date.parse(pub.publishedAt) : 0}"`;
+    // No CDN freshness window: even a 304 needs a fresh authorization check.
+    const headers = shared
+      ? { "Cache-Control": "private, no-cache, must-revalidate", Vary: "Accept", ETag: etag }
+      : noStore;
+    if (shared && req.headers.get("If-None-Match") === etag)
+      return new NextResponse(null, { status: 304, headers });
+    const data = await load(`users/${uid}/media/${id}`, size, avif, shared ? pub.publishedAt : undefined);
+    return new NextResponse(new Uint8Array(data), {
+      headers: {
+        ...headers,
+        "Content-Type": avif ? "image/avif" : "image/webp",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Disposition": "inline",
+      },
+    });
+  } catch (e) {
+    return errorResponse(e);
+  }
 }

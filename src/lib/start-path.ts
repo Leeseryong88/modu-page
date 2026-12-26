@@ -1,5 +1,5 @@
-export function exampleEditorHref(slug: string) {
-  return `/dashboard/editor?example=${encodeURIComponent(slug)}`;
+export function exampleEditorHref(slug: string, guided=false) {
+  return `/dashboard/editor?example=${encodeURIComponent(slug)}${guided?"&guided=1":""}`;
 }
 
 // Only return to this application's dashboard after authentication.

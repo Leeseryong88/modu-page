@@ -1,4 +1,4 @@
-import { MAX_PHOTOS } from "./site-structure";
+import { MAX_PHOTOS } from "./page-model";
 import type { CSSProperties } from "react";
 import type { ImageCrop, SiteContent, SiteImage } from "./schema";
 
@@ -15,7 +15,7 @@ export function imageStyle(image: SiteImage, position = "center"): CSSProperties
 }
 export function placeImage(content: SiteContent, target: ImageTarget, image: SiteImage): SiteContent {
   if (target === "share") return { ...content, sharing: { ...content.sharing, image } };
-  if (target === "hero" || target === "logo") return { ...content, [target]: image };
+  if (target === "hero" || target === "logo") return { ...content, [target]: image, ...(target==="hero" && content.textCover ? {textCover:false} : {}) };
   if (target === "about" || target === "career" || target === "schedule") return {...content,sectionPhotos:{...content.sectionPhotos,[target]:image}};
   if (target.startsWith("service:")) return {...content,services:content.services.map(row=>target==="service:"+row.id ? {...row,image} : row)};
   if (target === "new-project") {

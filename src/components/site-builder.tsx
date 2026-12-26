@@ -1,100 +1,546 @@
-import { ArrowUp,ArrowDown,Eye,EyeOff,Rows3,PanelsTopLeft,Pencil,PanelTop,Check,GalleryHorizontal,Grid2X2,Columns2,RectangleHorizontal } from "lucide-react";
-import { applyDesign, designs, hasContent,labels,navigationFor,type Navigation,type PageSection,type SitePart } from "@/lib/site-structure";
+import { useState } from "react";
+import {
+  ArrowUp,
+  ArrowDown,
+  GripVertical,
+  Ellipsis,
+  Copy,
+  Trash2,
+  Plus,
+  Check,
+  PanelTop,
+  Pencil,
+} from "lucide-react";
+import {
+  applyStudioDesign,
+  studioDesigns,
+  hasContent,
+  isBlock,
+  kindFor,
+  labelFor,
+  labels,
+  navigationFor,
+  repeatable,
+  sectionOrder,
+  type Navigation,
+  type SectionId,
+  type SitePart,
+  type Repeatable,
+} from "@/lib/site-structure";
+import { moveSection, removeSection, toggleSection } from "@/lib/section-edit";
 import { COLORS } from "@/lib/brand";
-import { SIGNATURES } from "@/lib/examples";
+import { starters } from "@/lib/starter";
 import { mediaUrl } from "@/lib/media";
 import { ProfileCover } from "./profile-cover";
 import type { SiteContent } from "@/lib/schema";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 
-export type ChangeSite = (update: (c:SiteContent)=>SiteContent) => void;
-export function SiteBuilder({content:c, disabled, change, jump, choose}:{
-  content:SiteContent; disabled:boolean; change:ChangeSite; jump:(id: PageSection | "hero")=>void; choose:(id: PageSection)=>void;
+export type ChangeSite = (update: (c: SiteContent) => SiteContent) => void;
+export type Design = (typeof studioDesigns)[number];
+export type SectionTools = {
+  add: (after: SitePart) => void;
+  duplicate: (id: SectionId) => void;
+  part: SitePart;
+};
+export type DesignTools = {
+  candidate?: Design;
+  compare: (d?: Design) => void;
+  apply: () => void;
+};
+
+export function SiteBuilder({
+  content: c,
+  disabled,
+  change,
+  jump,
+  choose,
+  tools,
+}: {
+  content: SiteContent;
+  disabled: boolean;
+  change: ChangeSite;
+  jump: (id: SitePart) => void;
+  choose: (id: SitePart) => void;
+  tools: SectionTools;
 }) {
   const nav = navigationFor(c);
-  function patch(settings:Partial<Navigation>) { change(old=>({...old,navigation:{...navigationFor(old),...settings}})); }
-  function reorder(i:number,direction:number) {
-    const order = [...nav.order]; order.splice(i+direction,0,...order.splice(i,1)); patch({order}); if(!nav.hidden.includes(nav.order[i]))choose(nav.order[i]);
+  const order = sectionOrder(c);
+  const [expanded, expand] = useState<SectionId>();
+  const [dragging, drag] = useState<SectionId>();
+  const [over, setOver] = useState<SectionId>();
+  const [status, setStatus] = useState("");
+  function patch(settings: Partial<Navigation>) {
+    change((old) => ({ ...old, navigation: { ...navigationFor(old), ...settings } }));
   }
-  return <fieldset disabled={disabled} className="builder">
-    <legend className="sr-only">사이트 구성</legend>
-    <div className="builder-switch">{([["scroll","한 페이지",Rows3],["tabs","탭으로 분리",PanelsTopLeft]] as const).map(([mode,title,Icon])=>
-      <button key={mode} aria-pressed={nav.mode===mode} onClick={()=>{patch({mode});choose(nav.order.find(id=>!nav.hidden.includes(id) && hasContent(c,id)) ?? nav.order.find(id=>!nav.hidden.includes(id)) ?? "contact");}}>
-        <Icon size={23}/>{title}
-      </button>)}</div>
-    <p>{nav.mode === "tabs" ? "맨 위의 메뉴를 누르면 선택한 내용만 열려요." : "한 페이지에서 모든 내용을 위에서 아래로 읽어요."}</p>
-    <h3>메뉴와 순서</h3>
-    <p>이름을 눌러 편집 위치로 이동하세요. 빈 메뉴는 공개할 때 자동으로 빠져요.</p>
-    <button className="builder-cover" onClick={()=>jump("hero")}><PanelTop size={18}/>표지와 프로필<Pencil size={14}/></button>
-    {([...nav.order,"contact"] as PageSection[]).map((id,i)=>{
-      const hidden = id !== "contact" && nav.hidden.includes(id);
-      const title = nav.names[id]?.trim() || labels[id];
-      return <div key={id} className="builder-item" data-hidden={hidden}>
-        <button disabled={hidden} onClick={()=>jump(id)}><b>{title}</b><small>{hidden ? "비공개" : hasContent(c,id) ? "편집" : "추가"}</small></button>
-        {id !== "contact" && <>
-          <button aria-label={title+" 위로"} disabled={i===0} onClick={()=>reorder(i,-1)}><ArrowUp/></button>
-          <button aria-label={title+" 아래로"} disabled={i===nav.order.length-1} onClick={()=>reorder(i,1)}><ArrowDown/></button>
-          <button aria-label={title+(hidden ? " 표시" : " 숨기기")} onClick={()=>{patch({hidden:hidden ? nav.hidden.filter(k=>k!==id):[...nav.hidden,id]}); if(hidden)choose(id);}}>{hidden?<EyeOff/>:<Eye/>}</button>
-        </>}
-      </div>;
-    })}
-    <details><summary><Pencil size={14}/> 메뉴 이름 바꾸기</summary>
-      {([...nav.order,"contact"] as PageSection[]).map(id=><label key={id}>{labels[id]}
-        <input aria-label={labels[id]+" 메뉴 이름"} maxLength={12} placeholder={labels[id]} value={nav.names[id]??""} onChange={e=>patch({names:{...nav.names,[id]:e.target.value}})}/>
-      </label>)}
-    </details>
-    <p>숨긴 내용은 초안에만 보관돼요. 변경 후 공개해야 방문자 화면에 반영돼요.</p>
-  </fieldset>;
+  function move(id: SectionId, to: number) {
+    if (to < 0 || to >= order.length || order[to] === id) return;
+    change((old) => moveSection(old, id, to));
+    if (!nav.hidden.includes(id)) choose(id);
+    setStatus(labelFor(c, id) + " 영역을 " + (to + 1) + "번째로 옮겼어요.");
+    requestAnimationFrame(() => document.getElementById("arrange-" + id)?.scrollIntoView({ block: "nearest" }));
+  }
+  return (
+    <fieldset disabled={disabled} className="structure-panel">
+      <legend className="sr-only">페이지 구성</legend>
+      <p>체크를 풀면 내용은 초안에 남아요. 끌거나 화살표로 순서를 바꿔보세요.</p>
+      <button className="struct-home" onClick={() => jump("hero")}>
+        <PanelTop />첫 화면 · 표지
+        <Pencil />
+      </button>
+      <div className="structure-list">
+        {order.map((id, i) => {
+          const hidden = nav.hidden.includes(id);
+          const empty = !hasContent(c, id);
+          const title = labelFor(c, id);
+          const kind = kindFor(c, id);
+          const more = expanded === id;
+          const off = nav.menuHidden ?? [];
+          return (
+            <div
+              key={id}
+              id={"arrange-" + id}
+              className="struct-row"
+              data-active={tools.part === id}
+              data-hidden={hidden}
+              data-over={over === id}
+              onDragOver={(e) => {
+                if (dragging) {
+                  e.preventDefault();
+                  setOver(id);
+                }
+              }}
+              onDrop={(e) => {
+                if (dragging) {
+                  e.preventDefault();
+                  move(dragging, i);
+                }
+                drag(undefined);
+                setOver(undefined);
+              }}
+            >
+              <div
+                className="struct-line"
+                onKeyDown={(e) => {
+                  if (!e.altKey || !["ArrowUp", "ArrowDown"].includes(e.key)) return;
+                  e.preventDefault();
+                  move(id, i + (e.key === "ArrowUp" ? -1 : 1));
+                }}
+              >
+                <span
+                  className="grip"
+                  title="끌어서 순서 바꾸기"
+                  draggable={!disabled}
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData("application/x-modu-section", id);
+                    e.dataTransfer.effectAllowed = "move";
+                    drag(id);
+                  }}
+                  onDragEnd={() => {
+                    drag(undefined);
+                    setOver(undefined);
+                  }}
+                >
+                  <GripVertical />
+                </span>
+                <label>
+                  <input
+                    type="checkbox"
+                    aria-label={title + " 영역 표시"}
+                    checked={!hidden && !empty}
+                    onChange={() => {
+                      if (hidden || !empty) change((old) => toggleSection(old, id));
+                      if (empty) jump(id);
+                      else if (hidden) choose(id);
+                    }}
+                  />
+                </label>
+                <button className="struct-name" onClick={() => jump(id)}>
+                  <strong>{title}</strong>
+                  {(hidden || empty || off.includes(id)) && (
+                    <small>{hidden ? "숨김" : empty ? "내용 추가" : "메뉴에서만 숨김"}</small>
+                  )}
+                </button>
+                <button disabled={i === 0} aria-label={title + " 위로"} onClick={() => move(id, i - 1)}>
+                  <ArrowUp />
+                </button>
+                <button
+                  disabled={i === order.length - 1}
+                  aria-label={title + " 아래로"}
+                  onClick={() => move(id, i + 1)}
+                >
+                  <ArrowDown />
+                </button>
+                <button
+                  aria-label={title + " 설정"}
+                  aria-expanded={more}
+                  onClick={() => expand(more ? undefined : id)}
+                >
+                  <Ellipsis />
+                </button>
+              </div>
+              {more && (
+                <div className="struct-settings">
+                  <label className="cp-field">
+                    <span>메뉴 이름</span>
+                    <input
+                      aria-label={title + " 메뉴 이름"}
+                      maxLength={12}
+                      placeholder={labels[kind as keyof typeof labels]}
+                      value={nav.names[id] ?? ""}
+                      onChange={(e) => patch({ names: { ...nav.names, [id]: e.target.value } })}
+                    />
+                  </label>
+                  {nav.mode !== "tabs" && (
+                    <label className="cp-check">
+                      <input
+                        type="checkbox"
+                        checked={!off.includes(id)}
+                        onChange={() =>
+                          patch({ menuHidden: off.includes(id) ? off.filter((k) => k !== id) : [...off, id] })
+                        }
+                      />
+                      상단 메뉴에도 표시
+                    </label>
+                  )}
+                  <div>
+                    {repeatable.some((k) => k === kind) && (
+                      <button onClick={() => tools.duplicate(id)}>
+                        <Copy />
+                        복제
+                      </button>
+                    )}
+                    <button onClick={() => tools.add(id)}>
+                      <Plus />
+                      아래에 추가
+                    </button>
+                    {(isBlock(id) || (kind !== "contact" && kind !== "schedule" && !empty)) && (
+                      <button
+                        onClick={() => {
+                          if (
+                            !window.confirm(
+                              "‘" + title + "’ 내용을 초안에서 삭제할까요? 실행 취소로 되돌릴 수 있어요.",
+                            )
+                          )
+                            return;
+                          change((old) => removeSection(old, id));
+                          expand(undefined);
+                          setStatus(title + " 영역을 삭제했어요.");
+                        }}
+                      >
+                        <Trash2 />
+                        삭제
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <button className="cp-add" onClick={() => tools.add(order.at(-1) ?? "hero")}>
+        <Plus size={17} />
+        영역 추가
+      </button>
+      <span className="sr-only" role="status">
+        {status}
+      </span>
+    </fieldset>
+  );
 }
 
-export function DesignPresets({content:c,change,choose,ownerId}:{content:SiteContent;change:ChangeSite;choose:(key:SitePart)=>void;ownerId:string}) {
-  const nav=navigationFor(c);
-  return <div className="look-picker">
-    <p>{c.hero?"내 사진과 글을 적용한 모습입니다.":"대표 사진을 넣으면 내 사진으로 비교할 수 있어요."} 선택하면 전체 화면에 바로 적용돼요.</p>
-    {designs.map((d,i)=>{
-      const sample=SIGNATURES[i];
-      const chosen=d.id===c.layout.top;
-      return <button key={d.id} aria-label={d.name+" 디자인"} className="look-card" aria-pressed={chosen}
-        onClick={()=>{change(o=>applyDesign(o,d));choose("hero");}}>
-        <ProfileCover content={applyDesign(c.hero?c:sample.content,d)} src={c.hero?mediaUrl(ownerId,c.hero)+"?size=thumb":sample.hero}/>
-        <span><b>{d.name}</b>{chosen && <Check size={17}/>}</span>
-      </button>;
-    })}
-    <h3>글꼴과 배치</h3>
-    <label className="cp-field"><span>제목 글꼴</span>
-      <select value={c.typography??"default"} onChange={e=>{
-        const typography=e.target.value as SiteContent["typography"];
-        change(o=>({...o,typography}));choose("hero");
-      }}>
-        <option value="default">디자인 기본</option><option value="sans">고딕</option><option value="serif">명조</option>
-      </select>
-    </label>
-    <label className="cp-field"><span>전문 분야 배치</span>
-      <select value={c.serviceLayout??"auto"} onChange={e=>{
-        const serviceLayout=e.target.value as SiteContent["serviceLayout"];
-        change(o=>({...o,serviceLayout}));if(!nav.hidden.includes("services"))choose("services");
-      }}>
-        <option value="auto">사진에 맞춰 자동</option><option value="cards">카드형</option><option value="rows">목록형</option>
-      </select>
-    </label>
-    <label className="cp-field"><span>후기 배치</span>
-      <select value={c.reviewLayout??"cards"} onChange={e=>{
-        const reviewLayout=e.target.value as SiteContent["reviewLayout"];
-        change(o=>({...o,reviewLayout}));if(!nav.hidden.includes("reviews"))choose("reviews");
-      }}>
-        <option value="cards">카드 모아 보기</option><option value="spotlight">하나씩 넘겨 보기</option>
-      </select>
-    </label>
-    <h3>강조 색상</h3>
-    <div className="look-swatches">{Object.entries(COLORS).map(([color,swatch])=>
-      <button key={color} aria-label={swatch.name} title={swatch.name} aria-pressed={c.color===color}
-        style={{background:swatch.value}} onClick={()=>{change(o=>({...o,color:color as SiteContent["color"]}));choose(nav.order.find(k=>!nav.hidden.includes(k)&&hasContent(c,k))??"contact");}}>
-        {c.color===color && <Check size={17}/>}</button>)}</div>
-    <h3>포트폴리오 배치</h3>
-    <div className="gallery-choices">{([["classic","대표작 강조",GalleryHorizontal],["tiles","정사각 격자",Grid2X2],["masonry","원본 비율",Columns2],["feature","큰 사진",RectangleHorizontal]] as const).map(([value,label,Icon])=>
-      <button key={value} aria-pressed={(c.gallery??"classic")===value} onClick={()=>{change(o=>({...o,gallery:value}));if(!nav.hidden.includes("projects"))choose("projects");}}>
-        <Icon size={18}/>{label}</button>)}</div>
-    <label className="cp-check"><input type="checkbox" checked={!!c.illustrate} onChange={()=>{change(o=>({...o,illustrate:!o.illustrate}));choose(nav.order.find(k=>k!=="projects"&&!nav.hidden.includes(k)&&hasContent(c,k))??"hero");}}/>
-    작업 사진을 소개와 활동에도 활용</label>
-    <p>사진이 비어 있는 소개, 경력, 전문 분야, 일정에 공개한 작업 사진을 순서대로 보여줍니다.</p>
-  </div>;
+export function AddSectionDialog({ onAdd, onClose }: { onAdd: (kind: Repeatable) => void; onClose: () => void }) {
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent className="add-section-dialog">
+        <DialogTitle>어떤 내용을 더할까요?</DialogTitle>
+        <DialogDescription>
+          선택한 위치에 새 영역을 만들어요. 이름과 배치는 언제든 바꿀 수 있어요.
+        </DialogDescription>
+        <div>
+          {repeatable.map((kind) => (
+            <button key={kind} onClick={() => onAdd(kind)}>
+              <LayoutSketch
+                name={
+                  {
+                    about: "left",
+                    services: "cards",
+                    projects: "tiles",
+                    career: "rows",
+                    faq: "rows",
+                    reviews: "spotlight",
+                  }[kind]
+                }
+              />
+              {kind === "about"
+                ? "사진과 글"
+                : kind === "projects"
+                  ? "사진 갤러리"
+                  : kind === "services"
+                    ? "서비스 · 요금"
+                    : labels[kind]}
+            </button>
+          ))}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function CanvasTools({
+  id,
+  c,
+  edit,
+  add,
+  move,
+  disabled,
+}: {
+  id: SitePart;
+  c: SiteContent;
+  edit: () => void;
+  add: () => void;
+  move: (to: number) => void;
+  disabled: boolean;
+}) {
+  const order = sectionOrder(c);
+  const visible = order.filter((k) => hasContent(c, k) && !c.navigation?.hidden.includes(k));
+  const index = id === "hero" ? -1 : visible.indexOf(id);
+  const title = labelFor(c, id);
+  return (
+    <>
+      <div className="canvas-tools">
+        <button disabled={disabled} onClick={edit}>
+          <Pencil />
+          {title} 편집
+        </button>
+        {index >= 0 && (
+          <>
+            <button
+              disabled={disabled || !index}
+              aria-label={title + " 영역 위로 이동"}
+              onClick={() => move(order.indexOf(visible[index - 1]))}
+            >
+              <ArrowUp />
+            </button>
+            <button
+              disabled={disabled || index === visible.length - 1}
+              aria-label={title + " 영역 아래로 이동"}
+              onClick={() => move(order.indexOf(visible[index + 1]))}
+            >
+              <ArrowDown />
+            </button>
+          </>
+        )}
+      </div>
+      <button className="canvas-insert" disabled={disabled} aria-label={title + " 아래에 영역 추가"} onClick={add}>
+        <Plus />
+      </button>
+    </>
+  );
+}
+
+export function DesignPresets({
+  content: c,
+  change,
+  choose,
+  ownerId,
+  design,
+}: {
+  content: SiteContent;
+  change: ChangeSite;
+  choose: (key: SitePart) => void;
+  ownerId: string;
+  design: DesignTools;
+}) {
+  const nav = navigationFor(c);
+  return (
+    <div className="look-picker">
+      <p>내 글과 사진으로 비교하고 마음에 들면 적용하세요.</p>
+      {design.candidate && (
+        <div className="compare-actions">
+          <button onClick={() => design.compare()}>취소</button>
+          <button onClick={design.apply}>{design.candidate.name} 적용</button>
+        </div>
+      )}
+      {studioDesigns.map((d, i) => {
+        const sample = starters[i].example;
+        const chosen = d.id === (design.candidate?.id ?? c.layout.top);
+        return (
+          <button
+            key={d.id}
+            aria-label={d.name + " 디자인"}
+            className="look-card"
+            aria-pressed={chosen}
+            onClick={() => design.compare(d)}
+          >
+            <ProfileCover
+              content={applyStudioDesign(c.hero || c.textCover ? c : sample.content, d)}
+              src={c.hero ? mediaUrl(ownerId, c.hero) + "?size=thumb" : c.textCover ? undefined : sample.hero}
+            />
+            <span>
+              <b>{d.name}</b>
+              {chosen && <Check size={17} />}
+            </span>
+          </button>
+        );
+      })}
+      <fieldset className="design-options" disabled={!!design.candidate}>
+        <label className="cp-field">
+          <span>제목 글꼴</span>
+          <select
+            value={c.typography ?? "default"}
+            onChange={(e) => {
+              const typography = e.target.value as SiteContent["typography"];
+              change((o) => ({ ...o, typography }));
+              choose("hero");
+            }}
+          >
+            <option value="default">디자인 기본</option>
+            <option value="sans">고딕</option>
+            <option value="serif">명조</option>
+          </select>
+        </label>
+        <h3>강조 색상</h3>
+        <div className="look-swatches">
+          {Object.entries(COLORS).map(([color, swatch]) => (
+            <button
+              key={color}
+              aria-label={swatch.name}
+              title={swatch.name}
+              aria-pressed={c.color === color}
+              style={{ background: swatch.value }}
+              onClick={() => {
+                change((o) => ({ ...o, color: color as SiteContent["color"] }));
+                choose(nav.order.find((k) => !nav.hidden.includes(k) && hasContent(c, k)) ?? "hero");
+              }}
+            >
+              {c.color === color && <Check size={17} />}
+            </button>
+          ))}
+        </div>
+        <label className="cp-check">
+          <input
+            type="checkbox"
+            checked={!!c.illustrate}
+            onChange={() => {
+              change((o) => ({ ...o, illustrate: !o.illustrate }));
+              choose(
+                nav.order.find((k) => k !== "projects" && !nav.hidden.includes(k) && hasContent(c, k)) ?? "hero",
+              );
+            }}
+          />
+          갤러리 사진을 소개와 활동에도 활용
+        </label>
+      </fieldset>
+    </div>
+  );
+}
+
+const layouts = {
+  about: [
+    ["left", "사진 왼쪽"],
+    ["right", "사진 오른쪽"],
+    ["center", "가운데"],
+    ["backdrop", "사진 배경"],
+    ["vertical", "세로형"],
+    ["text", "글 중심"],
+  ],
+  projects: [
+    ["classic", "대표작 강조"],
+    ["tiles", "격자"],
+    ["masonry", "원본 비율"],
+    ["feature", "큰 사진"],
+    ["strip", "옆으로 넘기기"],
+    ["journal", "매거진"],
+  ],
+  services: [
+    ["auto", "자동"],
+    ["cards", "카드"],
+    ["rows", "목록"],
+  ],
+  reviews: [
+    ["cards", "한눈에"],
+    ["spotlight", "하나씩"],
+  ],
+} as const;
+
+function LayoutSketch({ name }: { name: string }) {
+  return (
+    <span className={"layout-sketch sketch-" + name} aria-hidden>
+      <i />
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
+export function SectionLayout({
+  part,
+  id,
+  c,
+  change,
+  global,
+}: {
+  part: SitePart;
+  id: SitePart;
+  c: SiteContent;
+  change: ChangeSite;
+  global: ChangeSite;
+}) {
+  if (part === "hero") return null;
+  const kind = part as keyof typeof layouts;
+  const options = layouts[kind];
+  const field = (
+    { about: "aboutLayout", projects: "gallery", services: "serviceLayout", reviews: "reviewLayout" } as const
+  )[kind];
+  return (
+    <details className="section-layout">
+      <summary>{options ? "배치와 배경" : "영역 배경"}</summary>
+      {options && (
+        <div className="layout-options">
+          {options.map(([value, name]) => (
+            <button
+              key={value}
+              aria-pressed={(c[field] ?? options[0][0]) === value}
+              onClick={() => change((old) => ({ ...old, [field]: value }))}
+            >
+              <LayoutSketch name={value} />
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="surface-options">
+        {(
+          [
+            ["", "기본"],
+            ["paper", "흰색"],
+            ["soft", "연한 색"],
+            ["ink", "어두운 색"],
+          ] as const
+        ).map(([value, name]) => (
+          <button
+            key={name}
+            aria-pressed={(c.surfaces?.[id] ?? "") === value}
+            onClick={() =>
+              global((old) => {
+                const surfaces = { ...old.surfaces };
+                if (value) surfaces[id] = value;
+                else delete surfaces[id];
+                return { ...old, surfaces };
+              })
+            }
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+    </details>
+  );
 }

@@ -9,7 +9,7 @@ export async function getSite(uid: string): Promise<SiteRecord> {
   const snapshot = await admin().db.doc(`sites/${uid}`).get();
   return snapshot.exists ? snapshot.data() as SiteRecord : freshSite(uid);
 }
-export async function saveSite(uid: string, content: SiteContent, revision: number, publishSlug?: string, draftSlug?: string): Promise<SiteRecord> {
+export async function saveSite(uid: string, content: SiteContent, revision: number, publishSlug?: string, draftSlug?: string, sample?:string | null): Promise<SiteRecord> {
   const { db } = admin();
   if (publishSlug !== undefined) {
     const error = slugError(publishSlug);
@@ -30,13 +30,19 @@ export async function saveSite(uid: string, content: SiteContent, revision: numb
     const required = new Set(imageIds(content));
     // Keep previously used photos in the owner's library when a placement is
     // removed. Read before writing so cleanup and save serialize safely.
-    const retainedIds = [...new Set([...imageIds(site.draft), ...required])];
+    const previous = new Set(imageIds(site.draft));
+    // Previously saved library images are already protected from cleanup.
+    // Validate all on publish. During autosave read only additions and removals.
+    const retainedIds = [...new Set([...previous, ...required])].filter(id =>
+      publishSlug !== undefined || !previous.has(id) || !required.has(id));
     const retainedDocs = retainedIds.length ? await tx.getAll(...retainedIds.map(id => db.doc(`sites/${uid}/media/${id}`))) : [];
     for (const doc of retainedDocs) {
       if (required.has(doc.id) && doc.data()?.state !== "ready") throw new AppError(400, "사진 등록이 완료되지 않았어요. 사진을 다시 등록해주세요.");
     }
     const now = new Date().toISOString();
     const updated: SiteRecord = { ...site, ownerId: uid, draft: content, draftSlug: publishSlug ?? site.slug ?? draftSlug ?? site.draftSlug ?? "", revision: site.revision + 1, savedAt: now };
+    if (sample) updated.sample = sample;
+    if (sample===null || publishSlug!==undefined) delete updated.sample;
     if (publishSlug !== undefined) {
       updated.slug = publishSlug; updated.status = "published"; updated.published = onlyVisible(content);
       updated.firstPublishedAt ||= now; updated.publishedAt = now;
@@ -118,11 +124,7 @@ export async function deleteSite(uid: string, revision: number) {
   await Promise.all([db.recursiveDelete(db.collection(`sites/${uid}/media`)), bucket.deleteFiles({ prefix: `users/${uid}/media/` })]);
   return freshSite(uid);
 }
-export async function getPublicSite(slug: string): Promise<PublicSite | null> {
-  if (slugError(slug)) return null;
-  const doc = await admin().db.doc(`publicSites/${slug}`).get();
-  return doc.exists ? doc.data() as PublicSite : null;
-}
+export { getPublicSite } from "./public-site";
 export async function listPublicSites(cursor?: string | null) {
   let query = admin().db.collection("publicSites").orderBy("firstPublishedAt", "desc").orderBy(FieldPath.documentId(), "desc").limit(13);
   if (cursor) {

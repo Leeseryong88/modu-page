@@ -1,7 +1,6 @@
 /* The document is shared by the published site, preview dialog and editor. */
 html:has(.business-site.folio:not(.is-preview)){scroll-padding-top:0;scroll-behavior:auto}
-.fo-page[data-tabs=true] .fo-block:not(.fo-section-hero){min-height:calc(100svh - var(--bar) - 92px)}
-.is-preview .fo-page[data-tabs=true] .fo-block:not(.fo-section-hero){min-height:calc(100cqh - var(--bar) - 92px)}
+.fo-page[data-tabs=true] .fo-block:not(.fo-section-hero){min-height:calc(100cqh - var(--bar) - 92px)}
 .business-site.folio{--paper:#fff;--ink:#202021;--quiet:#5e6065;--rule:color-mix(in srgb,var(--ink) 16%,transparent);--wash:var(--accent-soft);--nav-bg:#fffffff5;--nav-ink:var(--ink);background:var(--paper);color:var(--ink);font-family:var(--font-sans),Arial,sans-serif;letter-spacing:-.032em;word-break:keep-all}
 .folio.theme-cinema{--paper:#faf9f6;--ink:#1e1d1a;--wash:#f0eee8;--nav-bg:#141414f5;--nav-ink:#fff}
 .folio.theme-ocean{--ink:#0c2a43;--quiet:#536678;--nav-bg:#0b2b43f5;--nav-ink:white}
@@ -22,8 +21,8 @@ html:has(.business-site.folio:not(.is-preview)){scroll-padding-top:0;scroll-beha
 .fo-header nav a:last-child:is([aria-current],:hover){background:var(--nav-ink);color:var(--nav-bg)}
 .fo-toggle{display:none}
 .fo-block,.folio .inquiry-section{scroll-margin-top:var(--bar);position:relative;outline:none}
-.fo-section-hero .pc-live .pc-frame{padding-top:5cqw;min-height:clamp(410px,46cqw,84svh)}
-.fo-section-hero .pc-live.pc-studio .pc-frame>.pc-image{top:5%;height:88%}
+.fo-section-hero .pc-live .pc-frame{padding-top:5cqw;min-height:clamp(410px,46cqw,84cqh)}
+.fo-section-hero .pc-live.pc-studio .pc-frame>.pc-visual{top:5%;height:88%}
 .fo-section-hero .pc-live.pc-studio .pc-frame{padding-block:6cqw}
 .fo-block:not(.fo-section-hero){padding:var(--space) max(var(--pad),calc((100% - 1380px)/2));border-top:1px solid var(--rule)}
 .fo-block.fo-section-contact{background:var(--wash)}
@@ -38,7 +37,7 @@ html:has(.business-site.folio:not(.is-preview)){scroll-padding-top:0;scroll-beha
 .fo-page .fo-location{margin-top:2.6cqw;font-size:15px;font-weight:550}
 .fo-photo{min-width:0;width:100%;overflow:hidden;aspect-ratio:1/1.08;background:var(--wash)}
 .fo-photo img,.fo-frame img{width:100%;height:100%;object-fit:cover}
-.fo-story,.fo-career,.fo-reach,.fo-program:has(.fo-photo){display:grid;grid-template-columns:36fr 55fr;align-items:center;gap:9%}
+.fo-story,.fo-career,.fo-reach,.fo-program:where(:has(.fo-photo)){display:grid;grid-template-columns:36fr 55fr;align-items:center;gap:9%}
 .fo-story:not(:has(.fo-photo))>div{grid-column:1/-1;display:grid;grid-template-columns:39% 1fr;gap:20px 8%;align-items:start}
 .fo-story:not(:has(.fo-photo)) .fo-title{grid-row:1/4}
 .fo-story:not(:has(.fo-photo)) :is(.fo-location,.fo-bio,.fo-next){margin:0}
@@ -107,28 +106,19 @@ html:has(.business-site.folio:not(.is-preview)){scroll-padding-top:0;scroll-beha
 .theme-ocean .fo-num{background:var(--wash);display:inline-block;padding:6px 12px;border-radius:25px}
 .theme-cinema .fo-num{font:italic 2.6cqw/1 Georgia,serif;letter-spacing:-.05em}
 .theme-cinema .fo-section-career{background:var(--wash)}
-.fo-editing .fo-block{cursor:pointer}
-.fo-editing .fo-block:is(:hover,.fo-selected){box-shadow:inset 0 0 0 2px #ff6237}
-.fo-editing .fo-block.fo-selected:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 2px #ff6237;pointer-events:none;z-index:4}
-.fo-add-hero{position:absolute;top:12px;left:var(--pad);z-index:5;display:flex;align-items:center;gap:6px;border:1px dashed #aaa;border-radius:30px;color:#fff;background:#202020d9;font-weight:550;padding:9px 14px;font-size:13px}
-.fo-editing .fo-edit{position:absolute;top:10px;right:12px;display:inline-flex;align-items:center;gap:5px;padding:8px 12px;background:#161616eb;color:#fff;font-size:12px;line-height:1.35;z-index:6;border-radius:20px;opacity:0;transition:opacity .16s}
-.fo-editing .fo-block:is(:hover,.fo-selected,:focus-within) .fo-edit{opacity:1}
-.fo-editing [data-path]:hover,.fo-editing .fo-focus{outline:2px solid #ff6032;outline-offset:4px}
-.fo-empty{display:flex;width:100%;align-items:center;flex-direction:column;gap:10px;padding:40px 15px;border:1px dashed var(--quiet);font-size:14px;border-radius:12px}
-.fo-empty b{font-size:22px}
 @container business (max-width:800px){
 .fo-header nav{display:none}
 .fo-toggle{display:grid;place-items:center;width:44px;height:44px}
-.fo-header nav.fo-open{display:flex;position:absolute;inset:100% 0 auto;max-width:none;background:var(--nav-bg);padding:12px var(--pad) 24px;flex-direction:column;gap:6px;align-items:stretch;box-shadow:0 12px 20px #0001;max-height:68dvh;overflow:auto}
+.fo-header nav.fo-open{display:flex;position:absolute;inset:100% 0 auto;max-width:none;background:var(--nav-bg);padding:12px var(--pad) 24px;flex-direction:column;gap:6px;align-items:stretch;box-shadow:0 12px 20px #0001;max-height:68cqh;overflow:auto}
 .fo-header nav.fo-open a{width:fit-content;padding-block:10px;flex-shrink:0}
 .fo-section-hero .pc-live .pc-frame{min-height:78cqw}
-.fo-section-hero .pc-live.pc-studio .pc-frame>.pc-image{height:75%;top:12%}
+.fo-section-hero .pc-live.pc-studio .pc-frame>.pc-visual{height:75%;top:12%}
 .fo-page .fo-works.fo-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 .fo-program .fo-photo{aspect-ratio:1}
 }
 @container business (max-width:640px){
 .fo-page{--space:52px}
-.fo-story,.fo-career,.fo-reach,.fo-program:has(.fo-photo),.fo-story:not(:has(.fo-photo))>div,.fo-works.fo-classic,.fo-services{display:flex;flex-direction:column;align-items:stretch;gap:26px}
+.fo-page :is(.fo-story,.fo-career,.fo-reach,.fo-program:where(:has(.fo-photo))),.fo-story:not(:has(.fo-photo))>div,.fo-works.fo-classic,.fo-services{display:flex;flex-direction:column;align-items:stretch;gap:26px}
 .fo-title .fo-eyebrow+h2{margin-top:12px}
 .fo-page .fo-bio{margin:22px 0}
 .fo-page .fo-link,.fo-page .fo-next{font-size:14px}
@@ -151,7 +141,7 @@ html:has(.business-site.folio:not(.is-preview)){scroll-padding-top:0;scroll-beha
 }
 @container business (max-width:550px){
 .fo-section-hero .pc-live .pc-frame{min-height:118cqw;padding-top:36cqw}
-.fo-section-hero .pc-live.pc-studio .pc-frame>.pc-image{top:auto;height:78cqw}
+.fo-section-hero .pc-live.pc-studio .pc-frame>.pc-visual{top:auto;height:78cqw}
 .fo-section-hero .pc-live.pc-studio .pc-frame{padding-block:7cqw}
 }
 

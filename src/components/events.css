@@ -1,0 +1,167 @@
+.schedule-block .event-nav,
+.month-controls,
+.event-row a,
+.event-row button,
+.event-nav button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.schedule-block .event-nav {
+  margin: 24px 0;
+  flex-wrap: wrap;
+}
+.event-nav button,
+.month-reset,
+.event-row a,
+.event-row button,
+.business-site .gallery-more {
+  border-radius: 40px;
+  padding: 9px 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 550;
+  letter-spacing: -0.025em;
+  border: 1px solid #ddd;
+  width: fit-content;
+}
+.event-nav button[aria-pressed="true"],
+.event-row a,
+.event-row button {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+.event-nav .manage-events {
+  margin-left: auto;
+}
+.month-controls {
+  justify-content: center;
+  gap: 22px;
+  margin-top: 20px;
+}
+.month-controls button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #ddd;
+  border-radius: 50%;
+}
+.month-controls strong {
+  font-size: 22px;
+}
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 24px 0 12px;
+}
+.month-grid span {
+  font-size: 13px;
+  text-align: center;
+  color: #686868;
+  padding-bottom: 12px;
+}
+.month-grid button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  height: 6cqw;
+  max-height: 84px;
+  background: var(--accent-soft);
+  border-radius: 5px;
+  color: var(--accent);
+  font-weight: 650;
+  font-size: 15px;
+}
+.month-grid button:disabled {
+  background: #fafafa;
+  color: #777;
+  cursor: default;
+  font-weight: 400;
+  opacity: 1;
+}
+.month-grid button[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+}
+.month-grid button i {
+  position: absolute;
+  bottom: 12%;
+  background: currentColor;
+  border-radius: 50%;
+  width: 5px;
+  height: 5px;
+}
+.schedule-block .event-zone {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: #666;
+  margin: 18px 0 8px;
+}
+.schedule-block .event-row {
+  border-top: 1px solid #ddd;
+  display: grid;
+  grid-template-columns: 24% 1fr auto;
+  align-items: center;
+  gap: 24px;
+  padding: 26px 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.schedule-block .event-row h3 {
+  font-size: clamp(19px, 2cqw, 26px);
+  margin: 5px 0;
+}
+.schedule-block .event-row p {
+  font-size: 15px;
+  margin-top: 5px;
+  line-height: 1.6;
+  color: #555;
+}
+.event-status {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.event-status.status-closed {
+  color: #777;
+}
+.business-site .gallery-more {
+  display: block;
+  margin: 36px auto 0;
+  padding: 12px 24px;
+}
+.business-site .gallery-more:hover {
+  background: var(--accent);
+  color: white;
+}
+@container business (max-width:800px) {
+  .schedule-block .event-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .schedule-block .event-row > div:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+}
+@container business (max-width:550px) {
+  .business-site .event-nav button {
+    font-size: 13px;
+    padding: 7px 11px;
+  }
+  .month-grid {
+    gap: 2px;
+  }
+  .month-grid button {
+    font-size: 13px;
+  }
+  .month-controls strong {
+    font-size: 18px;
+  }
+}

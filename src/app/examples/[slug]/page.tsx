@@ -1,3 +1,4 @@
+import "@/components/visitor.css";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EXAMPLES, getExample } from "@/lib/examples";

@@ -10,9 +10,11 @@ import type { SiteRecord } from "@/lib/schema";
 import { eventSchema, MAX_EVENTS, type SiteEvent } from "@/lib/site-structure";
 import { SiteHeader } from "./site-header";
 import { DashboardNav } from "./dashboard-nav";
-import { EventFields, MonthCalendar } from "./schedule";
+import { EventFields } from "./schedule-editor";
+import { MonthCalendar } from "./schedule";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
+import "./events.css";
 import "./structure.css";
 import "./schedule-manager.css";
 

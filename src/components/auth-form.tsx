@@ -5,11 +5,15 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, LockKeyhole } from "lucide-react";
 import { authMessage, firebaseConfigured, signInWithGoogle } from "@/lib/firebase-client";
 import { BRAND } from "@/lib/brand";
-import { useAuth } from "./auth-provider";
+import { useAuth, AuthProvider } from "./auth-provider";
 import { BrandLogo } from "./site-header";
 import { Button } from "./ui/button";
+import "@/app/management.css";
 import "./google-auth.css";
-export function AuthForm({ mode, next = "/dashboard" }: { mode: "signup" | "login"; next?: string }) {
+export function AuthForm(props: {mode:"signup"|"login";next?:string}) {
+  return <AuthProvider><SignIn {...props}/></AuthProvider>;
+}
+function SignIn({ mode, next = "/dashboard" }: { mode: "signup" | "login"; next?: string }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
   const pending = useRef(false);
   const { user, loading, error: sessionError } = useAuth(); const router = useRouter();

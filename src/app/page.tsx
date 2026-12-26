@@ -1,4 +1,8 @@
+import "@/components/visitor.css";
+import "./management.css";
 import type { Metadata } from "next";
+import { AuthProvider } from "@/components/auth-provider";
+import "@fontsource-variable/noto-sans-kr";
 import { Landing } from "@/components/landing";
 import { BRAND, SITE_ORIGIN } from "@/lib/brand";
 import { CARD_HEIGHT, CARD_WIDTH } from "@/lib/sharing";
@@ -24,5 +28,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <Landing />;
+  return <AuthProvider><Landing /></AuthProvider>;
 }

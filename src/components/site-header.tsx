@@ -17,7 +17,7 @@ export function BrandLogo() {
 
 export function SiteHeader({ onStart }: { onStart?: () => void }) {
   const { user } = useAuth();
-  const managementPage = ["/dashboard","/dashboard/schedule","/dashboard/inquiries"].includes(usePathname());
+  const managementPage = ["/dashboard","/dashboard/schedule","/dashboard/inquiries"].includes(usePathname() ?? "");
   const [open,setOpen] = useState(false);
   return <header className="modu-header">
     <div className="modu-bar">

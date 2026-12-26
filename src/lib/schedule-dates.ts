@@ -1,0 +1,12 @@
+import type { SiteEvent } from "./site-structure";
+export const statuses = { open: "모집 중", closed: "마감", notice: "안내" };
+export const dayInKorea = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+export function dateLabel(e: SiteEvent) {
+  return e.date.replaceAll("-", ".") + (e.until && e.until !== e.date ? " – " + e.until.replaceAll("-", ".") : "");
+}
+export function byDate(a: SiteEvent, b: SiteEvent) {
+  return (a.date + a.start).localeCompare(b.date + b.start);
+}
+export function includesDate(e: SiteEvent, date: string) {
+  return e.date <= date && (e.until || e.date) >= date;
+}

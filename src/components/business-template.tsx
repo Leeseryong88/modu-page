@@ -1,239 +1,759 @@
 "use client";
-import { useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import Link from "next/link";
-import { ArrowUpRight, ArrowUp, ArrowRight, ChevronLeft, ChevronRight, Menu, MessageCircle, Pencil, Phone, Plus, X } from "lucide-react";
-import { BRAND, COLORS } from "@/lib/brand";
+import { lazy, Suspense, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Schedule } from "./schedule";
+import { ArrowUpRight, ArrowUp, ArrowRight, Menu, MessageCircle, Pencil, Phone, Plus, X } from "lucide-react";
+import { BRAND, COLORS, SITE_ORIGIN } from "@/lib/brand";
 import { phoneHref } from "@/lib/utils";
 import { type SiteContent, type SiteImage } from "@/lib/schema";
-import { mediaUrl } from "@/lib/media";
+import { coverSource, mediaUrl, responsiveSource } from "@/lib/media";
 import { DEFAULT_LAYOUT } from "@/lib/section-layouts";
-import { businessCopy } from "@/lib/business-copy";
+import { businessCopy, contactCopy } from "@/lib/business-copy";
 import { Highlights, Reviews, Questions } from "./site-extras";
 import { CoverActions, ProfileCover, hasProfileCover, initialsFor } from "./profile-cover";
 import { useSiteNavigation } from "./site-navigation";
-import { Schedule } from "./schedule";
-import { hasContent, illustrationFor, labels, onlyVisible, type PageSection, type SitePart } from "@/lib/site-structure";
+import {
+  hasContent,
+  illustrationFor,
+  kindFor,
+  labelFor,
+  onlyVisible,
+  sectionView,
+  type SectionId,
+  type PageSection,
+  type SitePart,
+} from "@/lib/page-model";
 import { InquiryForm, type InquiryHandle } from "./inquiry-form";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { IMAGE_DRAG_TYPE, imageStyle, type ImageTarget } from "@/lib/image-layout";
-import "./business-template.css";
-import "./structure.css";
-import "./folio.css";
+
+const SiteDialogs = lazy(() => import("./site-dialogs"));
 export { mediaUrl } from "@/lib/media";
 
 export type LiveEditing = {
-  reviewIndex:number; setReviewIndex:(index:number)=>void;
-  open:(section:SitePart,path?:string)=>void;
-  drop:(target:ImageTarget,id:string)=>void;
+  reviewIndex: number;
+  setReviewIndex: (index: number) => void;
+  open: (section: SitePart, path?: string) => void;
+  drop: (part: SitePart, target: ImageTarget, id: string) => void;
+  controls?: (part: SitePart) => ReactNode;
 };
 
-export function BusinessTemplate({ content, ownerId, slug, preview=false, exampleImages, current, onSection, editing }: {
-  content:SiteContent; ownerId:string; slug?:string; preview?:boolean; exampleImages?:Record<string,string>;
-  current?:SitePart; onSection?:(id:SitePart)=>void; editing?:LiveEditing;
+export function BusinessTemplate({
+  content,
+  ownerId,
+  slug,
+  preview = false,
+  exampleImages,
+  current,
+  onSection,
+  editing,
+}: {
+  content: SiteContent;
+  ownerId: string;
+  slug?: string;
+  preview?: boolean;
+  exampleImages?: Record<string, string>;
+  current?: SitePart;
+  onSection?: (id: SitePart) => void;
+  editing?: LiveEditing;
 }) {
-  const c = onlyVisible(content);
-  const layout = {...DEFAULT_LAYOUT,...c.layout};
+  const c = preview ? onlyVisible(content) : content;
+  const layout = { ...DEFAULT_LAYOUT, ...c.layout };
   const PageTag = preview ? "div" : "main";
   const copy = businessCopy(c.industry);
+  const contactText = contactCopy(c);
+  const showDetails = !c.designVersion || !!(c.region || c.address || c.hours || c.links.length);
   const isExample = !!exampleImages;
-  const signature = hasProfileCover({...c,layout});
-  const imageSource = (image:SiteImage,thumb=false) => exampleImages?.[image.id] || mediaUrl(ownerId,image)+(thumb?"?size=thumb":"");
+  const signature = hasProfileCover({ ...c, layout });
+  const imageSource = (image: SiteImage, thumb = false) =>
+    exampleImages?.[image.id] || mediaUrl(ownerId, image, slug, thumb ? "thumb" : undefined);
   const instance = useId();
-  const anchor = (name:string) => preview ? `preview-${instance.replace(/:/g, "")}-${name}` : name;
-  const [menu,setMenu] = useState(false);
-  const [lightbox,setLightbox] = useState<number|null>(null);
-  const [destination,setDestination] = useState<string|null>(null);
-  const [destinationFocus,setDestinationFocus] = useState<HTMLElement|null>(null);
-  function showDestination(href:string) {
+  const anchor = (name: string) => (preview ? `preview-${instance.replace(/:/g, "")}-${name}` : name);
+  const [menu, setMenu] = useState(false);
+  const [lightbox, setLightbox] = useState<number | null>(null);
+  const [gallery, setGallery] = useState<SectionId>("projects");
+  const [destination, setDestination] = useState<string | null>(null);
+  const [destinationFocus, setDestinationFocus] = useState<HTMLElement | null>(null);
+  function showDestination(href: string) {
     setDestinationFocus(document.activeElement instanceof HTMLElement ? document.activeElement : null);
     setDestination(href);
   }
   const inquiryTarget = useRef<InquiryHandle>(null);
-  const projectButtons = useRef<(HTMLButtonElement|null)[]>([]);
-  const lastFocus = useRef(0);
+  const lastFocus = useRef<HTMLButtonElement | null>(null);
   const color = COLORS[c.color];
-  const projects = editing ? c.projects : c.projects.filter(p=>p.image && p.title.trim());
-  const {header,sections,navigate,visible,active,tabs} = useSiteNavigation(c,preview,anchor,current,onSection,!!editing);
-  const [photoCount,setPhotoCount] = useState(12);
-  const displayed = editing ? projects : projects.slice(0,photoCount);
-  const selected = lightbox===null ? null : projects[lightbox];
-  const h = c.headings ?? {};
-  const contactId = c.inquiryEnabled!==false ? "inquiry" : "contact";
-  const actionProps = {content:editing?content:c,anchor,onExternal:preview || isExample ? showDestination : undefined,
-    editAction:editing ? (i:number)=>editing.open("hero",`actions.${i}.label`) : undefined};
-  function contact(href:string,children:ReactNode,variant="primary") {
-    const cls="business-button "+variant;
-    return preview || isExample ? <button className={cls} onClick={()=>showDestination(href)}>{children}</button> :
-      <a className={cls} href={href}>{children}</a>;
-  }
-  function action(href:string,children:ReactNode,path?:string) {
-    if(editing && path) return <button className="fo-link" data-path={path} onClick={()=>editing.open("contact",path)}>{children}</button>;
-    return preview || isExample ? <button className="fo-link" onClick={()=>showDestination(href)}>{children}</button> :
-      <a href={href} className="fo-link" {...(!href.startsWith("tel:") ? {target:"_blank",rel:"noopener noreferrer"} : {})}>{children}</a>;
-  }
-  function moveImage(direction:number) { setLightbox(i=>i===null?null:(i+direction+projects.length)%projects.length); }
-  function picture(image:SiteImage|null|undefined,target:ImageTarget,path:string,alt="",small=false) {
-    return image && <div className="fo-photo" data-path={path} data-picture={target}>
-      <img src={imageSource(image,small)} alt={alt} style={imageStyle(image)} loading="lazy" width={image.width} height={image.height}/>
-    </div>;
-  }
-  function title(key:PageSection,small:string,text:string,intro?:string) {
-    return <div className="fo-title">
-      {small && <p className="fo-eyebrow" data-path={"headings."+key+(["career","schedule","reviews","faq"].includes(key)?"Title":"Kicker")}>{small}</p>}
-      {text && <h2 data-path={"headings."+key+"Title"}>{text}</h2>}
-      {intro && <p className="fo-lead" data-path={"headings."+key+"Intro"}>{intro}</p>}
-    </div>;
-  }
-  function linkTo(key:PageSection,title:string) {
-    return sections.some(item=>item.id===key) && <a className="fo-next" href={"#"+anchor(key)}>{title}<ArrowRight size={18}/></a>;
-  }
-  const numbers = (n:number)=>String(n).padStart(2,"0");
-  const sectionsContent:Record<PageSection,ReactNode> = {
-    about:<div className="fo-story">
-      {picture(illustrationFor(c,c.sectionPhotos?.about,0),"about","sectionPhotos.about")}
-      <div>{title("about",h.aboutKicker??"ABOUT",h.aboutTitle??copy.about)}
-        <p className="fo-bio" data-path="about">{c.about}</p>
-        {c.region && <p className="fo-location">{[c.name,c.region].filter(Boolean).join("  /  ")}</p>}
-        {tabs && linkTo("career",c.navigation?.names.career || "경력과 활동")}
-      </div>
-    </div>,
-    career:<div className="fo-career">
-      <div>{title("career","EXPERIENCE",h.careerTitle??"경력과 활동",h.careerIntro)}
-        {picture(illustrationFor(c,c.sectionPhotos?.career,1),"career","sectionPhotos.career")}</div>
-      <div className="fo-timeline">{c.career?.map((row,i)=><article key={i} data-path={`career.${i}.title`}>
-        {row.period && <span data-path={`career.${i}.period`}>{row.period}</span>}
-        <h3>{row.title || (editing && "새 경력")}</h3>
-        {row.detail && <p data-path={`career.${i}.detail`}>{row.detail}</p>}
-      </article>)}{tabs && linkTo("projects",c.navigation?.names.projects || "작업 보기")}</div>
-    </div>,
-    services:<>
-      {title("services",h.servicesKicker??"SERVICES",h.servicesTitle??copy.servicesTitle,h.servicesIntro)}
-      <div className="fo-services" data-layout={c.serviceLayout??"auto"}>{c.services.map((s,i)=><article key={s.id} data-path={"services."+i+".title"}>
-        {picture(illustrationFor(c,s.image,i),"service:"+s.id as ImageTarget,`services.${i}.image`,"",true)}
-        <div><span className="fo-num">{numbers(i+1)}</span><h3>{s.title || (editing && "새 항목")}</h3>
-          {s.meta && <strong data-path={`services.${i}.meta`}>{s.meta}</strong>}
-          {s.description && <p data-path={`services.${i}.description`}>{s.description}</p>}
-        </div>
-      </article>)}</div>
-      <div className="fo-actions">{linkTo("schedule","일정 확인하기")}{linkTo("contact",c.navigation?.names.contact || "문의하기")}</div>
-    </>,
-    projects:<>
-      {title("projects",h.projectsKicker??"SELECTED WORK",h.projectsTitle??copy.projects,h.projectsIntro)}
-      <div className={"fo-works fo-"+(c.gallery??"classic")}>{displayed.map((p,i)=><article key={p.id} data-path={`projects.${i}.title`}
-        style={{"--ratio":p.image ? p.image.width/p.image.height : 1} as CSSProperties}>
-        <button className="fo-frame" data-path={`projects.${i}.image`} data-picture={"project:"+p.id} ref={el=>{projectButtons.current[i]=el;}}
-          aria-label={editing ? p.title+" 편집" : p.title+" 사진 확대 보기"}
-          onClick={()=>{if(editing){editing.open("projects",`projects.${i}.title`);return;}lastFocus.current=i;setLightbox(i);}}>
-          {p.image && <img style={imageStyle(p.image)} src={imageSource(p.image,c.gallery!=="feature" && (c.gallery!=="classic" || i>0))} alt={p.title} loading="lazy"/>}
-          <span>{editing?<Pencil size={17}/>:<ArrowUpRight size={22}/>}</span>
-        </button>
-        <div className="fo-caption"><h3>{p.title || (editing && "작업 제목")}</h3>
-          {p.meta && <small data-path={`projects.${i}.meta`}>{p.meta}</small>}</div>
-        {p.description && <p data-path={`projects.${i}.description`}>{p.description}</p>}
-      </article>)}</div>
-      {!editing && projects.length>photoCount && <button className="gallery-more" onClick={()=>setPhotoCount(n=>n+12)}>사진 더 보기 ({photoCount}/{projects.length})</button>}
-      {tabs && linkTo("contact",c.navigation?.names.contact || "협업 문의")}
-    </>,
-    schedule:<>
-      <div className="fo-program">{title("schedule","SCHEDULE",h.scheduleTitle??(c.navigation?.names.schedule || "공개 일정"),h.scheduleIntro)}
-        {picture(illustrationFor(c,c.sectionPhotos?.schedule,2),"schedule","sectionPhotos.schedule")}
-      </div>
-      <Schedule onInquiry={name=>inquiryTarget.current?.selectEvent(name)} entries={c.schedule??[]} anchor={anchor("schedule")}
-        inquiry={c.inquiryEnabled!==false?anchor("inquiry"):undefined} preview={preview||isExample} edit={editing ? ()=>editing.open("schedule") : undefined}/>
-    </>,
-    reviews:<>
-      {title("reviews","REVIEWS",h.reviewsTitle??"함께한 분들의 이야기",h.reviewsIntro)}
-      <Reviews rows={c.reviews??[]} spotlight={c.reviewLayout==="spotlight"} editing={editing}/>
-      {tabs && (linkTo("faq",c.navigation?.names.faq || "자주 묻는 질문") || linkTo("contact",c.navigation?.names.contact || "문의하기"))}
-    </>,
-    faq:<>
-      {title("faq","FAQ",h.faqTitle??"자주 묻는 질문",h.faqIntro)}
-      <Questions rows={c.faq??[]}/>
-      {linkTo("contact",c.navigation?.names.contact || "문의하기")}
-    </>,
-    contact:<>
-      <div className="fo-reach">
-        <div>{title("contact",h.contactKicker??"CONTACT",h.contactTitle??copy.contactTitle,h.contactIntro??copy.contactIntro)}
-          {(c.phone || c.kakao) && <div className="fo-contact-buttons">
-            {h.contactActionTitle && <h3 data-path="headings.contactActionTitle">{h.contactActionTitle}</h3>}
-            {h.contactActionText && <p data-path="headings.contactActionText">{h.contactActionText}</p>}
-            {c.phone && action(phoneHref(c.phone),<><Phone size={17}/>{c.phone}</>,"phone")}
-            {c.kakao && action(c.kakao,<><MessageCircle size={17}/>카카오톡 상담</>,"kakao")}
-          </div>}
-        </div>
-        <div className="fo-details">
-          <strong>{c.name}</strong>
-          {c.region && <p>{c.region}</p>}
-          {c.address && <p data-path="address">{c.address}</p>}
-          {c.hours && <p data-path="hours">{c.hours}</p>}
-          {c.links.map((l,i)=>l.label&&l.url&&<div key={l.id}>{action(l.url,<>{l.label}<ArrowUpRight size={16}/></>,`links.${i}.label`)}</div>)}
-        </div>
-      </div>
-      {c.inquiryEnabled!==false && <InquiryForm eventTarget={inquiryTarget} siteName={c.name} slug={slug} mode={isExample?"example":preview?"preview":"public"} anchorId={anchor("inquiry")}
-        intro={{kicker:h.inquiryKicker??"INQUIRY", title:h.inquiryTitle??"문의 남기기",text:h.inquiryIntro??"내용을 확인한 뒤 남겨주신 연락처로 답변드릴게요."}}/>}
-    </>,
-  };
+  const projects = sectionView(c, gallery).projects.filter((p) => p.image && p.title.trim());
+  const { header, sections, navigate, visible, active, tabs } = useSiteNavigation(
+    c,
+    preview,
+    anchor,
+    current,
+    onSection,
+    !!editing,
+  );
+  const [limits, setLimits] = useState<Record<string, number>>({});
+  const menuItems = sections.filter(({ id }) => tabs || !c.navigation?.menuHidden?.includes(id));
+  const compact = menuItems.length > 8 || menuItems.reduce((n, item) => n + item.label.length, 0) > 36;
 
-  function block(part: SitePart,children: ReactNode) {
-    const activePart = editing && (current??"hero")===part;
-    const heading = part==="hero" ? "프로필" : c.navigation?.names[part] || labels[part];
-    const empty = part!=="hero" && !hasContent(c,part);
-    return <section key={part} data-part={part} aria-label={heading} id={anchor(part==="hero"?"business-top":part)} tabIndex={-1}
-      className={"fo-block fo-section-"+part+(activePart?" fo-selected":"")}
-      onClick={event=>{
-        const el = event.target as Element;
-        if (!editing || el.closest("a,button,form,input,textarea,select,label")) return;
-        editing.open(part,el.closest<HTMLElement>("[data-path]")?.dataset.path);
-      }}>
-      {editing && !c.hero && part==="hero" && <button className="fo-add-hero" onClick={()=>editing.open("hero","addHero")}><Plus size={17}/>대표 사진 추가</button>}
-      {editing && <button className="fo-edit" onClick={()=>editing.open(part)}><Pencil size={13}/>{heading} 편집</button>}
-      {empty && editing ? <button className="fo-empty" onClick={()=>editing.open(part)}>
-        <Plus size={28}/><b>{heading} 추가</b>내용을 채우면 사이트에 표시됩니다.</button> : children}
-    </section>;
+  useEffect(() => {
+    const bar = header.current;
+    if (!menu || !bar) return;
+    const first = bar.querySelector<HTMLAnchorElement>("nav a");
+    first?.focus({ preventScroll: true });
+    if (first?.parentElement) first.parentElement.scrollTop = 0;
+    const closeOutside = (e: Event) => {
+      if (e.target instanceof Node && !bar.contains(e.target)) setMenu(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
+  }, [menu, header]);
+
+  const contactId = c.inquiryEnabled !== false ? "inquiry" : "contact";
+  const actionProps = {
+    content: editing ? content : c,
+    anchor,
+    onExternal: preview || isExample ? showDestination : undefined,
+    editAction: editing
+      ? (i: number) => editing.open("hero", i < 0 ? "addAction" : `actions.${i}.label`)
+      : undefined,
+  };
+  function contact(href: string, children: ReactNode, variant = "primary") {
+    const cls = "business-button " + variant;
+    return preview || isExample ? (
+      <button className={cls} onClick={() => showDestination(href)}>
+        {children}
+      </button>
+    ) : (
+      <a className={cls} href={href}>
+        {children}
+      </a>
+    );
   }
-  return <><div onClick={navigate}
-    className={`business-site folio theme-${layout.top} ${preview?"is-preview":""} ${isExample?"is-example":""} ${editing?"fo-editing":""}`}
-    style={{"--accent":color.value,"--accent-soft":color.soft} as CSSProperties}
-    onDragOver={e=>{if(editing && e.dataTransfer.types.includes(IMAGE_DRAG_TYPE))e.preventDefault();}}
-    onDrop={e=>{
-      if(!editing) return;
-      e.preventDefault();
-      const id = e.dataTransfer.getData(IMAGE_DRAG_TYPE);
-      const target=(e.target as Element).closest<HTMLElement>("[data-picture]")?.dataset.picture;
-      if(target && id) editing.drop(target as ImageTarget,id);
-    }}>
-    <PageTag className="fo-page" data-type={c.typography} data-tabs={tabs} onKeyDown={e=>{if(e.key==="Escape") setMenu(false);}}>
-      <header className="fo-header" ref={header}>
-        <a className="fo-brand" data-picture="logo" data-path="logo" aria-label={(c.name||"사이트")+" 홈"} href={"#"+anchor("business-top")} onClick={()=>setMenu(false)}>
-          {c.logo ? <img src={imageSource(c.logo,true)} style={imageStyle(c.logo)} alt={c.name}/> : signature ? initialsFor(c.name) : c.name || "Home"}
-        </a>
-        <nav aria-label={tabs?"사이트 탭":"홈페이지 메뉴"} id={anchor("menu")} className={menu?"fo-open":""}>
-          {sections.map(({id,label})=><a key={id} href={"#"+anchor(id)} onClick={()=>setMenu(false)}
-            aria-current={tabs && active===id ? "page":undefined}>{label}</a>)}
-        </nav>
-        <button className="fo-toggle" aria-controls={anchor("menu")} aria-label={menu?"메뉴 닫기":"메뉴 열기"} aria-expanded={menu} onClick={()=>setMenu(!menu)}>
-          {menu?<X/>:<Menu/>}
+  function action(href: string, children: ReactNode, path?: string) {
+    if (editing && path)
+      return (
+        <button className="fo-link" data-path={path} onClick={() => editing.open("contact", path)}>
+          {children}
         </button>
-      </header>
-      {block("hero",<>{signature ? <ProfileCover {...actionProps} src={c.hero?imageSource(c.hero):undefined} priority editing={!!editing}/> :
-        <div className={"region-top layout-"+layout.top}>
-          <section className="business-hero business-shell"><div className="business-hero-copy">
-            <p data-path="specialty" className="business-label">{[c.specialty || c.industry,c.region].filter(Boolean).join(" · ")}</p>
-            <h1 data-path="name">{c.name || "나의 이름"}</h1><p className="business-tagline" data-path="tagline">{c.tagline || "한 줄로 나를 소개해 보세요."}</p>
-            {actionProps.content.actions?.length ? <CoverActions {...actionProps}/> : <div className="contact-buttons"><a className="business-button primary" href={"#"+anchor(contactId)}>문의하기</a>
-              {c.phone && action(phoneHref(c.phone),<><Phone size={18}/>전화 문의</>)}{c.kakao && action(c.kakao,"카카오톡 상담")}</div>}
-          </div><div className="business-hero-image" data-path="hero" data-picture="hero">
-            {c.hero && <img src={imageSource(c.hero)} alt={c.name} style={imageStyle(c.hero,c.heroPosition)}/>}
-          </div></section>
-        </div>}
-        <Highlights rows={c.highlights??[]}/></>)}
-      {sections.map(({id})=>id!=="contact" && visible(id) && block(id,sectionsContent[id]))}
-      <div hidden={!visible("contact")}>{block("contact",sectionsContent.contact)}</div>
-      <footer className="fo-footer"><strong>{c.name}</strong>{preview ? <button onClick={()=>showDestination("/")}>{BRAND.name}로 만든 홈페이지</button> : <Link href="/">{BRAND.name}로 만든 홈페이지</Link>}
-        <a href={"#"+anchor("business-top")} aria-label="맨 위로"><ArrowUp size={18}/></a></footer>
-    </PageTag>
-    {preview && !editing && c.phone && <div className="business-mobile-contact" aria-hidden={lightbox !== null ? true : undefined}>{contact(phoneHref(c.phone), <><Phone size={18} />전화 문의</>)}{c.kakao && contact(c.kakao, <><MessageCircle size={18} />카카오톡 상담</>, "secondary")}</div>}
-    <Dialog open={lightbox !== null} onOpenChange={open => { if (!open) setLightbox(null); }}><DialogContent className="lightbox" onCloseAutoFocus={event => { event.preventDefault(); projectButtons.current[lastFocus.current]?.focus({preventScroll:true}); }} onKeyDown={event => { if (event.key === "ArrowRight") moveImage(1); if (event.key === "ArrowLeft") moveImage(-1); }}>{selected?.image && <><img src={imageSource(selected.image)} alt={selected.title} /><div className="lightbox-caption"><div><DialogTitle>{selected.title}</DialogTitle><DialogDescription>{selected.description || "작업 사진 확대 보기"}</DialogDescription></div>{projects.length > 1 && <div className="lightbox-controls"><button aria-label="이전 사진" className="button-icon" onClick={() => moveImage(-1)}><ChevronLeft /></button><span aria-live="polite">{lightbox! + 1} / {projects.length}</span><button aria-label="다음 사진" className="button-icon" onClick={() => moveImage(1)}><ChevronRight /></button></div>}</div></>}</DialogContent></Dialog>
-    <Dialog open={destination !== null} onOpenChange={open => { if (!open) setDestination(null); }}><DialogContent onCloseAutoFocus={event => { event.preventDefault(); destinationFocus?.focus(); }}><DialogTitle>{isExample ? "방문자는 이렇게 연결될 수 있어요." : "미리보기에서는 연결되지 않아요."}</DialogTitle><DialogDescription>{isExample ? "실제 홈페이지에서는 등록한 연락처나 외부 링크로 연결돼요. 지금은 체험용 예시라 실제 연락이 시작되지 않아요." : "공개 홈페이지에서는 아래 주소로 연결돼요."}</DialogDescription>{isExample ? <Link className="business-button example-dialog-cta" href="/signup">내 홈페이지 만들기</Link> : <p className="destination-url">{destination}</p>}</DialogContent></Dialog>
-  </div>{!preview && c.phone && <div className="business-mobile-contact public-mobile-contact" style={{ "--accent": color.value, "--accent-soft": color.soft } as CSSProperties} aria-hidden={lightbox !== null ? true : undefined}>{contact(phoneHref(c.phone), <><Phone size={18} />전화 문의</>)}{c.kakao && contact(c.kakao, <><MessageCircle size={18} />카카오톡 상담</>, "secondary")}</div>}</>;
+      );
+    return preview || isExample ? (
+      <button className="fo-link" onClick={() => showDestination(href)}>
+        {children}
+      </button>
+    ) : (
+      <a
+        href={href}
+        className="fo-link"
+        {...(!href.startsWith("tel:") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      >
+        {children}
+      </a>
+    );
+  }
+  function moveImage(direction: number) {
+    setLightbox((i) => (i === null ? null : (i + direction + projects.length) % projects.length));
+  }
+  function picture(
+    image: SiteImage | null | undefined,
+    target: ImageTarget,
+    path: string,
+    alt = "",
+    small = false,
+  ) {
+    return (
+      image && (
+        <div className="fo-photo" data-path={path} data-picture={target}>
+          <img
+            src={imageSource(image, small)}
+            alt={alt}
+            srcSet={exampleImages ? undefined : responsiveSource(ownerId, image, slug)}
+            sizes="auto, (max-width: 700px) 100vw, 45vw"
+            style={imageStyle(image)}
+            loading="lazy"
+            width={image.width}
+            height={image.height}
+          />
+        </div>
+      )
+    );
+  }
+  function title(key: PageSection, small: string, text: string, intro?: string) {
+    return (
+      <div className="fo-title">
+        {small && (
+          <p
+            className="fo-eyebrow"
+            data-path={
+              "headings." + key + (["career", "schedule", "reviews", "faq"].includes(key) ? "Title" : "Kicker")
+            }
+          >
+            {small}
+          </p>
+        )}
+        {text && <h2 data-path={"headings." + key + "Title"}>{text}</h2>}
+        {intro && (
+          <p className="fo-lead" data-path={"headings." + key + "Intro"}>
+            {intro}
+          </p>
+        )}
+      </div>
+    );
+  }
+  function linkTo(key: PageSection, title: string) {
+    return (
+      sections.some((item) => item.id === key) && (
+        <a className="fo-next" href={"#" + anchor(key)}>
+          {title}
+          <ArrowRight size={18} />
+        </a>
+      )
+    );
+  }
+  const numbers = (n: number) => String(n).padStart(2, "0");
+  function sectionContent(part: SectionId, c: SiteContent) {
+    const h = c.headings ?? {};
+    const contents: Record<PageSection, () => ReactNode> = {
+      about: () => (
+        <div className="fo-story" data-layout={c.aboutLayout ?? "auto"}>
+          {picture(illustrationFor(c, c.sectionPhotos?.about, 0), "about", "sectionPhotos.about")}
+          <div>
+            {title("about", h.aboutKicker ?? "ABOUT", h.aboutTitle ?? copy.about)}
+            <p className="fo-bio" data-path="about">
+              {c.about}
+            </p>
+            {c.region && (
+              <p className="fo-location">
+                {c.name && (
+                  <>
+                    <span data-path="name">{c.name}</span>
+                    {" / "}
+                  </>
+                )}
+                <span data-path="region">{c.region}</span>
+              </p>
+            )}
+            {tabs && linkTo("career", c.navigation?.names.career || "경력과 활동")}
+          </div>
+        </div>
+      ),
+      career: () => (
+        <div className="fo-career">
+          <div>
+            {title("career", "EXPERIENCE", h.careerTitle ?? "경력과 활동", h.careerIntro)}
+            {picture(illustrationFor(c, c.sectionPhotos?.career, 1), "career", "sectionPhotos.career")}
+          </div>
+          <div className="fo-timeline">
+            {c.career?.map((row, i) => (
+              <article key={i} data-path={`career.${i}.title`}>
+                {row.period && <span data-path={`career.${i}.period`}>{row.period}</span>}
+                <h3>{row.title || (editing && "새 경력")}</h3>
+                {row.detail && <p data-path={`career.${i}.detail`}>{row.detail}</p>}
+              </article>
+            ))}
+            {tabs && linkTo("projects", c.navigation?.names.projects || "작업 보기")}
+          </div>
+        </div>
+      ),
+      services: () => (
+        <>
+          {title(
+            "services",
+            h.servicesKicker ?? "SERVICES",
+            h.servicesTitle ?? copy.servicesTitle,
+            h.servicesIntro,
+          )}
+          <div className="fo-services" data-layout={c.serviceLayout ?? "auto"}>
+            {c.services.map((s, i) => (
+              <article key={s.id} data-path={"services." + i + ".title"}>
+                {picture(
+                  illustrationFor(c, s.image, i),
+                  ("service:" + s.id) as ImageTarget,
+                  `services.${i}.image`,
+                  "",
+                  true,
+                )}
+                <div>
+                  <span className="fo-num">{numbers(i + 1)}</span>
+                  <h3>{s.title || (editing && "새 항목")}</h3>
+                  {s.meta && <strong data-path={`services.${i}.meta`}>{s.meta}</strong>}
+                  {s.description && <p data-path={`services.${i}.description`}>{s.description}</p>}
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="fo-actions">
+            {linkTo("schedule", "일정 확인하기")}
+            {linkTo("contact", c.navigation?.names.contact || "문의하기")}
+          </div>
+        </>
+      ),
+      projects: () => {
+        const rows = editing ? c.projects : c.projects.filter((p) => p.image && p.title.trim());
+        const photoCount = limits[part] ?? 12;
+        const displayed = editing ? rows : rows.slice(0, photoCount);
+        return (
+          <>
+            {title(
+              "projects",
+              h.projectsKicker ?? "SELECTED WORK",
+              h.projectsTitle ?? copy.projects,
+              h.projectsIntro,
+            )}
+            <div className={"fo-works fo-" + (c.gallery ?? "classic")}>
+              {displayed.map((p, i) => (
+                <article
+                  key={p.id}
+                  data-path={`projects.${i}.title`}
+                  style={{ "--ratio": p.image ? p.image.width / p.image.height : 1 } as CSSProperties}
+                >
+                  <button
+                    className="fo-frame"
+                    data-path={`projects.${i}.image`}
+                    data-picture={"project:" + p.id}
+                    aria-label={editing ? p.title + " 편집" : p.title + " 사진 확대 보기"}
+                    onClick={(event) => {
+                      if (editing) {
+                        editing.open(part, `projects.${i}.image`);
+                        return;
+                      }
+                      lastFocus.current = event.currentTarget;
+                      setGallery(part);
+                      setLightbox(i);
+                    }}
+                  >
+                    {p.image && (
+                      <img
+                        style={imageStyle(p.image)}
+                        src={imageSource(p.image, c.gallery !== "feature" && (c.gallery !== "classic" || i > 0))}
+                        srcSet={exampleImages ? undefined : responsiveSource(ownerId, p.image, slug)}
+                        sizes="auto, (max-width: 700px) 100vw, 50vw"
+                        width={p.image.width}
+                        height={p.image.height}
+                        alt={p.title}
+                        loading="lazy"
+                      />
+                    )}
+                    <span>{editing ? <Pencil size={17} /> : <ArrowUpRight size={22} />}</span>
+                  </button>
+                  <div className="fo-caption">
+                    <h3>{p.title || (editing && "작업 제목")}</h3>
+                    {p.meta && <small data-path={`projects.${i}.meta`}>{p.meta}</small>}
+                  </div>
+                  {p.description && <p data-path={`projects.${i}.description`}>{p.description}</p>}
+                </article>
+              ))}
+            </div>
+            {!editing && rows.length > photoCount && (
+              <button
+                className="gallery-more"
+                onClick={() => setLimits((old) => ({ ...old, [part]: photoCount + 12 }))}
+              >
+                사진 더 보기 ({photoCount}/{rows.length})
+              </button>
+            )}
+            {tabs && linkTo("contact", c.navigation?.names.contact || "협업 문의")}
+          </>
+        );
+      },
+      schedule: () => (
+        <>
+          <div className="fo-program">
+            {title(
+              "schedule",
+              "SCHEDULE",
+              h.scheduleTitle ?? (c.navigation?.names.schedule || "공개 일정"),
+              h.scheduleIntro,
+            )}
+            {picture(illustrationFor(c, c.sectionPhotos?.schedule, 2), "schedule", "sectionPhotos.schedule")}
+          </div>
+          <Schedule
+            onInquiry={(name) => inquiryTarget.current?.selectEvent(name)}
+            entries={c.schedule ?? []}
+            anchor={anchor("schedule")}
+            inquiry={c.inquiryEnabled !== false ? anchor("inquiry") : undefined}
+            preview={preview || isExample}
+            edit={editing ? () => editing.open("schedule") : undefined}
+          />
+        </>
+      ),
+      reviews: () => (
+        <>
+          {title("reviews", "REVIEWS", h.reviewsTitle ?? "함께한 분들의 이야기", h.reviewsIntro)}
+          <Reviews
+            rows={c.reviews ?? []}
+            spotlight={c.reviewLayout === "spotlight"}
+            editing={
+              editing &&
+              (current === part ? { ...editing, open: (_, path) => editing.open(part, path) } : undefined)
+            }
+          />
+          {tabs &&
+            (linkTo("faq", c.navigation?.names.faq || "자주 묻는 질문") ||
+              linkTo("contact", c.navigation?.names.contact || "문의하기"))}
+        </>
+      ),
+      faq: () => (
+        <>
+          {title("faq", "FAQ", h.faqTitle ?? "자주 묻는 질문", h.faqIntro)}
+          <Questions rows={c.faq ?? []} />
+          {linkTo("contact", c.navigation?.names.contact || "문의하기")}
+        </>
+      ),
+      contact: () => (
+        <>
+          <div className="fo-reach">
+            <div>
+              {title(
+                "contact",
+                h.contactKicker ?? "CONTACT",
+                h.contactTitle ?? contactText.contactTitle,
+                h.contactIntro ?? contactText.contactIntro,
+              )}
+              {(c.phone || c.kakao) && (
+                <div className="fo-contact-buttons">
+                  {h.contactActionTitle && <h3 data-path="headings.contactActionTitle">{h.contactActionTitle}</h3>}
+                  {h.contactActionText && <p data-path="headings.contactActionText">{h.contactActionText}</p>}
+                  {c.phone &&
+                    action(
+                      phoneHref(c.phone),
+                      <>
+                        <Phone size={17} />
+                        {c.phone}
+                      </>,
+                      "phone",
+                    )}
+                  {c.kakao &&
+                    action(
+                      c.kakao,
+                      <>
+                        <MessageCircle size={17} />
+                        카카오톡 상담
+                      </>,
+                      "kakao",
+                    )}
+                </div>
+              )}
+            </div>
+            {showDetails && (
+              <div className="fo-details">
+                <strong data-path="name">{c.name}</strong>
+                {c.region && <p data-path="region">{c.region}</p>}
+                {c.address && <p data-path="address">{c.address}</p>}
+                {c.hours && <p data-path="hours">{c.hours}</p>}
+                {c.links.map(
+                  (l, i) =>
+                    l.label &&
+                    l.url && (
+                      <div key={l.id}>
+                        {action(
+                          l.url,
+                          <>
+                            {l.label}
+                            <ArrowUpRight size={16} />
+                          </>,
+                          `links.${i}.label`,
+                        )}
+                      </div>
+                    ),
+                )}
+              </div>
+            )}
+          </div>
+          {c.inquiryEnabled !== false && (
+            <InquiryForm
+              eventTarget={inquiryTarget}
+              siteName={c.name}
+              slug={slug}
+              mode={isExample ? "example" : preview ? "preview" : "public"}
+              anchorId={anchor("inquiry")}
+              intro={{
+                kicker: h.inquiryKicker ?? "INQUIRY",
+                title: h.inquiryTitle ?? "문의 남기기",
+                text: h.inquiryIntro ?? "내용을 확인한 뒤 남겨주신 연락처로 답변드릴게요.",
+              }}
+            />
+          )}
+        </>
+      ),
+    };
+    return contents[kindFor(c, part) as PageSection]();
+  }
+
+  function block(part: SitePart, children: ReactNode) {
+    const activePart = editing && (current ?? "hero") === part;
+    const heading = labelFor(c, part);
+    const empty = part !== "hero" && !hasContent(c, part);
+    return (
+      <section
+        key={part}
+        data-part={part}
+        data-surface={c.surfaces?.[part]}
+        aria-label={heading}
+        id={anchor(part === "hero" ? "business-top" : part)}
+        tabIndex={-1}
+        className={"fo-block fo-section-" + kindFor(c, part) + (activePart ? " fo-selected" : "")}
+        onClick={(event) => {
+          const el = event.target as Element;
+          if (!editing || el.closest("a,button,form,input,textarea,select,label")) return;
+          const path = el.closest<HTMLElement>("[data-path]")?.dataset.path;
+          editing.open(part, path ?? (part !== "hero" && el === event.currentTarget ? "layout" : undefined));
+        }}
+      >
+        {editing?.controls?.(part)}
+        {editing && !c.hero && part === "hero" && (
+          <button className="fo-add-hero" onClick={() => editing.open("hero", "addHero")}>
+            <Plus size={17} />
+            대표 사진 추가
+          </button>
+        )}
+        {editing && !editing.controls && (
+          <button className="fo-edit" onClick={() => editing.open(part)}>
+            <Pencil size={13} />
+            {heading} 편집
+          </button>
+        )}
+        {empty && editing ? (
+          <button className="fo-empty" onClick={() => editing.open(part)}>
+            <Plus size={28} />
+            <b>{heading} 추가</b>내용을 채우면 사이트에 표시됩니다.
+          </button>
+        ) : (
+          children
+        )}
+      </section>
+    );
+  }
+  return (
+    <>
+      <div
+        data-edition={c.designVersion}
+        onClick={navigate}
+        className={`business-site folio theme-${layout.top} ${preview ? "is-preview" : ""} ${isExample ? "is-example" : ""} ${editing ? "fo-editing" : ""}`}
+        style={{ "--accent": color.value, "--accent-soft": color.soft } as CSSProperties}
+        onDragOver={(e) => {
+          if (editing && e.dataTransfer.types.includes(IMAGE_DRAG_TYPE)) e.preventDefault();
+        }}
+        onDrop={(e) => {
+          if (!editing) return;
+          e.preventDefault();
+          const id = e.dataTransfer.getData(IMAGE_DRAG_TYPE);
+          const target = (e.target as Element).closest<HTMLElement>("[data-picture]")?.dataset.picture;
+          const part = (e.target as Element).closest<HTMLElement>("[data-part]")?.dataset.part ?? "hero";
+          if (target && id) editing.drop(part as SitePart, target as ImageTarget, id);
+        }}
+      >
+        <PageTag
+          className="fo-page"
+          data-type={c.typography}
+          data-tabs={tabs}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && menu) {
+              setMenu(false);
+              header.current?.querySelector<HTMLButtonElement>(".fo-toggle")?.focus({ preventScroll: true });
+            }
+          }}
+        >
+          <header className="fo-header" ref={header} data-compact={compact}>
+            <a
+              className="fo-brand"
+              data-picture="logo"
+              data-path="logo"
+              aria-label={(c.name || "사이트") + " 홈"}
+              href={"#" + anchor("business-top")}
+              onClick={(e) => {
+                setMenu(false);
+                if (editing) {
+                  e.preventDefault();
+                  editing.open("hero", "logo");
+                }
+              }}
+            >
+              {c.logo ? (
+                <img src={imageSource(c.logo, true)} style={imageStyle(c.logo)} alt={c.name} />
+              ) : signature ? (
+                initialsFor(c.name, c.designVersion)
+              ) : (
+                c.name || "Home"
+              )}
+            </a>
+            <nav
+              aria-label={tabs ? "사이트 탭" : "홈페이지 메뉴"}
+              id={anchor("menu")}
+              className={menu ? "fo-open" : ""}
+            >
+              {menuItems.map(({ id, label }) => (
+                <a
+                  key={id}
+                  href={"#" + anchor(id)}
+                  onClick={() => setMenu(false)}
+                  aria-current={active === id ? (tabs ? "page" : "location") : undefined}
+                >
+                  {label}
+                </a>
+              ))}
+            </nav>
+            {menuItems.length > 0 && (
+              <button
+                className="fo-toggle"
+                aria-controls={anchor("menu")}
+                aria-label={menu ? "메뉴 닫기" : "메뉴 열기"}
+                aria-expanded={menu}
+                onClick={() => setMenu(!menu)}
+              >
+                {menu ? <X /> : <Menu />}
+              </button>
+            )}
+          </header>
+          {block(
+            "hero",
+            <>
+              {signature ? (
+                <ProfileCover
+                  {...actionProps}
+                  src={c.hero ? imageSource(c.hero) : undefined}
+                  srcSet={exampleImages ? undefined : coverSource(ownerId, c, slug)}
+                  priority
+                  editing={!!editing}
+                />
+              ) : (
+                <div className={"region-top layout-" + layout.top}>
+                  <section className="business-hero business-shell">
+                    <div className="business-hero-copy">
+                      <p data-path="specialty" className="business-label">
+                        {[c.specialty || ((c.industry !== "기타" || !c.designVersion) && c.industry), c.region]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                      <h1 data-path="name">{c.name || "나의 이름"}</h1>
+                      <p className="business-tagline" data-path="tagline">
+                        {c.tagline || "한 줄로 나를 소개해 보세요."}
+                      </p>
+                      {actionProps.content.actions?.length ? (
+                        <CoverActions {...actionProps} />
+                      ) : (
+                        sections.some((item) => item.id === "contact") && (
+                          <div className="contact-buttons">
+                            <a className="business-button primary" href={"#" + anchor(contactId)}>
+                              문의하기
+                            </a>
+                            {c.phone &&
+                              action(
+                                phoneHref(c.phone),
+                                <>
+                                  <Phone size={18} />
+                                  전화 문의
+                                </>,
+                              )}
+                            {c.kakao && action(c.kakao, "카카오톡 상담")}
+                          </div>
+                        )
+                      )}
+                    </div>
+                    <div className="business-hero-image" data-path="hero" data-picture="hero">
+                      {c.hero && (
+                        <img
+                          src={imageSource(c.hero)}
+                          srcSet={exampleImages ? undefined : coverSource(ownerId, c, slug)}
+                          sizes="100vw"
+                          fetchPriority="high"
+                          width={c.hero.width}
+                          height={c.hero.height}
+                          alt={c.name}
+                          style={imageStyle(c.hero, c.heroPosition)}
+                        />
+                      )}
+                    </div>
+                  </section>
+                </div>
+              )}
+              <Highlights rows={c.highlights ?? []} />
+            </>,
+          )}
+          {sections.map(({ id }) => {
+            if (!visible(id) && id !== "contact") return null;
+            const node = block(id, sectionContent(id, sectionView(c, id)));
+            return id === "contact" ? (
+              <div key={id} hidden={!visible(id)}>
+                {node}
+              </div>
+            ) : (
+              node
+            );
+          })}
+          <footer className="fo-footer">
+            <strong>{c.name}</strong>
+            {preview ? (
+              <button onClick={() => showDestination("/")}>{BRAND.name}로 만든 홈페이지</button>
+            ) : (
+              <a href={SITE_ORIGIN}>{BRAND.name}로 만든 홈페이지</a>
+            )}
+            <a href={"#" + anchor("business-top")} aria-label="맨 위로">
+              <ArrowUp size={18} />
+            </a>
+          </footer>
+        </PageTag>
+        {preview && !editing && c.phone && (
+          <div className="business-mobile-contact" aria-hidden={lightbox !== null ? true : undefined}>
+            {contact(
+              phoneHref(c.phone),
+              <>
+                <Phone size={18} />
+                전화 문의
+              </>,
+            )}
+            {c.kakao &&
+              contact(
+                c.kakao,
+                <>
+                  <MessageCircle size={18} />
+                  카카오톡 상담
+                </>,
+                "secondary",
+              )}
+          </div>
+        )}
+        {(lightbox !== null || destination !== null) && (
+          <Suspense fallback={null}>
+            <SiteDialogs
+              lightbox={lightbox}
+              setLightbox={setLightbox}
+              lastFocus={lastFocus}
+              moveImage={moveImage}
+              projects={projects}
+              imageSource={imageSource}
+              destination={destination}
+              setDestination={setDestination}
+              destinationFocus={destinationFocus}
+              isExample={isExample}
+            />
+          </Suspense>
+        )}
+      </div>
+      {!preview && c.phone && (
+        <div
+          className="business-mobile-contact public-mobile-contact"
+          style={{ "--accent": color.value, "--accent-soft": color.soft } as CSSProperties}
+          aria-hidden={lightbox !== null ? true : undefined}
+        >
+          {contact(
+            phoneHref(c.phone),
+            <>
+              <Phone size={18} />
+              전화 문의
+            </>,
+          )}
+          {c.kakao &&
+            contact(
+              c.kakao,
+              <>
+                <MessageCircle size={18} />
+                카카오톡 상담
+              </>,
+              "secondary",
+            )}
+        </div>
+      )}
+    </>
+  );
 }
