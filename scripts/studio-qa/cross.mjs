@@ -43,6 +43,7 @@ try {
   await p.locator(".pc-live .pc-name").click();
   await p.waitForFunction(() => document.activeElement?.dataset?.field === "name");
   await field(p, "name").fill("오후의 정원");
+  await button(p,"영역 전체").click();
   await field(p, "tagline").fill("햇살과 꽃이 가득한 작은 공간");
   await p.locator(".cp-select select").selectOption("about");
   await field(p, "about").fill(

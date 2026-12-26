@@ -104,6 +104,10 @@ try {
     await p.waitForFunction(() => document.activeElement?.dataset?.field === "name");
     assert.equal(await field(p, "name").inputValue(), name);
     await metrics("제목 입력");
+    if(w<=900){
+      assert.equal(await field(p,"tagline").isVisible(),false);
+      await button(p,"영역 전체").click();
+    }
     await field(p, "tagline").focus();
     await metrics("한 줄 소개 입력");
     if (w < 600) {

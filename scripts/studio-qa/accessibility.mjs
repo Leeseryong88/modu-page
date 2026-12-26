@@ -36,6 +36,20 @@ try {
   await v.locator(".quick-dialog").waitFor();
   await examine(v, "빠른 시작");
   await start(p, id, 4);
+  await p.locator(".guide-trigger").click();
+  await p.locator(".studio-guide .sample-review summary").click();
+  await examine(p, "제작 안내와 남은 예시");
+  await button(p, "전체 구성 보기").click();
+  await p.locator(".map-region").first().waitFor();
+  await examine(p, "전체 구성");
+  await p.keyboard.press("Escape");
+  await p.locator(".map-dialog").waitFor({ state: "detached" });
+  await action(p, "디자인");
+  await button(p, "디자인 다듬기").click();
+  await p.locator(".review-site").first().waitFor();
+  await examine(p, "비교 화면");
+  await p.keyboard.press("Escape");
+  await p.locator(".studio-review").waitFor({ state: "detached" });
   for (const tab of ["글과 사진", "페이지 구성", "디자인", "보관함"]) {
     await action(p, tab);
     await examine(p, tab);

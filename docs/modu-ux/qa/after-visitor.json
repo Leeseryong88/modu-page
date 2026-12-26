@@ -1,0 +1,94 @@
+{
+  "note": "메뉴 이동·사진 열기·다음 사진·닫기 중 Event Timing이 보고한 16ms 이상 상호작용. 실제 사용자 INP와 구분.",
+  "fallbackIconSizes": [
+    16,
+    32,
+    48
+  ],
+  "rows": [
+    {
+      "width": 1440,
+      "landing": {
+        "width": 1440,
+        "extra": 0,
+        "overflow": [],
+        "height": 3508
+      },
+      "page": {
+        "width": 1440,
+        "extra": 0,
+        "overflow": [],
+        "height": 8074
+      },
+      "headline": "온유 키친",
+      "coverRequests": 1,
+      "originalFont": true,
+      "initialScripts": 4,
+      "serverHTMLWithoutJS": true,
+      "immutableScripts": true,
+      "coverInfo": {
+        "width": 1600,
+        "height": 900,
+        "bytes": 65490,
+        "frameHeight": 662
+      },
+      "matchedOwnerCode": [],
+      "stylingUtility": false,
+      "brokenResources": [],
+      "eventSample": {
+        "thresholdMs": 16,
+        "observed": 4,
+        "maxDurationMs": 48,
+        "timings": [
+          24,
+          32,
+          48,
+          48
+        ]
+      }
+    },
+    {
+      "width": 390,
+      "landing": {
+        "width": 390,
+        "extra": 0,
+        "overflow": [],
+        "height": 3513
+      },
+      "page": {
+        "width": 390,
+        "extra": 0,
+        "overflow": [],
+        "height": 6449
+      },
+      "headline": "온유 키친",
+      "coverRequests": 1,
+      "originalFont": true,
+      "initialScripts": 4,
+      "serverHTMLWithoutJS": true,
+      "immutableScripts": true,
+      "coverInfo": {
+        "width": 960,
+        "height": 540,
+        "bytes": 11665,
+        "frameHeight": 460
+      },
+      "matchedOwnerCode": [],
+      "stylingUtility": false,
+      "brokenResources": [],
+      "eventSample": {
+        "thresholdMs": 16,
+        "observed": 5,
+        "maxDurationMs": 40,
+        "timings": [
+          40,
+          24,
+          40,
+          40,
+          40
+        ]
+      }
+    }
+  ],
+  "consoleErrors": []
+}

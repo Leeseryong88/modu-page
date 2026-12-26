@@ -1,0 +1,1018 @@
+{
+  "checks": [
+    "첫 화면 → 내 소개 미리보기 → 모의 Google 로그인 → 같은 제목으로 시작",
+    "표지 선택, 입력, 구성, 디자인, 보관함, 전체 보기, 공유 설정과 PC 기기별 전환"
+  ],
+  "issues": [],
+  "rows": [
+    {
+      "key": "시작 미리보기",
+      "width": 320,
+      "extra": 0,
+      "overflow": [],
+      "height": 3622,
+      "outside": [],
+      "collisions": [],
+      "canvas": null
+    },
+    {
+      "key": "시작 미리보기",
+      "width": 375,
+      "extra": 0,
+      "overflow": [],
+      "height": 3512,
+      "outside": [],
+      "collisions": [],
+      "canvas": null
+    },
+    {
+      "key": "시작 미리보기",
+      "width": 390,
+      "extra": 0,
+      "overflow": [],
+      "height": 3513,
+      "outside": [],
+      "collisions": [],
+      "canvas": null
+    },
+    {
+      "key": "시작 미리보기",
+      "width": 430,
+      "extra": 0,
+      "overflow": [],
+      "height": 3559,
+      "outside": [],
+      "collisions": [],
+      "canvas": null
+    },
+    {
+      "key": "시작 미리보기",
+      "width": 768,
+      "extra": 0,
+      "overflow": [],
+      "height": 3200,
+      "outside": [],
+      "collisions": [],
+      "canvas": null
+    },
+    {
+      "key": "시작 미리보기",
+      "width": 1024,
+      "extra": 0,
+      "overflow": [],
+      "height": 3190,
+      "outside": [],
+      "collisions": [],
+      "canvas": null
+    },
+    {
+      "key": "시작 미리보기",
+      "width": 1440,
+      "extra": 0,
+      "overflow": [],
+      "height": 3458,
+      "outside": [],
+      "collisions": [],
+      "canvas": null
+    },
+    {
+      "key": "시작 미리보기",
+      "width": 1920,
+      "extra": 0,
+      "overflow": [],
+      "height": 3601,
+      "outside": [],
+      "collisions": [],
+      "canvas": null
+    },
+    {
+      "key": "편집기",
+      "width": 320,
+      "extra": 0,
+      "overflow": [],
+      "height": 620,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        300,
+        435,
+        0
+      ]
+    },
+    {
+      "key": "제목 입력",
+      "width": 320,
+      "extra": 0,
+      "overflow": [],
+      "height": 620,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        300,
+        269,
+        0
+      ]
+    },
+    {
+      "key": "한 줄 소개 입력",
+      "width": 320,
+      "extra": 0,
+      "overflow": [],
+      "height": 620,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        300,
+        175,
+        0
+      ]
+    },
+    {
+      "key": "가상 뷰포트 높이 모사",
+      "width": 320,
+      "keyboard": true,
+      "height": 340,
+      "top": 218,
+      "bottom": 292
+    },
+    {
+      "key": "페이지 구성",
+      "width": 320,
+      "extra": 0,
+      "overflow": [],
+      "height": 620,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        300,
+        175,
+        0
+      ]
+    },
+    {
+      "key": "디자인",
+      "width": 320,
+      "extra": 0,
+      "overflow": [],
+      "height": 620,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        300,
+        175,
+        0
+      ]
+    },
+    {
+      "key": "사진",
+      "width": 320,
+      "extra": 0,
+      "overflow": [],
+      "height": 620,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        300,
+        175,
+        0
+      ]
+    },
+    {
+      "key": "전체 보기",
+      "width": 320,
+      "extra": 0,
+      "overflow": [],
+      "height": 620,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        320,
+        509,
+        0
+      ]
+    },
+    {
+      "key": "공유 설정",
+      "width": 320,
+      "extra": 0,
+      "overflow": [],
+      "height": 620,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        300,
+        175,
+        0
+      ]
+    },
+    {
+      "key": "편집기",
+      "width": 375,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        355,
+        627,
+        0
+      ]
+    },
+    {
+      "key": "제목 입력",
+      "width": 375,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        355,
+        461,
+        0
+      ]
+    },
+    {
+      "key": "한 줄 소개 입력",
+      "width": 375,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        355,
+        286,
+        0
+      ]
+    },
+    {
+      "key": "가상 뷰포트 높이 모사",
+      "width": 375,
+      "keyboard": true,
+      "height": 532,
+      "top": 340,
+      "bottom": 414
+    },
+    {
+      "key": "페이지 구성",
+      "width": 375,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        355,
+        286,
+        0
+      ]
+    },
+    {
+      "key": "디자인",
+      "width": 375,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        355,
+        286,
+        0
+      ]
+    },
+    {
+      "key": "사진",
+      "width": 375,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        355,
+        286,
+        0
+      ]
+    },
+    {
+      "key": "전체 보기",
+      "width": 375,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        375,
+        701,
+        0
+      ]
+    },
+    {
+      "key": "공유 설정",
+      "width": 375,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        355,
+        286,
+        0
+      ]
+    },
+    {
+      "key": "편집기",
+      "width": 390,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        370,
+        627,
+        0
+      ]
+    },
+    {
+      "key": "제목 입력",
+      "width": 390,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        370,
+        461,
+        0
+      ]
+    },
+    {
+      "key": "한 줄 소개 입력",
+      "width": 390,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        370,
+        286,
+        0
+      ]
+    },
+    {
+      "key": "가상 뷰포트 높이 모사",
+      "width": 390,
+      "keyboard": true,
+      "height": 532,
+      "top": 340,
+      "bottom": 414
+    },
+    {
+      "key": "페이지 구성",
+      "width": 390,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        370,
+        286,
+        0
+      ]
+    },
+    {
+      "key": "디자인",
+      "width": 390,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        370,
+        286,
+        0
+      ]
+    },
+    {
+      "key": "사진",
+      "width": 390,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        370,
+        286,
+        0
+      ]
+    },
+    {
+      "key": "전체 보기",
+      "width": 390,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        390,
+        701,
+        0
+      ]
+    },
+    {
+      "key": "공유 설정",
+      "width": 390,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        370,
+        286,
+        0
+      ]
+    },
+    {
+      "key": "편집기",
+      "width": 430,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        410,
+        627,
+        0
+      ]
+    },
+    {
+      "key": "제목 입력",
+      "width": 430,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        410,
+        461,
+        0
+      ]
+    },
+    {
+      "key": "한 줄 소개 입력",
+      "width": 430,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        410,
+        286,
+        0
+      ]
+    },
+    {
+      "key": "가상 뷰포트 높이 모사",
+      "width": 430,
+      "keyboard": true,
+      "height": 532,
+      "top": 340,
+      "bottom": 414
+    },
+    {
+      "key": "페이지 구성",
+      "width": 430,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        410,
+        286,
+        0
+      ]
+    },
+    {
+      "key": "디자인",
+      "width": 430,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        410,
+        286,
+        0
+      ]
+    },
+    {
+      "key": "사진",
+      "width": 430,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        410,
+        286,
+        0
+      ]
+    },
+    {
+      "key": "전체 보기",
+      "width": 430,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        430,
+        701,
+        0
+      ]
+    },
+    {
+      "key": "공유 설정",
+      "width": 430,
+      "extra": 0,
+      "overflow": [],
+      "height": 812,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        410,
+        286,
+        0
+      ]
+    },
+    {
+      "key": "편집기",
+      "width": 768,
+      "extra": 0,
+      "overflow": [],
+      "height": 1024,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        748,
+        837,
+        0
+      ]
+    },
+    {
+      "key": "제목 입력",
+      "width": 768,
+      "extra": 0,
+      "overflow": [],
+      "height": 1024,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        748,
+        671,
+        0
+      ]
+    },
+    {
+      "key": "한 줄 소개 입력",
+      "width": 768,
+      "extra": 0,
+      "overflow": [],
+      "height": 1024,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        748,
+        407,
+        0
+      ]
+    },
+    {
+      "key": "페이지 구성",
+      "width": 768,
+      "extra": 0,
+      "overflow": [],
+      "height": 1024,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        748,
+        407,
+        0
+      ]
+    },
+    {
+      "key": "디자인",
+      "width": 768,
+      "extra": 0,
+      "overflow": [],
+      "height": 1024,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        748,
+        407,
+        0
+      ]
+    },
+    {
+      "key": "사진",
+      "width": 768,
+      "extra": 0,
+      "overflow": [],
+      "height": 1024,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        748,
+        407,
+        0
+      ]
+    },
+    {
+      "key": "전체 보기",
+      "width": 768,
+      "extra": 0,
+      "overflow": [],
+      "height": 1024,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        768,
+        903,
+        0
+      ]
+    },
+    {
+      "key": "공유 설정",
+      "width": 768,
+      "extra": 0,
+      "overflow": [],
+      "height": 1024,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        748,
+        407,
+        0
+      ]
+    },
+    {
+      "key": "편집기",
+      "width": 1024,
+      "extra": 0,
+      "overflow": [],
+      "height": 768,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        626,
+        609,
+        0
+      ]
+    },
+    {
+      "key": "제목 입력",
+      "width": 1024,
+      "extra": 0,
+      "overflow": [],
+      "height": 768,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        626,
+        609,
+        0
+      ]
+    },
+    {
+      "key": "한 줄 소개 입력",
+      "width": 1024,
+      "extra": 0,
+      "overflow": [],
+      "height": 768,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        626,
+        609,
+        0
+      ]
+    },
+    {
+      "key": "페이지 구성",
+      "width": 1024,
+      "extra": 0,
+      "overflow": [],
+      "height": 768,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        626,
+        609,
+        0
+      ]
+    },
+    {
+      "key": "디자인",
+      "width": 1024,
+      "extra": 0,
+      "overflow": [],
+      "height": 768,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        626,
+        609,
+        0
+      ]
+    },
+    {
+      "key": "사진",
+      "width": 1024,
+      "extra": 0,
+      "overflow": [],
+      "height": 768,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        626,
+        609,
+        0
+      ]
+    },
+    {
+      "key": "전체 보기",
+      "width": 1024,
+      "extra": 0,
+      "overflow": [],
+      "height": 768,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        1024,
+        639,
+        0
+      ]
+    },
+    {
+      "key": "공유 설정",
+      "width": 1024,
+      "extra": 0,
+      "overflow": [],
+      "height": 768,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        626,
+        609,
+        0
+      ]
+    },
+    {
+      "key": "편집기",
+      "width": 1440,
+      "extra": 0,
+      "overflow": [],
+      "height": 900,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        978,
+        740,
+        0
+      ]
+    },
+    {
+      "key": "제목 입력",
+      "width": 1440,
+      "extra": 0,
+      "overflow": [],
+      "height": 900,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        978,
+        740,
+        0
+      ]
+    },
+    {
+      "key": "한 줄 소개 입력",
+      "width": 1440,
+      "extra": 0,
+      "overflow": [],
+      "height": 900,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        978,
+        740,
+        0
+      ]
+    },
+    {
+      "key": "페이지 구성",
+      "width": 1440,
+      "extra": 0,
+      "overflow": [],
+      "height": 900,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        978,
+        740,
+        0
+      ]
+    },
+    {
+      "key": "디자인",
+      "width": 1440,
+      "extra": 0,
+      "overflow": [],
+      "height": 900,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        978,
+        740,
+        0
+      ]
+    },
+    {
+      "key": "사진",
+      "width": 1440,
+      "extra": 0,
+      "overflow": [],
+      "height": 900,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        978,
+        740,
+        0
+      ]
+    },
+    {
+      "key": "전체 보기",
+      "width": 1440,
+      "extra": 0,
+      "overflow": [],
+      "height": 900,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        1440,
+        770,
+        0
+      ]
+    },
+    {
+      "key": "공유 설정",
+      "width": 1440,
+      "extra": 0,
+      "overflow": [],
+      "height": 900,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        978,
+        740,
+        0
+      ]
+    },
+    {
+      "key": "편집기",
+      "width": 1920,
+      "extra": 0,
+      "overflow": [],
+      "height": 1080,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        1402,
+        920,
+        0
+      ]
+    },
+    {
+      "key": "제목 입력",
+      "width": 1920,
+      "extra": 0,
+      "overflow": [],
+      "height": 1080,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        1402,
+        920,
+        0
+      ]
+    },
+    {
+      "key": "한 줄 소개 입력",
+      "width": 1920,
+      "extra": 0,
+      "overflow": [],
+      "height": 1080,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        1402,
+        920,
+        0
+      ]
+    },
+    {
+      "key": "페이지 구성",
+      "width": 1920,
+      "extra": 0,
+      "overflow": [],
+      "height": 1080,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        1402,
+        920,
+        0
+      ]
+    },
+    {
+      "key": "디자인",
+      "width": 1920,
+      "extra": 0,
+      "overflow": [],
+      "height": 1080,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        1402,
+        920,
+        0
+      ]
+    },
+    {
+      "key": "사진",
+      "width": 1920,
+      "extra": 0,
+      "overflow": [],
+      "height": 1080,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        1402,
+        920,
+        0
+      ]
+    },
+    {
+      "key": "전체 보기",
+      "width": 1920,
+      "extra": 0,
+      "overflow": [],
+      "height": 1080,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        1920,
+        950,
+        0
+      ]
+    },
+    {
+      "key": "공유 설정",
+      "width": 1920,
+      "extra": 0,
+      "overflow": [],
+      "height": 1080,
+      "outside": [],
+      "collisions": [],
+      "canvas": [
+        1400,
+        920,
+        0
+      ]
+    }
+  ],
+  "consoleErrors": []
+}

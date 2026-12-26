@@ -1,0 +1,39 @@
+{
+  "examples": [
+    {
+      "name": "representative",
+      "ports": [
+        "3540",
+        "3537",
+        "3541"
+      ],
+      "mainBytes": 13095,
+      "coverSourceBytes": 147980,
+      "visitorStatistics": false,
+      "equalMainExceptLocalFooterOrigin": true,
+      "equalCoverSource": true,
+      "exactMainMatchWithStatic": true
+    },
+    {
+      "name": "legacy",
+      "ports": [
+        "3540",
+        "3537"
+      ],
+      "mainBytes": 19133,
+      "coverSourceBytes": 132774,
+      "visitorStatistics": false,
+      "equalMainExceptLocalFooterOrigin": true,
+      "equalCoverSource": true
+    },
+    {
+      "name": "many",
+      "ports": [
+        "3537"
+      ],
+      "mainBytes": 27927,
+      "coverSourceBytes": 239838,
+      "visitorStatistics": false
+    }
+  ]
+}

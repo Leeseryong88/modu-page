@@ -1,0 +1,221 @@
+{
+  "appCommit": "9537b94479a75b118b236bcf7bfa9144721f1382",
+  "previousCommit": "773c614a6d54e5c7d15e98e13205eca2a838ff00",
+  "legacyCommit": "0dae128",
+  "configuration": {
+    "app": "Next.js 16.4.6 production build",
+    "node": "20.20.2",
+    "localFirebase": "demo-woori",
+    "environment": "local Windows",
+    "viewportWidths": [
+      320,
+      375,
+      390,
+      430,
+      768,
+      1024,
+      1440,
+      1920
+    ]
+  },
+  "checks": {
+    "build": "passed",
+    "typecheck": "passed",
+    "lint": "passed",
+    "passedUnit": 255,
+    "passedFirebase": 45,
+    "passedHttp": 15,
+    "details": {
+      "tests/studio.test.ts": 56,
+      "tests/unit.test.ts": 140,
+      "tests/guided.test.ts": 33,
+      "tests/photo-upload.test.ts": 6,
+      "tests/inquiries-unit.test.ts": 14,
+      "tests/google-auth.test.ts": 6,
+      "tests/integration.test.ts": 28,
+      "tests/stats-integration.test.ts": 6,
+      "tests/inquiries-integration.test.ts": 6,
+      "tests/rules.test.ts": 5,
+      "tests/http.test.ts": 13,
+      "tests/inquiries-http.test.ts": 2
+    }
+  },
+  "playwright": {
+    "runFrom": "scripts/studio-qa",
+    "passed": [
+      {
+        "script": "landing.mjs",
+        "engine": "msedge"
+      },
+      {
+        "script": "industries.mjs",
+        "engine": "msedge"
+      },
+      {
+        "script": "responsive.mjs",
+        "engine": "msedge"
+      },
+      {
+        "script": "tour.mjs",
+        "engine": "msedge"
+      },
+      {
+        "script": "guided.mjs mobile",
+        "engine": "firefox"
+      },
+      {
+        "script": "guided.mjs mobile",
+        "engine": "webkit"
+      },
+      {
+        "script": "guided.mjs mobile",
+        "engine": "msedge"
+      },
+      {
+        "script": "guided.mjs",
+        "engine": "msedge"
+      },
+      {
+        "script": "photo-recovery.mjs",
+        "engine": "msedge"
+      },
+      {
+        "script": "visits.mjs",
+        "engine": "msedge"
+      },
+      {
+        "script": "legacy.mjs",
+        "engine": "msedge"
+      },
+      {
+        "script": "accessibility.mjs",
+        "engine": "msedge"
+      },
+      {
+        "script": "flow.mjs",
+        "engine": "msedge"
+      },
+      {
+        "script": "flow.mjs mobile",
+        "engine": "msedge"
+      },
+      {
+        "script": "design-flow.mjs",
+        "engine": "msedge"
+      },
+      {
+        "script": "stress.mjs",
+        "engine": "msedge"
+      },
+      {
+        "script": "rescue.mjs",
+        "engine": "msedge"
+      },
+      {
+        "script": "typing.mjs",
+        "engine": "msedge"
+      },
+      {
+        "script": "contact.mjs",
+        "engine": "msedge"
+      },
+      {
+        "script": "existing.mjs",
+        "engine": "msedge"
+      },
+      {
+        "script": "themes.mjs",
+        "engine": "msedge"
+      },
+      {
+        "script": "sweep.mjs",
+        "engine": "msedge"
+      },
+      {
+        "script": "public.mjs",
+        "engine": "msedge"
+      },
+      {
+        "script": "cross.mjs",
+        "engine": "firefox"
+      },
+      {
+        "script": "cross.mjs",
+        "engine": "webkit"
+      },
+      {
+        "script": "gallery.mjs --final",
+        "engine": "msedge"
+      }
+    ],
+    "extraRuns": {
+      "landing": 2,
+      "accessibility": 1,
+      "visits": 1
+    },
+    "priorIssue": "One 22-second login timeout on a previous build. Three successive reruns on this version passed with the same timeout. Cause unconfirmed.",
+    "posterChecks": {
+      "withPhoto": {
+        "width": 1080,
+        "height": 1350,
+        "qrModules": 29,
+        "quietZone": 4,
+        "publicTitle": true
+      },
+      "textOnly": {
+        "width": 1080,
+        "height": 1350,
+        "qrModules": 29,
+        "quietZone": 4,
+        "publicTitle": true
+      }
+    }
+  },
+  "designChecks": {
+    "themes": 8,
+    "themeWidthPairs": 64,
+    "elements": 512,
+    "maxOffsetPx": 1,
+    "styleMismatches": 0
+  },
+  "responsiveChecks": {
+    "editorStates": 76,
+    "dialogStates": 32,
+    "statsWidths": 8,
+    "noPhoto": 24,
+    "axeViews": 22
+  },
+  "production": {
+    "origin": "https://modu-page.vercel.app/",
+    "widths": [
+      390,
+      1440
+    ],
+    "homeHttp": 200,
+    "coverChoices": 8,
+    "localPhotoCount": 3,
+    "industry": "꽃집",
+    "suggestedDesign": "bloom",
+    "login": false,
+    "serverUpload": false,
+    "productionCustomerDataUsed": false,
+    "productionWriteTests": false,
+    "realDevice": false,
+    "realUserINP": null
+  },
+  "firebaseDeployment": {
+    "project": "modu-page",
+    "firestoreRulesMatch": true,
+    "storageRulesMatch": true,
+    "indexReviewed": "messages status ASC createdAt DESC",
+    "customerDataChanged": false
+  },
+  "performance": {
+    "initialLighthouse": 36,
+    "additionalLighthouse": 6,
+    "networkThrottled": 9,
+    "additionalLegacyThrottled": 6,
+    "firstLegacyMobileRunOverTarget": true,
+    "fieldINP": null
+  }
+}

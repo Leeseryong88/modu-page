@@ -64,6 +64,12 @@ try {
   const name = mobile ? "오후의 숲" : "온유 커피";
   const tagline = mobile ? "계절의 꽃을 모아 당신의 마음을 전해요" : "매일 아침 볶은 원두와 계절을 담은 디저트";
   await field(p, "name").fill(name);
+  if(mobile){
+    assert.equal(await field(p,"tagline").isVisible(),false);
+    await p.locator(".sidebar-close").click();
+    await p.locator(".work-canvas .pc-tagline").click();
+    await p.waitForFunction(()=>document.activeElement?.dataset.field==="tagline");
+  }
   await field(p, "tagline").fill(tagline);
   assert.equal(await p.locator(".pc-live .pc-name").textContent(), name);
   assert.equal(await p.locator(".pc-live .pc-tagline").textContent(), tagline);
@@ -74,6 +80,7 @@ try {
   await field(p, "actions.0.label").fill("예약하기");
   await field(p, "actions.0.target").selectOption("external");
   await field(p, "actions.0.url").fill("https://example.test/reserve");
+  if(mobile)await button(p,"영역 전체").click();
   await p.locator(".cp-select select").selectOption("about");
   const intro = mobile
     ? "골목 끝 작은 꽃집, 오후의 숲입니다. 선물하는 분의 이야기를 듣고 계절에 어울리는 꽃을 고릅니다."

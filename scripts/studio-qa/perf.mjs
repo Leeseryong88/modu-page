@@ -9,7 +9,8 @@ if (!/^[1-9]\d?$/.test(count)) throw Error("Expected a positive sample count");
 if (!(await fetch(url)).ok) throw Error("site missing");
 const results = [];
 await mkdir(".local/modu-qa", { recursive: true });
-await mkdir("docs/modu-studio", { recursive: true });
+const output=process.env.MODU_UX_QA==="1"?".local/modu-qa/regression":"docs/modu-studio";
+await mkdir(output, { recursive: true });
 for (let i = 0; i < Number(count); i++) {
   for (const device of ["mobile", "desktop"]) {
     const chrome = await launcher.launch({
@@ -68,4 +69,4 @@ for (let i = 0; i < Number(count); i++) {
     }
   }
 }
-await writeFile("docs/modu-studio/" + stage + "-performance.json", JSON.stringify({ url, results }, null, 2));
+await writeFile(output + "/" + stage + "-performance.json", JSON.stringify({ url, results }, null, 2));

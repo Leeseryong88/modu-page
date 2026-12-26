@@ -149,3 +149,65 @@ node scripts/studio-qa/gallery.mjs --final
 - [검증 보고서](../../docs/modu-studio/REPORT.md)와 [화면 비교](../../docs/modu-studio/gallery.html)
 - `docs/modu-studio`에 선별한 화면과 수치가 다시 생성된다. 같은 이름의 기존 검증 자료를 덮어쓰므로 비교 원본을 유지할 경우 별도 사본에서 검사한다.
 - `.local/modu-qa`는 중간 캡처, 테스트 데이터와 Lighthouse 원본 보고서를 담는 로컬 전용 경로다. 커밋에 포함하지 않는다.
+
+## 내 사진으로 시작하기와 운영 도구
+
+이번 비교의 기준은 `773c614`다. 앞 절과 같은 방식으로 원래 제작기 `0dae128`(3471), 직전 편집기 `773c614`(3540), 현재 버전(3537)을 별도 폴더에서 빌드하고 같은 로컬 에뮬레이터에 연결한다. 세 빌드의 화면과 결과 파일을 보관하려면 테스트를 실행하는 창에서 먼저 `$env:MODU_UX_QA = "1"`을 설정한다. 테스트 출력은 `.local/modu-qa/regression`으로 분리되며 기존 보고서의 캡처를 덮어쓰지 않는다. 이전 버전을 새로 빌드할 때는 현재 폴더의 검증 스크립트를 사용한다.
+
+```powershell
+$env:MODU_UX_QA = "1"
+$env:PORT = "3471"
+# 새 에뮬레이터에서 한 번만 실행한다.
+node scripts/studio-qa/before.mjs
+node scripts/studio-qa/legacy.mjs
+
+$env:PORT = "3540"
+node scripts/studio-qa/prior.mjs
+
+$env:PORT = "3537"
+# 기본 비교본은 Edge다. WebKit과 Firefox 결과는 브라우저 이름을 붙여 별도로 저장한다.
+$env:ENGINE = "webkit"
+node scripts/studio-qa/guided.mjs mobile
+$env:ENGINE = "firefox"
+node scripts/studio-qa/guided.mjs mobile
+Remove-Item Env:ENGINE
+node scripts/studio-qa/guided.mjs mobile
+node scripts/studio-qa/guided.mjs
+node scripts/studio-qa/tour.mjs
+node scripts/studio-qa/industries.mjs
+node scripts/studio-qa/photo-recovery.mjs
+node scripts/studio-qa/visits.mjs
+```
+
+- `guided.mjs`는 시작 사진의 전송 시점, 8개 표지, 업종 추천, 전체 미리보기, 로그인 이후 복원, 편집·전체 구성·자동 배치·다듬기와 발행 후 비교를 검사한다. PC에서는 두 번째 사진 업로드를 한 번 실패시키고 이미 등록된 사진을 중복 전송하지 않는지 확인한다.
+- `tour.mjs`는 인증 후 내 사진으로 시작, 선택 취소, 사진 보관 시간 만료 후 재선택과 네 대화상자의 8개 너비를 검사한다. `photo-recovery.mjs`는 기기 저장이 실패할 때 글만 이어가는 선택을 검사한다.
+- `industries.mjs`는 사진을 13장 골랐을 때 12장 제한과 다시 선택하는 동작을 확인한다. 같은 글과 사진으로 11가지 업종을 입력한 뒤 추천 표지, 전체 미리보기, 갤러리 배치와 사진 전송 시점을 검사한다. 개인 도예가의 이름과 직업이 공방 소개로 바뀌지 않는지도 확인한다.
+- `visits.mjs`는 남은 예시 안내, 공개된 정보만 포함하는 홍보 이미지와 QR, 사진 해석 실패 후 글로 만든 이미지, 앱 공유 인자, 집계 켜기·끄기, 방문·조회·클릭·문의, 추적 거부를 확인한다. 두 PNG의 QR 표시를 확인할 때는 공개 주소의 예상 기호와 다운로드한 이미지의 각 칸을 대조한다. 기기 공유 동작은 모의 함수로 검사하며 실제 메시지를 보내지 않는다. `legacy.mjs`는 이 모드에서 기존 탭 화면의 통계를 켜고 다른 탭이 나중에 나타날 때 집계되는지 확인한 뒤 다시 끄고 원래 초안과 공개본을 대조한다.
+- 같은 설정으로 앞의 제작·공개 회귀 검사 전체를 실행한다. `sheets.mjs`는 모든 캡처가 있어야 하므로 마지막에 실행한다. Lighthouse를 실행할 때는 다른 빌드와 테스트를 멈추고 동일한 공개 주소를 비교한다.
+
+```powershell
+$base = ".local/modu-qa/regression"
+$modern = (Get-Content -Raw "$base/scenario-a.json" | ConvertFrom-Json).id
+$many = (Get-Content -Raw "$base/scenario-d.json" | ConvertFrom-Json).id
+# 별도 터미널에서 $modern도 같은 값으로 설정한다.
+node scripts/studio-qa/static.mjs 3537 3541 $modern
+```
+
+```powershell
+$env:MODU_UX_QA = "1"
+node scripts/studio-qa/guided-comparison.mjs 3537 3540 3541
+node scripts/studio-qa/perf.mjs ux-prior 3540 $modern 3
+node scripts/studio-qa/perf.mjs ux-guided 3537 $modern 3
+node scripts/studio-qa/perf.mjs ux-plain 3541 $modern 3
+node scripts/studio-qa/perf.mjs ux-many 3537 $many 3
+node scripts/studio-qa/perf.mjs ux-old 3540 modu-benchmark 3
+node scripts/studio-qa/perf.mjs ux-compat 3537 modu-benchmark 3
+node scripts/studio-qa/throttled.mjs 3537 3541
+# 기존 사이트 모바일 첫 실행이 목표를 초과해 별도로 실시한 검사
+node scripts/studio-qa/perf.mjs ux-recheck 3537 modu-benchmark 3
+node scripts/studio-qa/throttled.mjs 3537 3540 legacy
+```
+
+`guided-comparison.mjs`는 서버가 보낸 본문에서 하단 모두페이지 링크의 로컬 포트만 통일해 비교하며, 정적 대조군과 현재 페이지의 본문은 원문 그대로도 대조한다. 대표 사진 파일의 바이트와 방문 통계 비활성화도 확인한다. 추가 측정은 원래 36회와 합치지 않는다. 두 빌드의 기존 사이트는 같은 회선 조건에서 5초 이상 관찰해 첫 표시와 글꼴 로드 시점도 남긴다.
+
+최종 증빙은 `docs/modu-ux/screens`에 검토한 캡처, `docs/modu-ux/qa`에 가상 계정의 검사 결과와 성능 요약을 보관한다. 원시 Lighthouse 파일, 로그인 상태, 로컬 인증 정보는 저장소에 넣지 않는다. 검토한 Lighthouse 요약을 `docs/modu-ux/qa`에 옮긴 뒤 `node scripts/studio-qa/guided-metrics.mjs`를 실행하면 36회 측정값이 오프라인 화면에 들어간다. `node scripts/studio-qa/guided-gallery.mjs`는 인터넷 요청을 차단하고 커밋된 화면 비교 파일을 8개 너비로 열어 단계별 선택, 전체 크기·화면 맞춤·닫기와 초점 복귀, 20개 이미지의 로딩을 확인한다. 기기 두 가지와 지표 일곱 가지를 전환해 차트에 표시한 중앙값을 원본 요약과 대조한다.

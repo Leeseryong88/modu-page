@@ -1,5 +1,5 @@
 import sharp from "sharp";
-const out = "docs/modu-studio/",
+const out = process.env.MODU_UX_QA === "1" ? ".local/modu-qa/regression/" : "docs/modu-studio/",
   scratch = ".local/modu-qa/";
 const themes = ["cinema", "ocean", "studio", "motion", "press", "bloom", "archive", "noir"];
 async function contact(name, files, w, cols, pad = 10, tracked = false) {
@@ -88,8 +88,32 @@ await contact(
   10,
   true,
 );
-await contact("before-after-editor", ["before-editor", "after-editor"], 720, 2, 10, true);
-await contact("before-after-mobile", ["before-mobile", "after-mobile-typing"], 370, 2, 10, true);
+if (process.env.MODU_UX_QA === "1") {
+  await contact("before-after-editor", ["prior-editor", "guided-1440-editor"], 720, 2, 10, true);
+  await contact("before-after-mobile", ["prior-field", "guided-390-single"], 370, 2, 10, true);
+  await contact("before-after-start", ["prior-start", "guided-1440-quick"], 720, 2, 10, true);
+  for (const stage of ["start", "guide", "map", "review"]) {
+    await contact(
+      "responsive-" + stage,
+      [320, 375, 390, 430].map((w) => "tour-" + stage + "-" + w),
+      300,
+      4,
+      10,
+      true,
+    );
+    await contact(
+      "responsive-wide-" + stage,
+      [768, 1024, 1440, 1920].map((w) => "tour-" + stage + "-" + w),
+      520,
+      2,
+      10,
+      true,
+    );
+  }
+} else {
+  await contact("before-after-editor", ["before-editor", "after-editor"], 720, 2, 10, true);
+  await contact("before-after-mobile", ["before-mobile", "after-mobile-typing"], 370, 2, 10, true);
+}
 await contact("legacy-compare", ["legacy-before", "legacy-after"], 660, 2, 10, true);
 await contact("browser-compare", ["cross-firefox-390", "cross-webkit-390"], 345, 2, 10, true);
 await contact(

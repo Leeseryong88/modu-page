@@ -1,0 +1,363 @@
+{
+  "checks": [
+    "디자인 재선택 시 이전 선택·사진·글 보존, 취소 시 적용 안 함",
+    "사진 임시 저장 만료 시 이름과 소개 유지, 재선택 후 초안 만들기",
+    "빠른 시작, 제작 안내, 전체 구성, 다듬기 8개 너비의 대화상자 확인",
+    "문의 영역을 숨기면 선택 항목이 진행률에서 빠지고 다시 표시하면 복원"
+  ],
+  "dimensions": [
+    {
+      "key": "start",
+      "width": 320,
+      "height": 568,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 307,
+        "height": 540
+      }
+    },
+    {
+      "key": "start",
+      "width": 375,
+      "height": 667,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 360,
+        "height": 634
+      }
+    },
+    {
+      "key": "start",
+      "width": 390,
+      "height": 844,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 374,
+        "height": 802
+      }
+    },
+    {
+      "key": "start",
+      "width": 430,
+      "height": 932,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 413,
+        "height": 885
+      }
+    },
+    {
+      "key": "start",
+      "width": 768,
+      "height": 1024,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 500,
+        "height": 973
+      }
+    },
+    {
+      "key": "start",
+      "width": 1024,
+      "height": 768,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 983,
+        "height": 722
+      }
+    },
+    {
+      "key": "start",
+      "width": 1440,
+      "height": 900,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 1160,
+        "height": 796
+      }
+    },
+    {
+      "key": "start",
+      "width": 1920,
+      "height": 1080,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 1160,
+        "height": 796
+      }
+    },
+    {
+      "key": "guide",
+      "width": 320,
+      "height": 568,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 298,
+        "height": 523
+      }
+    },
+    {
+      "key": "map",
+      "width": 320,
+      "height": 568,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 296,
+        "height": 534
+      }
+    },
+    {
+      "key": "review",
+      "width": 320,
+      "height": 568,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 320,
+        "height": 568
+      }
+    },
+    {
+      "key": "guide",
+      "width": 375,
+      "height": 667,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 353,
+        "height": 561
+      }
+    },
+    {
+      "key": "map",
+      "width": 375,
+      "height": 667,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 351,
+        "height": 627
+      }
+    },
+    {
+      "key": "review",
+      "width": 375,
+      "height": 667,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 375,
+        "height": 667
+      }
+    },
+    {
+      "key": "guide",
+      "width": 390,
+      "height": 844,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 368,
+        "height": 565
+      }
+    },
+    {
+      "key": "map",
+      "width": 390,
+      "height": 844,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 366,
+        "height": 793
+      }
+    },
+    {
+      "key": "review",
+      "width": 390,
+      "height": 844,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "key": "guide",
+      "width": 430,
+      "height": 932,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 408,
+        "height": 565
+      }
+    },
+    {
+      "key": "map",
+      "width": 430,
+      "height": 932,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 406,
+        "height": 876
+      }
+    },
+    {
+      "key": "review",
+      "width": 430,
+      "height": 932,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 430,
+        "height": 932
+      }
+    },
+    {
+      "key": "guide",
+      "width": 768,
+      "height": 1024,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 460,
+        "height": 573
+      }
+    },
+    {
+      "key": "map",
+      "width": 768,
+      "height": 1024,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 698,
+        "height": 922
+      }
+    },
+    {
+      "key": "review",
+      "width": 768,
+      "height": 1024,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 768,
+        "height": 1024
+      }
+    },
+    {
+      "key": "guide",
+      "width": 1024,
+      "height": 768,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 460,
+        "height": 573
+      }
+    },
+    {
+      "key": "map",
+      "width": 1024,
+      "height": 768,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 698,
+        "height": 691
+      }
+    },
+    {
+      "key": "review",
+      "width": 1024,
+      "height": 768,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 976,
+        "height": 720
+      }
+    },
+    {
+      "key": "guide",
+      "width": 1440,
+      "height": 900,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 460,
+        "height": 573
+      }
+    },
+    {
+      "key": "map",
+      "width": 1440,
+      "height": 900,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 698,
+        "height": 810
+      }
+    },
+    {
+      "key": "review",
+      "width": 1440,
+      "height": 900,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 1392,
+        "height": 852
+      }
+    },
+    {
+      "key": "guide",
+      "width": 1920,
+      "height": 1080,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 460,
+        "height": 573
+      }
+    },
+    {
+      "key": "map",
+      "width": 1920,
+      "height": 1080,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 698,
+        "height": 960
+      }
+    },
+    {
+      "key": "review",
+      "width": 1920,
+      "height": 1080,
+      "dialog": {
+        "horizontal": 0,
+        "offScreen": 0,
+        "width": 1580,
+        "height": 1032
+      }
+    }
+  ],
+  "consoleErrors": []
+}

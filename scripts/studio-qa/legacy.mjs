@@ -5,7 +5,8 @@ import { readFile, writeFile } from "node:fs/promises";
 const p = await pageFor();
 const before = process.env.PORT === "3471";
 const id = process.env.LEGACY ?? "modu-legacy";
-const info = ".local/modu-qa/legacy-copy.json";
+const info =
+  process.env.MODU_UX_QA === "1" ? ".local/modu-qa/legacy-ux-copy.json" : ".local/modu-qa/legacy-copy.json";
 try {
   const responses = [];
   p.on("response", (r) => {
@@ -43,7 +44,9 @@ try {
     await p.waitForFunction(() => document.querySelector(".studio-save")?.innerText.includes("저장 완료"));
     assert.deepEqual(reverted.draft, old);
     assert.deepEqual(reverted.published, old);
-    const savedAgain = p.waitForResponse((r) => r.request().method() === "GET" && r.url().endsWith("/api/site"));
+    const savedAgain = p.waitForResponse(
+      (r) => r.request().method() === "GET" && r.url().endsWith("/api/site"),
+    );
     await p.reload();
     await p.locator(".studio").waitFor();
     const confirmed = await (await savedAgain).json();
@@ -66,8 +69,43 @@ try {
   await v.locator("#schedule").waitFor();
   await v.getByRole("button", { name: "달력", exact: true }).click();
   const nav = await v.locator(".fo-header nav").innerText();
+  let tabsTracked = false;
+  if (!before && process.env.MODU_UX_QA === "1") {
+    await p.goto("/dashboard");
+    const control = p.locator(".visit-enable");
+    await control.waitFor();
+    assert.equal(await control.getAttribute("aria-pressed"), "false");
+    try {
+      await control.click();
+      await p.locator(".visit-stats dl").waitFor();
+      const fresh = await pageFor();
+      const view = (part) =>
+        fresh.waitForResponse(
+          (r) =>
+            r.url().endsWith("/api/public/views/" + id) && r.request().postDataJSON().parts.includes(part),
+        );
+      const first = view("hero");
+      await fresh.goto("/" + id, { waitUntil: "domcontentloaded" });
+      assert.equal((await first).status(), 204);
+      const later = view("projects");
+      await fresh.locator('.fo-header nav a[href="#projects"]').click();
+      await fresh.locator("#projects").waitFor();
+      assert.equal((await later).status(), 204);
+      tabsTracked = true;
+    } finally {
+      if ((await control.getAttribute("aria-pressed")) === "true") await control.click();
+      await p.locator('.visit-enable[aria-pressed="false"]').waitFor();
+    }
+    const saved = p.waitForResponse((r) => r.request().method() === "GET" && r.url().endsWith("/api/site"));
+    await p.goto("/dashboard/editor");
+    const after = await (await saved).json();
+    const old = JSON.parse(await readFile(info, "utf8"));
+    assert.deepEqual(after.draft, old);
+    assert.deepEqual(after.published, old);
+  }
   if (!before) {
     await record("scenario-f", {
+      tabsTracked,
       savedDraftEqualsOriginal: true,
       publishedUnchanged: true,
       retainedAnchor: new URL(originalUrl).hash,

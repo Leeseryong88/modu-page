@@ -4,17 +4,23 @@ import { chromium } from "playwright";
 
 // Compare the same cover and CSS with the browser itself throttled, separately
 // from Lighthouse's simulated timings. The static copy has no interaction code.
-const root = "docs/modu-studio/";
+const root = process.env.MODU_UX_QA==="1"?".local/modu-qa/regression/":"docs/modu-studio/";
 const scenario = async (name) => {
   const { id } = JSON.parse(await readFile(root + "scenario-" + name + ".json", "utf8"));
   assert.match(id, /^[a-z0-9-]+$/);
   return id;
 };
-const [port = "3492", staticPort = "3491"] = process.argv.slice(2);
+const [port = "3492", staticPort = "3491", mode = "default"] = process.argv.slice(2);
+assert(["default", "legacy"].includes(mode));
+const legacy = mode === "legacy";
+if (legacy) assert.equal(process.env.MODU_UX_QA, "1");
 for (const p of [port, staticPort]) assert.match(p, /^\d{4,5}$/);
 assert.notEqual(port, staticPort);
-const modern = await scenario("a");
-const stages = [
+const modern = legacy ? "" : await scenario("a");
+const stages = legacy ? [
+  { name: "prior", url: "http://127.0.0.1:" + staticPort + "/modu-benchmark" },
+  { name: "current", url: "http://127.0.0.1:" + port + "/modu-benchmark" },
+] : [
   { name: "modern", url: "http://127.0.0.1:" + port + "/" + modern },
   { name: "static-modern", url: "http://127.0.0.1:" + staticPort + "/" + modern },
   { name: "many", url: "http://127.0.0.1:" + port + "/" + (await scenario("d")) },
@@ -38,8 +44,9 @@ const browser = await chromium.launch({ channel: "msedge", headless: true });
 const results = [];
 try {
   for (let i = 0; i < 3; i++) {
-    // Each condition is measured first once.
-    for (const { name, url } of stages.slice(i).concat(stages.slice(0, i))) {
+    // Rotate the starting condition to vary ordering.
+    const index = i % stages.length;
+    for (const { name, url } of stages.slice(index).concat(stages.slice(0, index))) {
       const page = await browser.newPage({ viewport, locale: "ko-KR", isMobile: true, hasTouch: true, deviceScaleFactor });
       const errors = [];
       const interactive = name !== "static-modern";
@@ -73,19 +80,32 @@ try {
         assert.equal(response.status(), 200);
         if (interactive) await page.locator(".fo-page[data-interactive]").waitFor();
         await page.waitForFunction(() => window.visitorTiming.lcpMs > 0 && performance.now() >= 3000);
-        const timing = await page.evaluate(() => {
+        if (legacy) {
+          await page.evaluate(() => document.fonts.ready);
+          await page.waitForFunction(() => performance.now() >= 5000);
+        }
+        const timing = await page.evaluate((legacy) => {
           const image = document.querySelector(".pc-image");
           const cover = performance.getEntriesByName(image.currentSrc);
           const scripts = performance.getEntriesByType("resource").filter((r) => r.name.includes("/modu-visitor/"));
+          const fonts = performance.getEntriesByType("resource").filter((r) => r.name.endsWith(".woff2"));
+          const sheet = scripts.find((r) => r.name.endsWith(".css"));
           return {
             ...window.visitorTiming,
+            ...(legacy && {
+              fontCount: fonts.length,
+              fontCSSStart: Math.round(sheet?.startTime ?? 0),
+              firstFontStart: Math.round(Math.min(...fonts.map((r) => r.startTime))),
+              lastFontEnd: Math.round(Math.max(...fonts.map((r) => r.responseEnd))),
+            }),
             fcpMs: Math.round(performance.getEntriesByName("first-contentful-paint")[0].startTime),
             coverRequests: cover.length,
             coverBytes: cover[0].encodedBodySize,
             coverLoadedMs: Math.round(cover[0].responseEnd),
             scripts: scripts.length,
           };
-        });
+        }, legacy);
+        if (legacy) assert(timing.fontCSSStart > 0 && timing.fontCount > 0);
         assert.equal(timing.coverRequests, 1);
         assert(timing.coverBytes > 0);
         assert.equal(timing.largest, "pc-image");
@@ -112,4 +132,4 @@ try {
 const covers = new Set(results.filter((r) => r.name !== "many").map((r) => r.coverBytes));
 assert.equal(covers.size, 1, "Expected the same representative image");
 const data = { browser: browser.version(), network, cpuRate, viewport, deviceScaleFactor, stages, results };
-await writeFile(root + "throttled.json", JSON.stringify(data, null, 2) + "\n");
+await writeFile(root + (legacy ? "legacy-throttled.json" : "throttled.json"), JSON.stringify(data, null, 2) + "\n");

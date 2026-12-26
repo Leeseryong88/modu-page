@@ -10,7 +10,7 @@ export const browser = await (engine === "webkit"
     ? firefox.launch()
     : chromium.launch({ channel: "msedge", headless: true }));
 export const errors = [];
-export const out = "docs/modu-studio";
+export const out = process.env.MODU_UX_QA === "1" ? ".local/modu-qa/regression" : "docs/modu-studio";
 export const scratch = ".local/modu-qa";
 await Promise.all([out, scratch].map((path) => mkdir(path, { recursive: true })));
 export async function screen(p, name, fullPage = false) {
@@ -73,5 +73,13 @@ export async function login(p, where = "/dashboard/editor", name = "") {
     await g.locator("#display-name-input").fill("모두 연습");
     await g.locator("#sign-in").click();
   }
-  await p.waitForURL("**/dashboard/editor**");
+  try {
+    await p.waitForURL("**/dashboard/editor**");
+  } catch (error) {
+    const popup = g.isClosed() ? "closed" : new URL(g.url()).pathname;
+    const message = await p.locator(".auth-card .field-error").allTextContents();
+    console.log("Emulator login failed", new URL(p.url()).pathname, popup, message);
+    await screen(p, "_login-failed-" + engine);
+    throw error;
+  }
 }

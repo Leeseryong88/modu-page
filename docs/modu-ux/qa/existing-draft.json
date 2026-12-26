@@ -1,0 +1,53 @@
+{
+  "checks": [
+    "여덟 너비에서 기존 사용자 선택 버튼 표시, 내 내용으로 디자인 비교·취소 시 서버와 사진 유지",
+    "기존 초안에 디자인만 적용하고 실행 취소하면 모든 입력값과 순서가 일치",
+    "예시 교체 직전 초안 내려받기와 취소, 파일 데이터 일치",
+    "별도 확인한 예시 교체는 공개본과 주소 유지, 실행 취소로 이전 초안 전체 복구",
+    "잘못된 파일·크기 초과·누락된 사진 거절, 320px에서 유효한 초안 확인 후 취소 시 서버 변경 없음",
+    "실제 내려받은 파일로 사진·문구·디자인 복원, 공개본·주소 유지 및 복원 실행 취소"
+  ],
+  "positions": [
+    {
+      "width": 320,
+      "outside": false,
+      "extra": 0
+    },
+    {
+      "width": 375,
+      "outside": false,
+      "extra": 0
+    },
+    {
+      "width": 390,
+      "outside": false,
+      "extra": 0
+    },
+    {
+      "width": 430,
+      "outside": false,
+      "extra": 0
+    },
+    {
+      "width": 768,
+      "outside": false,
+      "extra": 0
+    },
+    {
+      "width": 1024,
+      "outside": false,
+      "extra": 0
+    },
+    {
+      "width": 1440,
+      "outside": false,
+      "extra": 0
+    },
+    {
+      "width": 1920,
+      "outside": false,
+      "extra": 0
+    }
+  ],
+  "consoleErrors": []
+}

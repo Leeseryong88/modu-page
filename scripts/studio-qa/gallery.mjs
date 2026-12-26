@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 
 try {
   const p = await pageFor(1440, 960);
-  await p.goto(pathToFileURL(resolve(out, "gallery.html")).href);
+  await p.goto(pathToFileURL(resolve("docs/modu-studio", "gallery.html")).href);
   const ready = () =>
     p.evaluate(async () => {
       await Promise.all(Array.from(document.images, (i) => i.decode()));

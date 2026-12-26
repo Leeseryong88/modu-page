@@ -1,0 +1,76 @@
+{
+  "checks": [
+    "공개 전 예시 위치, 항목별 수정과 사진 선택, 수정 후 목록 감소",
+    "주소 복사, 공개 제목만 사용한 홍보 PNG 1080×1350 저장, 공유 API 호출 인자 모의 검사",
+    "대표 사진 해석 실패 시 글로 복구, 두 PNG의 공개 제목·QR 패턴·흰색 여백과 미공개 초안 제외 확인",
+    "집계 기본 해제, 브라우저 1개 방문 2회 및 전화 1회와 실제 문의 1건 분리, 8개 너비 확인",
+    "비로그인 통계 읽기 거절, 추적 거부 브라우저 전송 없음, 집계 해제 후 방문 추적 제거"
+  ],
+  "dimensions": [
+    {
+      "width": 320,
+      "extra": 0,
+      "overflow": [],
+      "height": 3317
+    },
+    {
+      "width": 375,
+      "extra": 0,
+      "overflow": [],
+      "height": 3101
+    },
+    {
+      "width": 390,
+      "extra": 0,
+      "overflow": [],
+      "height": 3112
+    },
+    {
+      "width": 430,
+      "extra": 0,
+      "overflow": [],
+      "height": 3096
+    },
+    {
+      "width": 768,
+      "extra": 0,
+      "overflow": [],
+      "height": 2269
+    },
+    {
+      "width": 1024,
+      "extra": 0,
+      "overflow": [],
+      "height": 2052
+    },
+    {
+      "width": 1440,
+      "extra": 0,
+      "overflow": [],
+      "height": 2041
+    },
+    {
+      "width": 1920,
+      "extra": 0,
+      "overflow": [],
+      "height": 2041
+    }
+  ],
+  "cards": {
+    "withPhoto": {
+      "width": 1080,
+      "height": 1350,
+      "qrModules": 29,
+      "quietZone": 4,
+      "publicTitle": true
+    },
+    "textOnly": {
+      "width": 1080,
+      "height": 1350,
+      "qrModules": 29,
+      "quietZone": 4,
+      "publicTitle": true
+    }
+  },
+  "consoleErrors": []
+}

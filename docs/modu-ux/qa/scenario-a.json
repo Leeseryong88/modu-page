@@ -1,0 +1,50 @@
+{
+  "id": "studio-desk-my4u2ov8",
+  "w": 1440,
+  "h": 900,
+  "checks": [
+    "예시 선택 후 오직 스크롤 방식",
+    "사진 교체와 초점·확대",
+    "결과를 눌러 제목·문구·버튼 편집, 소개 즉시 반영",
+    "독립 표시, 숨김·메뉴 이름·위아래 이동·자동 저장",
+    "최종 확인, 예시 체크, 주소·QR 코드 저장, 주소 복사",
+    "독립 방문자 화면 순서·표지 링크·소개 확인, 메뉴 스크롤과 초점 이동",
+    "미리보기의 문의 체험과 공개 화면의 문의 제출, 소유자 문의함에 실제 접수 1건"
+  ],
+  "dimensions": [
+    {
+      "key": "editor",
+      "width": 1440,
+      "extra": 0,
+      "overflow": [],
+      "height": 900
+    },
+    {
+      "key": "typing",
+      "width": 1440,
+      "extra": 0,
+      "overflow": [],
+      "height": 900
+    },
+    {
+      "key": "menu",
+      "width": 1440,
+      "extra": 0,
+      "overflow": [],
+      "height": 900
+    },
+    {
+      "key": "preview",
+      "width": 1440,
+      "extra": 0,
+      "overflow": [],
+      "height": 900
+    }
+  ],
+  "nav": {
+    "mobile": false,
+    "href": "#projects",
+    "top": 92
+  },
+  "consoleErrors": []
+}
