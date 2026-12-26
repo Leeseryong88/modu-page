@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, Plus } from "lucide-react";
 import type { BusinessExample } from "@/lib/examples";
 import { starters } from "@/lib/starter";
@@ -15,100 +15,273 @@ import { QuickStart } from "./quick-start";
 import "./modu.css";
 
 const faq = [
-  ["웹사이트를 만들어 본 적이 없어도 되나요?", "네. 원하는 표지에 이름과 전문 분야, 한 줄 소개를 입력해 시작하세요. 바꾸고 싶은 문구나 사진을 누르면 해당 편집 도구가 열립니다. 코딩이나 별도의 서버 설정은 필요 없어요."],
-  ["어떤 내용을 담을 수 있나요?", "자기소개, 경력, 서비스, 포트폴리오, 강의 일정, 고객 후기와 자주 묻는 질문을 담을 수 있어요. ‘페이지 구성’에서 보여줄 내용을 고르고 순서를 바꿔보세요."],
-  ["사진을 한 번에 여러 장 올릴 수 있나요?", "한 번에 최대 60장, 사진 한 장당 30MB까지 올릴 수 있어요. JPG, PNG, WebP와 아이폰 HEIC·HEIF를 지원해요. 큰 사진은 웹에 맞게 자동으로 줄여요."],
-  ["강습이나 행사 일정을 어떻게 공유하나요?", "편집기에서 일정을 선택해 날짜와 장소, 모집 상태를 채우고 공개하세요. 방문자가 목록과 달력으로 확인하고 신청 링크 또는 문의 양식으로 연락할 수 있어요."],
-  ["방문자가 표지에서 바로 예약하거나 문의할 수 있나요?", "프로필에서 표지 버튼을 최대 두 개까지 추가할 수 있어요. ‘상담 신청’은 문의 양식으로, ‘수업 예약’은 내 일정이나 외부 예약 페이지로 연결해 보세요."],
-  ["사이트 주소를 직접 정할 수 있나요?", "첫 공개 때 추천 주소를 그대로 쓰거나, 영문 소문자와 숫자, 하이픈을 조합해 3~30자의 주소를 정할 수 있어요. 공개 이후에는 주소가 고정돼 기존 링크와 QR 코드를 계속 쓸 수 있습니다."],
-  ["공개 후에도 수정할 수 있나요?", "관리 화면에서 언제든 수정할 수 있어요. 수정한 내용은 초안으로 자동 저장되고, ‘업데이트’를 누르면 방문자에게도 반영됩니다. 필요할 때 비공개로 돌릴 수 있어요."],
-  ["전화번호 없이 협업 제안을 받을 수 있나요?", "온라인 문의를 켜두면 방문자가 연락처와 내용을 남길 수 있습니다. 로그인한 소유자만 문의함에서 내용을 확인하고 상담 상태와 메모를 관리할 수 있어요."],
+  [
+    "웹사이트를 만들어 본 적이 없어도 되나요?",
+    "네. 원하는 표지에 이름과 전문 분야, 한 줄 소개를 입력해 시작하세요. 바꾸고 싶은 문구나 사진을 누르면 해당 편집 도구가 열립니다. 코딩이나 별도의 서버 설정은 필요 없어요.",
+  ],
+  [
+    "어떤 내용을 담을 수 있나요?",
+    "자기소개, 경력, 서비스, 포트폴리오, 강의 일정, 고객 후기와 자주 묻는 질문을 담을 수 있어요. ‘페이지 구성’에서 보여줄 내용을 고르고 순서를 바꿔보세요.",
+  ],
+  [
+    "사진을 한 번에 여러 장 올릴 수 있나요?",
+    "한 번에 최대 60장, 사진 한 장당 30MB까지 올릴 수 있어요. JPG, PNG, WebP와 아이폰 HEIC·HEIF를 지원해요. 큰 사진은 웹에 맞게 자동으로 줄여요.",
+  ],
+  [
+    "강습이나 행사 일정을 어떻게 공유하나요?",
+    "편집기에서 일정을 선택해 날짜와 장소, 모집 상태를 채우고 공개하세요. 방문자가 목록과 달력으로 확인하고 신청 링크 또는 문의 양식으로 연락할 수 있어요.",
+  ],
+  [
+    "방문자가 표지에서 바로 예약하거나 문의할 수 있나요?",
+    "표지에 있는 버튼을 눌러 문구와 링크를 바꿔보세요. ‘글과 사진’에서 ‘표지 버튼’을 열면 두 개까지 만들 수 있어요. 문의 양식, 일정이나 외부 예약 페이지에 연결할 수 있습니다.",
+  ],
+  [
+    "사이트 주소를 직접 정할 수 있나요?",
+    "첫 공개 때 추천 주소를 그대로 쓰거나, 영문 소문자와 숫자, 하이픈을 조합해 3~30자의 주소를 정할 수 있어요. 공개 이후에는 주소가 고정돼 기존 링크와 QR 코드를 계속 쓸 수 있습니다.",
+  ],
+  [
+    "공개 후에도 수정할 수 있나요?",
+    "관리 화면에서 언제든 수정할 수 있어요. 수정한 내용은 초안으로 자동 저장되고, ‘업데이트’를 누르면 방문자에게도 반영됩니다. 필요할 때 비공개로 돌릴 수 있어요.",
+  ],
+  [
+    "전화번호 없이 협업 제안을 받을 수 있나요?",
+    "온라인 문의를 켜두면 방문자가 연락처와 내용을 남길 수 있습니다. 로그인한 소유자만 문의함에서 내용을 확인하고 상담 상태와 메모를 관리할 수 있어요.",
+  ],
 ];
 const steps = [
   ["나를 보여줄 디자인 선택", "여덟 가지 디자인으로 완성된 사이트를 둘러보고 나에게 어울리는 디자인을 고르세요."],
-  ["사진과 이력으로 채우기", "사진을 한 번에 올리고 작업, 일정, 고객 후기와 자주 묻는 질문을 한 페이지에 담으세요."],
-  ["내 주소로 공개하고 공유하기", "공개 버튼을 누르면 링크와 QR 코드가 생겨요. 명함이나 SNS에 넣고 협업 문의를 받아보세요."],
+  [
+    "사진과 이력으로 채우기",
+    "사진을 한 번에 올리고 작업, 일정, 고객 후기와 자주 묻는 질문을 한 페이지에 담으세요.",
+  ],
+  [
+    "내 주소로 공개하고 공유하기",
+    "공개 버튼을 누르면 링크와 QR 코드가 생겨요. 명함이나 SNS에 넣고 협업 문의를 받아보세요.",
+  ],
 ];
-const collection = starters.map(s=>s.example);
+const collection = starters.map((s) => s.example);
 const size = collection.length;
-const pad = (n: number) => String(n).padStart(2,"0");
+const pad = (n: number) => String(n).padStart(2, "0");
 
 export function Landing() {
-  const [index,setIndex] = useState(0);
-  const [quick,setQuick] = useState(false);
-  const [preview,setPreview] = useState<BusinessExample | null>(null);
+  const [index, setIndex] = useState(0);
+  const [quick, setQuick] = useState(false);
+  const [preview, setPreview] = useState<BusinessExample | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const drag = useRef<number | null>(null);
+  const labelTouch = useRef<{ id: number; x: number; y: number } | null>(null);
+  const currentCover = useRef<HTMLButtonElement>(null);
+  const followCover = useRef(false);
   const active = collection[index];
-  function move(direction: number) { setIndex(i => (i + direction + size) % size); }
+  function move(direction: number) {
+    setIndex((i) => (i + direction + size) % size);
+  }
+  // Only keyboard moves should transfer focus to a newly selected cover.
+  useLayoutEffect(() => {
+    if (!followCover.current) return;
+    followCover.current = false;
+    currentCover.current?.focus({ preventScroll: true });
+  }, [index]);
+  function browse(event: KeyboardEvent<HTMLElement>) {
+    const { key, target } = event;
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!(target instanceof HTMLButtonElement) || (key !== "ArrowLeft" && key !== "ArrowRight")) return;
+    const labels = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>(".mp-designs button"));
+    const focused = labels.indexOf(target);
+    const from = focused < 0 ? index : focused;
+    const next = (from + (key === "ArrowLeft" ? -1 : 1) + size) % size;
+    event.preventDefault();
+    followCover.current = target === currentCover.current;
+    if (focused >= 0) labels[next]?.focus({ preventScroll: true });
+    setIndex(next);
+  }
   function show(example: BusinessExample) {
     opener.current = document.activeElement as HTMLElement;
     setPreview(example);
   }
-  function start() { setQuick(true); }
-  return <div className="mp">
-    <SiteHeader onStart={start}/>
-    <main id="main">
-      <section className="mp-intro">
-        <h1>내 이름이 <br className="mp-title-break"/><span>브랜드<svg viewBox="0 0 220 22" preserveAspectRatio="none" aria-hidden="true"><path d="M2 17C45 4 139 -2 217 9C218 10 219 12 217 13C151 8 78 10 6 22Z" fill="currentColor"/></svg></span>가 되는 곳</h1>
-        <p>나의 전문성과 작업을 담은 퍼스널 브랜딩 사이트를<br className="mp-mobile"/> 코딩 없이 완성하세요.</p>
-        <button className="mp-cta" onClick={start}>내 사이트 만들기 <ArrowRight/></button>
-      </section>
-      <section className="mp-show" id="examples" aria-label="전문가 사이트 미리보기" aria-roledescription="캐러셀"
-        onKeyDown={event => { if (event.key === "ArrowLeft") move(-1); if (event.key === "ArrowRight") move(1); }}>
-        <div className="mp-track" onPointerDown={e => { drag.current = e.clientX; }}
-          onPointerCancel={() => { drag.current = null; }}
-          onPointerUp={e => {
-            if (drag.current !== null && Math.abs(e.clientX - drag.current)>40) {
-              move(e.clientX < drag.current ? 1 : -1);
-            }
-          }}
-          onClickCapture={e => {
-            if (drag.current !== null && e.detail && Math.abs(e.clientX - drag.current)>40) {
-              e.preventDefault(); e.stopPropagation();
-            }
-            drag.current=null;
-          }}>
-          {collection.map((item,i) => {
-            const position = (i - index + size + 1) % size - 1;
-            if (position>1) return null;
-            return <button key={item.slug} className="mp-scene" data-pos={position} tabIndex={position ? -1 : 0}
-              aria-label={position ? `${item.category} 표지 선택` : `${item.category} 사이트 전체 보기`}
-              onClick={() => position ? move(position) : show(item)}>
-              <ProfileCover content={item.content} src={item.hero} priority={i === 0} />
-              {!position && <span className="mp-zoom"><Maximize2 size={17}/> 전체 보기</span>}
-            </button>;
-          })}
-          <button className="mp-prev" aria-label="이전 표지" onClick={() => move(-1)}><ChevronLeft/></button>
-          <button className="mp-next" aria-label="다음 표지" onClick={() => move(1)}><ChevronRight/></button>
-        </div>
-        <div className="mp-caption">
-          <div className="mp-designs" role="group" aria-label="디자인 선택">{designs.map((d,i)=><button key={d.id} aria-pressed={i===index} onClick={()=>setIndex(i)}>{d.name}</button>)}</div>
-          <button onClick={() => show(active)} aria-live="polite">{active.category} 예시 <ArrowUpRight size={17}/></button>
-          <Link href={exampleEditorHref(active.slug, true)}>이 템플릿 사용하기 <ArrowRight size={16}/></Link>
-        </div>
-      </section>
+  function start() {
+    setQuick(true);
+  }
+  return (
+    <div className="mp">
+      <SiteHeader onStart={start} />
+      <main id="main">
+        <section className="mp-intro">
+          <h1>
+            내 이름이 <br className="mp-title-break" />
+            <span>
+              브랜드
+              <svg viewBox="0 0 220 22" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M2 17C45 4 139 -2 217 9C218 10 219 12 217 13C151 8 78 10 6 22Z" fill="currentColor" />
+              </svg>
+            </span>
+            가 되는 곳
+          </h1>
+          <p>
+            나의 전문성과 작업을 담은 퍼스널 브랜딩 사이트를
+            <br className="mp-mobile" /> 코딩 없이 완성하세요.
+          </p>
+          <button className="mp-cta" onClick={start}>
+            내 사이트 만들기 <ArrowRight />
+          </button>
+        </section>
+        <section
+          className="mp-show"
+          id="examples"
+          aria-label="전문가 사이트 미리보기"
+          aria-roledescription="캐러셀"
+          onKeyDown={browse}
+        >
+          <div
+            className="mp-track"
+            onPointerDown={(e) => {
+              drag.current = e.clientX;
+            }}
+            onPointerCancel={() => {
+              drag.current = null;
+            }}
+            onPointerUp={(e) => {
+              if (drag.current !== null && Math.abs(e.clientX - drag.current) > 40) {
+                move(e.clientX < drag.current ? 1 : -1);
+              }
+            }}
+            onClickCapture={(e) => {
+              if (drag.current !== null && e.detail && Math.abs(e.clientX - drag.current) > 40) {
+                e.preventDefault();
+                e.stopPropagation();
+              }
+              drag.current = null;
+            }}
+          >
+            {collection.map((item, i) => {
+              const position = ((i - index + size + 1) % size) - 1;
+              if (position > 1) return null;
+              return (
+                <button
+                  key={item.slug}
+                  className="mp-scene"
+                  data-pos={position}
+                  tabIndex={position ? -1 : 0}
+                  ref={position ? undefined : currentCover}
+                  aria-label={position ? `${item.category} 표지 선택` : `${item.category} 사이트 전체 보기`}
+                  onClick={() => (position ? move(position) : show(item))}
+                >
+                  <ProfileCover content={item.content} src={item.hero} priority={i === 0} />
+                  {!position && (
+                    <span className="mp-zoom">
+                      <Maximize2 size={17} /> 전체 보기
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+            <button className="mp-prev" aria-label="이전 표지" onClick={() => move(-1)}>
+              <ChevronLeft />
+            </button>
+            <button className="mp-next" aria-label="다음 표지" onClick={() => move(1)}>
+              <ChevronRight />
+            </button>
+          </div>
+          <div className="mp-caption">
+            <div className="mp-designs" role="group" aria-label="디자인 선택">
+              {designs.map((d, i) => (
+                <button
+                  key={d.id}
+                  aria-pressed={i === index}
+                  onPointerDown={(event) => {
+                    labelTouch.current =
+                      event.isPrimary && event.pointerType === "touch"
+                        ? { id: event.pointerId, x: event.clientX, y: event.clientY }
+                        : null;
+                  }}
+                  onPointerCancel={() => {
+                    labelTouch.current = null;
+                  }}
+                  onPointerUp={(event) => {
+                    // Mobile browsers can suppress the first click after a swipe.
+                    // A short tap and its optional click select the same index.
+                    const start = labelTouch.current;
+                    labelTouch.current = null;
+                    if (start?.id !== event.pointerId) return;
+                    const { left, top, right, bottom } = event.currentTarget.getBoundingClientRect();
+                    const { clientX: x, clientY: y } = event;
+                    if (x < left || x > right || y < top || y > bottom) return;
+                    if (Math.hypot(x - start.x, y - start.y) <= 10) setIndex(i);
+                  }}
+                  onClick={() => setIndex(i)}
+                >
+                  {d.name}
+                </button>
+              ))}
+            </div>
+            <button onClick={() => show(active)} aria-live="polite">
+              {active.category} 예시 <ArrowUpRight size={17} />
+            </button>
+            <Link href={exampleEditorHref(active.slug, true)}>
+              이 템플릿 사용하기 <ArrowRight size={16} />
+            </Link>
+          </div>
+        </section>
 
-      <section id="how-it-works" className="mp-steps">
-        <div className="mp-wrap">
-          <div className="mp-process">
-            <h2>첫 소개부터 공개까지<br/>세 단계로 끝내세요.</h2>
-            <ol>{steps.map(([title,desc],i) => <li key={title}><span>{pad(i+1)}</span><div><strong>{title}</strong><p>{desc}</p></div></li>)}</ol>
-            <button className="mp-cta" onClick={start}>내 이름으로 미리 보기 <ArrowRight/></button>
+        <section id="how-it-works" className="mp-steps">
+          <div className="mp-wrap">
+            <div className="mp-process">
+              <h2>
+                첫 소개부터 공개까지
+                <br />세 단계로 끝내세요.
+              </h2>
+              <ol>
+                {steps.map(([title, desc], i) => (
+                  <li key={title}>
+                    <span>{pad(i + 1)}</span>
+                    <div>
+                      <strong>{title}</strong>
+                      <p>{desc}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <button className="mp-cta" onClick={start}>
+                내 이름으로 미리 보기 <ArrowRight />
+              </button>
+            </div>
+            <div className="mp-print">
+              <ProfileCover content={collection[2].content} src={collection[2].hero} />
+              <div>
+                <b>Selected Work</b>
+                <div>
+                  {collection[2].content.projects.map((p) => (
+                    <img loading="lazy" key={p.id} alt={p.title} src={collection[2].imageSources[p.image!.id]} />
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="mp-print">
-            <ProfileCover content={collection[2].content} src={collection[2].hero}/>
-            <div><b>Selected Work</b><div>{collection[2].content.projects.map(p => <img loading="lazy" key={p.id} alt={p.title} src={collection[2].imageSources[p.image!.id]}/>)}</div></div>
+        </section>
+        <section id="faq" className="mp-wrap mp-faq">
+          <h2>자주 묻는 질문</h2>
+          <div>
+            {faq.map(([q, a]) => (
+              <details key={q}>
+                <summary>
+                  {q}
+                  <Plus />
+                </summary>
+                <p>{a}</p>
+              </details>
+            ))}
           </div>
-        </div>
-      </section>
-      <section id="faq" className="mp-wrap mp-faq"><h2>자주 묻는 질문</h2>
-        <div>{faq.map(([q,a]) => <details key={q}><summary>{q}<Plus/></summary><p>{a}</p></details>)}</div>
-      </section>
-      <section className="mp-end"><h2>내 이름을 건 첫 사이트</h2><button className="mp-cta" onClick={start}>지금 시작하기 <ArrowUpRight/></button></section>
-    </main>
-    <CompanyFooter/>
-    <ExamplePreviewDialog guided example={preview} onClose={() => setPreview(null)} opener={opener}/>
-    {quick && <QuickStart initial={index} close={() => setQuick(false)}/>}
-  </div>;
+        </section>
+        <section className="mp-end">
+          <h2>내 이름을 건 첫 사이트</h2>
+          <button className="mp-cta" onClick={start}>
+            지금 시작하기 <ArrowUpRight />
+          </button>
+        </section>
+      </main>
+      <CompanyFooter />
+      <ExamplePreviewDialog guided example={preview} onClose={() => setPreview(null)} opener={opener} />
+      {quick && <QuickStart initial={index} close={() => setQuick(false)} />}
+    </div>
+  );
 }
