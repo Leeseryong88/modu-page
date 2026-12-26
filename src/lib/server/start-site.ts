@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { startWithPhotos, START_PHOTO_LIMIT } from "@/lib/photo-plan";
-import { startContent } from "@/lib/starter";
+import { startContent, starters } from "@/lib/starter";
 import { type Identity } from "@/lib/personalize";
 import { EXAMPLES } from "@/lib/examples";
 import { contentSchema, imageSchema, EMPTY_CONTENT, imageIds, type SiteImage } from "@/lib/schema";
@@ -20,7 +20,9 @@ export async function startSite(
   guided = false,
   photos: string[] = [],
 ) {
-  const example = exampleSlug === null ? null : EXAMPLES.find((item) => item.slug === exampleSlug);
+  const example = exampleSlug === null ? null :
+    (guided ? starters.find((row) => row.example.slug === exampleSlug)?.example : undefined)
+      ?? EXAMPLES.find((item) => item.slug === exampleSlug);
   if (example === undefined)
     throw new AppError(400, "선택한 예시를 찾지 못했어요. 다른 예시를 선택해주세요.");
   const current = await getSite(uid);
@@ -61,8 +63,10 @@ export async function startSite(
   if (example) {
     const { db } = admin();
     const images = new Map<string, SiteImage>();
-    await Promise.all(
-      imageIds(content).map(async (oldId) => {
+    const queue = imageIds(content);
+    // Bound simultaneous image derivatives and uploads on larger example sets.
+    async function copyOne(oldId: string) {
+        if (!example) return;
         // Sources come exclusively from the built-in example catalog, never a request URL.
         const source = example.imageSources[oldId];
         if (!source?.startsWith("/images/") || source.includes(".."))
@@ -77,15 +81,20 @@ export async function startSite(
         await storeWebp(uid, image, data);
         await ref.update({ state: "ready" });
         images.set(oldId, image);
-      }),
-    );
+    }
+    await Promise.all(Array.from({length: Math.min(4, queue.length)}, async () => {
+      let id: string | undefined;
+      while ((id = queue.shift())) await copyOne(id);
+    }));
     const copied = (image: SiteImage | null) => (image ? images.get(image.id)! : null);
     if (content.sharing?.image) content.sharing.image = copied(content.sharing.image);
     content.hero = copied(content.hero);
     content.logo = copied(content.logo);
+    const projectIds = new Map(content.projects.map((item) => [item.id, crypto.randomUUID()]));
     content.projects = content.projects.map((item) => ({
       ...item,
-      id: crypto.randomUUID(),
+      id: projectIds.get(item.id)!,
+      ...(item.beforeId && {beforeId:projectIds.get(item.beforeId)}),
       image: copied(item.image),
     }));
     content.services = content.services.map((item) => ({

@@ -79,6 +79,7 @@ import { PublicationResult } from "./publication-result";
 import "./studio.css";
 const StudioReview = dynamic(() => import("./studio-review").then((mod) => mod.StudioReview));
 const PageMap = dynamic(() => import("./page-map").then((mod) => mod.PageMap));
+const VersionDialog = dynamic(() => import("./version-dialog").then((mod) => mod.VersionDialog));
 function withLayout(content: SiteContent): SiteContent {
   return { ...content, layout: { ...DEFAULT_LAYOUT, ...content.layout } };
 }
@@ -175,6 +176,7 @@ function EditorWorkspace({
   const [after, setAfter] = useState<SitePart>();
   const [review, setReview] = useState<ReviewRequest>();
   const [showMap, setShowMap] = useState(false);
+  const [versionsOpen, showVersions] = useState(false);
   const [arranging, setArranging] = useState(false);
   const [solo, setSolo] = useState<string>();
   const [focusRequest, requestFocus] = useState<{ field: string }>();
@@ -302,7 +304,7 @@ function EditorWorkspace({
         setLibraryLoading(false);
       }
     },
-    [setLibrary, setLibraryCursor, setLibraryLoading, setLibraryError],
+    [setLibrary, setLibraryCursor, setLibraryLoading, setLibraryError, setKnownExamples],
   );
   useEffect(() => {
     const timer = window.setTimeout(() => void loadLibrary(), 0);
@@ -892,6 +894,7 @@ function EditorWorkspace({
                 map={() => setShowMap(true)}
                 polish={() => setReview({ mode: "polish" })}
                 compare={() => setReview({ mode: "compare" })}
+                versions={() => showVersions(true)}
               />
             )}
             <span role="status">
@@ -1045,6 +1048,26 @@ function EditorWorkspace({
           }}
         />
       )}
+      {versionsOpen && (
+        <VersionDialog
+          site={site}
+          canWrite={!dirty && !saving && !offline && !locked && !failure?.conflict}
+          close={() => showVersions(false)}
+          version={async (id) => {
+            const next = await draft.version(id);
+            if (id) {
+              setKnownExamples((ids) => [...new Set([...ids, ...(next.exampleOrigin?.images ?? [])])]);
+              setContent(() => withLayout(next.draft));
+              setPicking(null);
+              setSidebarOpen(false);
+              setSidebarTab("content");
+              choose("hero");
+              setNotice("초안을 복원했어요. 공개 화면은 그대로예요.");
+              showVersions(false);
+            }
+          }}
+        />
+      )}
       {review && (
         <StudioReview
           request={review}
@@ -1052,11 +1075,12 @@ function EditorWorkspace({
           site={site}
           content={content}
           close={() => {
-            if (review.mode === "compare" && review.returnToPublish) setPublishOpen(true);
+            if (review.mode !== "arrange" && review.returnToPublish) setPublishOpen(true);
             setReview(undefined);
           }}
           apply={(value, message) => {
             setReview(undefined);
+            if (review.mode === "polish" && review.returnToPublish) setPublishOpen(true);
             setArranging(false);
             setSidebarOpen(false);
             setContent(() => value);
@@ -1147,6 +1171,17 @@ function EditorWorkspace({
           focusField={focusField}
           samples={samples}
           editSample={openItem}
+          polish={() => {
+            setPublishOpen(false);
+            setReview({ mode: "polish", returnToPublish: true });
+          }}
+          previewPhone={() => {
+            setPublishOpen(false);
+            setDevice("mobile");
+            setPreview(true);
+            setSidebarOpen(false);
+            requestAnimationFrame(() => canvas.current?.scrollTo({ top: 0 }));
+          }}
           compareLive={
             hasLive
               ? () => {

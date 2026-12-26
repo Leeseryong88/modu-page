@@ -68,7 +68,18 @@ export function insertSection(
     });
   }
   // Row identities must be independent, even though immutable media may be shared.
-  for (const item of data.projects ?? data.services ?? []) item.id = crypto.randomUUID();
+  const newIds = new Map<string,string>();
+  for (const item of data.projects ?? data.services ?? []) {
+    const old = item.id;
+    item.id = crypto.randomUUID();
+    newIds.set(old,item.id);
+  }
+  for (const item of data.projects ?? []) {
+    if (!item.beforeId) continue;
+    const id = newIds.get(item.beforeId);
+    if (id) item.beforeId = id;
+    else delete item.beforeId;
+  }
   const nav = navigationFor(c);
   const order = sectionOrder(c);
   order.splice(after === "hero" ? 0 : order.indexOf(after) + 1, 0, id);

@@ -1,3 +1,9 @@
+.guided-start button.start-live {display:block;text-align:left}
+@media(max-width:800px){
+  .guided-start .quick-choices .mini-cover .pc-top,.guided-start .start-live .pc-menu,.guided-start .start-live .pc-more{display:none}
+  .guided-start .start-live .pc-role{font-size:clamp(10px,3cqw,14px)}
+  .guided-start .start-live .pc-tagline{font-size:clamp(11px,3.6cqw,15px)}
+}
 .dialog-content.quick-dialog.guided-start {
   width: min(1160px, 96vw);
   max-width: none;

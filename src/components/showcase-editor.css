@@ -1,0 +1,172 @@
+.photo-color {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-block: 8px;
+}
+.photo-color > span,
+.photo-color button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 550;
+  padding: 9px 12px;
+  border-radius: 8px;
+}
+.photo-color button {
+  min-height: 44px;
+  background: #f2f3f1;
+}
+.photo-color button:hover {
+  background: #e6e7e4;
+}
+.photo-color i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+.photo-color small,
+.cp-experience p {
+  font-size: 13px;
+  color: #666b6b;
+  line-height: 1.6;
+}
+.cp-experience .cp-field {
+  margin-bottom: 6px;
+}
+.cp-experience p {
+  margin-bottom: 16px;
+}
+.cp-writing > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.cp-writing span {
+  font-size: 14px;
+  font-weight: 550;
+}
+.cp-writing .intro-launch,
+.intro-existing {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: #953813;
+  min-height: 44px;
+  font-weight: 550;
+  font-size: 14px;
+  padding-inline: 6px;
+}
+.cp-writing .intro-launch:hover,
+.intro-existing:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.intro-writer label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+.intro-writer textarea {
+  display: block;
+  padding: 12px;
+  width: 100%;
+  min-height: 86px;
+  resize: vertical;
+  line-height: 1.55;
+  font-size: 16px;
+  margin-top: 7px;
+  border: 1px solid #cbcdcf;
+  border-radius: 9px;
+  font-weight: 400;
+}
+.intro-writer [role="status"],
+.intro-ai p {
+  font-size: 14px;
+  color: #626369;
+  line-height: 1.6;
+  margin-block: 10px;
+}
+.intro-options {
+  display: grid;
+  gap: 10px;
+}
+.intro-options button {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 10px;
+  text-align: left;
+  font-size: 16px;
+  line-height: 1.6;
+  letter-spacing: -0.03em;
+  color: #212329;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  background: #f6f6f4;
+}
+.intro-options button:hover,
+.intro-options button:focus-visible {
+  background: #fff2eb;
+}
+.intro-options button b {
+  font-size: 14px;
+  font-weight: 550;
+  text-align: right;
+  color: #963a18;
+}
+.cp-before button,
+.comparison-off {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 550;
+  color: #39433e;
+  overflow-wrap: anywhere;
+}
+.cp-before img {
+  object-fit: cover;
+  border-radius: 6px;
+  flex: none;
+}
+.comparison-picker > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 106px), 1fr));
+  align-items: start;
+  gap: 14px 10px;
+  margin-top: 12px;
+}
+.comparison-picker > div button {
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.comparison-picker > div img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 8px;
+  display: block;
+  margin-bottom: 7px;
+}
+.comparison-picker button[aria-pressed="true"] img {
+  outline: 3px solid #af3b17;
+  outline-offset: 2px;
+}
+.comparison-off {
+  width: 100%;
+  justify-content: center;
+  background: #f3f4f4;
+  border-radius: 8px;
+}
+.intro-writer h2:focus {
+  outline: none;
+}

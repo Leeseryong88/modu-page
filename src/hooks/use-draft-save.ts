@@ -73,7 +73,8 @@ export function useDraftSave(
   useEffect(() => {
     if (recovery) return;
     try {
-      if (dirty || saving) sessionStorage.setItem(key, JSON.stringify({ content, slug, revision: site.revision }));
+      if (dirty || saving)
+        sessionStorage.setItem(key, JSON.stringify({ content, slug, revision: site.revision }));
       else sessionStorage.removeItem(key);
     } catch {
       /* beforeunload also protects work when storage is unavailable. */
@@ -161,7 +162,15 @@ export function useDraftSave(
   );
 
   useEffect(() => {
-    if (paused || offline || !dirty || saving || recovery || (failure && !failure.publish) || failure?.conflict)
+    if (
+      paused ||
+      offline ||
+      !dirty ||
+      saving ||
+      recovery ||
+      (failure && !failure.publish) ||
+      failure?.conflict
+    )
       return;
     const timer = setTimeout(() => void save(), 1200);
     return () => clearTimeout(timer);
@@ -170,11 +179,50 @@ export function useDraftSave(
   function clearFailure() {
     setFailure((old) => (old?.conflict ? old : null));
   }
+  // A version request only operates on an acknowledged revision. Keep the
+  // same writer lock as autosave, and never send the page's public slug here.
+  async function version(id?: string) {
+    if (lock.current || recovery || failure?.conflict || dirty || offline || paused)
+      throw new Error("저장 상태와 인터넷 연결을 확인한 뒤 다시 시도해 주세요.");
+    lock.current = true;
+    setMode("saving");
+    try {
+      const next = await api<SiteRecord>("/api/site/versions", {
+        method: "POST",
+        signal: AbortSignal.timeout(30000),
+        body: JSON.stringify({
+          revision: site.revision,
+          ...(id ? { action: "restore", id } : { action: "keep" }),
+        }),
+      });
+      setSite(next);
+      if (id) setSaved(JSON.stringify([next.draft, slug]));
+      return next;
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409) setFailure({ message: e.message, conflict: true });
+      throw e;
+    } finally {
+      lock.current = false;
+      setMode("idle");
+    }
+  }
   function discardBackup() {
     try {
       sessionStorage.removeItem(key);
     } catch {}
     setRecovery(null);
   }
-  return { site, dirty, saving, mode, offline, save, failure, clearFailure, recovery, discardBackup };
+  return {
+    site,
+    dirty,
+    saving,
+    mode,
+    offline,
+    save,
+    version,
+    failure,
+    clearFailure,
+    recovery,
+    discardBackup,
+  };
 }

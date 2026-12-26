@@ -160,12 +160,13 @@ describe("영역과 공개 문서", () => {
   });
   it("메뉴에서만 뺀 섹션은 본문과 표지 버튼으로 계속 열 수 있다", () => {
     const c = sample();
+    c.actions = [{label: "사진 보기", target: "projects"}];
     c.navigation = { ...navigationFor(c), menuHidden: ["projects"] };
     expect(sectionsFor(c, false)).toContain("projects");
     expect(onlyVisible(c).actions?.[0].target).toBe("projects");
   });
   it("복제한 소개는 자동으로 가져온 사진까지 유지하고 개별 변경만 받는다", () => {
-    const c = sample(),
+    const c = { ...sample(), illustrate: true, sectionPhotos: {} },
       { id, content } = insertSection(c, "about", "about", "about");
     const next = updateSection(content, id, (view) => ({ ...view, about: "별도 소개", aboutLayout: "center" }));
     expect(next.about).toBe(c.about);
@@ -189,6 +190,7 @@ describe("영역과 공개 문서", () => {
   });
   it("서비스 또는 갤러리 복제 시 사진을 참조하고 항목 ID는 새로 발급한다", () => {
     const c = sample();
+    c.illustrate = true;
     c.services = c.services.map((row) => ({ ...row, image: undefined }));
     for (const kind of ["projects", "services"] as const) {
       const { id, content } = insertSection(c, kind, kind, kind);

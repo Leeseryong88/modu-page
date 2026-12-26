@@ -181,13 +181,38 @@
   overscroll-behavior: contain;
   margin-bottom: 8px;
 }
-.sample-scroll h3 {
+.sample-filter {
+  display: flex;
+  margin: 10px 0;
+  background: #f1f1f2;
+  border-radius: 9px;
+  padding: 3px;
+}
+.sample-review .sample-filter button {
+  flex: 1;
+  min-height: 44px;
+  padding: 5px 2px;
+  font-size: 14px;
+  font-weight: 550;
+  text-align: center;
+  border-radius: 7px;
+  color: #414149;
+}
+.sample-review .sample-filter button[aria-pressed="true"] {
+  background: #fff;
+  box-shadow: 0 1px 3px #0002;
+  color: #191919;
+}
+.sample-scroll summary {
   position: sticky;
   top: 0;
   background: white;
-  padding-block: 8px;
-  color: #555964;
-  font-size: 13px;
+  min-height: 46px;
+  padding: 12px 3px;
+  border-top: 1px solid #eee;
+  overflow-wrap: anywhere;
+  color: #39404c;
+  font-size: 14px;
   font-weight: 650;
 }
 .sample-scroll button {

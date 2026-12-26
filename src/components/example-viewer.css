@@ -1,0 +1,173 @@
+.dialog-content.site-example-dialog[data-full="true"] {
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+}
+.site-example-dialog .site-example-dialog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 66px 8px 22px;
+  gap: 10px;
+  border-color: #e6e6e6;
+}
+.site-example-dialog .site-example-dialog-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font:
+    600 18px/1.4 var(--font-sans),
+    Arial,
+    sans-serif;
+  color: #191919;
+  letter-spacing: -0.04em;
+  margin: 0;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.site-example-dialog-heading h2 span {
+  font-size: 14px;
+  color: #656565;
+  font-weight: 500;
+}
+.site-example-dialog .dialog-close {
+  display: grid;
+  place-items: center;
+  top: 8px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #1f1f1f;
+}
+.example-devices {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
+}
+.example-devices button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: #454545;
+}
+.example-devices button:hover {
+  background: #f1f1f1;
+}
+.example-devices button[aria-pressed="true"] {
+  background: #1d1d1f;
+  color: white;
+}
+.site-example-dialog .site-example-dialog-body {
+  background: #eeefef;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+.site-example-dialog-body > .folio {
+  width: var(--example-width, 100%);
+  max-width: none;
+  zoom: var(--example-zoom, 1);
+  margin-inline: auto;
+  box-shadow: 0 0 0 1px #dfe0e0;
+}
+.site-example-dialog .site-example-dialog-footer {
+  border-color: #e5e5e5;
+  gap: 12px;
+  justify-content: flex-end;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+}
+.site-example-dialog .site-example-dialog-footer > span {
+  margin-right: auto;
+  color: #636466;
+  font-size: 14px;
+}
+.site-example-dialog .site-example-dialog-footer > a,
+.site-example-dialog .site-example-dialog-footer > .example-try {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 10px 19px;
+  font-size: 15px;
+  font-weight: 550;
+  letter-spacing: -0.035em;
+  border-radius: 30px;
+  background: #1c1c1c;
+  color: white;
+}
+.site-example-dialog .site-example-dialog-footer:has(.example-try) > a {
+  color: #343434;
+  background: #f1f1f1;
+}
+.site-example-dialog-footer > .example-try:hover {
+  background: #3e3e3e;
+}
+@media (max-width: 760px) {
+  .dialog-content.site-example-dialog {
+    width: 100vw;
+    height: calc(100dvh - 24px);
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 14px;
+  }
+  .site-example-dialog .site-example-dialog-heading {
+    padding: 5px 49px 5px 14px;
+    gap: 3px;
+  }
+  .site-example-dialog .site-example-dialog-heading h2 {
+    display: block;
+    font-size: 15px;
+  }
+  .site-example-dialog .site-example-dialog-heading h2 span {
+    display: block;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .site-example-dialog .example-devices {
+    gap: 0;
+  }
+  .site-example-dialog .dialog-close {
+    top: 5px;
+    right: 4px;
+  }
+  .site-example-dialog .site-example-dialog-footer {
+    padding: 9px 10px calc(9px + env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  .site-example-dialog .site-example-dialog-footer:has(.example-try) > span {
+    display: none;
+  }
+  .site-example-dialog .site-example-dialog-footer > a,
+  .site-example-dialog .site-example-dialog-footer > .example-try {
+    flex: 1;
+    font-size: 14px;
+    padding-inline: 5px;
+    gap: 5px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 359px) {
+  .site-example-dialog .site-example-dialog-heading {
+    padding-left: 9px;
+  }
+  .site-example-dialog .site-example-dialog-footer > .example-try svg {
+    display: none;
+  }
+  .site-example-dialog .example-devices button {
+    width: 40px;
+  }
+}
+@media (max-height: 440px) {
+  .site-example-dialog[data-full="true"] .site-example-dialog-footer {
+    display: none;
+  }
+}

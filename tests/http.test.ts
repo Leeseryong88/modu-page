@@ -23,6 +23,36 @@ beforeAll(async () => {
   [a, b] = await Promise.all([account(), account()]);
 });
 describe("브라우저가 사용하는 실제 HTTP 흐름", () => {
+  it("버전 조회와 복원이 계정별로 분리되고 현재 수정과 충돌하면 초안이 보존된다", async () => {
+    const owner = await account();
+    const path = "/api/site/versions";
+    const first = { ...EMPTY_CONTENT, name: "첫 초안", tagline: "처음 쓴 글" };
+    const save = async (content: typeof first, revision: number) => {
+      const response = await request(owner, "/api/site", "PUT", { content, revision });
+      expect(response.status).toBe(200);
+      return (await response.json()) as SiteRecord;
+    };
+    const draft = await save(first, 0);
+    const copy = await request(owner, path, "POST", { action: "keep", revision: draft.revision });
+    expect(copy.status).toBe(200);
+    const saved = (await copy.json()) as SiteRecord;
+    const id = saved.versions![0].id;
+    const preview = await request(owner, path + "?id=" + id);
+    expect(preview.headers.get("cache-control")).toContain("no-store");
+    expect(await preview.json()).toEqual({ draft: draft.draft });
+    expect((await request(b, path + "?id=" + id)).status).toBe(404);
+    const edited = await save({ ...first, name: "새 초안" }, draft.revision);
+    const restore = (revision: number) => request(owner, path, "POST", { action: "restore", revision, id });
+    expect((await restore(draft.revision)).status).toBe(409);
+    expect((await (await request(owner, "/api/site")).json()).draft).toEqual(edited.draft);
+    const result = await restore(edited.revision);
+    expect(result.status).toBe(200);
+    const restored = (await result.json()) as SiteRecord;
+    expect(restored.draft).toEqual(draft.draft);
+    expect(restored.published).toBeNull();
+    expect(restored.versions?.[0]).toMatchObject({ reason: "restored", name: "새 초안" });
+  });
+
   it("추가 영역을 숨겨 공개하면 HTML·초기 데이터·사진에서 빠지고 초안에는 보존된다", async () => {
     const owner = await account();
     const [hero, photo] = await Promise.all([upload(owner), upload(owner, "#765100")]);

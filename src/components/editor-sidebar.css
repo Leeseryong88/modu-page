@@ -36,7 +36,7 @@
 .library-upload .button { font-size: 14px; margin-top: 5px; width: 100%; }
 .library-count { display: flex; justify-content: space-between; align-items: center; margin: 25px 0 12px; gap: 8px; }
 .library-count strong { font-size: 15px; }
-.library-count strong span { margin-left: 5px; color: #6a836e; }
+.library-count strong span { margin-left: 5px; color: #54715b; }
 .library-count > span { font-size: 12px; color: #718273; }
 .library-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
 .library-grid button { position: relative; min-width: 0; padding: 4px; background: #fff; border: 1px solid #dce4db; border-radius: 6px; overflow: hidden; text-align: left; cursor: grab; }

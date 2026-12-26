@@ -140,9 +140,9 @@ export function QuickStart({ initial, close, initialIdentity, initialPhotos, onP
         >
           <div className="quick-flow">
             <div className="quick-art">
-              <div className="start-live" aria-label="선택한 표지">
+              <button type="button" className="start-live" aria-label="선택한 표지 전체 보기" onClick={()=>setFull(true)} disabled={locked}>
                 <ProfileCover content={examples[index]} src={cover?.src ?? template.hero} />
-              </div>
+              </button>
               <div ref={setChoices} className="quick-choices" role="group" aria-label="디자인 8종 비교">
                 {starters.map(({ example, design }, i) => (
                   <button

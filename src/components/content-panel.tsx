@@ -17,6 +17,9 @@ import type { ImageTarget } from "@/lib/image-layout";
 import { updateSection, photoCount } from "@/lib/section-edit";
 import { SectionLayout, type ChangeSite } from "./site-builder";
 import { ScheduleEditor } from "./schedule-editor";
+import { experiences, experienceKeys, type Experience } from "@/lib/experience";
+import { IntroAssist } from "./intro-assist";
+import { ComparisonPicker } from "./comparison-picker";
 
 export type MediaTools = {
   pick: (target: ImageTarget | null, label: string) => void;
@@ -74,6 +77,17 @@ export function ContentPanel({
       value: value ?? "",
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onValue(e.target.value),
     };
+    if (path === "tagline" || path === "about")
+      return (
+        <div className="cp-field cp-writing" key={path}>
+          <div>
+            <span>{label}</span>
+            <IntroAssist content={c} field={path} apply={onValue} />
+          </div>
+          <textarea {...props} rows={rows} />
+          {error && <small className="field-error">{error}</small>}
+        </div>
+      );
     return (
       <label className="cp-field" key={path}>
         <span>{label}</span>
@@ -111,7 +125,12 @@ export function ContentPanel({
   ) {
     return (
       <div className="cp-photo">
-        <button type="button" data-field={path} data-placement={target} onClick={() => media.pick(target, label)}>
+        <button
+          type="button"
+          data-field={path}
+          data-placement={target}
+          onClick={() => media.pick(target, label)}
+        >
           {image ? <img src={mediaUrl(ownerId, image) + "?size=thumb"} alt="" /> : <ImagePlus size={21} />}
           <span>
             {label} {image ? "교체" : "추가"}
@@ -119,7 +138,11 @@ export function ContentPanel({
           <ChevronRight size={15} />
         </button>
         {image && (
-          <button aria-label={label + " 구도 조절"} title="구도 조절" onClick={() => media.crop(target, image)}>
+          <button
+            aria-label={label + " 구도 조절"}
+            title="구도 조절"
+            onClick={() => media.crop(target, image)}
+          >
             <Crop size={16} />
           </button>
         )}
@@ -149,6 +172,18 @@ export function ContentPanel({
     function move(offset: number) {
       if (!offset && !window.confirm("초안에서 이 항목을 삭제할까요?")) return;
       change((old) => {
+        if (key === "projects" && !offset) {
+          const removed = old.projects[i]?.id;
+          const projects = old.projects
+            .filter((_, index) => index !== i)
+            .map((item) => {
+              if (!removed || item.beforeId !== removed) return item;
+              const copy = { ...item };
+              delete copy.beforeId;
+              return copy;
+            });
+          return { ...old, projects };
+        }
         const rows = [...(old[key] ?? [])];
         const [row] = rows.splice(i, 1);
         if (offset) rows.splice(i + offset, 0, row);
@@ -224,7 +259,10 @@ export function ContentPanel({
           이 영역은 나에게만 보여요.
           <button
             onClick={() =>
-              global((old) => ({ ...old, navigation: { ...nav, hidden: nav.hidden.filter((k) => k !== id) } }))
+              global((old) => ({
+                ...old,
+                navigation: { ...nav, hidden: nav.hidden.filter((k) => k !== id) },
+              }))
             }
           >
             다시 표시하기
@@ -276,6 +314,35 @@ export function ContentPanel({
             </select>
           </label>
           {field("region", copy.region, 50, business ? "예를 들어 서울 연남동" : "예를 들어 서울, 온라인")}
+          <details className="cp-group cp-experience">
+            <summary>업종별 기능 · {c.experience ? experiences[c.experience].label : "기본"}</summary>
+            <label className="cp-field">
+              <span>서비스 선택과 문의</span>
+              <select
+                value={c.experience ?? ""}
+                onChange={(e) => {
+                  const value = e.target.value as Experience | "";
+                  change((o) => {
+                    const next = { ...o };
+                    if (value) next.experience = value;
+                    else delete next.experience;
+                    return next;
+                  });
+                }}
+              >
+                <option value="">기본 문의</option>
+                {experienceKeys.map((key) => (
+                  <option key={key} value={key}>
+                    {experiences[key].label} · {experiences[key].action}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p>
+              방문자가 고른 항목을 문의 양식에 담아요. 셰프와 꽃집은 갤러리 앞부분에서 코스나 꽃 선물도 고를
+              수 있어요.
+            </p>
+          </details>
           {photo("logo", "로고", c.logo, () => change((old) => ({ ...old, logo: null })))}
           <details className="cp-group">
             <summary>표지 버튼 · {actions.length}개</summary>
@@ -303,7 +370,9 @@ export function ContentPanel({
                     <select
                       data-field={`actions.${i}.target`}
                       value={row.target}
-                      onChange={(e) => update({ label: row.label, target: e.target.value as typeof row.target })}
+                      onChange={(e) =>
+                        update({ label: row.label, target: e.target.value as typeof row.target })
+                      }
                     >
                       {unavailable && (
                         <option value={row.target} disabled>
@@ -433,11 +502,21 @@ export function ContentPanel({
           {heading("faqIntro", "소개 문구", "", 300, 2)}
           {faq.map((row, i) => {
             const set = (key: keyof typeof row) => (v: string) =>
-              change((o) => ({ ...o, faq: o.faq?.map((item, k) => (i === k ? { ...item, [key]: v } : item)) }));
+              change((o) => ({
+                ...o,
+                faq: o.faq?.map((item, k) => (i === k ? { ...item, [key]: v } : item)),
+              }));
             return (
               <details key={i} className="cp-row">
                 <summary>{row.question || "새 질문"}</summary>
-                {input(`faq.${i}.question`, "질문", row.question, 100, set("question"), "예약은 어떻게 하나요?")}
+                {input(
+                  `faq.${i}.question`,
+                  "질문",
+                  row.question,
+                  100,
+                  set("question"),
+                  "예약은 어떻게 하나요?",
+                )}
                 {input(
                   `faq.${i}.answer`,
                   "답변",
@@ -513,7 +592,15 @@ export function ContentPanel({
                   set("meta"),
                   business ? "예를 들어 5,000원" : "입문자 · 90분 · 1:1",
                 )}
-                {input(`services.${i}.description`, "상세 설명", row.description, 400, set("description"), "", 4)}
+                {input(
+                  `services.${i}.description`,
+                  "상세 설명",
+                  row.description,
+                  400,
+                  set("description"),
+                  "",
+                  4,
+                )}
                 {photo(
                   ("service:" + row.id) as ImageTarget,
                   "항목 사진",
@@ -521,7 +608,9 @@ export function ContentPanel({
                   () =>
                     change((o) => ({
                       ...o,
-                      services: o.services.map((item) => (item.id === row.id ? { ...item, image: null } : item)),
+                      services: o.services.map((item) =>
+                        item.id === row.id ? { ...item, image: null } : item,
+                      ),
                     })),
                   `services.${i}.image`,
                 )}
@@ -532,7 +621,10 @@ export function ContentPanel({
           {c.services.length < 6 &&
             add(
               "항목 추가",
-              (o) => ({ ...o, services: [...o.services, { id: crypto.randomUUID(), title: "", description: "" }] }),
+              (o) => ({
+                ...o,
+                services: [...o.services, { id: crypto.randomUUID(), title: "", description: "" }],
+              }),
               `services.${c.services.length}.title`,
             )}
         </>
@@ -542,12 +634,29 @@ export function ContentPanel({
           {heading("projectsKicker", "작은 제목", "SELECTED WORK", 30)}
           {heading("projectsTitle", "제목", copy.projects)}
           {heading("projectsIntro", "소개 문구", "", 300, 3)}
+          {id === "projects" &&
+            (c.experience === "chef" || c.experience === "florist") &&
+            c.projects.length > 1 && (
+              <label className="cp-check">
+                <input
+                  type="checkbox"
+                  checked={c.featureGallery !== false}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    change((o) => ({ ...o, featureGallery: checked }));
+                  }}
+                />
+                {c.experience === "chef"
+                  ? "앞의 다섯 사진을 코스로 보여주기"
+                  : "앞의 세 사진을 꽃 선물 선택지로 보여주기"}
+              </label>
+            )}
           <button className="cp-add" onClick={() => media.pick(null, "")}>
             <ImagePlus size={17} />
             사진 추가 · {photoCount(content)}/60
           </button>
           {c.projects.map((row, i) => {
-            const set = (key: "title" | "description" | "meta") => (v: string) =>
+            const set = (key: "title" | "description" | "meta" | "story") => (v: string) =>
               change((o) => ({
                 ...o,
                 projects: o.projects.map((item) => (item.id === row.id ? { ...item, [key]: v } : item)),
@@ -555,10 +664,18 @@ export function ContentPanel({
             return (
               <details className="cp-row" key={row.id}>
                 <summary>
-                  {row.image && <img loading="lazy" src={mediaUrl(ownerId, row.image) + "?size=thumb"} alt="" />}
+                  {row.image && (
+                    <img loading="lazy" src={mediaUrl(ownerId, row.image) + "?size=thumb"} alt="" />
+                  )}
                   {row.title || (business ? "새 사진" : "새 작업")}
                 </summary>
-                {input(`projects.${i}.title`, business ? "사진 제목" : "작업 이름", row.title, 50, set("title"))}
+                {input(
+                  `projects.${i}.title`,
+                  business ? "사진 제목" : "작업 이름",
+                  row.title,
+                  50,
+                  set("title"),
+                )}
                 {input(
                   `projects.${i}.meta`,
                   business ? "한 줄 정보" : "연도 · 역할",
@@ -582,6 +699,34 @@ export function ContentPanel({
                   row.image,
                   undefined,
                   `projects.${i}.image`,
+                )}
+                {input(
+                  `projects.${i}.story`,
+                  "확대하면 보이는 이야기",
+                  row.story,
+                  900,
+                  set("story"),
+                  "작업 과정이나 사진 속 이야기를 적어 보세요.",
+                  4,
+                )}
+                {row.image && (c.projects.length > 1 || row.beforeId) && (
+                  <ComparisonPicker
+                    ownerId={ownerId}
+                    index={i}
+                    rows={c.projects}
+                    apply={(id) => {
+                      change((o) => ({
+                        ...o,
+                        projects: o.projects.map((item) => {
+                          if (item.id !== row.id) return item;
+                          const copy = { ...item };
+                          if (id) copy.beforeId = id;
+                          else delete copy.beforeId;
+                          return copy;
+                        }),
+                      }));
+                    }}
+                  />
                 )}
                 {tools("projects", i)}
               </details>

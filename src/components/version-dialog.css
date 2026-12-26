@@ -1,0 +1,91 @@
+.version-dialog {
+  overflow-wrap: anywhere;
+}
+.version-dialog h2:focus {
+  outline: 0;
+}
+.version-dialog .version-list {
+  display: grid;
+  margin-top: 19px;
+}
+.version-dialog .version-list > button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  padding: 15px 0;
+  border-top: 1px solid #e4e5e5;
+}
+.version-list > button:hover {
+  background: #f6f7f7;
+}
+.version-list strong,
+.version-list small {
+  display: block;
+}
+.version-list strong {
+  font-weight: 600;
+  font-size: 15px;
+}
+.version-list small,
+.version-list em {
+  font-size: 13px;
+  color: #55595c;
+  font-style: normal;
+}
+.version-dialog .version-list > p,
+.version-dialog [role="status"]:not(:empty) {
+  font-size: 14px;
+  color: #595d60;
+  margin-top: 13px;
+  line-height: 1.55;
+}
+.dialog-content.version-view {
+  display: flex;
+  flex-direction: column;
+  max-width: 990px;
+  padding: 22px;
+  height: 94dvh;
+}
+.dialog-content.version-view > p[id] {
+  margin: 8px 0 16px;
+  font-size: 14px;
+}
+.version-view .version-canvas {
+  background: white;
+  border: 1px solid #e6e6e6;
+}
+.version-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 15px;
+}
+@media (max-width: 600px) {
+  .dialog-content.version-view {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: 0;
+    padding: 15px 0;
+  }
+  .dialog-content.version-view > :is(h2, p, .version-actions, [role="status"]) {
+    padding-inline: 13px;
+  }
+  .version-actions .button {
+    padding-inline: 10px;
+    font-size: 14px;
+  }
+  .version-list > button {
+    gap: 6px;
+  }
+  .version-list > button > svg:first-child {
+    display: none;
+  }
+  .version-dialog .version-list > button {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+}

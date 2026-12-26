@@ -12,12 +12,14 @@ import { ExamplePreviewDialog } from "./example-preview-dialog";
 import { CompanyFooter } from "./company-footer";
 import { ProfileCover } from "./profile-cover";
 import { QuickStart } from "./quick-start";
+import { MobileExample } from "./mobile-example";
 import "./modu.css";
+import "./showcase-home.css";
 
 const faq = [
   [
     "웹사이트를 만들어 본 적이 없어도 되나요?",
-    "네. ‘내 사이트 만들기’를 눌러 사진과 이름을 넣어 보세요. 로그인 전에 내 사진으로 여덟 가지 디자인을 비교할 수 있어요. 편집기에서는 바꾸고 싶은 글이나 사진을 누르면 돼요.",
+    "네. ‘내 사진으로 미리보기’를 눌러 사진과 이름을 넣어 보세요. 로그인 전에 내 사진으로 여덟 가지 디자인을 비교할 수 있어요. 편집기에서는 바꾸고 싶은 글이나 사진을 누르면 돼요.",
   ],
   [
     "어떤 내용을 담을 수 있나요?",
@@ -53,7 +55,10 @@ const faq = [
   ],
 ];
 const steps = [
-  ["내 사진으로 디자인 고르기", "사진과 이름으로 여덟 가지 표지를 비교하세요. 업종을 입력하면 어울리는 디자인과 구성도 추천해 드려요."],
+  [
+    "내 사진으로 디자인 고르기",
+    "사진과 이름으로 여덟 가지 표지를 비교하세요. 업종을 입력하면 어울리는 디자인과 구성도 추천해 드려요.",
+  ],
   [
     "바꾸고 싶은 곳 누르기",
     "보이는 글과 사진을 눌러 바꾸세요. ‘제작 안내’에서 남은 예시를 찾고 페이지 전체를 볼 수 있어요.",
@@ -84,7 +89,10 @@ export function Landing() {
   useLayoutEffect(() => {
     if (!followCover.current) return;
     followCover.current = false;
-    currentCover.current?.focus({ preventScroll: true });
+    const target = currentCover.current?.offsetWidth
+      ? currentCover.current
+      : document.querySelector<HTMLButtonElement>(".mx-hero");
+    target?.focus({ preventScroll: true });
   }, [index]);
   function browse(event: KeyboardEvent<HTMLElement>) {
     const { key, target } = event;
@@ -95,7 +103,7 @@ export function Landing() {
     const from = focused < 0 ? index : focused;
     const next = (from + (key === "ArrowLeft" ? -1 : 1) + size) % size;
     event.preventDefault();
-    followCover.current = target === currentCover.current;
+    followCover.current = target === currentCover.current || !!target.closest(".mx");
     if (focused >= 0) labels[next]?.focus({ preventScroll: true });
     setIndex(next);
   }
@@ -104,6 +112,7 @@ export function Landing() {
     setPreview(example);
   }
   function start() {
+    setPreview(null);
     setQuick(true);
   }
   return (
@@ -116,18 +125,26 @@ export function Landing() {
             <span>
               브랜드
               <svg viewBox="0 0 220 22" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M2 17C45 4 139 -2 217 9C218 10 219 12 217 13C151 8 78 10 6 22Z" fill="currentColor" />
+                <path
+                  d="M2 17C45 4 139 -2 217 9C218 10 219 12 217 13C151 8 78 10 6 22Z"
+                  fill="currentColor"
+                />
               </svg>
             </span>
             가 되는 곳
           </h1>
           <p>
-            내 사진과 이름으로 디자인을 비교하고
-            <br className="mp-mobile" /> 글과 사진을 바꿔 홈페이지를 완성하세요.
+            사진과 글만 바꾸면 완성되는 나만의 홈페이지.
+            <br className="mp-mobile" /> 가입 전에 내 사진으로 먼저 확인해 보세요.
           </p>
-          <button className="mp-cta" onClick={start}>
-            내 사이트 만들기 <ArrowRight />
-          </button>
+          <div className="mp-entry">
+            <button className="mp-cta" onClick={start}>
+              내 사진으로 미리보기 <ArrowRight />
+            </button>
+            <Link href="/examples">
+              완성된 사이트 둘러보기 <ArrowUpRight size={17} />
+            </Link>
+          </div>
         </section>
         <section
           className="mp-show"
@@ -179,6 +196,7 @@ export function Landing() {
                 </button>
               );
             })}
+            <MobileExample key={active.slug} example={active} show={() => show(active)} start={start} />
             <button className="mp-prev" aria-label="이전 표지" onClick={() => move(-1)}>
               <ChevronLeft />
             </button>
@@ -214,15 +232,16 @@ export function Landing() {
                   }}
                   onClick={() => setIndex(i)}
                 >
-                  {d.name}
+                  {collection[i].category}
+                  <small>{d.name}</small>
                 </button>
               ))}
             </div>
             <button onClick={() => show(active)} aria-live="polite">
-              {active.category} 예시 <ArrowUpRight size={17} />
+              {active.category} 전체 보기 <ArrowUpRight size={17} />
             </button>
             <Link href={exampleEditorHref(active.slug, true)}>
-              이 템플릿 사용하기 <ArrowRight size={16} />
+              이 예시로 시작하기 <ArrowRight size={16} />
             </Link>
           </div>
         </section>
@@ -254,8 +273,13 @@ export function Landing() {
               <div>
                 <b>Selected Work</b>
                 <div>
-                  {collection[2].content.projects.map((p) => (
-                    <img loading="lazy" key={p.id} alt={p.title} src={collection[2].imageSources[p.image!.id]} />
+                  {collection[2].content.projects.slice(0, 3).map((p) => (
+                    <img
+                      loading="lazy"
+                      key={p.id}
+                      alt={p.title}
+                      src={collection[2].imageSources[p.image!.id]}
+                    />
                   ))}
                 </div>
               </div>
@@ -284,7 +308,13 @@ export function Landing() {
         </section>
       </main>
       <CompanyFooter />
-      <ExamplePreviewDialog guided example={preview} onClose={() => setPreview(null)} opener={opener} />
+      <ExamplePreviewDialog
+        guided
+        example={preview}
+        onClose={() => setPreview(null)}
+        opener={opener}
+        onTry={start}
+      />
       {quick && <QuickStart initial={index} close={() => setQuick(false)} />}
     </div>
   );

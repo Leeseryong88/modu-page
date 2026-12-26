@@ -17,6 +17,13 @@ describe("Firestore·Storage 보안 규칙", () => {
       for (const path of ["inboxes/owner", "inboxes/owner/messages/private", "inquiryLimits/private", "siteStats/owner"]) { await assertFails(getDoc(doc(context.firestore(), path))); await assertFails(setDoc(doc(context.firestore(), path), { forged: true })); }
     }
   });
+  it("이전 버전은 전용 서버 경로로만 확인하고 수정한다",async()=>{
+    for(const ctx of [env.unauthenticatedContext(),env.authenticatedContext("owner"),env.authenticatedContext("other")]){
+      const ref=doc(ctx.firestore(),"sites/owner/versions/test");
+      await assertFails(getDoc(ref));
+      await assertFails(setDoc(ref,{draft:{}}));
+    }
+  });
   it("소유자는 자신의 초안만 읽고 직접 쓰기는 차단", async () => { const owner = env.authenticatedContext("owner").firestore(), other = env.authenticatedContext("other").firestore(); await assertSucceeds(getDoc(doc(owner, "sites/owner"))); await assertFails(getDoc(doc(other, "sites/owner"))); await assertFails(setDoc(doc(owner, "sites/owner"), { draft: "tamper" })); });
   it("비로그인은 공개본만 읽고 공개·주소 직접 쓰기 차단", async () => { const db = env.unauthenticatedContext().firestore(); await assertSucceeds(getDoc(doc(db, "publicSites/rules-public"))); await assertFails(getDoc(doc(db, "sites/owner"))); await assertFails(setDoc(doc(db, "publicSites/forged"), {})); await assertFails(getDoc(doc(db, "slugs/rules-public"))); });
   it("Storage 직접 업로드는 크기·경로·유형·다운로드 토큰 지정 여부와 관계없이 차단", async () => {

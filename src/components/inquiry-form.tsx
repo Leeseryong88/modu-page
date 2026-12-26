@@ -1,7 +1,16 @@
 "use client";
-import { useId, useState, useImperativeHandle, useRef, type Ref, type FormEvent, type ReactNode } from "react";
+import {
+  useId,
+  useState,
+  useImperativeHandle,
+  useRef,
+  type Ref,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { CheckCircle2, Send } from "lucide-react";
 import { INQUIRY_KINDS } from "@/lib/inquiry-kinds";
+import { experiences, type Experience } from "@/lib/experience";
 import { type InquiryInput } from "@/lib/inquiries";
 
 const EMPTY_FORM = {
@@ -13,13 +22,17 @@ const EMPTY_FORM = {
   consent: false,
   website: "",
 };
-export type InquiryHandle = { selectEvent: (name: string) => void };
+export type InquiryHandle = {
+  selectEvent: (name: string) => void;
+  selectItem: (name: string, kind?: InquiryInput["kind"]) => void;
+};
 export function InquiryForm({
   eventTarget,
   siteName,
   slug,
   mode = "public",
   anchorId = "inquiry",
+  experience,
   intro,
 }: {
   eventTarget?: Ref<InquiryHandle>;
@@ -27,13 +40,16 @@ export function InquiryForm({
   slug?: string;
   mode?: "public" | "preview" | "example";
   anchorId?: string;
+  experience?: Experience;
   intro: { kicker: ReactNode; title: ReactNode; text: ReactNode };
 }) {
   const instance = useId();
   // There is one inquiry form per published page. A stable prefix also works
   // when React hydrates only the site subtree of the server-rendered document.
   const prefix = mode === "public" && slug ? "public-inquiry" : instance;
-  const [form, setForm] = useState(EMPTY_FORM),
+  const profile = experience && experiences[experience];
+  const defaults = { ...EMPTY_FORM, kind: profile?.kind ?? EMPTY_FORM.kind };
+  const [form, setForm] = useState(defaults),
     [requestId, setRequestId] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({}),
     [error, setError] = useState("");
@@ -41,21 +57,29 @@ export function InquiryForm({
     [received, setReceived] = useState(false),
     [demoNotice, setDemoNotice] = useState(false);
   const eventPrefix = useRef("");
+  function prepareMessage(prefix: string, kind: InquiryInput["kind"]) {
+    if (busy) return;
+    const original = form.message.startsWith(eventPrefix.current)
+      ? form.message.slice(eventPrefix.current.length)
+      : form.message;
+    if (original.length + prefix.length > 2000) {
+      setError("입력한 글이 길어 선택한 항목을 덧붙일 수 없어요.");
+      return;
+    }
+    setReceived(false);
+    setDemoNotice(false);
+    setRequestId("");
+    setError("");
+    eventPrefix.current = prefix;
+    setForm({ ...form, kind, message: prefix + original });
+    setErrors((previous) => ({ ...previous, message: "", kind: "" }));
+  }
   useImperativeHandle(eventTarget, () => ({
     selectEvent(name) {
-      if (busy) return;
-      const original = form.message.startsWith(eventPrefix.current)
-        ? form.message.slice(eventPrefix.current.length)
-        : form.message;
-      const prefix = `[${name}] 일정 문의드립니다.\n`;
-      setReceived(false);
-      setDemoNotice(false);
-      setRequestId("");
-      setError("");
-      if (original.length + prefix.length > 2000) return;
-      eventPrefix.current = prefix;
-      setForm({ ...form, kind: "참여·수강 문의", message: prefix + original });
-      setErrors((previous) => ({ ...previous, message: "", kind: "" }));
+      prepareMessage(`[${name}] 일정 문의드립니다.\n`, "참여·수강 문의");
+    },
+    selectItem(name, kind) {
+      prepareMessage(`[${name}] 문의드립니다.\n`, kind ?? defaults.kind);
     },
   }));
   function change<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
@@ -103,7 +127,8 @@ export function InquiryForm({
       if (!response.ok || !result.received)
         throw new Error(result.error || "접수하지 못했어요. 다시 시도해주세요.");
       setReceived(true);
-      setForm(EMPTY_FORM);
+      setForm(defaults);
+      eventPrefix.current = "";
     } catch (e) {
       setError(e instanceof Error ? e.message : "접수하지 못했어요. 다시 시도해주세요.");
     } finally {
@@ -113,7 +138,10 @@ export function InquiryForm({
   const fieldProps = (key: keyof typeof form) => ({
     id: `${prefix}-${key}`,
     "aria-invalid": !!errors[key],
-    "aria-describedby": errors[key] ? `${prefix}-${key}-error` : undefined,
+    "aria-describedby":
+      [key === "message" && profile ? `${prefix}-hint` : null, errors[key] ? `${prefix}-${key}-error` : null]
+        .filter(Boolean)
+        .join(" ") || undefined,
   });
   const fieldError = (key: keyof typeof form) =>
     errors[key] && (
@@ -181,7 +209,7 @@ export function InquiryForm({
                   onChange={(e) => change("name", e.target.value)}
                   maxLength={40}
                   autoComplete="name"
-                  placeholder="성함을 적어주세요"
+                  placeholder={profile ? "이름" : "성함을 적어주세요"}
                 />
                 {fieldError("name")}
               </div>
@@ -223,7 +251,7 @@ export function InquiryForm({
                   value={form.region}
                   onChange={(e) => change("region", e.target.value)}
                   maxLength={80}
-                  placeholder="예: 수원 영통구"
+                  placeholder={profile ? "예) 수원" : "예: 수원 영통구"}
                 />
                 {fieldError("region")}
               </div>
@@ -232,13 +260,22 @@ export function InquiryForm({
               <label htmlFor={`${prefix}-message`}>
                 문의 내용 <span>필수</span>
               </label>
+              {profile && (
+                <p className="fo-inquiry-hint" id={`${prefix}-hint`}>
+                  {profile.hint}
+                </p>
+              )}
               <textarea
                 {...fieldProps("message")}
                 rows={5}
                 value={form.message}
                 onChange={(e) => change("message", e.target.value)}
                 maxLength={2000}
-                placeholder="함께하고 싶은 일, 원하시는 일정, 궁금한 점을 10자 이상 적어주세요."
+                placeholder={
+                  profile
+                    ? "10자 이상 적어주세요."
+                    : "함께하고 싶은 일, 원하시는 일정, 궁금한 점을 10자 이상 적어주세요."
+                }
               />
               <p className="inquiry-length">{form.message.length} / 2,000자</p>
               {fieldError("message")}
@@ -255,8 +292,8 @@ export function InquiryForm({
               />
             </div>
             <p className="inquiry-privacy">
-              문의 확인과 답변을 위해 이름·연락처·문의 내용을 {siteName || "홈페이지 운영자"}에 전달합니다. 입력한
-              내용은 공개되지 않습니다.
+              문의 확인과 답변을 위해 이름·연락처·문의 내용을 {siteName || "홈페이지 운영자"}에 전달합니다.
+              입력한 내용은 공개되지 않습니다.
             </p>
             <label className="inquiry-consent" htmlFor={`${prefix}-consent`}>
               <input
@@ -275,8 +312,8 @@ export function InquiryForm({
             )}
             {demoNotice && (
               <p className="inquiry-demo-notice" role="status">
-                양식 체험을 완료했어요. 실제 문의는 전송하지 않았습니다. 공개한 홈페이지에서는 접수 내용이 홈페이지
-                운영자의 문의함에 저장돼요.
+                양식 체험을 완료했어요. 실제 문의는 전송하지 않았습니다. 공개한 홈페이지에서는 접수 내용이
+                홈페이지 운영자의 문의함에 저장돼요.
               </p>
             )}
             <button type="submit" className="business-button inquiry-submit" disabled={busy}>

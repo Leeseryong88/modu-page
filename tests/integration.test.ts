@@ -2,6 +2,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { EMPTY_CONTENT, contentSchema, imageIds, publishIssues, type SiteContent } from "@/lib/schema";
 import { EXAMPLES } from "@/lib/examples";
 import { startSite } from "@/lib/server/start-site";
+import { checkpoint, readVersion } from "@/lib/server/versions";
+import { VERSION_LIMIT } from "@/lib/schema";
+import { projectBefore } from "@/lib/experience";
 import { admin } from "@/lib/server/firebase";
 import { blankEvent, scheduleRows } from "@/lib/schedule";
 import { changeSchedule, deleteSite, getSite, getPublicSite, listPublicSites, saveSite, unpublishSite } from "@/lib/server/sites";
@@ -10,6 +13,50 @@ beforeAll(() => {
   process.env.FIREBASE_PROJECT_ID = "demo-woori"; process.env.FIREBASE_STORAGE_BUCKET = "demo-woori.appspot.com"; process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS = "true";
 });
 function uid() { return `test-${crypto.randomUUID()}`; }
+describe("소유자만 열 수 있는 이전 버전",()=>{
+  it("새 예시를 복사하고 교체한 뒤 사진과 전후 쌍을 공개본에 영향 없이 복원한다",async()=>{
+    const owner=uid();
+    const slug="room-"+crypto.randomUUID().slice(0,8);
+    const start=await startSite(owner,"interior",0,false,undefined,true);
+    expect(imageIds(start.draft)).toHaveLength(13);
+    expect(projectBefore(start.draft.projects,start.draft.projects[0])).toEqual(start.draft.projects[1]);
+    const saved=await checkpoint(owner,start.revision);
+    const snap=await readVersion(owner,saved.versions![0].id);
+    expect(snap.draft).toEqual(start.draft);
+    expect((await checkpoint(owner,start.revision)).versions).toEqual(saved.versions);
+    await expect(readVersion(uid(),snap.id)).rejects.toMatchObject({status:404});
+    const published=await saveSite(owner,{...start.draft,name:"공개 중인 스튜디오"},start.revision,slug);
+    const live=await getPublicSite(slug);
+    expect(live).not.toHaveProperty("versions");
+    expect(live?.content.name).toBe("공개 중인 스튜디오");
+    const fresh=await startSite(owner,null,published.revision,true);
+    expect(fresh.versions?.map(v=>v.reason)).toEqual(["replaced","published","manual"]);
+    await expect(saveSite(owner,snap.draft,published.revision,undefined,undefined,undefined,false,snap)).rejects.toMatchObject({status:409});
+    const back=await saveSite(owner,snap.draft,fresh.revision,undefined,undefined,undefined,false,snap);
+    expect(back.draft).toEqual(start.draft);
+    expect(back.exampleOrigin).toEqual(start.exampleOrigin);
+    expect(back.slug).toBe(slug);
+    expect(back.versions?.[0].reason).toBe("restored");
+    expect(await getPublicSite(slug)).toEqual(live);
+    await expect(saveSite(owner,snap.draft,back.revision,slug,undefined,undefined,false,snap)).rejects.toMatchObject({status:400});
+  },60000);
+  it("기록은 최근 여덟 개만 남기며 사이트 삭제 후에는 버전도 남지 않는다",async()=>{
+    const owner=uid();
+    let site=await startSite(owner,null,0);
+    let first="";
+    for(let i=0;i<VERSION_LIMIT+2;i++){
+      site=await saveSite(owner,{...site.draft,name:"기록 "+i},site.revision);
+      site=await checkpoint(owner,site.revision);
+      if(!i) first=site.versions![0].id;
+    }
+    const collection=admin().db.collection(`sites/${owner}/versions`);
+    expect((await collection.get()).size).toBe(VERSION_LIMIT);
+    await expect(readVersion(owner,first)).rejects.toMatchObject({status:404});
+    await expect(checkpoint(owner,site.revision-1)).rejects.toMatchObject({status:409});
+    await deleteSite(owner,site.revision);
+    expect((await collection.get()).size).toBe(0);
+  },30000);
+});
 describe("예시에서 내 홈페이지 시작하기", () => {
   it("처음부터 시작한 빈 초안도 새로 접속하면 유지한다", async () => {
     const owner = uid(); const site = await startSite(owner, null, 0);

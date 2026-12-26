@@ -1,18 +1,20 @@
 "use client";
 import Link from "next/link";
-import { useRef, type MouseEvent, type RefObject, type ReactNode } from "react";
-import { Maximize2 } from "lucide-react";
+import { useLayoutEffect, useRef, useState, type MouseEvent, type RefObject, type ReactNode } from "react";
+import { Camera, Maximize2, Minimize2, Monitor, Smartphone, Tablet } from "lucide-react";
 import type { BusinessExample } from "@/lib/examples";
 import { exampleEditorHref } from "@/lib/start-path";
 import { BusinessTemplate } from "./business-template";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import "./site-examples.css";
+import "./example-viewer.css";
 
 export function ExamplePreviewDialog({
   example,
   onClose,
   opener,
   footer,
+  onTry,
   personal = false,
   guided = false,
   busy = false,
@@ -21,11 +23,42 @@ export function ExamplePreviewDialog({
   onClose: () => void;
   opener: RefObject<HTMLElement | null>;
   footer?: ReactNode;
+  onTry?: () => void;
   personal?: boolean;
   guided?: boolean;
   busy?: boolean;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const [body, setBody] = useState<HTMLDivElement | null>(null);
+  const [device, setDevice] = useState(0);
+  const [full, setFull] = useState(false);
+  const previousPart = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!body || !example) return;
+    const resize = () => {
+      body.style.setProperty("--example-width", device ? device + "px" : "100%");
+      body.style.setProperty("--example-zoom", String(device ? Math.min(1, body.clientWidth / device) : 1));
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(body);
+    resize();
+    const part = previousPart.current;
+    if (part)
+      body
+        .querySelector<HTMLElement>('[data-part="' + part + '"]')
+        ?.scrollIntoView({ block: "start", behavior: "instant" });
+    previousPart.current = undefined;
+    return () => observer.disconnect();
+  }, [body, example, device, full]);
+  function switchScreen(width: number, expand: boolean) {
+    if (!body) return;
+    const top = body.getBoundingClientRect().top + body.clientHeight * 0.28;
+    previousPart.current = Array.from(body.querySelectorAll<HTMLElement>("[data-part]")).find(
+      (node) => node.getBoundingClientRect().bottom > top,
+    )?.dataset.part;
+    setDevice(width);
+    setFull(expand);
+  }
   function navigateWithinExample(event: MouseEvent<HTMLDivElement>) {
     if (
       event.defaultPrevented ||
@@ -58,6 +91,7 @@ export function ExamplePreviewDialog({
     >
       <DialogContent
         className="site-example-dialog"
+        data-full={full}
         aria-busy={busy}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
@@ -65,23 +99,52 @@ export function ExamplePreviewDialog({
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
+          setFull(false);
+          setDevice(0);
           opener.current?.focus({ preventScroll: true });
         }}
       >
         <div className="site-example-dialog-heading">
-          <span>
-            {example?.category} · {personal ? "내 디자인 미리보기" : "홈페이지 예시"}
-          </span>
           <DialogTitle ref={titleRef} tabIndex={-1}>
+            <span>{personal ? "내 디자인" : example?.category + " 예시"}</span>
             {example?.content.name}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="sr-only">
             {personal
               ? "닫으면 같은 내용으로 다른 디자인도 볼 수 있어요."
               : "사진과 메뉴를 눌러보세요. 닫으면 보던 예시와 위치로 돌아가요."}
           </DialogDescription>
+          <div className="example-devices" role="group" aria-label="미리보기 화면 크기">
+            {(
+              [
+                [1280, "PC", Monitor],
+                [768, "태블릿", Tablet],
+                [390, "모바일", Smartphone],
+              ] as const
+            ).map(([w, label, Icon]) => (
+              <button
+                key={w}
+                type="button"
+                aria-label={label + " 화면"}
+                title={label + " 화면"}
+                aria-pressed={device === w}
+                onClick={() => switchScreen(device === w ? 0 : w, full)}
+              >
+                <Icon size={18} />
+              </button>
+            ))}
+            <button
+              type="button"
+              aria-label={full ? "전체 화면 종료" : "전체 화면"}
+              title={full ? "전체 화면 종료" : "전체 화면"}
+              aria-pressed={full}
+              onClick={() => switchScreen(device, !full)}
+            >
+              {full ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+            </button>
+          </div>
         </div>
-        <div className="site-example-dialog-body" onClick={navigateWithinExample}>
+        <div ref={setBody} className="site-example-dialog-body" onClick={navigateWithinExample}>
           {example && (
             <BusinessTemplate
               key={example.slug}
@@ -95,13 +158,15 @@ export function ExamplePreviewDialog({
         <div className="site-example-dialog-footer">
           {footer ?? (
             <>
-              <span>
-                <Maximize2 size={15} />
-                사진·문구·디자인을 가져와 내 내용으로 바꿔요.
-              </span>
+              <span>체험용 예시예요. 문의는 전송되지 않아요.</span>
               <Link href={example ? exampleEditorHref(example.slug, guided) : "/dashboard/editor"}>
                 이 예시로 시작하기
               </Link>
+              {onTry && (
+                <button className="example-try" onClick={onTry}>
+                  <Camera size={17} />내 사진으로 보기
+                </button>
+              )}
             </>
           )}
         </div>

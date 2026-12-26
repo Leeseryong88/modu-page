@@ -6,6 +6,8 @@ service cloud.firestore {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow write: if false; // Validated server transactions only.
       match /media/{id} { allow read: if request.auth != null && request.auth.uid == uid; allow write: if false; }
+      // Previous drafts are available through the owner-only version API.
+      match /versions/{id} { allow read, write: if false; }
     }
     match /publicSites/{slug} { allow read: if true; allow write: if false; }
     match /slugs/{slug} { allow read, write: if false; }

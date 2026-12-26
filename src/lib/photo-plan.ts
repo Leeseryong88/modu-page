@@ -2,6 +2,7 @@ import { appendPhotos } from "./site-structure";
 import { photoCount } from "./section-edit";
 import { MAX_PHOTOS, sectionsFor, labelFor } from "./page-model";
 import { isBusiness } from "./business-copy";
+import { suggestedGallery } from "./photo-layout";
 import type { SiteContent, SiteImage } from "./schema";
 
 export const START_PHOTO_LIMIT = 12;
@@ -39,6 +40,7 @@ export function startWithPhotos(content: SiteContent, photos: SiteImage[]): Site
     illustrate: false,
     sectionPhotos: about ? { about } : {},
     projects: gallery,
+    gallery: suggestedGallery(rest, content.gallery),
     textCover: false,
     services: [],
     sharing: {},

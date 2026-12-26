@@ -47,11 +47,11 @@ export function SiteHeader({ onStart }: { onStart?: () => void }) {
         <BrandLogo />
         <nav ref={menu} id="modu-menu" className={open ? "modu-nav open" : "modu-nav"} aria-label="주요 메뉴">
           {[
-            ["examples", "템플릿"],
+            ["examples", "사이트 예시"],
             ["how-it-works", "만드는 방법"],
             ["faq", "자주 묻는 질문"],
           ].map(([id, title]) => (
-            <Link key={id} href={`/#${id}`} onClick={() => setOpen(false)}>
+            <Link key={id} href={id === "examples" ? "/examples" : `/#${id}`} onClick={() => setOpen(false)}>
               {title}
             </Link>
           ))}

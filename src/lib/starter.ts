@@ -4,20 +4,22 @@ import { applyStudioDesign, navigationFor, studioDesigns } from "./site-structur
 import { personalize, type Identity } from "./personalize";
 import { INDUSTRIES, type SiteContent } from "./schema";
 import { businessCopy, isBusiness } from "./business-copy";
+import { showcaseExample } from "./showcase-catalog";
+import { experienceFor } from "./experience";
 
 const sources = ["chef", "diver", "director", "trainer", "cafe", "florist", "photographer", "interior"];
 export const starters = studioDesigns.map((design, i) => {
   const example = EXAMPLES.find((e) => e.slug === sources[i])!;
   const content = prepareContent(applyStudioDesign(example.content, design), undefined, true);
-  return { design, example: { ...example, content } };
+  return { design, example: showcaseExample({ ...example, content }) };
 });
 
 // Used by the picker and the server. No example contact destination, actual
 // location, sign-up URL or business hours should become the owner's by default.
 export function startContent(example: BusinessExample, identity?: Identity, guided = false): SiteContent {
-  const source = guided
-    ? (starters.find((s) => s.example.slug === example.slug)?.example.content ?? example.content)
-    : example.content;
+  const selected = guided && starters.find((s) => s.example.slug === example.slug);
+  if (selected && !identity) return structuredClone(selected.example.content);
+  const source = selected ? selected.example.content : example.content;
   return prepareContent(source, identity, guided);
 }
 
@@ -46,13 +48,20 @@ function prepareContent(source: SiteContent, identity: Identity | undefined, gui
   if (c.schedule) c.schedule = c.schedule.map((entry) => ({ ...entry, place: "", url: "" }));
   if (c.actions) c.actions = c.actions.filter((a) => a.target !== "external");
   if (guided) {
-    c.illustrate = true;
+    c.illustrate = !identity;
     // Shop demos have three gallery photos. Reusing them all for the menu
     // would show the same three pictures twice in a row.
     if (business) c.services = c.services.map((s) => (s.image === undefined ? { ...s, image: null } : s));
     if (identity) {
-      c.projects = source.projects.map((item, i) => ({
-        ...item,
+      const profile = experienceFor(identity.specialty);
+      if (profile) c.experience = profile;
+      else delete c.experience;
+      // Owner-selected photos have no ordering or captions yet. Never
+      // treat a generic upload as menu courses or product variants.
+      if (profile === "chef" || profile === "florist") c.featureGallery = false;
+      c.projects = source.projects.slice(0, 3).map((item, i) => ({
+        id: item.id,
+        image: item.image,
         title: (business ? "사진 " : "작업 ") + String(i + 1).padStart(2, "0"),
         meta: "",
         description: "",

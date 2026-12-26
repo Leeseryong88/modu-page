@@ -16,3 +16,10 @@
   .example-toolbar .button{flex-shrink:0}
 }
 @media(max-width:360px){.example-toolbar>div>span{display:none}}
+@media(max-width:680px){
+  .example-toolbar:has(.example-actions button)>div>span{display:none}
+  .example-page .example-toolbar{padding-inline:12px;gap:8px}
+  .example-page .example-toolbar .example-actions{gap:12px}
+  .example-page .example-toolbar .example-actions button{font-size:13px;white-space:nowrap;padding-inline:12px}
+}
+@media(max-width:360px){.example-page .example-toolbar .example-actions{gap:7px}.example-page .example-toolbar .example-actions button{font-size:12px;padding-inline:9px}}

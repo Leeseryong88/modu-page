@@ -11,6 +11,8 @@ const config: NextConfig = {
     "/api/site/start": [
       "./public/images/examples/*.webp",
       "./public/images/examples-expanded/*.webp",
+      "./public/images/showcase/*.webp",
+      "./public/images/*.webp",
       "./public/images/use-cases/*.webp",
     ],
   },

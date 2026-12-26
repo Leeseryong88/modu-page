@@ -11,6 +11,7 @@ import {
   onlyVisible,
 } from "./site-structure";
 import { z } from "zod";
+import { experienceKeys } from "./experience";
 import { SHARE_TITLE_LIMIT, SHARE_DESCRIPTION_LIMIT } from "./sharing";
 import { DEFAULT_LAYOUT } from "./section-layouts";
 export const INDUSTRIES = [
@@ -67,6 +68,9 @@ export const imageSchema = z
 const fields = z
   .object({
     designVersion: z.literal(2).optional(),
+    experience: z.enum(experienceKeys).optional(),
+    subtleMotion: z.boolean().optional(),
+    featureGallery: z.boolean().optional(),
     textCover: z.boolean().optional(),
     finish: z.object({
       spacing: z.enum(["compact","regular","roomy"]),
@@ -197,6 +201,8 @@ const fields = z
             image: imageSchema.nullable(),
             title: text(50),
             description: text(400),
+            story: text(900).optional(),
+            beforeId: z.string().uuid().optional(),
             meta: text(80).optional(),
           })
           .strict(),
@@ -485,7 +491,17 @@ export function imageIds(content: SiteContent) {
     ),
   ];
 }
+export type VersionMeta = {
+  id: string;
+  createdAt:string;
+  reason:"manual"|"published"|"replaced"|"restored";
+  name:string;
+  photos:number;
+  revision:number;
+};
+export const VERSION_LIMIT=8;
 export type SiteRecord = {
+  versions?: VersionMeta[];
   statsEnabled?: boolean;
   sample?: string;
   // Only on the private record. Public documents contain no example or work-in-progress metadata.

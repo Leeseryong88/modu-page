@@ -1,6 +1,15 @@
 "use client";
 import { useRef, useState } from "react";
-import { ChevronRight, Check, ListChecks, PanelsTopLeft, Sparkles, Columns2, ImagePlus } from "lucide-react";
+import {
+  ChevronRight,
+  Check,
+  ListChecks,
+  PanelsTopLeft,
+  Sparkles,
+  Columns2,
+  ImagePlus,
+  History,
+} from "lucide-react";
 import { labelFor, type SitePart } from "@/lib/page-model";
 import { mediaUrl } from "@/lib/media";
 import type { SiteContent, SiteRecord } from "@/lib/schema";
@@ -19,39 +28,63 @@ export function SampleReview({
   ownerId: string;
   edit: (part: SitePart, path: string) => void;
 }) {
+  const [kind, setKind] = useState<"all" | "photo" | "text">("all");
   if (!items.length) return null;
   const parts = Array.from(new Set(items.map((row) => row.part)));
+  const photos = items.filter((item) => item.image).length;
+  const mixed = photos > 0 && photos < items.length;
+  const active = mixed ? kind : "all";
+  const rows = items.filter((item) => active === "all" || !!item.image === (active === "photo"));
+  const groups = parts
+    .map((part) => ({
+      part,
+      entries: rows.filter((row) => row.part === part),
+    }))
+    .filter((group) => group.entries.length);
   return (
     <details className="sample-review">
       <summary>
-        확인할 예시 {items.length}곳 <span>위치 보기</span>
+        예시 확인 · {parts.length}개 영역 <span>위치 보기</span>
       </summary>
-      <p>예시와 같은 글이나 사진이 남은 위치예요. 그대로 둘 내용은 건너뛰세요.</p>
-      <div className="sample-scroll">
-        {parts.map((part) => (
-          <div key={part}>
-            <h3>{labelFor(content, part)}</h3>
-            {items
-              .filter((item) => item.part === part)
-              .map((row) => (
-                <button type="button" key={row.path} onClick={() => edit(part, row.path)}>
-                  {row.image && (
-                    <img
-                      alt=""
-                      loading="lazy"
-                      width={40}
-                      height={40}
-                      src={mediaUrl(ownerId, row.image) + "?size=thumb"}
-                    />
-                  )}
-                  <span>
-                    <b>{row.label}</b>
-                    {row.text}
-                  </span>
-                  <em>{row.image ? "교체" : "수정"}</em>
-                </button>
-              ))}
-          </div>
+      <p>바꿀 글이나 사진을 누르세요. 그대로 둘 내용은 건너뛰어도 돼요.</p>
+      {mixed && (
+        <div className="sample-filter" role="group" aria-label="예시 종류">
+          <button type="button" aria-pressed={active === "all"} onClick={() => setKind("all")}>
+            전체
+          </button>
+          <button type="button" aria-pressed={active === "photo"} onClick={() => setKind("photo")}>
+            사진 {photos}
+          </button>
+          <button type="button" aria-pressed={active === "text"} onClick={() => setKind("text")}>
+            글 {items.length - photos}
+          </button>
+        </div>
+      )}
+      <div key={active} className="sample-scroll">
+        {groups.map(({ part, entries }, i) => (
+          <details key={part} open={i === 0 || rows.length <= 6}>
+            <summary>
+              {labelFor(content, part)} <span>{entries.length}곳</span>
+            </summary>
+            {entries.map((row) => (
+              <button type="button" key={row.path} onClick={() => edit(part, row.path)}>
+                {row.image && (
+                  <img
+                    alt=""
+                    loading="lazy"
+                    width={40}
+                    height={40}
+                    src={mediaUrl(ownerId, row.image) + "?size=thumb"}
+                  />
+                )}
+                <span>
+                  <b>{row.label}</b>
+                  {row.text}
+                </span>
+                <em>{row.image ? "교체" : "수정"}</em>
+              </button>
+            ))}
+          </details>
         ))}
       </div>
     </details>
@@ -72,6 +105,7 @@ type Props = {
   map: () => void;
   polish: () => void;
   compare: () => void;
+  versions: () => void;
 };
 export function StudioGuide({
   content: c,
@@ -87,6 +121,7 @@ export function StudioGuide({
   map,
   polish,
   compare,
+  versions,
 }: Props) {
   const [open, setOpen] = useState(false);
   const afterClose = useRef<(() => void) | undefined>(undefined);
@@ -197,6 +232,10 @@ export function StudioGuide({
             <button onClick={() => run(hasLive ? compare : preview)}>
               <Columns2 />
               {hasLive ? "공개본과 비교" : "미리보기"}
+            </button>
+            <button onClick={() => run(versions)}>
+              <History />
+              이전 버전
             </button>
           </div>
         </DialogContent>

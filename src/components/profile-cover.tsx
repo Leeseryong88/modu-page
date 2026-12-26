@@ -92,6 +92,7 @@ export function ProfileCover({
   content: c,
   src,
   srcSet,
+  lazy,
   anchor,
   priority = false,
   editing = false,
@@ -100,6 +101,7 @@ export function ProfileCover({
 }: ActionProps & {
   src?: string;
   srcSet?: string;
+  lazy?: boolean;
   priority?: boolean;
   editing?: boolean;
 }) {
@@ -119,6 +121,7 @@ export function ProfileCover({
           <div className="pc-visual" data-path="hero" data-picture="hero">
             <img
               className="pc-image"
+              loading={lazy && !priority ? "lazy" : undefined}
               src={src}
               srcSet={srcSet}
               sizes={srcSet ? coverSizes(c) : undefined}

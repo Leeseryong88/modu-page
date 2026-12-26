@@ -1,5 +1,14 @@
 "use client";
-import { lazy, Suspense, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { Schedule } from "./schedule";
 import { ArrowUpRight, ArrowUp, ArrowRight, Menu, MessageCircle, Pencil, Phone, Plus, X } from "lucide-react";
 import { BRAND, COLORS, SITE_ORIGIN } from "@/lib/brand";
@@ -23,6 +32,8 @@ import {
   type SitePart,
 } from "@/lib/page-model";
 import { InquiryForm, type InquiryHandle } from "./inquiry-form";
+import { experienceInfo, projectBefore } from "@/lib/experience";
+import { OfferLink, ProjectFocus } from "./project-focus";
 import { IMAGE_DRAG_TYPE, imageStyle, type ImageTarget } from "@/lib/image-layout";
 
 const SiteDialogs = lazy(() => import("./site-dialogs"));
@@ -110,6 +121,21 @@ export function BusinessTemplate({
   }, [menu, header]);
 
   const contactId = c.inquiryEnabled !== false ? "inquiry" : "contact";
+  const offer = experienceInfo(c);
+  function offerAction(name: string) {
+    if (!offer || !name.trim() || contactId !== "inquiry" || !sections.some(({ id }) => id === "contact"))
+      return null;
+    return (
+      <OfferLink
+        title={name}
+        anchor={anchor("inquiry")}
+        action={offer.action}
+        onPick={(item) => {
+          if (!editing) inquiryTarget.current?.selectItem(item);
+        }}
+      />
+    );
+  }
   const actionProps = {
     content: editing ? content : c,
     anchor,
@@ -185,7 +211,9 @@ export function BusinessTemplate({
           <p
             className="fo-eyebrow"
             data-path={
-              "headings." + key + (["career", "schedule", "reviews", "faq"].includes(key) ? "Title" : "Kicker")
+              "headings." +
+              key +
+              (["career", "schedule", "reviews", "faq"].includes(key) ? "Title" : "Kicker")
             }
           >
             {small}
@@ -278,6 +306,7 @@ export function BusinessTemplate({
                   <h3>{s.title || (editing && "새 항목")}</h3>
                   {s.meta && <strong data-path={`services.${i}.meta`}>{s.meta}</strong>}
                   {s.description && <p data-path={`services.${i}.description`}>{s.description}</p>}
+                  {offerAction(s.title)}
                 </div>
               </article>
             ))}
@@ -292,6 +321,47 @@ export function BusinessTemplate({
         const rows = editing ? c.projects : c.projects.filter((p) => p.image && p.title.trim());
         const photoCount = limits[part] ?? 12;
         const displayed = editing ? rows : rows.slice(0, photoCount);
+        const featureCount =
+          part === "projects" &&
+          c.featureGallery !== false &&
+          rows.length >= 2 &&
+          (c.experience === "chef" || c.experience === "florist")
+            ? Math.min(rows.length, c.experience === "chef" ? 5 : 3)
+            : 0;
+        const frame = (p: SiteContent["projects"][number], i: number) => (
+          <button
+            key={p.id}
+            className="fo-frame"
+            data-path={`projects.${i}.image`}
+            data-picture={"project:" + p.id}
+            aria-label={
+              p.title + (editing ? " 편집" : projectBefore(rows, p) ? " 전후 비교 보기" : " 사진 확대 보기")
+            }
+            onClick={(event) => {
+              if (editing) return editing.open(part, `projects.${i}.image`);
+              lastFocus.current = event.currentTarget;
+              setGallery(part);
+              setLightbox(i);
+            }}
+          >
+            {p.image && (
+              <img
+                style={imageStyle(p.image)}
+                src={imageSource(p.image, c.gallery !== "feature" && (c.gallery !== "classic" || i > 0))}
+                srcSet={exampleImages ? undefined : responsiveSource(ownerId, p.image, slug)}
+                sizes="auto, (max-width: 700px) 100vw, 50vw"
+                width={p.image.width}
+                height={p.image.height}
+                alt={p.title}
+                loading="lazy"
+              />
+            )}
+            {!editing && projectBefore(rows, p) && <strong className="fo-pair-label">전후 비교</strong>}
+            <span>{editing ? <Pencil size={17} /> : <ArrowUpRight size={22} />}</span>
+          </button>
+        );
+        const featured = displayed.slice(0, featureCount);
+        const rest = displayed.slice(featureCount);
         return (
           <>
             {title(
@@ -300,49 +370,32 @@ export function BusinessTemplate({
               h.projectsTitle ?? copy.projects,
               h.projectsIntro,
             )}
-            <div className={"fo-works fo-" + (c.gallery ?? "classic")}>
-              {displayed.map((p, i) => (
-                <article
-                  key={p.id}
-                  data-path={`projects.${i}.title`}
-                  style={{ "--ratio": p.image ? p.image.width / p.image.height : 1 } as CSSProperties}
-                >
-                  <button
-                    className="fo-frame"
-                    data-path={`projects.${i}.image`}
-                    data-picture={"project:" + p.id}
-                    aria-label={editing ? p.title + " 편집" : p.title + " 사진 확대 보기"}
-                    onClick={(event) => {
-                      if (editing) {
-                        editing.open(part, `projects.${i}.image`);
-                        return;
-                      }
-                      lastFocus.current = event.currentTarget;
-                      setGallery(part);
-                      setLightbox(i);
-                    }}
+            {!!featureCount && (
+              <ProjectFocus rows={featured} flowers={c.experience === "florist"} action={offerAction}>
+                {featured.map(frame)}
+              </ProjectFocus>
+            )}
+            <div
+              className={"fo-works fo-" + (c.gallery ?? "classic")}
+              hidden={!!featureCount && !rest.length}
+            >
+              {rest.map((p, j) => {
+                const i = j + featureCount;
+                return (
+                  <article
+                    key={p.id}
+                    data-path={`projects.${i}.title`}
+                    style={{ "--ratio": p.image ? p.image.width / p.image.height : 1 } as CSSProperties}
                   >
-                    {p.image && (
-                      <img
-                        style={imageStyle(p.image)}
-                        src={imageSource(p.image, c.gallery !== "feature" && (c.gallery !== "classic" || i > 0))}
-                        srcSet={exampleImages ? undefined : responsiveSource(ownerId, p.image, slug)}
-                        sizes="auto, (max-width: 700px) 100vw, 50vw"
-                        width={p.image.width}
-                        height={p.image.height}
-                        alt={p.title}
-                        loading="lazy"
-                      />
-                    )}
-                    <span>{editing ? <Pencil size={17} /> : <ArrowUpRight size={22} />}</span>
-                  </button>
-                  <div className="fo-caption">
-                    <h3>{p.title || (editing && "작업 제목")}</h3>
-                    {p.meta && <small data-path={`projects.${i}.meta`}>{p.meta}</small>}
-                  </div>
-                  {p.description && <p data-path={`projects.${i}.description`}>{p.description}</p>}
-                </article>
-              ))}
+                    {frame(p, i)}
+                    <div className="fo-caption">
+                      <h3>{p.title || (editing && "작업 제목")}</h3>
+                      {p.meta && <small data-path={`projects.${i}.meta`}>{p.meta}</small>}
+                    </div>
+                    {p.description && <p data-path={`projects.${i}.description`}>{p.description}</p>}
+                  </article>
+                );
+              })}
             </div>
             {!editing && rows.length > photoCount && (
               <button
@@ -412,7 +465,9 @@ export function BusinessTemplate({
               )}
               {(c.phone || c.kakao) && (
                 <div className="fo-contact-buttons">
-                  {h.contactActionTitle && <h3 data-path="headings.contactActionTitle">{h.contactActionTitle}</h3>}
+                  {h.contactActionTitle && (
+                    <h3 data-path="headings.contactActionTitle">{h.contactActionTitle}</h3>
+                  )}
                   {h.contactActionText && <p data-path="headings.contactActionText">{h.contactActionText}</p>}
                   {c.phone &&
                     action(
@@ -462,7 +517,9 @@ export function BusinessTemplate({
           </div>
           {c.inquiryEnabled !== false && (
             <InquiryForm
+              key={c.experience ?? "standard"}
               eventTarget={inquiryTarget}
+              experience={c.experience}
               siteName={c.name}
               slug={slug}
               mode={isExample ? "example" : preview ? "preview" : "public"}
@@ -528,6 +585,8 @@ export function BusinessTemplate({
     <>
       <div
         data-edition={c.designVersion}
+        data-experience={c.experience}
+        data-motion={c.subtleMotion && !editing ? "soft" : undefined}
         data-spacing={c.finish?.spacing}
         data-shade={c.finish?.shade || undefined}
         data-balance={c.finish?.longTitle || undefined}
@@ -624,7 +683,10 @@ export function BusinessTemplate({
                   <section className="business-hero business-shell">
                     <div className="business-hero-copy">
                       <p data-path="specialty" className="business-label">
-                        {[c.specialty || ((c.industry !== "기타" || !c.designVersion) && c.industry), c.region]
+                        {[
+                          c.specialty || ((c.industry !== "기타" || !c.designVersion) && c.industry),
+                          c.region,
+                        ]
                           .filter(Boolean)
                           .join(" · ")}
                       </p>
@@ -724,7 +786,9 @@ export function BusinessTemplate({
               lastFocus={lastFocus}
               moveImage={moveImage}
               projects={projects}
+              showDetails={!!offer}
               imageSource={imageSource}
+              offerAction={offerAction}
               destination={destination}
               setDestination={setDestination}
               destinationFocus={destinationFocus}

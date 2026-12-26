@@ -4,13 +4,15 @@ import { scheduleHidden, type ScheduleChange } from "@/lib/schedule";
 import { FieldPath } from "firebase-admin/firestore";
 import { EMPTY_CONTENT, imageIds, publishIssues, slugError, type SiteContent, type SiteRecord, type PublicSite } from "@/lib/schema";
 import { admin, AppError } from "./firebase";
+import { archive, type SavedVersion } from "./versions";
 export function freshSite(ownerId: string): SiteRecord { return { ownerId, draft: { ...EMPTY_CONTENT }, draftSlug: "", published: null, slug: null, status: "draft", revision: 0, savedAt: null, firstPublishedAt: null, publishedAt: null }; }
 export async function getSite(uid: string): Promise<SiteRecord> {
   const snapshot = await admin().db.doc(`sites/${uid}`).get();
   return snapshot.exists ? snapshot.data() as SiteRecord : freshSite(uid);
 }
-export async function saveSite(uid: string, content: SiteContent, revision: number, publishSlug?: string, draftSlug?: string, sample?:string | null, personalized=false): Promise<SiteRecord> {
+export async function saveSite(uid: string, content: SiteContent, revision: number, publishSlug?: string, draftSlug?: string, sample?:string | null, personalized=false, restore?: SavedVersion): Promise<SiteRecord> {
   const { db } = admin();
+  if(restore && publishSlug!==undefined) throw new AppError(400,"이전 버전은 초안으로만 복원할 수 있어요.");
   if (publishSlug !== undefined) {
     const error = slugError(publishSlug);
     if (error) throw new AppError(400, error, [{ path: "slug", message: error, step: 4 }]);
@@ -22,6 +24,8 @@ export async function saveSite(uid: string, content: SiteContent, revision: numb
     const snapshot = await tx.get(siteRef);
     const site = snapshot.exists ? snapshot.data() as SiteRecord : freshSite(uid);
     if (revision !== site.revision) throw new AppError(409, "다른 창에서 내용이 변경됐어요. 현재 내용을 복사해 보관한 뒤 새로고침해주세요.");
+    if (restore && (restore.ownerId!==uid || !site.versions?.some(v=>v.id===restore.id)))
+      throw new AppError(409,"저장 목록이 변경됐어요. 최신 목록을 다시 확인해 주세요.");
     if (publishSlug !== undefined && site.slug && site.slug !== publishSlug) throw new AppError(400, "최초 공개한 주소는 변경할 수 없어요.");
     if (publishSlug !== undefined) {
       const slugDoc = await tx.get(db.doc(`slugs/${publishSlug}`));
@@ -34,7 +38,7 @@ export async function saveSite(uid: string, content: SiteContent, revision: numb
     // Previously saved library images are already protected from cleanup.
     // Validate all on publish. During autosave read only additions and removals.
     const retainedIds = [...new Set([...previous, ...required])].filter(id =>
-      publishSlug !== undefined || !previous.has(id) || !required.has(id));
+      publishSlug !== undefined || !!restore || !previous.has(id) || !required.has(id));
     const retainedDocs = retainedIds.length ? await tx.getAll(...retainedIds.map(id => db.doc(`sites/${uid}/media/${id}`))) : [];
     for (const doc of retainedDocs) {
       if (required.has(doc.id) && doc.data()?.state !== "ready") throw new AppError(400, "사진 등록이 완료되지 않았어요. 사진을 다시 등록해주세요.");
@@ -46,6 +50,12 @@ export async function saveSite(uid: string, content: SiteContent, revision: numb
       updated.exampleOrigin = { slug:sample, images:imageIds(content), personalized };
     }
     if (sample===null) delete updated.exampleOrigin;
+    if (restore) {
+      delete updated.sample;
+      delete updated.exampleOrigin;
+      if (restore.sample) updated.sample=restore.sample;
+      if (restore.exampleOrigin) updated.exampleOrigin=restore.exampleOrigin;
+    }
     // Reused example photos stay labelled after reload, even in a blank
     // draft. Use media records already read in this transaction.
     if (!sample) {
@@ -57,7 +67,16 @@ export async function saveSite(uid: string, content: SiteContent, revision: numb
       else delete updated.exampleOrigin;
     }
     if (sample===null || publishSlug!==undefined) delete updated.sample;
+    // The public document is deliberately built field by field below.
+    // Archive the old live content once when upgrading a pre-history record.
+    if (publishSlug!==undefined && site.published && !site.versions?.some(v=>v.reason==="published")) {
+      updated.versions=archive(tx,uid,updated.versions,{...site,draft:site.published},"published",site.publishedAt ?? now);
+    }
+    if (site.revision>0 && (restore || sample!==undefined)) {
+      updated.versions=archive(tx,uid,updated.versions,site,restore?"restored":"replaced",now);
+    }
     if (publishSlug !== undefined) {
+      updated.versions=archive(tx,uid,updated.versions,updated,"published",now);
       updated.slug = publishSlug; updated.status = "published"; updated.published = onlyVisible(content);
       updated.firstPublishedAt ||= now; updated.publishedAt = now;
       const publicSite: PublicSite = { ...(site.statsEnabled && { statsEnabled:true }), ownerId: uid, slug: publishSlug, content: updated.published, firstPublishedAt: updated.firstPublishedAt, publishedAt: now };
@@ -134,6 +153,7 @@ export async function deleteSite(uid: string, revision: number) {
     // The slug reservation stays so old links and QR codes never lead to another owner's site.
     if (site.slug) tx.delete(db.doc(`publicSites/${site.slug}`));
     tx.delete(db.doc(`siteStats/${uid}`));
+    for(const version of site.versions ?? []) tx.delete(ref.collection("versions").doc(version.id));
     tx.delete(ref);
   });
   await Promise.all([db.recursiveDelete(db.collection(`sites/${uid}/media`)), bucket.deleteFiles({ prefix: `users/${uid}/media/` })]);

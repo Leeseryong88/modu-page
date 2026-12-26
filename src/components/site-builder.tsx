@@ -32,6 +32,8 @@ import { COLORS } from "@/lib/brand";
 import { starters } from "@/lib/starter";
 import { mediaUrl } from "@/lib/media";
 import { ProfileCover } from "./profile-cover";
+import { PhotoColor } from "./photo-color";
+import "./showcase-editor.css";
 import type { SiteContent } from "@/lib/schema";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 
@@ -77,7 +79,9 @@ export function SiteBuilder({
     change((old) => moveSection(old, id, to));
     if (!nav.hidden.includes(id)) choose(id);
     setStatus(labelFor(c, id) + " 영역을 " + (to + 1) + "번째로 옮겼어요.");
-    requestAnimationFrame(() => document.getElementById("arrange-" + id)?.scrollIntoView({ block: "nearest" }));
+    requestAnimationFrame(() =>
+      document.getElementById("arrange-" + id)?.scrollIntoView({ block: "nearest" }),
+    );
   }
   return (
     <fieldset disabled={disabled} className="structure-panel">
@@ -249,7 +253,13 @@ export function SiteBuilder({
   );
 }
 
-export function AddSectionDialog({ onAdd, onClose }: { onAdd: (kind: Repeatable) => void; onClose: () => void }) {
+export function AddSectionDialog({
+  onAdd,
+  onClose,
+}: {
+  onAdd: (kind: Repeatable) => void;
+  onClose: () => void;
+}) {
   return (
     <Dialog
       open
@@ -337,7 +347,12 @@ export function CanvasTools({
           </>
         )}
       </div>
-      <button className="canvas-insert" disabled={disabled} aria-label={title + " 아래에 영역 추가"} onClick={add}>
+      <button
+        className="canvas-insert"
+        disabled={disabled}
+        aria-label={title + " 아래에 영역 추가"}
+        onClick={add}
+      >
         <Plus />
       </button>
     </>
@@ -406,6 +421,18 @@ export function DesignPresets({
           </select>
         </label>
         <h3>강조 색상</h3>
+        {c.hero && (
+          <PhotoColor
+            key={c.hero.id}
+            photo={c.hero}
+            current={c.color}
+            ownerId={ownerId}
+            apply={(color) => {
+              change((o) => ({ ...o, color }));
+              choose(nav.order.find((k) => !nav.hidden.includes(k) && hasContent(c, k)) ?? "hero");
+            }}
+          />
+        )}
         <div className="look-swatches">
           {Object.entries(COLORS).map(([color, swatch]) => (
             <button
@@ -430,11 +457,20 @@ export function DesignPresets({
             onChange={() => {
               change((o) => ({ ...o, illustrate: !o.illustrate }));
               choose(
-                nav.order.find((k) => k !== "projects" && !nav.hidden.includes(k) && hasContent(c, k)) ?? "hero",
+                nav.order.find((k) => k !== "projects" && !nav.hidden.includes(k) && hasContent(c, k)) ??
+                  "hero",
               );
             }}
           />
           갤러리 사진을 소개와 활동에도 활용
+        </label>
+        <label className="cp-check">
+          <input
+            type="checkbox"
+            checked={!!c.subtleMotion}
+            onChange={() => change((o) => ({ ...o, subtleMotion: !o.subtleMotion }))}
+          />
+          스크롤할 때 글과 사진을 부드럽게 표시
         </label>
       </fieldset>
     </div>

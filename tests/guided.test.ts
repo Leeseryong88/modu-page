@@ -8,6 +8,15 @@ import { remainingExamples } from "@/lib/sample-review";
 import { applyStudioDesign, navigationFor, sectionOrder, onlyVisible } from "@/lib/site-structure";
 import { insertSection, toggleSection, photoCount } from "@/lib/section-edit";
 import { polishDesign } from "@/lib/design-assist";
+import { qualityCheck } from "@/lib/quality-check";
+import { colorForPixels } from "@/lib/photo-color";
+import { suggestedGallery } from "@/lib/photo-layout";
+import { introOptions, rewriteIntro } from "@/lib/intro-assist";
+import { projectBefore, experienceKeys, experiences } from "@/lib/experience";
+import { INQUIRY_KINDS } from "@/lib/inquiry-kinds";
+import { sectionsFor } from "@/lib/page-model";
+import { readFileSync } from "node:fs";
+import { imageSize } from "image-size";
 import { addVisit, koreaDate, koreaDayStart, lastWeek } from "@/lib/visit-stats";
 import { viewPermit, validPermit } from "@/lib/server/view-permit";
 
@@ -17,6 +26,117 @@ const sample = () => contentSchema.parse(startContent(example, undefined, true))
 const identity = { name: "오늘의 정원", specialty: "꽃집", tagline: "계절을 담아요." };
 const start = () => startContent(example, identity, true);
 const options = { samples: [], replace: false, useServices: false };
+describe("업종별 예시와 공개 전 품질", () => {
+  it.each(experienceKeys)("%s 예시는 사진이 중복되지 않고 안내 버튼과 실제 섹션이 일치한다", (key) => {
+    const source = starters.find((s) => s.example.slug === key)!.example;
+    const c = contentSchema.parse(startContent(source, undefined, true));
+    expect(INQUIRY_KINDS).toContain(experiences[key].kind);
+    expect(c.navigation?.mode).toBe("scroll");
+    expect(c.experience).toBe(key);
+    expect(publishIssues(c)).toEqual([]);
+    const photos = [
+      c.hero,
+      ...Object.values(c.sectionPhotos ?? {}),
+      ...c.services.map((s) => s.image),
+      ...c.projects.map((p) => p.image),
+    ].filter(Boolean) as SiteImage[];
+    expect(photos.length).toBe(13);
+    expect(imageIds(c)).toHaveLength(13);
+    expect(new Set(photos.map((img) => source.imageSources[img.id])).size).toBe(13);
+    for (const img of photos) {
+      const actual = imageSize(readFileSync("public" + source.imageSources[img.id]));
+      expect([img.width, img.height], source.imageSources[img.id]).toEqual([actual.width, actual.height]);
+    }
+    expect([c.phone, c.kakao, c.region, c.hours, c.address]).toEqual(["", "", "", "", ""]);
+    expect(c.links).toHaveLength(0);
+    for (const action of c.actions ?? []) expect(sectionsFor(c, false)).toContain(action.target);
+    expect(qualityCheck(c, "2026-12-26")).toEqual([]);
+    const copy = applyStudioDesign(c, starters[1].design);
+    expect(copy.projects).toEqual(c.projects);
+    expect(copy.experience).toBe(key);
+  });
+  it("사진 비교는 같은 갤러리의 항목끼리만 복사하며 원문에 연결하지 않는다", () => {
+    const source = starters.find((s) => s.example.slug === "interior")!.example.content;
+    const { content } = insertSection(source, "projects", "projects", "projects");
+    const items = content.blocks![0].data.projects!;
+    expect(items[0].beforeId).not.toBe(source.projects[1].id);
+    expect(projectBefore(items, items[0])).toBe(items[1]);
+    expect(projectBefore(source.projects, items[0])).toBeUndefined();
+    expect(projectBefore(items.slice(0, 1), items[0])).toBeUndefined();
+    expect(contentSchema.safeParse(content).success).toBe(true);
+    const plain = { ...source, experience: undefined };
+    expect(remainingExamples(plain, { sample: "interior" }).some((x) => x.path === "projects.0.story")).toBe(
+      true,
+    );
+  });
+  it("기한과 버튼, 연락 방법, 중복된 사진과 긴 글을 확인하되 숨긴 내용은 제외한다", () => {
+    const c = sample();
+    c.tagline =
+      "한글과 English를 섞어서 작성한 아주 긴 제목입니다. 작은 화면에서도 이렇게 길게 나오면 확인해 주세요.";
+    c.actions = [{ target: "about", label: "소개" }];
+    c.services[0].image = c.hero;
+    c.navigation!.hidden = ["about", "contact"];
+    const checks = qualityCheck(c, "2031-01-01");
+    expect(checks.map((s) => s.path)).toEqual(
+      expect.arrayContaining([
+        "actions.0.label",
+        "tagline",
+        "inquiryEnabled",
+        "services.0.image",
+        "schedule." + c.schedule![0].id,
+      ]),
+    );
+    c.navigation!.hidden.push("schedule", "services");
+    expect(qualityCheck(c, "2031-01-01").some((s) => s.part === "schedule" || s.part === "services")).toBe(
+      false,
+    );
+  });
+  it("한 장, 두 장, 세로 사진과 많은 사진에 어울리는 기본 배치를 고른다", () => {
+    expect(suggestedGallery([image()], "classic")).toBe("feature");
+    expect(suggestedGallery([image(800, 1500)], "classic")).toBe("masonry");
+    expect(suggestedGallery([image(), image()], "classic")).toBe("tiles");
+    expect(
+      suggestedGallery(
+        Array.from({ length: 30 }, () => image()),
+        "feature",
+      ),
+    ).toBe("tiles");
+    const pics = [image(), image(), image(), image()];
+    expect(startWithPhotos(start(), pics).gallery).toBe("tiles");
+    expect(startWithPhotos(start(), pics).featureGallery).toBe(false);
+    expect(startWithPhotos(start(), [image()]).projects).toHaveLength(0);
+  });
+  it("사진 배경색, 무채색과 투명도에 따라 기존 색상만 권한다", () => {
+    const color = (r: number, g: number, b: number, a = 255) =>
+      colorForPixels(new Uint8ClampedArray([r, g, b, a]));
+    expect(color(32, 119, 64)).toBe("green");
+    expect(color(40, 90, 181)).toBe("navy");
+    expect(color(199, 162, 128)).toBe("brown");
+    expect(color(201, 62, 30)).toBe("terracotta");
+    expect(color(90, 88, 88)).toBe("charcoal");
+    expect(color(40, 200, 30, 0)).toBe("charcoal");
+  });
+  it("추천 문구는 선택 전까지 원본을 바꾸지 않고, 기기 모델이 만든 연락처를 거른다", async () => {
+    const c = start(),
+      before = structuredClone(c);
+    const ideas = introOptions(c, "tagline", "오전에는 꽃 한 송이");
+    expect(ideas[0]).toBe("오전에는 꽃 한 송이");
+    expect(ideas.every((text) => text.length <= 80)).toBe(true);
+    expect(c).toEqual(before);
+    let closed = false;
+    const model = {
+      availability: async () => "available",
+      create: async () => ({
+        prompt: async () => "번호 010-0000-0000",
+        destroy: () => {
+          closed = true;
+        },
+      }),
+    };
+    expect(await rewriteIntro(model, "about", "메모", new AbortController().signal)).toBe("");
+    expect(closed).toBe(true);
+  });
+});
 describe("업종과 내 사진으로 시작", () => {
   for (const recipe of recipes)
     it(recipe.title + "용 추천과 한 페이지 구성", () => {

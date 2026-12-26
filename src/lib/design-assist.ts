@@ -1,5 +1,6 @@
 import { illustrationFor, kindFor, sectionsFor, sectionView, labelFor } from "./page-model";
 import { updateSection } from "./section-edit";
+import { suggestedGallery } from "./photo-layout";
 import type { SiteContent } from "./schema";
 
 // A design change is one reversible draft edit. Never pick images from a
@@ -74,13 +75,18 @@ export function polishDesign(c: SiteContent) {
     const label = labelFor(next, part);
     if (kind === "projects") {
       const photos = view.projects.flatMap((p) => (p.image ? [p.image] : []));
-      const mixed = photos.some((p) => p.width > p.height) && photos.some((p) => p.width < p.height);
-      if (photos.length >= 3 && mixed && view.gallery !== "masonry") {
-        notes.push(label + " · 가로와 세로 사진을 원래 비율로 배열");
-        next = updateSection(next, part, (v) => ({ ...v, gallery: "masonry" }));
-      } else if (photos.length === 1 && view.gallery !== "feature") {
-        notes.push(label + " · 한 장을 크게 보여 주는 배치");
-        next = updateSection(next, part, (v) => ({ ...v, gallery: "feature" }));
+      const gallery = suggestedGallery(photos, view.gallery);
+      if (gallery && gallery !== view.gallery) {
+        const summary =
+          gallery === "masonry"
+            ? "원래 비율로 배열"
+            : gallery === "feature"
+              ? "한 장을 크게 보여 주는 배치"
+              : gallery === "tiles"
+                ? "격자로 한눈에 보기"
+                : "큰 사진과 작은 사진을 교차 배치";
+        notes.push(label + " · " + summary);
+        next = updateSection(next, part, (v) => ({ ...v, gallery }));
       }
     }
     if (

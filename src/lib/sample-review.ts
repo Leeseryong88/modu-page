@@ -1,4 +1,5 @@
 import { getExample } from "./examples";
+import { starters } from "./starter";
 import { illustrationFor, kindFor, onlyVisible, sectionsFor, sectionView, type SitePart } from "./page-model";
 import type { SiteContent, SiteImage, SiteRecord } from "./schema";
 
@@ -22,8 +23,19 @@ export function remainingExamples(
   const origin = site.exampleOrigin;
   const slug = origin?.slug ?? site.sample;
   if (!slug && !origin?.images.length && !libraryExamples.length) return [];
-  const source = !slug || origin?.personalized ? undefined : getExample(slug)?.content;
   const images = new Set([...(origin?.images ?? []), ...libraryExamples]);
+  if (!slug || origin?.personalized) return matchSample(draft, images);
+  // Changing the industry setting must never unmark sample text, including
+  // old drafts saved before the new gallery was introduced.
+  const prior = getExample(slug)?.content;
+  const recent = starters.find((s) => s.example.slug === slug)?.example.content;
+  const hits = matchSample(draft, images, recent ?? prior);
+  if (!prior || !recent) return hits;
+  const seen = new Set(hits.map((i) => i.part + ":" + i.path));
+  return [...hits, ...matchSample(draft, new Set(), prior).filter((i) => !seen.has(i.part + ":" + i.path))];
+}
+
+function matchSample(draft: SiteContent, images: Set<string>, source?: SiteContent): SampleItem[] {
   const c = onlyVisible(draft);
   const items: SampleItem[] = [];
   function photo(part: SitePart, path: string, label: string, image?: SiteImage | null) {
@@ -107,6 +119,7 @@ export function remainingExamples(
           title: "제목",
           meta: "정보",
           description: "사진 설명",
+          story: "상세 이야기",
         });
         break;
       case "reviews":

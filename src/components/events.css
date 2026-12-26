@@ -127,7 +127,7 @@
   color: var(--accent);
 }
 .event-status.status-closed {
-  color: #777;
+  color: #636363;
 }
 .business-site .gallery-more {
   display: block;
