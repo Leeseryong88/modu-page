@@ -171,6 +171,23 @@
   font-weight: 520;
   font-size: 13px;
 }
+.sample-review > summary strong {
+  display: block;
+  clear: both;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 560;
+  word-break: keep-all;
+}
+.sample-review[open] > summary .sample-expand,
+.sample-review:not([open]) > summary .sample-collapse {
+  display: none;
+}
+.sample-review mark {
+  background: #ffe8cb;
+  color: #692606;
+  font-weight: 650;
+}
 .sample-review > p {
   font-size: 13px;
   margin-bottom: 6px;
@@ -181,15 +198,23 @@
   overscroll-behavior: contain;
   margin-bottom: 8px;
 }
+.sample-scroll[data-short="true"] {
+  max-height: none;
+  overflow: visible;
+}
+.sample-scroll[data-short="true"] summary {
+  position: static;
+}
 .sample-filter {
   display: flex;
+  flex-wrap: wrap;
   margin: 10px 0;
   background: #f1f1f2;
   border-radius: 9px;
   padding: 3px;
 }
 .sample-review .sample-filter button {
-  flex: 1;
+  flex: 1 0 56px;
   min-height: 44px;
   padding: 5px 2px;
   font-size: 14px;
@@ -235,6 +260,14 @@
   display: block;
   font-weight: 610;
   color: #222426;
+}
+.sample-scroll[data-kind="name"] button > span {
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
 }
 .sample-scroll button em {
   font-size: 13px;

@@ -13,8 +13,8 @@ async function account(): Promise<Account> {
   expect(session.status).toBe(200); return { ...user, email, cookie: session.headers.get("set-cookie")!.split(";")[0] };
 }
 function request(user: Account, path: string, method = "GET", body?: unknown) { return fetch(base + path, { method, headers: { Origin: base, Authorization: `Bearer ${user.idToken}`, "Content-Type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }); }
-async function upload(user: Account, color = "#526449"): Promise<SiteImage> {
-  const data = await sharp({ create: { width: 450, height: 900, channels: 3, background: color } }).png().toBuffer();
+async function upload(user: Account, color = "#526449", dimensions = { width: 450, height: 900 }): Promise<SiteImage> {
+  const data = await sharp({ create: { ...dimensions, channels: 3, background: color } }).png().toBuffer();
   const response = await fetch(`${base}/api/media/upload`, { method: "POST", headers: { Origin: base, Authorization: `Bearer ${user.idToken}`, "Content-Type": "image/png", "X-Image-Id": crypto.randomUUID() }, body: new Uint8Array(data) });
   expect(response.status).toBe(200); return response.json();
 }
@@ -89,6 +89,54 @@ describe("브라우저가 사용하는 실제 HTTP 흐름", () => {
     expect(updated.status).toBe(200);
     expect(await (await fetch(url)).text()).toContain("출시 전 작품 이야기");
     expect((await fetch(media)).status).toBe(200);
+  }, 30000);
+  it("공개한 작은 사진은 확대 없이 AVIF와 WebP를 구분하고 비공개 전환 후 캐시도 차단한다", async () => {
+    const owner = await account();
+    const hero = await upload(owner);
+    const photo = await upload(owner, "#904321", { width: 400, height: 320 });
+    const slug = "mini-" + crypto.randomUUID().slice(0, 10);
+    const { content, id } = insertSection({
+      ...EMPTY_CONTENT, name: "계절 식탁", tagline: "여름의 맛", industry: "기타", hero,
+    }, "about", "hero");
+    const draft = updateSection(content, id, (view) => ({
+      ...view, about: "이번 주의 요리", sectionPhotos: { about: photo },
+    }));
+    const url = base + "/api/media/" + owner.localId + "/" + photo.id + "?size=thumb&site=" + slug;
+    const Accept = "image/avif,image/webp,*/*";
+    expect((await fetch(url, { headers: { Accept } })).status).toBe(404);
+    const publish = await request(owner, "/api/site/publish", "POST", { content: draft, revision: 0, slug });
+    expect(publish.status).toBe(200);
+    const site = await publish.json() as SiteRecord;
+    const [thumb, again] = await Promise.all([fetch(url, { headers: { Accept } }), fetch(url, { headers: { Accept } })]);
+    expect(thumb.status).toBe(200);
+    expect(thumb.headers.get("content-type")).toBe("image/avif");
+    expect(thumb.headers.get("vary")).toContain("Accept");
+    expect(thumb.headers.get("cache-control")).toContain("no-cache");
+    const data = Buffer.from(await thumb.arrayBuffer());
+    expect(data.equals(Buffer.from(await again.arrayBuffer()))).toBe(true);
+    expect(await sharp(data).metadata()).toMatchObject({ format: "heif", width: 400, height: 320 });
+    const tag = thumb.headers.get("etag")!;
+    expect(tag).toBeTruthy();
+    const headers = { Accept, "If-None-Match": tag };
+    expect((await fetch(url, { headers })).status).toBe(304);
+    const webp = await fetch(url, { headers: { ...headers, Accept: "image/webp,image/avif;q=0" } });
+    expect(webp.status).toBe(200);
+    expect(webp.headers.get("content-type")).toBe("image/webp");
+    expect(webp.headers.get("etag")).not.toBe(tag);
+    expect(await sharp(Buffer.from(await webp.arrayBuffer())).metadata())
+      .toMatchObject({ format: "webp", width: 400, height: 320 });
+    const other = await fetch(url.replace("size=thumb", "size=compact"), { headers });
+    expect(other.status).toBe(200);
+    expect(other.headers.get("content-type")).toBe("image/avif");
+    expect(other.headers.get("etag")).not.toBe(tag);
+    const big = await fetch(url.replace(photo.id, hero.id), { headers: { Accept } });
+    expect(big.headers.get("content-type")).toBe("image/webp");
+    expect((await fetch(url.replace(owner.localId, b.localId), { headers })).status).toBe(404);
+    expect((await request(owner, "/api/site/unpublish", "POST", { revision: site.revision })).status).toBe(200);
+    expect((await fetch(url, { headers })).status).toBe(404);
+    const privatePhoto = await fetch(url, { headers: { ...headers, Cookie: owner.cookie } });
+    expect(privatePhoto.status).toBe(200);
+    expect(privatePhoto.headers.get("cache-control")).toContain("no-store");
   }, 30000);
   it("메인 주소의 최초 응답에 카카오톡과 SNS용 대표 이미지가 포함된다", async () => {
     const headers = { "User-Agent": "Kakaotalk-scrap/1.0" };

@@ -472,24 +472,25 @@ export function publishIssues(draft: SiteContent): ValidationIssue[] {
   }
   return issues;
 }
-export function imageIds(content: SiteContent) {
+// Preserve the order of placements, including duplicated sections. The
+// published image route also needs the original dimensions to select a file.
+export function placedImages(content: SiteContent) {
   return [
-    ...new Set(
-      [
-        content.hero?.id,
-        content.logo?.id,
-        content.sharing?.image?.id,
-        ...Object.values(content.sectionPhotos ?? {}).map((p) => p?.id),
-        ...content.services.map((s) => s.image?.id),
-        ...content.projects.map((p) => p.image?.id),
-        ...(content.blocks ?? []).flatMap(({ data }) => [
-          ...Object.values(data.sectionPhotos ?? {}).map((p) => p?.id),
-          ...(data.services?.map((s) => s.image?.id) ?? []),
-          ...(data.projects?.map((p) => p.image?.id) ?? []),
-        ]),
-      ].filter((s): s is string => !!s),
-    ),
-  ];
+    content.hero,
+    content.logo,
+    content.sharing?.image,
+    ...Object.values(content.sectionPhotos ?? {}),
+    ...content.services.map((s) => s.image),
+    ...content.projects.map((p) => p.image),
+    ...(content.blocks ?? []).flatMap(({ data }) => [
+      ...Object.values(data.sectionPhotos ?? {}),
+      ...(data.services?.map((s) => s.image) ?? []),
+      ...(data.projects?.map((p) => p.image) ?? []),
+    ]),
+  ].filter((image): image is SiteImage => !!image?.id);
+}
+export function imageIds(content: SiteContent) {
+  return [...new Set(placedImages(content).map((image) => image.id))];
 }
 export type VersionMeta = {
   id: string;

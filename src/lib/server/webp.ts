@@ -8,7 +8,7 @@ export function imageDerivative(input: Buffer, key: ImageSize, avif = false) {
   const size = imageSizes[key];
   const photo = sharp(input).resize({ width: size, height: size, fit: "inside", withoutEnlargement: true });
   return avif
-    ? photo.avif({ quality: 50, effort: 2 }).toBuffer()
+    ? photo.avif({ quality: key === "thumb" ? 60 : 50, effort: 2 }).toBuffer()
     : photo.webp({ quality: key === "display" ? 84 : 80 }).toBuffer();
 }
 

@@ -276,6 +276,31 @@ describe("수정 전 사진 배치와 다듬기", () => {
   });
 });
 describe("공개 전 확인", () => {
+  it("상호를 바꾸면 그대로 남은 예시 이름과 약칭 위치만 표시한다", () => {
+    const cafe = startContent(getExample("cafe")!, undefined, true);
+    const origin = { sample: "cafe" };
+    expect(remainingExamples(cafe, origin).some((r) => r.exampleName)).toBe(false);
+    cafe.name = "온유 커피";
+    const rows = remainingExamples(cafe, origin).filter((r) => r.exampleName);
+    expect(rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({ path: "headings.projectsTitle", exampleName: "모로" }),
+      expect.objectContaining({ path: "headings.aboutTitle", exampleName: "모로" }),
+      expect.objectContaining({ path: "about", exampleName: "모로커피" }),
+      expect.objectContaining({ text: "거리에서 바라본 모로커피.", exampleName: "모로커피" }),
+    ]));
+    cafe.about = "여러모로 마음에 드는 공간입니다.";
+    const changed = remainingExamples(toggleSection(cafe, "projects"), origin);
+    expect(changed.filter((r) => r.exampleName).map((r) => r.path)).toEqual(["headings.aboutTitle"]);
+    expect(cafe.about).toBe("여러모로 마음에 드는 공간입니다.");
+  });
+  it("영문 표지와 한글 소개를 연결하고 직접 입력한 이름은 보존한다", () => {
+    const chef = startContent(getExample("chef")!, undefined, true);
+    const origin = { sample: "chef" };
+    chef.name = "윤서의 부엌";
+    expect(remainingExamples(chef, origin).find((r) => r.path === "about")?.exampleName).toBe("서준");
+    chef.name = "서준의 부엌";
+    expect(remainingExamples(chef, origin).some((r) => r.exampleName)).toBe(false);
+  });
   it("숨겨진 예시는 건너뛰고 복제한 영역은 별도로 추적", () => {
     const c = sample();
     const origin = { exampleOrigin: { slug: example.slug, personalized: false, images: imageIds(c) } };

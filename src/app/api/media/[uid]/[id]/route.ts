@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { imageIds, slugError, type PublicSite, type SiteRecord } from "@/lib/schema";
+import { placedImages, slugError, type PublicSite, type SiteRecord } from "@/lib/schema";
 import { imageSizes, type ImageSize } from "@/lib/media";
 import { admin, AppError } from "@/lib/server/firebase";
 import { errorResponse, noStore } from "@/lib/server/http";
@@ -35,14 +35,14 @@ const inflight = new Map<string, Promise<Buffer>>();
 let bytes = 0;
 async function readPhoto(
   path: string,
-  variantPath: string,
+  variantPath: string | null,
   cacheKey: string,
   size: ImageSize | undefined,
   avif: boolean,
 ) {
   const cached = fallback.get(cacheKey);
   if (cacheKey && cached) return cached;
-  if (size) {
+  if (variantPath) {
     const variant = await download(variantPath);
     if (variant) return variant;
   }
@@ -62,13 +62,14 @@ async function readPhoto(
   }
   return resized;
 }
-function load(path: string, size: ImageSize | undefined, avif: boolean, version?: string) {
+function load(path: string, size: ImageSize | undefined, avif: boolean, version?: string, fromOriginal = false) {
   const variantPath = size ? path + "-" + size + (avif ? "-avif" : "") : path;
   const cacheKey = version ? variantPath + "@" + version : "";
   const lookup = cacheKey || variantPath;
   const pending = inflight.get(lookup);
   if (pending) return pending;
-  const read = readPhoto(path, variantPath, cacheKey, size, avif).finally(() => inflight.delete(lookup));
+  const read = readPhoto(path, size && !fromOriginal ? variantPath : null, cacheKey, size, avif)
+    .finally(() => inflight.delete(lookup));
   inflight.set(lookup, read);
   return read;
 }
@@ -83,7 +84,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ uid:
       if (site?.status === "published") slug = site.slug;
     }
     const pub = slug && !slugError(slug) ? await readPublic(slug) : undefined;
-    const shared = pub?.ownerId === uid && imageIds(pub.content).includes(id);
+    const shared = pub?.ownerId === uid ? placedImages(pub.content).find((image) => image.id === id) : undefined;
     if (!shared) {
       const cookie = req.cookies.get("__session")?.value;
       if (
@@ -97,15 +98,24 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ uid:
     }
     const key = req.nextUrl.searchParams.get("size");
     const size = key && Object.hasOwn(imageSizes, key) ? (key as ImageSize) : undefined;
-    const avif = size === "compact" && /(?:^|,)\s*image\/avif(?:\s*,|\s*$)/i.test(req.headers.get("accept") ?? "");
-    const etag = `"${id}-${avif ? "avif" : (size ?? "full")}-${pub ? Date.parse(pub.publishedAt) : 0}"`;
+    // storeWebp never creates a thumbnail when the original already fits.
+    // For those public photos, skip the missing Storage object and encode
+    // once per cold cache. Authorization and revocation are checked above.
+    const small = !!(
+      shared && pub?.content.designVersion && size === "thumb" &&
+      Math.max(shared.width, shared.height) <= imageSizes.thumb
+    );
+    const avif = (size === "compact" || small) &&
+      /(?:^|,)\s*image\/avif(?:\s*,|\s*$)/i.test(req.headers.get("accept") ?? "");
+    const format = avif ? (small ? "thumb-avif" : "avif") : (size ?? "full");
+    const etag = `"${id}-${format}-${pub ? Date.parse(pub.publishedAt) : 0}"`;
     // No CDN freshness window: even a 304 needs a fresh authorization check.
     const headers = shared
       ? { "Cache-Control": "private, no-cache, must-revalidate", Vary: "Accept", ETag: etag }
       : noStore;
     if (shared && req.headers.get("If-None-Match") === etag)
       return new NextResponse(null, { status: 304, headers });
-    const data = await load(`users/${uid}/media/${id}`, size, avif, shared ? pub.publishedAt : undefined);
+    const data = await load(`users/${uid}/media/${id}`, size, avif, shared ? pub?.publishedAt : undefined, small);
     return new NextResponse(new Uint8Array(data), {
       headers: {
         ...headers,

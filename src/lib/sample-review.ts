@@ -9,9 +9,20 @@ export type SampleItem = {
   label: string;
   text: string;
   image?: SiteImage;
+  exampleName?: string;
 };
 
 type Origin = Pick<SiteRecord, "sample" | "exampleOrigin">;
+
+// Some sample biographies use the Korean name behind an English title.
+// Inspect only untouched examples already matched below, never the owner's prose.
+const shortNames: Record<string, string> = {
+  chef: "서준",
+  diver: "박진",
+  director: "이유나",
+  trainer: "김하나",
+  cafe: "모로",
+};
 
 // The source is private metadata. We compare visible values, never assume that
 // every photo in an older, untagged draft belongs to an example.
@@ -30,9 +41,20 @@ export function remainingExamples(
   const prior = getExample(slug)?.content;
   const recent = starters.find((s) => s.example.slug === slug)?.example.content;
   const hits = matchSample(draft, images, recent ?? prior);
-  if (!prior || !recent) return hits;
-  const seen = new Set(hits.map((i) => i.part + ":" + i.path));
-  return [...hits, ...matchSample(draft, new Set(), prior).filter((i) => !seen.has(i.part + ":" + i.path))];
+  if (prior && recent) {
+    const seen = new Set(hits.map((i) => i.part + ":" + i.path));
+    hits.push(...matchSample(draft, new Set(), prior).filter((i) => !seen.has(i.part + ":" + i.path)));
+  }
+  const names = [recent?.name ?? prior?.name, shortNames[slug]].filter((n): n is string => !!n);
+  const title = draft.name.trim();
+  if (title && !names.some((name) => title.includes(name))) {
+    for (const row of hits) {
+      if (row.image) continue;
+      const match = names.find((name) => row.text.includes(name));
+      if (match) row.exampleName = match;
+    }
+  }
+  return hits;
 }
 
 function matchSample(draft: SiteContent, images: Set<string>, source?: SiteContent): SampleItem[] {

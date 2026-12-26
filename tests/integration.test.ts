@@ -3,6 +3,7 @@ import { EMPTY_CONTENT, contentSchema, imageIds, publishIssues, type SiteContent
 import { EXAMPLES } from "@/lib/examples";
 import { startSite } from "@/lib/server/start-site";
 import { checkpoint, readVersion } from "@/lib/server/versions";
+import { isUnusedMedia } from "../scripts/media-retention.mjs";
 import { VERSION_LIMIT } from "@/lib/schema";
 import { projectBefore } from "@/lib/experience";
 import { admin } from "@/lib/server/firebase";
@@ -14,6 +15,59 @@ beforeAll(() => {
 });
 function uid() { return `test-${crypto.randomUUID()}`; }
 describe("소유자만 열 수 있는 이전 버전",()=>{
+  it("정리 판정은 복제한 영역과 이전 공개본을 확인하고 기록이 누락되면 보류한다", async () => {
+    const owner = uid();
+    const { db } = admin();
+    const root = db.doc(`sites/${owner}`);
+    const photo = { id: crypto.randomUUID(), width: 1200, height: 900 };
+    const ref = root.collection("media").doc(photo.id);
+    const version = root.collection("versions").doc(crypto.randomUUID());
+    const unused = () => db.runTransaction((tx) => isUnusedMedia(tx, ref));
+    await ref.set({ image: photo, state: "ready", createdAt: "2021-01-01T00:00:00.000Z" });
+    await root.set({ draft: EMPTY_CONTENT, published: { ...EMPTY_CONTENT, hero: photo } });
+    expect(await unused()).toBe(false);
+    await root.update({ published: null, versions: [{ id: version.id }] });
+    expect(await unused()).toBe(false);
+    await version.set({
+      ownerId: owner,
+      id: version.id,
+      draft: { ...EMPTY_CONTENT, blocks: [{ data: { sectionPhotos: { about: photo } } }] },
+    });
+    expect(await unused()).toBe(false);
+    await version.update({ draft: EMPTY_CONTENT });
+    expect(await unused()).toBe(true);
+  }, 30000);
+  it("보관함 표시 이전의 사진도 버전에서만 쓰면 수동 정리 대상에서 빠진다", async () => {
+    const owner = uid();
+    const { db } = admin();
+    const root = db.doc(`sites/${owner}`);
+    const photo = { id: crypto.randomUUID(), width: 1600, height: 900 };
+    const ref = root.collection("media").doc(photo.id);
+    const old = { image: photo, state: "ready", createdAt: "2021-01-01T00:00:00.000Z" };
+    await ref.set(old);
+    const draft = await saveSite(owner, { ...EMPTY_CONTENT, name: "기록", hero: photo }, 0);
+    const saved = await checkpoint(owner, draft.revision);
+    const current = await saveSite(owner, { ...saved.draft, hero: null }, saved.revision);
+    expect(current.published).toBeNull();
+    // Simulate metadata written before library membership was tracked.
+    await ref.set(old);
+    const unused = (id: string) =>
+      db.runTransaction((tx) => isUnusedMedia(tx, root.collection("media").doc(id)));
+    expect(await unused(photo.id)).toBe(false);
+
+    const other = root.collection("media").doc(crypto.randomUUID());
+    await other.set({ ...old, image: { ...photo, id: other.id } });
+    expect(await unused(other.id)).toBe(true);
+    await other.update({ library: true });
+    expect(await unused(other.id)).toBe(false);
+
+    const snapshot = await readVersion(owner, saved.versions![0].id);
+    const restored = await saveSite(
+      owner, snapshot.draft, current.revision, undefined, undefined, undefined, false, snapshot,
+    );
+    expect(restored.draft.hero).toEqual(photo);
+    expect((await ref.get()).data()?.library).toBe(true);
+  }, 30000);
   it("새 예시를 복사하고 교체한 뒤 사진과 전후 쌍을 공개본에 영향 없이 복원한다",async()=>{
     const owner=uid();
     const slug="room-"+crypto.randomUUID().slice(0,8);
