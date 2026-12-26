@@ -9,7 +9,9 @@ const fixture = async (key) => {
   assert.match(data.id, /^[a-z0-9-]{3,30}$/);
   return data.id;
 };
-const [current = "3537", prior = "3540", plain = "3541"] = process.argv.slice(2);
+const [current = "3537", prior = "3540", plain = "3541", mode = "guided"] = process.argv.slice(2);
+assert(["guided", "showcase"].includes(mode));
+const showcase = mode === "showcase";
 for (const port of [current, prior, plain]) assert.match(port, /^[0-9]{4,5}$/);
 assert.equal(new Set([current, prior, plain]).size, 3);
 
@@ -50,8 +52,15 @@ async function sample(port, slug) {
   return { body, comparable, bytes };
 }
 const tests = [
-  { name: "representative", slug: await fixture("a"), ports: [prior, current, plain] },
+  // For the new interactive pages the previous release did not implement the
+  // experience. Compare its HTML only for sites authored with that release or earlier.
+  {
+    name: "representative",
+    slug: await fixture("a"),
+    ports: showcase ? [current, plain] : [prior, current, plain],
+  },
   { name: "legacy", slug: "modu-benchmark", ports: [prior, current] },
+  ...(showcase ? [{ name: "legacy-tabs", slug: "modu-legacy", ports: [prior, current] }] : []),
   { name: "many", slug: await fixture("d"), ports: [current] },
 ];
 const report = [];
@@ -62,7 +71,7 @@ for (const { name, slug, ports } of tests) {
     assert(other.comparable === samples[0].comparable, "Main markup differs for " + name);
     assert(other.bytes.equals(samples[0].bytes), "Cover source differs for " + name);
   }
-  if (name === "representative") assert(samples[1].body === samples[2].body);
+  if (name === "representative") assert(samples.at(-2).body === samples.at(-1).body);
   report.push({
     name,
     ports,
@@ -73,5 +82,8 @@ for (const { name, slug, ports } of tests) {
     ...(name === "representative" ? { exactMainMatchWithStatic: true } : {}),
   });
 }
-await writeFile(root + "comparison-inputs.json", JSON.stringify({ examples: report }, null, 2) + "\n");
+await writeFile(
+  root + (showcase ? "showcase-" : "") + "comparison-inputs.json",
+  JSON.stringify({ examples: report }, null, 2) + "\n",
+);
 console.log("Local benchmark inputs verified", report);

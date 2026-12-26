@@ -1,0 +1,241 @@
+{
+  "baseline": "55a6250",
+  "legacyFixture": "0dae128",
+  "testScope": "로컬 demo-woori 가상 계정과 Windows의 브라우저 자동화. 실사용자 실험, 실기기 또는 운영 DB 검증을 포함하지 않음",
+  "server": {
+    "build": "Next.js 16.4.6 production",
+    "pages": 42,
+    "siteStartShowcaseFiles": 72,
+    "check": "tsc --noEmit",
+    "lint": "eslint .",
+    "passed": {
+      "unit": 270,
+      "integration": 44,
+      "rules": 6,
+      "http": 17
+    },
+    "tests": 337
+  },
+  "browser": {
+    "widths": [
+      320,
+      375,
+      390,
+      430,
+      768,
+      1024,
+      1440,
+      1920
+    ],
+    "editor": 76,
+    "withoutPhotos": 24,
+    "showcase": [
+      {
+        "engine": "msedge",
+        "observations": 118,
+        "warnings": 0,
+        "errors": 0,
+        "broken": 0
+      },
+      {
+        "engine": "firefox",
+        "observations": 58,
+        "warnings": 0,
+        "errors": 0,
+        "broken": 0
+      },
+      {
+        "engine": "webkit",
+        "observations": 58,
+        "warnings": 0,
+        "errors": 0,
+        "broken": 0
+      }
+    ],
+    "themes": [
+      "cinema",
+      "ocean",
+      "studio",
+      "motion",
+      "press",
+      "bloom",
+      "archive",
+      "noir"
+    ],
+    "sameContent": {
+      "views": 64,
+      "comparedElements": 512,
+      "maxOffsetCssPx": 1,
+      "thresholdCssPx": 2,
+      "styleDifferences": 0
+    },
+    "axe": {
+      "editorAndSites": 22,
+      "showcase": 31,
+      "violations": 0
+    },
+    "eventTimings": [
+      {
+        "width": 1440,
+        "thresholdMs": 16,
+        "observed": 4,
+        "maxDurationMs": 56,
+        "timings": [
+          56,
+          24,
+          40,
+          40
+        ]
+      },
+      {
+        "width": 390,
+        "thresholdMs": 16,
+        "observed": 5,
+        "maxDurationMs": 48,
+        "timings": [
+          40,
+          24,
+          40,
+          48,
+          40
+        ]
+      }
+    ],
+    "fieldINP": null,
+    "releaseEventTimings": [
+      {
+        "width": 1440,
+        "thresholdMs": 16,
+        "observed": 4,
+        "maxDurationMs": 64,
+        "timings": [
+          16,
+          32,
+          64,
+          40
+        ]
+      },
+      {
+        "width": 390,
+        "thresholdMs": 16,
+        "observed": 5,
+        "maxDurationMs": 40,
+        "timings": [
+          40,
+          24,
+          40,
+          40,
+          40
+        ]
+      }
+    ],
+    "accessibilityScope": "기본 화면과 예시 확인은 axe 자동 검사이며 수동 보조기기 인증이 아님",
+    "sampleReview": {
+      "fromName": "모로커피",
+      "toName": "온유 커피",
+      "remaining": [
+        4,
+        3,
+        2,
+        1,
+        0
+      ],
+      "msedge": [
+        390,
+        1440
+      ],
+      "webkit": [
+        390
+      ],
+      "firefox": [
+        390
+      ],
+      "published": true,
+      "axeEdgeViews": 2,
+      "axeViolations": 0
+    },
+    "lastRerun": {
+      "views": 64,
+      "comparedElements": 512,
+      "maxOffsetCssPx": 1,
+      "styleDifferences": 0,
+      "gallery": 118,
+      "broken": 0,
+      "warnings": 0,
+      "errors": 0,
+      "axe": 31,
+      "issues": 0
+    },
+    "renderedWeightRatios": {
+      "webkit": {
+        "before": 1.008,
+        "after": 1.501
+      },
+      "msedge": {
+        "before": 1.6,
+        "after": 1.6
+      },
+      "firefox": {
+        "before": 1.531,
+        "after": 1.531
+      }
+    },
+    "publicPagesAfterEditorChange": [
+      {
+        "route": "studio-desk-my4yemsk",
+        "htmlEqual": true,
+        "mainEqual": true,
+        "assetsEqual": true,
+        "assetCount": 5
+      },
+      {
+        "route": "many-my4xc8ee",
+        "htmlEqual": true,
+        "mainEqual": true,
+        "assetsEqual": true,
+        "assetCount": 5
+      },
+      {
+        "route": "modu-benchmark",
+        "htmlEqual": true,
+        "mainEqual": true,
+        "assetsEqual": true,
+        "assetCount": 5
+      },
+      {
+        "route": "modu-legacy",
+        "htmlEqual": true,
+        "mainEqual": true,
+        "assetsEqual": true,
+        "assetCount": 5
+      }
+    ]
+  },
+  "testsRequiringSeparateEnvironment": [
+    "물리 스마트폰 키보드·사진 보관함",
+    "참가자 사용성 테스트",
+    "실방문자 INP와 배포 지역별 접속",
+    "실제 외부 로그인·SNS 전달",
+    "다운로드 없이 한국어를 지원하는 기기 모델"
+  ],
+  "publishedMobileLCP": {
+    "unit": "ms",
+    "target": 2500,
+    "labOnly": true,
+    "prior": 2053,
+    "legacy": 2015,
+    "cafe": 2749,
+    "cafeRepeat": 2501,
+    "cafeAllSixMedian": 2735,
+    "cafeTargetMet": false,
+    "photos31": 2343,
+    "plain": 1432
+  },
+  "reports": {
+    "localScreenshots": 82,
+    "offlineLighthouseSamples": 66,
+    "notShippedTrials": 24,
+    "unitsPerDevice": 3,
+    "networkRequestsForLocalViewer": 0
+  }
+}

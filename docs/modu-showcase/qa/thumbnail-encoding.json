@@ -1,0 +1,998 @@
+{
+  "comparison": "WebP 80 and AVIF 60 (effort 2), sharp, RGB, no enlargement",
+  "assets": "public/images/showcase",
+  "scope": "Long edge <= 640 px, 1 encode per photo and setting on this Windows machine. File body bytes. Timings are not production timings.",
+  "total": 70,
+  "webp80": {
+    "bytes": 1487808,
+    "avgMs": 31.47071428571429,
+    "avgPSNR": 38.36985714285716
+  },
+  "avif60": {
+    "bytes": 1198735,
+    "avgMs": 39.02342857142858,
+    "avgPSNR": 38.09471428571429
+  },
+  "samples": [
+    {
+      "path": "cafe-1.webp",
+      "originalBytes": 26662,
+      "webp80": {
+        "bytes": 18468,
+        "ms": 33.44,
+        "psnr": 38.17
+      },
+      "avif60": {
+        "bytes": 13301,
+        "ms": 32.31,
+        "psnr": 37.93
+      }
+    },
+    {
+      "path": "cafe-2.webp",
+      "originalBytes": 30354,
+      "webp80": {
+        "bytes": 21780,
+        "ms": 19.71,
+        "psnr": 37.84
+      },
+      "avif60": {
+        "bytes": 16454,
+        "ms": 32.76,
+        "psnr": 37.54
+      }
+    },
+    {
+      "path": "cafe-3.webp",
+      "originalBytes": 22472,
+      "webp80": {
+        "bytes": 14062,
+        "ms": 20.88,
+        "psnr": 39.6
+      },
+      "avif60": {
+        "bytes": 10106,
+        "ms": 35.64,
+        "psnr": 39
+      }
+    },
+    {
+      "path": "cafe-4.webp",
+      "originalBytes": 31492,
+      "webp80": {
+        "bytes": 22950,
+        "ms": 33.48,
+        "psnr": 38.41
+      },
+      "avif60": {
+        "bytes": 18391,
+        "ms": 45.65,
+        "psnr": 37.83
+      }
+    },
+    {
+      "path": "cafe-5.webp",
+      "originalBytes": 41802,
+      "webp80": {
+        "bytes": 30904,
+        "ms": 33.52,
+        "psnr": 36.95
+      },
+      "avif60": {
+        "bytes": 25829,
+        "ms": 52.89,
+        "psnr": 37.17
+      }
+    },
+    {
+      "path": "cafe-6.webp",
+      "originalBytes": 25072,
+      "webp80": {
+        "bytes": 17836,
+        "ms": 34.27,
+        "psnr": 38.85
+      },
+      "avif60": {
+        "bytes": 14568,
+        "ms": 49.65,
+        "psnr": 38.71
+      }
+    },
+    {
+      "path": "cafe-7.webp",
+      "originalBytes": 34616,
+      "webp80": {
+        "bytes": 23940,
+        "ms": 34.66,
+        "psnr": 37.43
+      },
+      "avif60": {
+        "bytes": 20014,
+        "ms": 53.38,
+        "psnr": 37.55
+      }
+    },
+    {
+      "path": "cafe-8.webp",
+      "originalBytes": 37806,
+      "webp80": {
+        "bytes": 28216,
+        "ms": 32.04,
+        "psnr": 36.84
+      },
+      "avif60": {
+        "bytes": 24772,
+        "ms": 40.85,
+        "psnr": 37.35
+      }
+    },
+    {
+      "path": "cafe-9.webp",
+      "originalBytes": 45838,
+      "webp80": {
+        "bytes": 33498,
+        "ms": 35.35,
+        "psnr": 36.27
+      },
+      "avif60": {
+        "bytes": 28882,
+        "ms": 51.24,
+        "psnr": 36.62
+      }
+    },
+    {
+      "path": "chef-1.webp",
+      "originalBytes": 40122,
+      "webp80": {
+        "bytes": 29436,
+        "ms": 31.96,
+        "psnr": 36.76
+      },
+      "avif60": {
+        "bytes": 25985,
+        "ms": 58.07,
+        "psnr": 37.25
+      }
+    },
+    {
+      "path": "chef-2.webp",
+      "originalBytes": 15942,
+      "webp80": {
+        "bytes": 10772,
+        "ms": 31.72,
+        "psnr": 40.33
+      },
+      "avif60": {
+        "bytes": 8721,
+        "ms": 45.43,
+        "psnr": 40.01
+      }
+    },
+    {
+      "path": "chef-3.webp",
+      "originalBytes": 27250,
+      "webp80": {
+        "bytes": 19250,
+        "ms": 37.26,
+        "psnr": 37.96
+      },
+      "avif60": {
+        "bytes": 14895,
+        "ms": 44.65,
+        "psnr": 37.58
+      }
+    },
+    {
+      "path": "chef-4.webp",
+      "originalBytes": 35952,
+      "webp80": {
+        "bytes": 26212,
+        "ms": 38.26,
+        "psnr": 37.55
+      },
+      "avif60": {
+        "bytes": 21575,
+        "ms": 40.07,
+        "psnr": 37.5
+      }
+    },
+    {
+      "path": "chef-5.webp",
+      "originalBytes": 28746,
+      "webp80": {
+        "bytes": 20402,
+        "ms": 32.3,
+        "psnr": 38.37
+      },
+      "avif60": {
+        "bytes": 16111,
+        "ms": 40.96,
+        "psnr": 38.08
+      }
+    },
+    {
+      "path": "chef-6.webp",
+      "originalBytes": 25472,
+      "webp80": {
+        "bytes": 18230,
+        "ms": 26.9,
+        "psnr": 38.71
+      },
+      "avif60": {
+        "bytes": 15251,
+        "ms": 43.75,
+        "psnr": 38.69
+      }
+    },
+    {
+      "path": "chef-7.webp",
+      "originalBytes": 33808,
+      "webp80": {
+        "bytes": 24488,
+        "ms": 30.14,
+        "psnr": 37.71
+      },
+      "avif60": {
+        "bytes": 19398,
+        "ms": 49.49,
+        "psnr": 37.27
+      }
+    },
+    {
+      "path": "chef-8.webp",
+      "originalBytes": 43226,
+      "webp80": {
+        "bytes": 31470,
+        "ms": 33.86,
+        "psnr": 36.71
+      },
+      "avif60": {
+        "bytes": 26409,
+        "ms": 43.04,
+        "psnr": 36.8
+      }
+    },
+    {
+      "path": "chef-9.webp",
+      "originalBytes": 27488,
+      "webp80": {
+        "bytes": 20148,
+        "ms": 21.94,
+        "psnr": 37.99
+      },
+      "avif60": {
+        "bytes": 17326,
+        "ms": 34.27,
+        "psnr": 38.26
+      }
+    },
+    {
+      "path": "director-1.webp",
+      "originalBytes": 34436,
+      "webp80": {
+        "bytes": 25652,
+        "ms": 30.44,
+        "psnr": 37.68
+      },
+      "avif60": {
+        "bytes": 17479,
+        "ms": 45,
+        "psnr": 36.79
+      }
+    },
+    {
+      "path": "director-2.webp",
+      "originalBytes": 25120,
+      "webp80": {
+        "bytes": 17180,
+        "ms": 28.59,
+        "psnr": 38.88
+      },
+      "avif60": {
+        "bytes": 13781,
+        "ms": 40.73,
+        "psnr": 38.36
+      }
+    },
+    {
+      "path": "director-3.webp",
+      "originalBytes": 24000,
+      "webp80": {
+        "bytes": 15944,
+        "ms": 40.01,
+        "psnr": 39.28
+      },
+      "avif60": {
+        "bytes": 10573,
+        "ms": 27.6,
+        "psnr": 38.56
+      }
+    },
+    {
+      "path": "director-4.webp",
+      "originalBytes": 27336,
+      "webp80": {
+        "bytes": 20124,
+        "ms": 30.62,
+        "psnr": 39.03
+      },
+      "avif60": {
+        "bytes": 13823,
+        "ms": 26.88,
+        "psnr": 38.03
+      }
+    },
+    {
+      "path": "director-5.webp",
+      "originalBytes": 32114,
+      "webp80": {
+        "bytes": 23572,
+        "ms": 25.56,
+        "psnr": 38.14
+      },
+      "avif60": {
+        "bytes": 16712,
+        "ms": 30.53,
+        "psnr": 37.43
+      }
+    },
+    {
+      "path": "director-6.webp",
+      "originalBytes": 17878,
+      "webp80": {
+        "bytes": 11702,
+        "ms": 20.92,
+        "psnr": 40.06
+      },
+      "avif60": {
+        "bytes": 8166,
+        "ms": 35.12,
+        "psnr": 39.38
+      }
+    },
+    {
+      "path": "director-7.webp",
+      "originalBytes": 17004,
+      "webp80": {
+        "bytes": 11974,
+        "ms": 30,
+        "psnr": 39.81
+      },
+      "avif60": {
+        "bytes": 9477,
+        "ms": 28.03,
+        "psnr": 39.61
+      }
+    },
+    {
+      "path": "director-8.webp",
+      "originalBytes": 39568,
+      "webp80": {
+        "bytes": 26900,
+        "ms": 33.7,
+        "psnr": 36.68
+      },
+      "avif60": {
+        "bytes": 20800,
+        "ms": 37.04,
+        "psnr": 36.75
+      }
+    },
+    {
+      "path": "director-9.webp",
+      "originalBytes": 25144,
+      "webp80": {
+        "bytes": 19396,
+        "ms": 21.49,
+        "psnr": 38.83
+      },
+      "avif60": {
+        "bytes": 14246,
+        "ms": 31.53,
+        "psnr": 38.28
+      }
+    },
+    {
+      "path": "diver-1.webp",
+      "originalBytes": 49564,
+      "webp80": {
+        "bytes": 37278,
+        "ms": 30.93,
+        "psnr": 36.5
+      },
+      "avif60": {
+        "bytes": 32565,
+        "ms": 41.26,
+        "psnr": 36.54
+      }
+    },
+    {
+      "path": "diver-2.webp",
+      "originalBytes": 51258,
+      "webp80": {
+        "bytes": 37754,
+        "ms": 45.55,
+        "psnr": 36.3
+      },
+      "avif60": {
+        "bytes": 31023,
+        "ms": 49.83,
+        "psnr": 36.46
+      }
+    },
+    {
+      "path": "diver-3.webp",
+      "originalBytes": 35984,
+      "webp80": {
+        "bytes": 26126,
+        "ms": 22.44,
+        "psnr": 37.31
+      },
+      "avif60": {
+        "bytes": 21976,
+        "ms": 38.17,
+        "psnr": 37.39
+      }
+    },
+    {
+      "path": "diver-4.webp",
+      "originalBytes": 19472,
+      "webp80": {
+        "bytes": 14210,
+        "ms": 20.9,
+        "psnr": 40.03
+      },
+      "avif60": {
+        "bytes": 11360,
+        "ms": 29.16,
+        "psnr": 39.2
+      }
+    },
+    {
+      "path": "diver-5.webp",
+      "originalBytes": 48430,
+      "webp80": {
+        "bytes": 34730,
+        "ms": 40.45,
+        "psnr": 34.8
+      },
+      "avif60": {
+        "bytes": 33547,
+        "ms": 39.05,
+        "psnr": 36.29
+      }
+    },
+    {
+      "path": "diver-6.webp",
+      "originalBytes": 41252,
+      "webp80": {
+        "bytes": 29618,
+        "ms": 39.19,
+        "psnr": 36.76
+      },
+      "avif60": {
+        "bytes": 25411,
+        "ms": 44.49,
+        "psnr": 37.14
+      }
+    },
+    {
+      "path": "diver-7.webp",
+      "originalBytes": 32580,
+      "webp80": {
+        "bytes": 22018,
+        "ms": 40.38,
+        "psnr": 37.16
+      },
+      "avif60": {
+        "bytes": 19429,
+        "ms": 52.82,
+        "psnr": 37.26
+      }
+    },
+    {
+      "path": "diver-8.webp",
+      "originalBytes": 27446,
+      "webp80": {
+        "bytes": 18158,
+        "ms": 33.45,
+        "psnr": 38.17
+      },
+      "avif60": {
+        "bytes": 14973,
+        "ms": 35.62,
+        "psnr": 37.83
+      }
+    },
+    {
+      "path": "diver-9.webp",
+      "originalBytes": 24558,
+      "webp80": {
+        "bytes": 16808,
+        "ms": 23.57,
+        "psnr": 37.79
+      },
+      "avif60": {
+        "bytes": 14281,
+        "ms": 37.15,
+        "psnr": 38.18
+      }
+    },
+    {
+      "path": "florist-1.webp",
+      "originalBytes": 37400,
+      "webp80": {
+        "bytes": 26662,
+        "ms": 29.44,
+        "psnr": 37.06
+      },
+      "avif60": {
+        "bytes": 21516,
+        "ms": 27.73,
+        "psnr": 37.02
+      }
+    },
+    {
+      "path": "florist-2.webp",
+      "originalBytes": 28564,
+      "webp80": {
+        "bytes": 18836,
+        "ms": 16.85,
+        "psnr": 37.36
+      },
+      "avif60": {
+        "bytes": 16348,
+        "ms": 29.34,
+        "psnr": 37.84
+      }
+    },
+    {
+      "path": "florist-3.webp",
+      "originalBytes": 27292,
+      "webp80": {
+        "bytes": 19898,
+        "ms": 22.46,
+        "psnr": 38.17
+      },
+      "avif60": {
+        "bytes": 16661,
+        "ms": 43.67,
+        "psnr": 38.27
+      }
+    },
+    {
+      "path": "florist-4.webp",
+      "originalBytes": 40494,
+      "webp80": {
+        "bytes": 30576,
+        "ms": 34.35,
+        "psnr": 36.97
+      },
+      "avif60": {
+        "bytes": 27501,
+        "ms": 37.63,
+        "psnr": 37.52
+      }
+    },
+    {
+      "path": "florist-5.webp",
+      "originalBytes": 37588,
+      "webp80": {
+        "bytes": 27872,
+        "ms": 32.57,
+        "psnr": 37.43
+      },
+      "avif60": {
+        "bytes": 21950,
+        "ms": 45.97,
+        "psnr": 36.97
+      }
+    },
+    {
+      "path": "florist-6.webp",
+      "originalBytes": 36836,
+      "webp80": {
+        "bytes": 27416,
+        "ms": 30.72,
+        "psnr": 37.19
+      },
+      "avif60": {
+        "bytes": 23630,
+        "ms": 44.42,
+        "psnr": 37.47
+      }
+    },
+    {
+      "path": "florist-7.webp",
+      "originalBytes": 36990,
+      "webp80": {
+        "bytes": 26520,
+        "ms": 34.46,
+        "psnr": 37.21
+      },
+      "avif60": {
+        "bytes": 21986,
+        "ms": 40.4,
+        "psnr": 37.42
+      }
+    },
+    {
+      "path": "florist-8.webp",
+      "originalBytes": 29332,
+      "webp80": {
+        "bytes": 20698,
+        "ms": 31.63,
+        "psnr": 38.3
+      },
+      "avif60": {
+        "bytes": 15480,
+        "ms": 36.36,
+        "psnr": 37.76
+      }
+    },
+    {
+      "path": "florist-9.webp",
+      "originalBytes": 57980,
+      "webp80": {
+        "bytes": 43992,
+        "ms": 41.14,
+        "psnr": 35.67
+      },
+      "avif60": {
+        "bytes": 39400,
+        "ms": 47.26,
+        "psnr": 36.44
+      }
+    },
+    {
+      "path": "interior-1.webp",
+      "originalBytes": 26584,
+      "webp80": {
+        "bytes": 19988,
+        "ms": 36.7,
+        "psnr": 38.63
+      },
+      "avif60": {
+        "bytes": 16147,
+        "ms": 35.55,
+        "psnr": 38.23
+      }
+    },
+    {
+      "path": "interior-2.webp",
+      "originalBytes": 22800,
+      "webp80": {
+        "bytes": 16642,
+        "ms": 30.76,
+        "psnr": 39.22
+      },
+      "avif60": {
+        "bytes": 11957,
+        "ms": 33.18,
+        "psnr": 38.57
+      }
+    },
+    {
+      "path": "interior-3.webp",
+      "originalBytes": 24450,
+      "webp80": {
+        "bytes": 17932,
+        "ms": 37.37,
+        "psnr": 39.51
+      },
+      "avif60": {
+        "bytes": 12279,
+        "ms": 38.68,
+        "psnr": 38.44
+      }
+    },
+    {
+      "path": "interior-4.webp",
+      "originalBytes": 27284,
+      "webp80": {
+        "bytes": 18912,
+        "ms": 31.64,
+        "psnr": 38.91
+      },
+      "avif60": {
+        "bytes": 13809,
+        "ms": 37.39,
+        "psnr": 38.12
+      }
+    },
+    {
+      "path": "interior-7.webp",
+      "originalBytes": 18132,
+      "webp80": {
+        "bytes": 13228,
+        "ms": 29.12,
+        "psnr": 39.89
+      },
+      "avif60": {
+        "bytes": 9749,
+        "ms": 37.55,
+        "psnr": 39.1
+      }
+    },
+    {
+      "path": "interior-8.webp",
+      "originalBytes": 15618,
+      "webp80": {
+        "bytes": 11026,
+        "ms": 28.61,
+        "psnr": 41.09
+      },
+      "avif60": {
+        "bytes": 8346,
+        "ms": 36.48,
+        "psnr": 39.98
+      }
+    },
+    {
+      "path": "interior-9.webp",
+      "originalBytes": 22668,
+      "webp80": {
+        "bytes": 15420,
+        "ms": 29.02,
+        "psnr": 39.88
+      },
+      "avif60": {
+        "bytes": 11397,
+        "ms": 48.81,
+        "psnr": 38.86
+      }
+    },
+    {
+      "path": "photographer-1.webp",
+      "originalBytes": 21468,
+      "webp80": {
+        "bytes": 15288,
+        "ms": 32.51,
+        "psnr": 39.97
+      },
+      "avif60": {
+        "bytes": 10580,
+        "ms": 30.07,
+        "psnr": 38.7
+      }
+    },
+    {
+      "path": "photographer-2.webp",
+      "originalBytes": 16468,
+      "webp80": {
+        "bytes": 9686,
+        "ms": 32.03,
+        "psnr": 40.9
+      },
+      "avif60": {
+        "bytes": 7319,
+        "ms": 34.83,
+        "psnr": 40
+      }
+    },
+    {
+      "path": "photographer-3.webp",
+      "originalBytes": 25068,
+      "webp80": {
+        "bytes": 18180,
+        "ms": 30.31,
+        "psnr": 38.96
+      },
+      "avif60": {
+        "bytes": 14854,
+        "ms": 40.45,
+        "psnr": 38.41
+      }
+    },
+    {
+      "path": "photographer-4.webp",
+      "originalBytes": 41994,
+      "webp80": {
+        "bytes": 30388,
+        "ms": 35.3,
+        "psnr": 37.37
+      },
+      "avif60": {
+        "bytes": 23460,
+        "ms": 41.79,
+        "psnr": 36.94
+      }
+    },
+    {
+      "path": "photographer-5.webp",
+      "originalBytes": 20954,
+      "webp80": {
+        "bytes": 14954,
+        "ms": 36.52,
+        "psnr": 40.19
+      },
+      "avif60": {
+        "bytes": 11987,
+        "ms": 35.49,
+        "psnr": 39.62
+      }
+    },
+    {
+      "path": "photographer-6.webp",
+      "originalBytes": 11894,
+      "webp80": {
+        "bytes": 8090,
+        "ms": 26.65,
+        "psnr": 41.84
+      },
+      "avif60": {
+        "bytes": 6113,
+        "ms": 30.19,
+        "psnr": 40.94
+      }
+    },
+    {
+      "path": "photographer-7.webp",
+      "originalBytes": 16608,
+      "webp80": {
+        "bytes": 11624,
+        "ms": 33.52,
+        "psnr": 40.23
+      },
+      "avif60": {
+        "bytes": 8964,
+        "ms": 25.26,
+        "psnr": 39.76
+      }
+    },
+    {
+      "path": "photographer-8.webp",
+      "originalBytes": 34076,
+      "webp80": {
+        "bytes": 25160,
+        "ms": 40.42,
+        "psnr": 37.61
+      },
+      "avif60": {
+        "bytes": 20253,
+        "ms": 43.91,
+        "psnr": 37.62
+      }
+    },
+    {
+      "path": "photographer-9.webp",
+      "originalBytes": 21162,
+      "webp80": {
+        "bytes": 14268,
+        "ms": 29.97,
+        "psnr": 39.89
+      },
+      "avif60": {
+        "bytes": 10195,
+        "ms": 31.51,
+        "psnr": 38.65
+      }
+    },
+    {
+      "path": "trainer-1.webp",
+      "originalBytes": 25140,
+      "webp80": {
+        "bytes": 18528,
+        "ms": 29.99,
+        "psnr": 38.8
+      },
+      "avif60": {
+        "bytes": 15701,
+        "ms": 36.69,
+        "psnr": 38.74
+      }
+    },
+    {
+      "path": "trainer-2.webp",
+      "originalBytes": 26914,
+      "webp80": {
+        "bytes": 19250,
+        "ms": 29.13,
+        "psnr": 38.54
+      },
+      "avif60": {
+        "bytes": 15951,
+        "ms": 38.53,
+        "psnr": 38.54
+      }
+    },
+    {
+      "path": "trainer-3.webp",
+      "originalBytes": 30786,
+      "webp80": {
+        "bytes": 22122,
+        "ms": 32.33,
+        "psnr": 38.46
+      },
+      "avif60": {
+        "bytes": 15972,
+        "ms": 39.75,
+        "psnr": 37.76
+      }
+    },
+    {
+      "path": "trainer-4.webp",
+      "originalBytes": 19094,
+      "webp80": {
+        "bytes": 13558,
+        "ms": 34.23,
+        "psnr": 39.49
+      },
+      "avif60": {
+        "bytes": 11582,
+        "ms": 35.24,
+        "psnr": 39.4
+      }
+    },
+    {
+      "path": "trainer-5.webp",
+      "originalBytes": 21874,
+      "webp80": {
+        "bytes": 15846,
+        "ms": 32.36,
+        "psnr": 39.16
+      },
+      "avif60": {
+        "bytes": 11328,
+        "ms": 35.42,
+        "psnr": 38.64
+      }
+    },
+    {
+      "path": "trainer-6.webp",
+      "originalBytes": 23564,
+      "webp80": {
+        "bytes": 17002,
+        "ms": 34.46,
+        "psnr": 39.26
+      },
+      "avif60": {
+        "bytes": 14554,
+        "ms": 34.19,
+        "psnr": 39.02
+      }
+    },
+    {
+      "path": "trainer-7.webp",
+      "originalBytes": 20594,
+      "webp80": {
+        "bytes": 14706,
+        "ms": 32.83,
+        "psnr": 39.75
+      },
+      "avif60": {
+        "bytes": 11396,
+        "ms": 37.54,
+        "psnr": 39.13
+      }
+    },
+    {
+      "path": "trainer-8.webp",
+      "originalBytes": 29786,
+      "webp80": {
+        "bytes": 21650,
+        "ms": 29.38,
+        "psnr": 38.61
+      },
+      "avif60": {
+        "bytes": 17152,
+        "ms": 39.26,
+        "psnr": 38.27
+      }
+    },
+    {
+      "path": "trainer-9.webp",
+      "originalBytes": 27988,
+      "webp80": {
+        "bytes": 20684,
+        "ms": 34.29,
+        "psnr": 38.71
+      },
+      "avif60": {
+        "bytes": 15608,
+        "ms": 36.99,
+        "psnr": 37.86
+      }
+    }
+  ]
+}

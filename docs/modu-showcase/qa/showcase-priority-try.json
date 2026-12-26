@@ -1,0 +1,196 @@
+{
+  "browser": "159.0.4402.78",
+  "network": {
+    "offline": false,
+    "latency": 150,
+    "downloadThroughput": 200000,
+    "uploadThroughput": 93750,
+    "connectionType": "cellular4g"
+  },
+  "cpuRate": 4,
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "deviceScaleFactor": 2,
+  "stages": [
+    {
+      "name": "auto",
+      "url": "http://127.0.0.1:3482/studio-desk-my4yemsk"
+    },
+    {
+      "name": "low",
+      "url": "http://127.0.0.1:3482/studio-desk-my4yemsk"
+    }
+  ],
+  "results": [
+    {
+      "run": 1,
+      "name": "auto",
+      "priority": "High",
+      "menuEffectMs": 1280,
+      "lcpMs": 888,
+      "largest": "pc-image",
+      "fcpMs": 888,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 627,
+      "scripts": 4,
+      "menuTested": true
+    },
+    {
+      "run": 1,
+      "name": "low",
+      "priority": "Low",
+      "menuEffectMs": 1269,
+      "lcpMs": 972,
+      "largest": "pc-image",
+      "fcpMs": 940,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 624,
+      "scripts": 4,
+      "menuTested": true
+    },
+    {
+      "run": 2,
+      "name": "low",
+      "priority": "Low",
+      "menuEffectMs": 1181,
+      "lcpMs": 916,
+      "largest": "pc-image",
+      "fcpMs": 900,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 622,
+      "scripts": 4,
+      "menuTested": true
+    },
+    {
+      "run": 2,
+      "name": "auto",
+      "priority": "High",
+      "menuEffectMs": 1222,
+      "lcpMs": 964,
+      "largest": "pc-image",
+      "fcpMs": 948,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 624,
+      "scripts": 4,
+      "menuTested": true
+    },
+    {
+      "run": 3,
+      "name": "auto",
+      "priority": "High",
+      "menuEffectMs": 1243,
+      "lcpMs": 896,
+      "largest": "pc-image",
+      "fcpMs": 880,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 638,
+      "scripts": 4,
+      "menuTested": true
+    },
+    {
+      "run": 3,
+      "name": "low",
+      "priority": "Low",
+      "menuEffectMs": 1263,
+      "lcpMs": 976,
+      "largest": "pc-image",
+      "fcpMs": 960,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 619,
+      "scripts": 4,
+      "menuTested": true
+    },
+    {
+      "run": 4,
+      "name": "low",
+      "priority": "Low",
+      "menuEffectMs": 1199,
+      "lcpMs": 888,
+      "largest": "pc-image",
+      "fcpMs": 856,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 639,
+      "scripts": 4,
+      "menuTested": true
+    },
+    {
+      "run": 4,
+      "name": "auto",
+      "priority": "High",
+      "menuEffectMs": 1209,
+      "lcpMs": 932,
+      "largest": "pc-image",
+      "fcpMs": 896,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 635,
+      "scripts": 4,
+      "menuTested": true
+    },
+    {
+      "run": 5,
+      "name": "auto",
+      "priority": "High",
+      "menuEffectMs": 1208,
+      "lcpMs": 900,
+      "largest": "pc-image",
+      "fcpMs": 868,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 649,
+      "scripts": 4,
+      "menuTested": true
+    },
+    {
+      "run": 5,
+      "name": "low",
+      "priority": "Low",
+      "menuEffectMs": 1227,
+      "lcpMs": 956,
+      "largest": "pc-image",
+      "fcpMs": 940,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 641,
+      "scripts": 4,
+      "menuTested": true
+    },
+    {
+      "run": 6,
+      "name": "low",
+      "priority": "Low",
+      "menuEffectMs": 1228,
+      "lcpMs": 916,
+      "largest": "pc-image",
+      "fcpMs": 900,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 634,
+      "scripts": 4,
+      "menuTested": true
+    },
+    {
+      "run": 6,
+      "name": "auto",
+      "priority": "High",
+      "menuEffectMs": 1210,
+      "lcpMs": 936,
+      "largest": "pc-image",
+      "fcpMs": 900,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 642,
+      "scripts": 4,
+      "menuTested": true
+    }
+  ]
+}

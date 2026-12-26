@@ -1,0 +1,78 @@
+{
+  "application": "b20428e84b4123ea3eedf0f2929865c0192c6a28",
+  "origin": "https://modu-page.vercel.app",
+  "deployment": {
+    "branch": "main",
+    "firebaseProject": "modu-page",
+    "firestore": "Released rules match checked files",
+    "storage": "Released rules match checked files",
+    "scope": "Verified existing Firebase rules after application push. No additional rules or data changes."
+  },
+  "publicGetOnly": {
+    "widths": [
+      1440,
+      390
+    ],
+    "paths": [
+      "/",
+      "/examples",
+      "/examples/chef"
+    ],
+    "status": 200,
+    "homeCovers": 8,
+    "galleryEntries": 8,
+    "filters": [
+      "interior"
+    ],
+    "pair": {
+      "pixels": [
+        1254,
+        625
+      ],
+      "keyboard": [
+        50,
+        51
+      ]
+    },
+    "choicePrefills": [
+      "interior",
+      "chef"
+    ],
+    "writesSent": 0,
+    "errors": [],
+    "publicAssets": [
+      "/examples/chef OK",
+      "/examples/diver OK",
+      "/examples/director OK",
+      "/examples/trainer OK",
+      "/examples/cafe OK",
+      "/examples/florist OK",
+      "/examples/photographer OK",
+      "/examples/interior OK",
+      "chef-1 identical to commit 40122",
+      "cafe-2 identical to commit 30354",
+      "florist-5 identical to commit 37588",
+      "interior-5 identical to commit 84266",
+      "interior-6 identical to commit 93356",
+      "/modu-visitor/activate-I6H6SOFB.js 200 public, max-age=31536000, immutable",
+      "/modu-visitor/chunk-R7SCFGCS.js 200 public, max-age=31536000, immutable",
+      "/modu-visitor/chunk-JPIDUF7R.js 200 public, max-age=31536000, immutable",
+      "/modu-visitor/chunk-OOJM4CTU.js 200 public, max-age=31536000, immutable",
+      "/modu-visitor/original-FEPSV6IL.css 200 public, max-age=31536000, immutable",
+      "/brand/mark.svg 200 public, max-age=0, must-revalidate",
+      "/favicon.ico 200 public, max-age=0, must-revalidate"
+    ],
+    "editor": {
+      "route": "/dashboard/editor",
+      "status": 200,
+      "resources": 33,
+      "css": [
+        "0gd10xen0ilnf.css"
+      ],
+      "js": [
+        "0s2f_tlflp6pd.js"
+      ]
+    }
+  },
+  "previous": "5a6bd0bda727a22e47dfb852b87e4d47a649a7fa"
+}

@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>모두페이지 · 제작 화면 비교</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      .series[data-missed="true"] i {
+        background: #b75119;
+      }
+      .series[data-missed="true"] b,
+      .series small strong {
+        color: #913909;
+      }
+      .series small span {
+        display: inline-block;
+        font-weight: 640;
+        color: #913909;
+        margin-inline-start: 12px;
+      }
+      body {
+        margin: 0;
+        background: #f6f5f1;
+        color: #171b1d;
+        font:
+          16px/1.55 "Pretendard",
+          "Apple SD Gothic Neo",
+          "Malgun Gothic",
+          sans-serif;
+        letter-spacing: -0.035em;
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+      }
+      main {
+        width: min(1340px, 92%);
+        margin: 40px auto 80px;
+      }
+      header {
+        display: flex;
+        gap: 18px;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 18px;
+        border-bottom: 1px solid #cececb;
+      }
+      header b {
+        font:
+          800 22px/1.2 Arial,
+          sans-serif;
+        letter-spacing: -1.4px;
+      }
+      header b i {
+        color: #c03912;
+        margin-right: 7px;
+        font-weight: 900;
+        letter-spacing: -1px;
+      }
+      header span {
+        font-size: 14px;
+        color: #575858;
+        text-align: right;
+      }
+      h1 {
+        font-size: clamp(28px, 3.7vw, 56px);
+        text-wrap: balance;
+        letter-spacing: -0.07em;
+        line-height: 1.23;
+        margin: 42px 0 12px;
+      }
+      #intro {
+        max-width: 64ch;
+        margin: 0 0 30px;
+        line-height: 1.7;
+        color: #4a5051;
+      }
+      button {
+        font: inherit;
+        letter-spacing: inherit;
+        color: inherit;
+        cursor: pointer;
+        border: 0;
+        background: none;
+        min-height: 44px;
+        padding: 9px 15px;
+        border-radius: 9px;
+      }
+      button:focus-visible,
+      a:focus-visible {
+        outline: 3px solid #b94716;
+        outline-offset: 3px;
+      }
+      button:hover {
+        background: #e6e6e3;
+      }
+      button[aria-pressed="true"] {
+        background: #1e2325;
+        color: white;
+      }
+      .tools,
+      .options,
+      .size,
+      dialog nav {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+      .tools {
+        justify-content: space-between;
+        gap: 12px 20px;
+        padding-bottom: 20px;
+      }
+      .options {
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .size {
+        background: white;
+        border: 1px solid #ddded9;
+        border-radius: 12px;
+        padding: 3px;
+      }
+      .size button {
+        font-size: 14px;
+      }
+      section {
+        margin-bottom: 42px;
+      }
+      h2 {
+        font-size: clamp(20px, 2vw, 27px);
+        margin: 10px 0 5px;
+        letter-spacing: -0.05em;
+      }
+      section p {
+        margin: 0 0 16px;
+        color: #535655;
+        font-size: 15px;
+      }
+      #metrics {
+        background: #fff;
+        border-radius: 14px;
+        padding: clamp(14px, 3vw, 42px);
+      }
+      #metrics h2 {
+        margin-top: 0;
+      }
+      #metrics label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 8px 0;
+        font-weight: 700;
+      }
+      .lab-fields {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 32px;
+        margin-bottom: 12px;
+      }
+      #metrics select {
+        color: inherit;
+        font: inherit;
+        border-radius: 8px;
+        border: 1px solid #c6c7c4;
+        background: white;
+        padding: 9px 12px;
+        min-height: 44px;
+        min-width: 0;
+        max-width: 100%;
+      }
+      #metric-hint {
+        color: #275451;
+      }
+      #chart {
+        max-width: 1060px;
+        margin-bottom: 30px;
+      }
+      .series {
+        display: grid;
+        grid-template-columns: minmax(155px, 22%) 1fr 115px;
+        gap: 8px 16px;
+        align-items: center;
+        padding: 16px 0;
+        border-top: 1px solid #e3e5e2;
+        font-size: 15px;
+        font-variant-numeric: tabular-nums;
+      }
+      .series b {
+        text-align: right;
+        font-size: 18px;
+      }
+      .series small {
+        grid-column: 2/-1;
+        color: #535655;
+        font-size: 13px;
+      }
+      .track {
+        height: 12px;
+        border-radius: 3px;
+        background: #eceeec;
+      }
+      .track i {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: #186456;
+      }
+      .series[data-key="prior"] i,
+      .series[data-key="plain"] i,
+      .series[data-key="final-static"] i {
+        background: #78828a;
+      }
+      @media (max-width: 760px) {
+        .series {
+          grid-template-columns: 1fr auto;
+          gap: 6px;
+        }
+        .series small span {
+          display: block;
+          margin: 2px 0 0;
+        }
+        .series small,
+        .track {
+          grid-column: 1/-1;
+        }
+        .track {
+          grid-row: 2;
+        }
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 32px 24px;
+      }
+      figure {
+        margin: 0;
+        min-width: 0;
+      }
+      figure button {
+        display: block;
+        padding: 0;
+        border: 1px solid #d9dad5;
+        overflow: hidden;
+        width: 100%;
+        border-radius: 12px;
+        transition: border-color 0.12s;
+      }
+      figure button:hover {
+        border-color: #c34a1a;
+      }
+      figure img {
+        width: 100%;
+        height: auto;
+        display: block;
+        background: white;
+      }
+      figcaption {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        margin-top: 9px;
+        font-size: 16px;
+      }
+      figcaption b {
+        white-space: nowrap;
+        font-size: 15px;
+      }
+      figcaption span {
+        font-size: 14px;
+        color: #55575b;
+      }
+      #results[data-size="phone"] .grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      #results[data-size="phone"] .grid.pair {
+        max-width: 820px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      #results[data-size="phone"] figcaption {
+        display: block;
+      }
+      #results[data-size="phone"] figcaption b {
+        display: block;
+      }
+      footer {
+        border-top: 1px solid #d4d4d4;
+        color: #555;
+        line-height: 1.75;
+        padding-top: 20px;
+        font-size: 14px;
+      }
+      a {
+        color: #993312;
+        text-underline-offset: 4px;
+      }
+      dialog {
+        border: 0;
+        padding: 0;
+        border-radius: 12px;
+        background: white;
+        width: min(96vw, 1780px);
+        max-width: none;
+        height: 94dvh;
+        max-height: none;
+        color: inherit;
+      }
+      dialog::backdrop {
+        background: #14181bd9;
+      }
+      dialog[open] {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+      }
+      dialog nav {
+        padding: 10px 14px;
+      }
+      nav strong {
+        margin-right: auto;
+        overflow-wrap: anywhere;
+      }
+      nav button {
+        padding: 9px 12px;
+        font-size: 15px;
+        background: #f2f2f0;
+      }
+      #zoom {
+        background: #e7e7e4;
+        display: grid;
+        grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+        overflow: auto;
+        place-items: safe center;
+      }
+      #zoom img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        display: block;
+        margin: auto;
+      }
+      #zoom[data-actual="true"] img {
+        max-width: none;
+        max-height: none;
+      }
+      #zoom[data-actual="true"] {
+        display: block;
+      }
+      @media (max-width: 965px) {
+        #results[data-size="phone"] .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        #results[data-size="desktop"] .grid {
+          grid-template-columns: 1fr;
+        }
+        nav strong {
+          flex-basis: 100%;
+          font-size: 14px;
+        }
+      }
+      @media (max-width: 630px) {
+        main {
+          margin-top: 22px;
+        }
+        h1 {
+          margin-top: 24px;
+        }
+        header span,
+        footer {
+          font-size: 13px;
+        }
+        .options {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          width: 100%;
+          font-size: 14px;
+        }
+        .options button {
+          padding-inline: 4px;
+          background: #e6e8e6;
+        }
+        .options button[aria-pressed="true"] {
+          background: #1e2325;
+        }
+        .size {
+          width: 100%;
+        }
+        .size button {
+          flex: 1;
+        }
+        .grid {
+          gap: 24px 12px;
+        }
+        figcaption {
+          display: block;
+        }
+        figcaption b {
+          display: block;
+        }
+        nav button {
+          font-size: 14px;
+          padding: 8px;
+        }
+        dialog nav {
+          padding: 10px 8px;
+        }
+      }
+      @media (max-width: 420px) {
+        #results[data-size="phone"] .grid,
+        #results[data-size="phone"] .grid.pair {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <b><i>///</i>modu.page</b><span>제작 경험 개선 · 화면 기록</span>
+      </header>
+      <h1>만들기 전부터 보이는 내 사이트</h1>
+      <p id="intro">
+        첫 화면부터 발행과 복원까지 브라우저에서 직접 캡처했습니다. 화면을 선택하면 원본 크기로 볼 수
+        있습니다.
+      </p>
+      <div class="tools">
+        <div role="group" aria-label="비교 주제" class="options">
+          <button data-set="change">홈과 편집기 전후</button>
+          <button data-set="cases">예시 사이트 전후</button>
+          <button data-set="examples">업종별 예시</button>
+          <button data-set="same">같은 내용, 8개 디자인</button>
+          <button data-set="editing">편집과 복구</button>
+          <button data-set="performance">공개 사이트 속도</button>
+        </div>
+        <div role="group" aria-label="화면 크기" class="size">
+          <button data-size="desktop">PC</button><button data-size="phone">휴대전화</button>
+        </div>
+      </div>
+      <div id="results"></div>
+      <section id="metrics" hidden>
+        <h2>방문자에게 보이는 첫 화면</h2>
+        <p>
+          로컬 프로덕션 빌드에서 Lighthouse로 PC와 휴대전화 환경을 각각 3번씩 측정했습니다. 굵은 숫자는
+          중앙값이고 막대 아래에는 측정값을 실행한 순서대로 표시했습니다.
+        </p>
+        <div class="lab-fields">
+          <label>
+            비교 대상
+            <select id="sample">
+              <option value="last">최종 결과</option>
+              <option value="changes">사진 최적화 전후</option>
+              <option value="first">1차 개편</option>
+            </select>
+          </label>
+          <label>
+            측정 항목
+            <select id="metric">
+              <option value="LCP">주요 콘텐츠 표시 시간</option>
+              <option value="score">성능 점수</option>
+              <option value="FCP">첫 콘텐츠 표시 시간</option>
+              <option value="CLS">레이아웃 이동</option>
+              <option value="TBT">작업 차단 시간</option>
+              <option value="bytes">총 전송량</option>
+              <option value="JS">자바스크립트 전송량</option>
+            </select>
+          </label>
+        </div>
+        <p id="metric-hint"></p>
+        <div id="chart" aria-live="polite"></div>
+        <p>
+          1차 개편과 최종 결과에는 같은 카페의 글과 사진을 사용했습니다. 카페의 정적 사본은 사진과
+          본문이 같고, 문의나 사진 확대에 필요한 스크립트를 실행하지 않습니다. 31장 사례는 별도 사이트입니다.
+        </p>
+        <p>
+          모두 로컬 실험 결과입니다. 실제 방문자의 반응성 지표인 INP와 운영 환경의 통신 시간을 나타내지
+          않습니다.
+        </p>
+      </section>
+      <footer>
+        데모 계정과 가상 업체를 이용한 로컬 프로덕션 빌드의 기록입니다. 참여자 사용성 조사나 실기기 측정은
+        포함하지 않았습니다. <a href="REPORT.md">검사 결과와 한계 보기</a>
+      </footer>
+    </main>
+    <dialog aria-labelledby="title">
+      <nav>
+        <strong id="title"></strong><button id="prev">이전</button><button id="next">다음</button
+        ><button id="scale">원본 크기</button><button id="close">닫기</button>
+      </nav>
+      <div id="zoom" tabindex="0" role="region" aria-label="화면 확대 보기"><img alt="" /></div>
+    </dialog>
+    <script id="screens" type="application/json">
+      {}
+    </script>
+    <script id="lab-data" type="application/json">{"prior":{"mobile":[{"score":98,"FCP":1511,"LCP":2053,"CLS":0,"TBT":71,"JS":90578,"bytes":514422},{"score":99,"FCP":1513,"LCP":2056,"CLS":0,"TBT":42,"JS":90578,"bytes":514422},{"score":99,"FCP":1504,"LCP":1894,"CLS":0,"TBT":62,"JS":90578,"bytes":514422}],"desktop":[{"score":99,"FCP":603,"LCP":763,"CLS":0.000670124423122782,"TBT":0,"JS":90578,"bytes":532770},{"score":99,"FCP":754,"LCP":874,"CLS":0.0006974129949922148,"TBT":0,"JS":90578,"bytes":532770},{"score":100,"FCP":438,"LCP":637,"CLS":0.000670124423122782,"TBT":0,"JS":90578,"bytes":532770}]},"final-legacy":{"mobile":[{"score":99,"FCP":1494,"LCP":2033,"CLS":0.00029636282145773413,"TBT":31,"JS":93070,"bytes":518298},{"score":99,"FCP":1470,"LCP":2004,"CLS":0.0004925974840681674,"TBT":20,"JS":93070,"bytes":518298},{"score":99,"FCP":1480,"LCP":2015,"CLS":0.000450986853529914,"TBT":29,"JS":93070,"bytes":518298}],"desktop":[{"score":100,"FCP":396,"LCP":588,"CLS":0.000670124423122782,"TBT":0,"JS":93070,"bytes":536646},{"score":99,"FCP":615,"LCP":775,"CLS":0.000670124423122782,"TBT":0,"JS":93070,"bytes":536646},{"score":99,"FCP":711,"LCP":871,"CLS":0.0006974129949922148,"TBT":0,"JS":93070,"bytes":536646}]},"final-cover":{"mobile":[{"score":94,"FCP":1463,"LCP":2782,"CLS":0,"TBT":112,"JS":93070,"bytes":355848},{"score":95,"FCP":1459,"LCP":2749,"CLS":0,"TBT":69,"JS":93070,"bytes":355848},{"score":96,"FCP":1442,"LCP":2721,"CLS":0,"TBT":57,"JS":93070,"bytes":355848}],"desktop":[{"score":100,"FCP":362,"LCP":662,"CLS":0,"TBT":0,"JS":93070,"bytes":409164},{"score":100,"FCP":354,"LCP":654,"CLS":0,"TBT":0,"JS":93070,"bytes":409164},{"score":100,"FCP":343,"LCP":643,"CLS":0,"TBT":0,"JS":93070,"bytes":409164}]},"final-second":{"mobile":[{"score":95,"FCP":1459,"LCP":2778,"CLS":0,"TBT":95,"JS":93070,"bytes":355848},{"score":97,"FCP":1386,"LCP":2474,"CLS":0,"TBT":13,"JS":93070,"bytes":355848},{"score":97,"FCP":1412,"LCP":2501,"CLS":0,"TBT":18,"JS":93070,"bytes":355848}],"desktop":[{"score":100,"FCP":357,"LCP":657,"CLS":0,"TBT":0,"JS":93070,"bytes":409164},{"score":100,"FCP":358,"LCP":658,"CLS":0,"TBT":0,"JS":93070,"bytes":409164},{"score":100,"FCP":349,"LCP":649,"CLS":0,"TBT":0,"JS":93070,"bytes":409164}]},"final-static":{"mobile":[{"score":100,"FCP":1058,"LCP":1427,"CLS":0,"TBT":23,"JS":0,"bytes":256956},{"score":100,"FCP":907,"LCP":1432,"CLS":0,"TBT":5,"JS":0,"bytes":256956},{"score":100,"FCP":912,"LCP":1434,"CLS":0,"TBT":5,"JS":0,"bytes":256956}],"desktop":[{"score":100,"FCP":258,"LCP":498,"CLS":0,"TBT":0,"JS":0,"bytes":311119},{"score":100,"FCP":276,"LCP":516,"CLS":0,"TBT":0,"JS":0,"bytes":311119},{"score":100,"FCP":262,"LCP":515,"CLS":0,"TBT":0,"JS":0,"bytes":311119}]},"final-many":{"mobile":[{"score":98,"FCP":1404,"LCP":2390,"CLS":0,"TBT":61,"JS":93070,"bytes":207979},{"score":98,"FCP":1383,"LCP":2343,"CLS":0,"TBT":24,"JS":93070,"bytes":207979},{"score":98,"FCP":1378,"LCP":2329,"CLS":0,"TBT":26,"JS":93070,"bytes":207979}],"desktop":[{"score":100,"FCP":353,"LCP":633,"CLS":0,"TBT":0,"JS":93070,"bytes":395838},{"score":100,"FCP":350,"LCP":650,"CLS":0,"TBT":0,"JS":93070,"bytes":395838},{"score":100,"FCP":347,"LCP":647,"CLS":0,"TBT":0,"JS":93070,"bytes":395838}]},"modern":{"mobile":[{"score":98,"FCP":1396,"LCP":2181,"CLS":0,"TBT":11,"JS":93072,"bytes":378575},{"score":98,"FCP":1403,"LCP":2265,"CLS":0,"TBT":12,"JS":93072,"bytes":378575},{"score":96,"FCP":1388,"LCP":2635,"CLS":0,"TBT":22,"JS":93072,"bytes":378575}],"desktop":[{"score":100,"FCP":380,"LCP":700,"CLS":0,"TBT":0,"JS":93072,"bytes":427970},{"score":100,"FCP":385,"LCP":705,"CLS":0,"TBT":0,"JS":93072,"bytes":427970},{"score":100,"FCP":386,"LCP":706,"CLS":0,"TBT":0,"JS":93072,"bytes":427970}]},"recheck":{"mobile":[{"score":97,"FCP":1405,"LCP":2575,"CLS":0,"TBT":20,"JS":93072,"bytes":378575},{"score":98,"FCP":1458,"LCP":2324,"CLS":0,"TBT":16,"JS":93072,"bytes":378575},{"score":97,"FCP":1432,"LCP":2598,"CLS":0,"TBT":16,"JS":93072,"bytes":378575}],"desktop":[{"score":100,"FCP":390,"LCP":710,"CLS":0,"TBT":0,"JS":93072,"bytes":427970},{"score":100,"FCP":360,"LCP":680,"CLS":0,"TBT":0,"JS":93072,"bytes":427970},{"score":100,"FCP":387,"LCP":707,"CLS":0,"TBT":0,"JS":93072,"bytes":427970}]},"many":{"mobile":[{"score":98,"FCP":1386,"LCP":2357,"CLS":0,"TBT":34,"JS":93072,"bytes":207969},{"score":98,"FCP":1398,"LCP":2358,"CLS":0,"TBT":21,"JS":93072,"bytes":207969},{"score":98,"FCP":1390,"LCP":2351,"CLS":0,"TBT":24,"JS":93072,"bytes":207969}],"desktop":[{"score":100,"FCP":365,"LCP":665,"CLS":0,"TBT":0,"JS":93072,"bytes":395828},{"score":100,"FCP":368,"LCP":668,"CLS":0,"TBT":0,"JS":93072,"bytes":395828},{"score":100,"FCP":372,"LCP":672,"CLS":0,"TBT":0,"JS":93072,"bytes":395828}]},"current":{"mobile":[{"score":98,"FCP":1462,"LCP":2014,"CLS":0,"TBT":112,"JS":93072,"bytes":518290},{"score":99,"FCP":1510,"LCP":2052,"CLS":0,"TBT":38,"JS":93072,"bytes":518290},{"score":99,"FCP":1482,"LCP":2019,"CLS":0.0001288233112167156,"TBT":72,"JS":93072,"bytes":518290}],"desktop":[{"score":99,"FCP":597,"LCP":757,"CLS":0.0006974129949922148,"TBT":0,"JS":93072,"bytes":536638},{"score":99,"FCP":723,"LCP":883,"CLS":0.0006974129949922148,"TBT":0,"JS":93072,"bytes":536638},{"score":100,"FCP":426,"LCP":623,"CLS":0.0006974129949922148,"TBT":0,"JS":93072,"bytes":536638}]},"plain":{"mobile":[{"score":100,"FCP":1103,"LCP":1661,"CLS":0,"TBT":0,"JS":0,"bytes":279709},{"score":99,"FCP":948,"LCP":1398,"CLS":0,"TBT":119,"JS":0,"bytes":279709},{"score":99,"FCP":935,"LCP":1385,"CLS":0,"TBT":122,"JS":0,"bytes":279709}],"desktop":[{"score":100,"FCP":265,"LCP":545,"CLS":0,"TBT":0,"JS":0,"bytes":329946},{"score":100,"FCP":276,"LCP":535,"CLS":0,"TBT":0,"JS":0,"bytes":329946},{"score":100,"FCP":262,"LCP":522,"CLS":0,"TBT":0,"JS":0,"bytes":329946}]}}</script>
+    <script>
+      const themes = [
+        ["cinema", "시네마", "한 장의 사진 위에 큰 명조 제목을 얹었습니다."],
+        ["ocean", "오션", "넓은 사진과 아래쪽 제목, 둥근 모서리로 시선을 이끕니다."],
+        ["studio", "스튜디오", "아치형 사진과 왼쪽 글을 나란히 놓았습니다."],
+        ["motion", "모션", "굵은 글자와 선명한 버튼으로 첫 행동을 강조합니다."],
+        ["press", "프레스", "큰 제호 아래에 가로 사진을 펼칩니다."],
+        ["bloom", "블룸", "둥근 사진과 부드러운 여백을 조합했습니다."],
+        ["archive", "아카이브", "사진과 정보를 분리한 지면에 목록을 이어갑니다."],
+        ["noir", "누아르", "어두운 사진 한가운데에 작은 표제와 제목을 놓았습니다."],
+      ];
+      const industries = [
+        ["chef", "셰프", "계절의 다섯 접시를 고르고 다이닝 문의로 이동합니다."],
+        ["florist", "꽃집", "꽃다발과 꽃바구니를 비교하고 주문할 꽃을 고릅니다."],
+        ["diver", "프리다이빙", "신청 가능한 강습을 일정에서 찾습니다."],
+        ["director", "디렉터", "작품 상세에서 제작 과정을 본 뒤 협업을 제안합니다."],
+        ["trainer", "트레이너", "운동 프로그램을 골라 체험을 문의합니다."],
+        ["cafe", "카페", "가격과 메뉴를 보고 포장이나 방문을 문의합니다."],
+        ["photographer", "사진작가", "갤러리를 넘기고 마음에 드는 사진으로 촬영을 의뢰합니다."],
+        ["interior", "인테리어", "시공 전후를 한 화면에서 비교하고 견적을 문의합니다."],
+      ];
+      function groups(view, phone) {
+        const w = phone ? "390" : "1440",
+          suffix = phone ? "-mobile" : "";
+        if (view === "cases")
+          return [
+            [
+              "셰프의 저녁 코스",
+              "같은 셰프의 사진 영역입니다. 새 예시에서 두 번째 접시를 골랐습니다.",
+              [
+                ["old-case-chef-" + w, "변경 전", "사진과 짧은 설명을 차례로 봅니다."],
+                ["new-case-chef-" + w, "변경 후", "접시를 골라 재료와 설명을 보고 다이닝을 문의합니다."],
+              ],
+            ],
+            [
+              "꽃집의 주문 상담",
+              "꽃을 고르는 사람의 입장에서 상품 이름과 쓰임새를 확인합니다.",
+              [
+                ["old-case-florist-" + w, "변경 전", "기존 꽃집의 사진 목록입니다."],
+                [
+                  "new-case-florist-" + w,
+                  "변경 후",
+                  "꽃바구니를 선택한 채 주문 상담으로 이동할 수 있습니다.",
+                ],
+              ],
+            ],
+            [
+              "인테리어의 첫 작업 사진",
+              "각 버전의 첫 번째 작업을 눌러 상세 화면을 열었습니다.",
+              [
+                ["old-case-interior-" + w, "변경 전", "사진 한 장을 확대해 봅니다."],
+                [
+                  "new-case-interior-" + w,
+                  "변경 후",
+                  "같은 방의 전후를 비교하고 작업 설명을 읽을 수 있습니다.",
+                ],
+              ],
+            ],
+          ];
+        if (view === "same")
+          return [
+            [
+              "온유 커피의 여덟 가지 모습",
+              "같은 사진과 문구를 유지한 채 디자인을 변경하고 공개했습니다.",
+              themes.map(([key, label, desc]) => ["design-" + key + suffix, label, desc]),
+            ],
+          ];
+        if (view === "examples")
+          return [
+            [
+              "업종에 따라 달라지는 첫인상",
+              "각기 다른 가상 업체의 첫 화면입니다.",
+              industries.map(([key, label, desc]) => ["site-" + key + "-" + w, label, desc]),
+            ],
+            [
+              "방문자가 할 수 있는 일",
+              "실제 문의를 보내지 않고 예시 안에서 체험할 수 있습니다.",
+              [
+                ["choice-chef-" + w, "코스 선택", "다섯 가지 요리 중 다음 접시를 골랐습니다."],
+                ["inquiry-" + w, "꽃 주문", "선택한 꽃 이름과 작성 중이던 요청을 함께 남깁니다."],
+                ["detail-interior-" + w, "전후 비교", "가상의 방을 같은 시점에서 바라본 두 이미지입니다."],
+                ["detail-director-" + w, "제작 이야기", "한 장의 작업 사진에 설명과 의뢰 경로를 연결합니다."],
+              ],
+            ],
+          ];
+        if (view === "editing")
+          return [
+            [
+              "사진과 글을 내 것으로",
+              "선택한 내용만 적용하고 공개 전에 다시 확인할 수 있습니다.",
+              [
+                ["guided-" + w + "-quick", "시작", "가입 전에 내 사진과 문구를 넣습니다."],
+                ["guided-" + w + "-map", "전체 구성", "전체 순서와 현재 위치를 확인합니다."],
+                ["version-" + w + "-writing", "문구 추천", "글감을 바탕으로 만든 문장을 고릅니다."],
+                ["version-" + w + "-palette", "추천 색", "사진을 바탕으로 색을 고릅니다."],
+                ["version-" + w + "-publish-check", "공개 전 점검", "선택 사항과 필수 확인을 구분합니다."],
+                ["version-" + w + "-sample-photos", "예시 확인", "남은 예시 사진이 있는 영역을 찾습니다."],
+                ["sample-names-msedge-" + w, "예시 이름", "이름을 바꾸고 나서도 소개나 사진 설명에 남은 예시 이름을 확인합니다."],
+                ["version-" + w + "-list", "이전 버전", "최근 기록을 선택합니다."],
+                ["version-" + w + "-preview", "복원 전 확인", "방문자가 보는 화면은 공개 전까지 유지됩니다."],
+              ],
+            ],
+          ];
+        return [
+          [
+            "처음 만나는 홈",
+            "직전 릴리스와 새 홈의 같은 화면 폭을 비교했습니다.",
+            [
+              ["old-home-" + w, "변경 전", "표지를 보고 디자인 이름을 선택했습니다."],
+              ["home-" + w, "변경 후", "업종을 고르고 내 사진으로 미리 볼 수 있습니다."],
+            ],
+          ],
+          [
+            "예시를 찾는 방법",
+            "같은 예시 목록 주소를 열었습니다.",
+            [
+              ["old-gallery-" + w, "변경 전", "홈의 회전식 목록으로 이동했습니다."],
+              ["gallery-" + w, "변경 후", "목적, 업종, 분위기로 찾고 이 브라우저에 저장합니다."],
+            ],
+          ],
+          [
+            "제작 화면",
+            "탭형 사이트를 만들 수 있던 초기 버전과 현재 제작기의 예시입니다. 서로 다른 업종으로 시작했습니다.",
+            [
+              [
+                phone ? "before-mobile" : "before-editor",
+                "초기 버전",
+                "내용, 디자인, 메뉴, 사진과 공유를 전환했습니다.",
+              ],
+              [
+                phone ? "after-mobile-editor" : "after-editor",
+                "변경 후",
+                "편집 화면에서 사진을 바꾸고 공개·공유는 상단에서 따로 합니다.",
+              ],
+            ],
+          ],
+        ];
+      }
+      const get = (id) => document.getElementById(id);
+      const lab = JSON.parse(get("lab-data").textContent);
+      const screens = JSON.parse(get("screens").textContent);
+      function displayPhoto(image, file) {
+        image.dataset.file = file;
+        image.src = screens[file] || "screens/" + file + ".jpg";
+      }
+      const labels = {
+        "prior": "기존 사이트 · 개편 전",
+        "current": "기존 사이트 · 1차",
+        "modern": "카페 · 1차",
+        "recheck": "카페 · 1차 재검사",
+        "plain": "카페 · 1차 정적 사본",
+        "many": "사진 31장 · 1차",
+        "final-legacy": "기존 사이트 · 최종",
+        "final-cover": "카페 · 최종",
+        "final-second": "카페 · 최종 재검사",
+        "final-static": "카페 · 최종 정적 사본",
+        "final-many": "사진 31장 · 최종",
+      };
+      const views = {
+        last: ["prior", "final-legacy", "final-cover", "final-second", "final-static", "final-many"],
+        changes: ["modern", "final-cover", "recheck", "final-second", "many", "final-many"],
+        first: ["prior", "current", "modern", "recheck", "plain", "many"],
+      };
+      const indicators = {
+        LCP: ["LCP는 화면에서 가장 큰 콘텐츠가 나타나는 시간입니다. 목표는 2.5초 이내입니다.", "초", 1000, 3],
+        score: ["Lighthouse 성능 점수입니다. 100점 만점에 90점 이상이 목표입니다.", "점", 1, 0],
+        FCP: ["FCP는 첫 글이나 그림이 화면에 나타나는 시간입니다.", "초", 1000, 3],
+        CLS: ["CLS는 로딩 중에 요소가 갑자기 움직이는 정도입니다. 목표는 0.1 이하입니다.", "", 1, 5],
+        TBT: [
+          "TBT는 긴 작업 때문에 브라우저가 입력에 바로 응답하기 어려운 시간을 합친 값입니다.",
+          "ms",
+          1,
+          0,
+        ],
+        bytes: ["첫 화면을 표시하는 동안 전송된 데이터의 합계입니다.", "KiB", 1024, 1],
+        JS: ["처음 불러온 스크립트의 전송 크기입니다.", "KiB", 1024, 1],
+      };
+      function plot() {
+        const metric = get("metric").value;
+        const [note, unit, scale, digits] = indicators[metric];
+        const fails = (n) =>
+          (metric === "LCP" && n > 2500) ||
+          (metric === "score" && n < 90) ||
+          (metric === "CLS" && n > 0.1);
+        const format = (n) =>
+          Number((n / scale).toFixed(digits)).toLocaleString("ko-KR", { maximumFractionDigits: digits }) +
+          unit;
+        const device = size === "phone" ? "mobile" : "desktop";
+        const series = views[get("sample").value].map((key) => {
+          const title = labels[key];
+          const samples = lab[key][device].map((s) => s[metric]);
+          const median = [...samples].sort((a, b) => a - b)[1];
+          return { key, title, samples, median };
+        });
+        const max = metric === "score" ? 100 : Math.max(0.000001, ...series.map((s) => s.median));
+        get("metric-hint").textContent = (size === "phone" ? "휴대전화" : "PC") + " · " + note;
+        get("chart").replaceChildren();
+        for (const s of series) {
+          const row = document.createElement("div");
+          row.className = "series";
+          row.dataset.key = s.key;
+          const title = document.createElement("span");
+          title.textContent = s.title;
+          const track = document.createElement("div");
+          track.className = "track";
+          const bar = document.createElement("i");
+          bar.style.width = (100 * s.median) / max + "%";
+          track.append(bar);
+          const value = document.createElement("b");
+          value.textContent = format(s.median);
+          value.dataset.median = s.median;
+          const raw = document.createElement("small");
+          const count = s.samples.filter(fails).length;
+          row.dataset.missed = String(fails(s.median));
+          s.samples.forEach((n, i) => {
+            if (i) raw.append("  /  ");
+            if (fails(n)) {
+              const highlight = document.createElement("strong");
+              highlight.textContent = format(n);
+              raw.append(highlight);
+            } else {
+              raw.append(format(n));
+            }
+          });
+          if (count) {
+            const missed = document.createElement("span");
+            missed.textContent = s.samples.length + "회 중 " + count + "회 목표 미달";
+            raw.append(missed);
+          }
+          row.append(title, track, value, raw);
+          get("chart").append(row);
+        }
+      }
+      get("metric").onchange = plot;
+      get("sample").onchange = plot;
+      let set = "change",
+        size = innerWidth < 700 ? "phone" : "desktop",
+        slides = [],
+        current = 0;
+      const dlg = document.querySelector("dialog"),
+        large = get("zoom").querySelector("img");
+      function scale(actual) {
+        get("zoom").dataset.actual = String(actual);
+        get("scale").textContent = actual ? "화면 맞춤" : "원본 크기";
+        get("zoom").scrollTo(0, 0);
+      }
+      function view(index) {
+        current = (index + slides.length) % slides.length;
+        const [file, title, desc] = slides[current];
+        displayPhoto(large, file);
+        large.alt = desc;
+        get("title").textContent = title + " · " + (current + 1) + " / " + slides.length;
+        scale(false);
+        if (!dlg.open) {
+          dlg.showModal();
+          get("close").focus();
+        }
+      }
+      function show() {
+        const root = get("results");
+        root.replaceChildren();
+        root.dataset.size = size;
+        slides = [];
+        document
+          .querySelectorAll("button[data-set]")
+          .forEach((b) => b.setAttribute("aria-pressed", b.dataset.set === set));
+        document
+          .querySelectorAll("button[data-size]")
+          .forEach((b) => b.setAttribute("aria-pressed", b.dataset.size === size));
+        get("metrics").hidden = set !== "performance";
+        if (set === "performance") return plot();
+        for (const [heading, desc, rows] of groups(set, size === "phone")) {
+          const section = document.createElement("section");
+          const title = document.createElement("h2");
+          title.textContent = heading;
+          const text = document.createElement("p");
+          text.textContent = desc;
+          const grid = document.createElement("div");
+          grid.className = rows.length === 2 ? "grid pair" : "grid";
+          for (const [file, tag, detail] of rows) {
+            const i = slides.push([file, heading + " · " + tag, detail]) - 1;
+            const figure = document.createElement("figure"),
+              btn = document.createElement("button"),
+              img = new Image();
+            displayPhoto(img, file);
+            img.alt = heading + " · " + tag;
+            btn.setAttribute("aria-label", img.alt + " 확대");
+            btn.setAttribute("aria-haspopup", "dialog");
+            btn.onclick = () => view(i);
+            btn.append(img);
+            const caption = document.createElement("figcaption"),
+              b = document.createElement("b"),
+              span = document.createElement("span");
+            b.textContent = tag;
+            span.textContent = detail;
+            caption.append(b, span);
+            figure.append(btn, caption);
+            grid.append(figure);
+          }
+          section.append(title, text, grid);
+          root.append(section);
+        }
+      }
+      document.querySelectorAll(".tools button").forEach(
+        (b) =>
+          (b.onclick = () => {
+            set = b.dataset.set || set;
+            size = b.dataset.size || size;
+            show();
+          }),
+      );
+      get("close").onclick = () => dlg.close();
+      get("next").onclick = () => view(current + 1);
+      get("prev").onclick = () => view(current - 1);
+      get("scale").onclick = () => scale(get("zoom").dataset.actual !== "true");
+      dlg.onkeydown = (e) => {
+        if (get("zoom").dataset.actual === "true") return;
+        if (e.key === "ArrowRight") view(current + 1);
+        if (e.key === "ArrowLeft") view(current - 1);
+      };
+      show();
+    </script>
+  </body>
+</html>

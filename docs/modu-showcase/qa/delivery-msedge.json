@@ -1,0 +1,302 @@
+{
+  "engine": "msedge",
+  "records": [
+    {
+      "name": "before",
+      "width": 390,
+      "count": 11,
+      "bytes": 299872,
+      "rows": [
+        {
+          "w": 640,
+          "h": 427,
+          "type": "image/webp",
+          "bytes": 33806
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/webp",
+          "bytes": 30904
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/webp",
+          "bytes": 18468
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/webp",
+          "bytes": 17836
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/webp",
+          "bytes": 21780
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/webp",
+          "bytes": 23940
+        },
+        {
+          "w": 640,
+          "h": 427,
+          "type": "image/webp",
+          "bytes": 49404
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/webp",
+          "bytes": 14062
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/webp",
+          "bytes": 28216
+        },
+        {
+          "w": 640,
+          "h": 427,
+          "type": "image/webp",
+          "bytes": 27958
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/webp",
+          "bytes": 33498
+        }
+      ]
+    },
+    {
+      "name": "after",
+      "width": 390,
+      "count": 11,
+      "bytes": 265094,
+      "rows": [
+        {
+          "w": 640,
+          "h": 427,
+          "type": "image/webp",
+          "bytes": 33806
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/avif",
+          "bytes": 25829
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/avif",
+          "bytes": 13301
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/avif",
+          "bytes": 14568
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/avif",
+          "bytes": 16454
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/avif",
+          "bytes": 20014
+        },
+        {
+          "w": 640,
+          "h": 427,
+          "type": "image/webp",
+          "bytes": 49404
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/avif",
+          "bytes": 10106
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/avif",
+          "bytes": 24772
+        },
+        {
+          "w": 640,
+          "h": 427,
+          "type": "image/webp",
+          "bytes": 27958
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/avif",
+          "bytes": 28882
+        }
+      ]
+    },
+    {
+      "name": "before",
+      "width": 1440,
+      "count": 11,
+      "bytes": 299872,
+      "rows": [
+        {
+          "w": 640,
+          "h": 427,
+          "type": "image/webp",
+          "bytes": 33806
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/webp",
+          "bytes": 30904
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/webp",
+          "bytes": 18468
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/webp",
+          "bytes": 17836
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/webp",
+          "bytes": 21780
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/webp",
+          "bytes": 23940
+        },
+        {
+          "w": 640,
+          "h": 427,
+          "type": "image/webp",
+          "bytes": 49404
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/webp",
+          "bytes": 14062
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/webp",
+          "bytes": 28216
+        },
+        {
+          "w": 640,
+          "h": 427,
+          "type": "image/webp",
+          "bytes": 27958
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/webp",
+          "bytes": 33498
+        }
+      ]
+    },
+    {
+      "name": "after",
+      "width": 1440,
+      "count": 11,
+      "bytes": 265094,
+      "rows": [
+        {
+          "w": 640,
+          "h": 427,
+          "type": "image/webp",
+          "bytes": 33806
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/avif",
+          "bytes": 25829
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/avif",
+          "bytes": 13301
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/avif",
+          "bytes": 14568
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/avif",
+          "bytes": 16454
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/avif",
+          "bytes": 20014
+        },
+        {
+          "w": 640,
+          "h": 427,
+          "type": "image/webp",
+          "bytes": 49404
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/avif",
+          "bytes": 10106
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/avif",
+          "bytes": 24772
+        },
+        {
+          "w": 640,
+          "h": 427,
+          "type": "image/webp",
+          "bytes": 27958
+        },
+        {
+          "w": 400,
+          "h": 400,
+          "type": "image/avif",
+          "bytes": 28882
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

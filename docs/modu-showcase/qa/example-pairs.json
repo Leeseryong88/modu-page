@@ -1,0 +1,89 @@
+{
+  "observations": [
+    {
+      "width": 390,
+      "stage": "old",
+      "slug": "chef",
+      "title": "다이닝 기록",
+      "choices": 0
+    },
+    {
+      "width": 390,
+      "stage": "old",
+      "slug": "florist",
+      "title": "꽃과 공간",
+      "choices": 0
+    },
+    {
+      "width": 390,
+      "stage": "old",
+      "slug": "interior",
+      "title": "시공 사례",
+      "choices": 0
+    },
+    {
+      "width": 390,
+      "stage": "new",
+      "slug": "chef",
+      "title": "계절의 다섯 접시",
+      "choices": 5
+    },
+    {
+      "width": 390,
+      "stage": "new",
+      "slug": "florist",
+      "title": "오늘, 어떤 꽃을 보낼까요?",
+      "choices": 3
+    },
+    {
+      "width": 390,
+      "stage": "new",
+      "slug": "interior",
+      "title": "생활이 바뀐 공간",
+      "choices": 0
+    },
+    {
+      "width": 1440,
+      "stage": "old",
+      "slug": "chef",
+      "title": "다이닝 기록",
+      "choices": 0
+    },
+    {
+      "width": 1440,
+      "stage": "old",
+      "slug": "florist",
+      "title": "꽃과 공간",
+      "choices": 0
+    },
+    {
+      "width": 1440,
+      "stage": "old",
+      "slug": "interior",
+      "title": "시공 사례",
+      "choices": 0
+    },
+    {
+      "width": 1440,
+      "stage": "new",
+      "slug": "chef",
+      "title": "계절의 다섯 접시",
+      "choices": 5
+    },
+    {
+      "width": 1440,
+      "stage": "new",
+      "slug": "florist",
+      "title": "오늘, 어떤 꽃을 보낼까요?",
+      "choices": 3
+    },
+    {
+      "width": 1440,
+      "stage": "new",
+      "slug": "interior",
+      "title": "생활이 바뀐 공간",
+      "choices": 0
+    }
+  ],
+  "errors": []
+}

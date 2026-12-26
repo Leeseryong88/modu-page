@@ -1,0 +1,8 @@
+{
+  "checks": [
+    "choose and reorder",
+    "remove reference and undo",
+    "published story, keyboard slider, labelled controls, inquiry and hint"
+  ],
+  "consoleErrors": []
+}

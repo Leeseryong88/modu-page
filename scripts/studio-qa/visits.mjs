@@ -53,9 +53,24 @@ try {
   step = "예시 점검";
   await p.locator(".studio-publish").click();
   const sample = p.locator(".publish-dialog .sample-review");
-  await sample.locator("summary").click();
-  const n = await sample.locator("button").count();
+  await sample.locator(":scope > summary").click();
+  const sampleRows = sample.locator(".sample-scroll button");
+  const n = await sampleRows.count();
   assert(n > 4);
+  const photos = await sampleRows.locator("img").count();
+  assert(photos > 0 && photos < n);
+  await button(sample, "사진 " + photos).click();
+  assert.equal(await sampleRows.count(), photos);
+  assert.equal(await sampleRows.locator("img").count(), photos);
+  await button(sample, "글 " + (n - photos)).click();
+  assert.equal(await sampleRows.count(), n - photos);
+  assert.equal(await sampleRows.locator("img").count(), 0);
+  await button(sample, "전체").click();
+  const group = sample.locator(".sample-scroll details").nth(1);
+  await group.locator("summary").click();
+  await group.locator("button").first().waitFor();
+  assert.equal(await sampleRows.count(), n);
+  checks.push("남은 예시를 영역과 사진·글로 필터링하고 원래 위치로 돌아오기");
   await screen(p, "guided-examples");
   await sample.getByRole("button", { name: /이름 / }).first().click();
   await p.waitForFunction(() => document.activeElement?.dataset?.field === "name");
@@ -63,8 +78,8 @@ try {
   await field(p, "name").fill(title);
   await p.locator(".guide-trigger").click();
   const guide = p.locator(".studio-guide");
-  await guide.locator(".sample-review summary").click();
-  assert.equal(await guide.locator(".sample-review button").count(), n - 1);
+  await guide.locator(".sample-review > summary").click();
+  assert.equal(await guide.locator(".sample-review .sample-scroll button").count(), n - 1);
   await guide.getByRole("button", { name: /대표 사진.*교체/ }).click();
   await p.locator(".library-upload input").setInputFiles("public/images/examples/florist-detail.webp");
   await p.locator(".content-panel").waitFor();
@@ -119,7 +134,9 @@ try {
   await poster.locator("img").waitFor();
   const textOnly = await verifyCard(poster, title);
   await button(poster, "닫기").click();
-  checks.push("대표 사진 해석 실패 시 글로 복구, 두 PNG의 공개 제목·QR 패턴·흰색 여백과 미공개 초안 제외 확인");
+  checks.push(
+    "대표 사진 해석 실패 시 글로 복구, 두 PNG의 공개 제목·QR 패턴·흰색 여백과 미공개 초안 제외 확인",
+  );
   step = "기본 해제와 접근";
   const visitor = await pageFor(390, 844);
   const hits = [];

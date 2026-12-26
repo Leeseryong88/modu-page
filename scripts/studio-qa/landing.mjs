@@ -4,7 +4,7 @@ import { record, pageReady, waitVisiblePhotos, button } from "./actions.mjs";
 
 const p = await pageFor();
 const id = "entry-" + Date.now().toString(36);
-const current = (page) => page.locator('.mp-scene[data-pos="0"]');
+const current = (page) => page.locator('.mp-scene[data-pos="0"]:visible,.mx-hero:visible');
 const selected = (page) => page.locator(".mp-designs [aria-pressed=true]");
 const focused = (item) => item.evaluate((el) => document.activeElement === el);
 const checks = [];
@@ -78,8 +78,12 @@ try {
   assert.match(await faq.locator("p").innerText(), /글과 사진.*표지 버튼/);
   await trigger.scrollIntoViewIfNeeded();
   await trigger.tap();
-  await phone.locator('#modu-menu a[href="/#examples"]').tap();
-  await phone.waitForURL("**/#examples");
+  await phone.locator('#modu-menu a[href="/examples"]').tap();
+  await phone.waitForURL("**/examples");
+  await phone.locator(".gx-grid article").first().waitFor();
+  assert.equal(await phone.locator(".gx-grid article").count(),8);
+  await phone.goto("/#examples");
+  await phone.waitForLoadState("networkidle");
   await phone.waitForTimeout(600);
   checks.push("320~768px 모바일 메뉴의 터치 영역, 초점, 닫기, 도움말과 템플릿 이동");
   await current(phone).scrollIntoViewIfNeeded();
@@ -111,7 +115,8 @@ try {
   assert.equal(await phone.locator(".site-example-dialog").count(), 0);
   await phone.locator(".mp-designs button").nth(6).tap();
   await phone.locator(".mp-designs button").nth(6).and(selected(phone)).waitFor();
-  assert.equal(await current(phone).locator(".pc-archive").count(), 1);
+  assert.equal(await phone.locator('.mx[data-site="photographer"]:visible').count(),1);
+  assert.equal(await current(phone).locator("strong").textContent(),"온유 사진");
   await current(phone).tap();
   await pageReady(phone);
   const title = await phone.locator(".site-example-dialog .pc-name").textContent();

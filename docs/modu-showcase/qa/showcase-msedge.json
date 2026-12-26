@@ -1,0 +1,840 @@
+{
+  "engine": "msedge",
+  "checks": [
+    "8 mobile interactions",
+    "3 filters, bookmark across reload, empty state and reset",
+    "phone, tablet, desktop, full, own photo preview without upload",
+    "8 interactive examples and inquiry contexts on phone and desktop",
+    "14 direct routes at both widths and an in-place resize round trip"
+  ],
+  "report": [
+    {
+      "label": "home",
+      "width": 320,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "gallery",
+      "width": 320,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "chef",
+      "width": 320,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "florist",
+      "width": 320,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "diver",
+      "width": 320,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "director",
+      "width": 320,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "cafe",
+      "width": 320,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "trainer",
+      "width": 320,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "photographer",
+      "width": 320,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "interior",
+      "width": 320,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "home",
+      "width": 375,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "gallery",
+      "width": 375,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "chef",
+      "width": 375,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "florist",
+      "width": 375,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "diver",
+      "width": 375,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "director",
+      "width": 375,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "cafe",
+      "width": 375,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "trainer",
+      "width": 375,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "photographer",
+      "width": 375,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "interior",
+      "width": 375,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "home",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "mobile-choice-0",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "mobile-choice-1",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "mobile-choice-2",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "mobile-choice-3",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "mobile-choice-4",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "mobile-choice-5",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "mobile-choice-6",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "mobile-choice-7",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "gallery",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "chef",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "florist",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "diver",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "director",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "cafe",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "trainer",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "photographer",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "interior",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "home",
+      "width": 430,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "gallery",
+      "width": 430,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "chef",
+      "width": 430,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "florist",
+      "width": 430,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "diver",
+      "width": 430,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "director",
+      "width": 430,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "cafe",
+      "width": 430,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "trainer",
+      "width": 430,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "photographer",
+      "width": 430,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "interior",
+      "width": 430,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "home",
+      "width": 768,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "gallery",
+      "width": 768,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "chef",
+      "width": 768,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "florist",
+      "width": 768,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "diver",
+      "width": 768,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "director",
+      "width": 768,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "cafe",
+      "width": 768,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "trainer",
+      "width": 768,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "photographer",
+      "width": 768,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "interior",
+      "width": 768,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "home",
+      "width": 1024,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "gallery",
+      "width": 1024,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "chef",
+      "width": 1024,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "florist",
+      "width": 1024,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "diver",
+      "width": 1024,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "director",
+      "width": 1024,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "cafe",
+      "width": 1024,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "trainer",
+      "width": 1024,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "photographer",
+      "width": 1024,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "interior",
+      "width": 1024,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "home",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "gallery",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "chef",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "florist",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "diver",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "director",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "cafe",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "trainer",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "photographer",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "interior",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "home",
+      "width": 1920,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "gallery",
+      "width": 1920,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "chef",
+      "width": 1920,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "florist",
+      "width": 1920,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "diver",
+      "width": 1920,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "director",
+      "width": 1920,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "cafe",
+      "width": 1920,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "trainer",
+      "width": 1920,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "photographer",
+      "width": 1920,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "interior",
+      "width": 1920,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-chef",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-florist",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-diver",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-director",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-cafe",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-trainer",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-photographer",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-interior",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-portfolio",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-professional",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-workshop",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-lawyer",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-bookclub",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-moving",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-chef",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-florist",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-diver",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-director",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-cafe",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-trainer",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-photographer",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-interior",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-portfolio",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-professional",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-workshop",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-lawyer",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-bookclub",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "direct-moving",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "resize-chef",
+      "width": 1440,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    },
+    {
+      "label": "resize-chef",
+      "width": 390,
+      "extra": 0,
+      "spill": [],
+      "broken": 0
+    }
+  ],
+  "warn": [],
+  "errors": []
+}

@@ -1,0 +1,31 @@
+{
+  "engine": "webkit",
+  "rows": [
+    {
+      "input": "click",
+      "opened": true,
+      "closed": true
+    },
+    {
+      "input": "pointer",
+      "opened": true,
+      "closed": true
+    },
+    {
+      "input": "key",
+      "opened": true,
+      "closed": true
+    },
+    {
+      "input": "visibility",
+      "opened": true,
+      "closed": true
+    },
+    {
+      "input": "fragment",
+      "opened": true,
+      "closed": true
+    }
+  ],
+  "errors": []
+}

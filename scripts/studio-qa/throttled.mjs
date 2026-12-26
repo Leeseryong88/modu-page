@@ -11,15 +11,19 @@ const scenario = async (name) => {
   return id;
 };
 const [port = "3492", staticPort = "3491", mode = "default"] = process.argv.slice(2);
-assert(["default", "legacy"].includes(mode));
+assert(["default", "legacy", "pair"].includes(mode));
 const legacy = mode === "legacy";
-if (legacy) assert.equal(process.env.MODU_UX_QA, "1");
+const pair = mode === "pair";
+if (legacy || pair) assert.equal(process.env.MODU_UX_QA, "1");
 for (const p of [port, staticPort]) assert.match(p, /^\d{4,5}$/);
 assert.notEqual(port, staticPort);
 const modern = legacy ? "" : await scenario("a");
 const stages = legacy ? [
   { name: "prior", url: "http://127.0.0.1:" + staticPort + "/modu-benchmark" },
   { name: "current", url: "http://127.0.0.1:" + port + "/modu-benchmark" },
+] : pair ? [
+  { name: "first", url: "http://127.0.0.1:" + staticPort + "/" + modern },
+  { name: "optimized", url: "http://127.0.0.1:" + port + "/" + modern },
 ] : [
   { name: "modern", url: "http://127.0.0.1:" + port + "/" + modern },
   { name: "static-modern", url: "http://127.0.0.1:" + staticPort + "/" + modern },
@@ -43,7 +47,7 @@ for (const { url } of stages) {
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 const results = [];
 try {
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < (pair ? 6 : 3); i++) {
     // Rotate the starting condition to vary ordering.
     const index = i % stages.length;
     for (const { name, url } of stages.slice(index).concat(stages.slice(0, index))) {
@@ -132,4 +136,5 @@ try {
 const covers = new Set(results.filter((r) => r.name !== "many").map((r) => r.coverBytes));
 assert.equal(covers.size, 1, "Expected the same representative image");
 const data = { browser: browser.version(), network, cpuRate, viewport, deviceScaleFactor, stages, results };
-await writeFile(root + (legacy ? "legacy-throttled.json" : "throttled.json"), JSON.stringify(data, null, 2) + "\n");
+const file = legacy ? "legacy-throttled.json" : pair ? "showcase-release-pair.json" : "throttled.json";
+await writeFile(root + file, JSON.stringify(data, null, 2) + "\n");

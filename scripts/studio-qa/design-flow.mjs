@@ -101,8 +101,14 @@ try {
   const from = await keys();
   await arrange(copy).locator(".struct-name").press("Alt+ArrowUp");
   assert.equal((await keys()).indexOf("arrange-" + copy), from.indexOf("arrange-" + copy) - 1);
+  const beforeDrag=await keys();
+  const target=beforeDrag.indexOf("arrange-services");
+  const moved=beforeDrag.indexOf("arrange-"+copy);
+  assert(target>=0 && moved>=0 && target!==moved);
+  const expected=[...beforeDrag];
+  expected.splice(target,0,...expected.splice(moved,1));
   await arrange(copy).locator(".grip").dragTo(arrange("services"));
-  assert((await keys()).indexOf("arrange-" + copy) > (await keys()).indexOf("arrange-services"));
+  assert.deepEqual(await keys(),expected);
   await arrange(copy).locator("[aria-expanded]").click();
   p.once("dialog", (d) => d.accept());
   await button(arrange(copy), "삭제").click();

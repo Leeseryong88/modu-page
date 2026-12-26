@@ -1,0 +1,26 @@
+{
+  "counts": [
+    4,
+    3,
+    2,
+    1,
+    0
+  ],
+  "fields": [
+    "headings.projectsTitle",
+    "projects.10.description",
+    "headings.aboutTitle",
+    "about"
+  ],
+  "widths": [
+    320,
+    375,
+    390,
+    430,
+    768,
+    390
+  ],
+  "published": true,
+  "axe": null,
+  "consoleErrors": []
+}

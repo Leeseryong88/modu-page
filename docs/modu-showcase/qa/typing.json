@@ -1,0 +1,43 @@
+{
+  "method": "Chromium IME 모사",
+  "composition": [
+    [
+      "compositionstart",
+      ""
+    ],
+    [
+      "compositionupdate",
+      "ㅇ"
+    ],
+    [
+      "compositionupdate",
+      "유"
+    ],
+    [
+      "compositionupdate",
+      "유"
+    ],
+    [
+      "compositionend",
+      "유"
+    ]
+  ],
+  "mid": {
+    "active": true,
+    "value": "온유 커피",
+    "caret": [
+      2,
+      2
+    ]
+  },
+  "final": {
+    "active": true,
+    "value": "온유의 커피",
+    "caret": [
+      3,
+      3
+    ]
+  },
+  "retainedAfterReload": true,
+  "consoleErrors": []
+}

@@ -1,0 +1,50 @@
+{
+  "examples": [
+    {
+      "name": "representative",
+      "ports": [
+        "3482",
+        "3484"
+      ],
+      "mainBytes": 20994,
+      "coverSourceBytes": 147980,
+      "visitorStatistics": false,
+      "equalMainExceptLocalFooterOrigin": true,
+      "equalCoverSource": true,
+      "exactMainMatchWithStatic": true
+    },
+    {
+      "name": "legacy",
+      "ports": [
+        "3483",
+        "3482"
+      ],
+      "mainBytes": 19133,
+      "coverSourceBytes": 132774,
+      "visitorStatistics": false,
+      "equalMainExceptLocalFooterOrigin": true,
+      "equalCoverSource": true
+    },
+    {
+      "name": "legacy-tabs",
+      "ports": [
+        "3483",
+        "3482"
+      ],
+      "mainBytes": 11236,
+      "coverSourceBytes": 93066,
+      "visitorStatistics": false,
+      "equalMainExceptLocalFooterOrigin": true,
+      "equalCoverSource": true
+    },
+    {
+      "name": "many",
+      "ports": [
+        "3482"
+      ],
+      "mainBytes": 27927,
+      "coverSourceBytes": 239838,
+      "visitorStatistics": false
+    }
+  ]
+}

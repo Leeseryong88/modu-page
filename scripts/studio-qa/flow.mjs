@@ -35,7 +35,7 @@ try {
   await p.locator("a[href$='-services']").first().waitFor({ state: "attached" });
   assert.equal(
     await p.locator(".fo-header nav a[href$='-services']").first().textContent(),
-    mobile ? "꽃과 서비스" : "메뉴",
+    mobile ? "주문 안내" : "메뉴",
   );
   stage = "사진 교체";
   const hero = p.locator(".work-canvas .pc-visual");

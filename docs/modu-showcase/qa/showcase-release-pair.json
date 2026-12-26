@@ -1,0 +1,184 @@
+{
+  "browser": "159.0.4402.78",
+  "network": {
+    "offline": false,
+    "latency": 150,
+    "downloadThroughput": 200000,
+    "uploadThroughput": 93750,
+    "connectionType": "cellular4g"
+  },
+  "cpuRate": 4,
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "deviceScaleFactor": 2,
+  "stages": [
+    {
+      "name": "first",
+      "url": "http://127.0.0.1:3482/studio-desk-my4yemsk"
+    },
+    {
+      "name": "optimized",
+      "url": "http://127.0.0.1:3485/studio-desk-my4yemsk"
+    }
+  ],
+  "results": [
+    {
+      "run": 1,
+      "name": "first",
+      "menuEffectMs": 1392,
+      "lcpMs": 1048,
+      "largest": "pc-image",
+      "fcpMs": 1032,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 788,
+      "scripts": 4,
+      "menuTested": true
+    },
+    {
+      "run": 1,
+      "name": "optimized",
+      "menuEffectMs": 1607,
+      "lcpMs": 1192,
+      "largest": "pc-image",
+      "fcpMs": 1156,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 804,
+      "scripts": 4,
+      "menuTested": true
+    },
+    {
+      "run": 2,
+      "name": "optimized",
+      "menuEffectMs": 1495,
+      "lcpMs": 1180,
+      "largest": "pc-image",
+      "fcpMs": 1144,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 814,
+      "scripts": 4,
+      "menuTested": true
+    },
+    {
+      "run": 2,
+      "name": "first",
+      "menuEffectMs": 1396,
+      "lcpMs": 1116,
+      "largest": "pc-image",
+      "fcpMs": 1084,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 805,
+      "scripts": 4,
+      "menuTested": true
+    },
+    {
+      "run": 3,
+      "name": "first",
+      "menuEffectMs": 1512,
+      "lcpMs": 1124,
+      "largest": "pc-image",
+      "fcpMs": 1088,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 817,
+      "scripts": 4,
+      "menuTested": true
+    },
+    {
+      "run": 3,
+      "name": "optimized",
+      "menuEffectMs": 1548,
+      "lcpMs": 1208,
+      "largest": "pc-image",
+      "fcpMs": 1176,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 800,
+      "scripts": 4,
+      "menuTested": true
+    },
+    {
+      "run": 4,
+      "name": "optimized",
+      "menuEffectMs": 1481,
+      "lcpMs": 1152,
+      "largest": "pc-image",
+      "fcpMs": 1116,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 803,
+      "scripts": 4,
+      "menuTested": true
+    },
+    {
+      "run": 4,
+      "name": "first",
+      "menuEffectMs": 1407,
+      "lcpMs": 1108,
+      "largest": "pc-image",
+      "fcpMs": 1092,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 811,
+      "scripts": 4,
+      "menuTested": true
+    },
+    {
+      "run": 5,
+      "name": "first",
+      "menuEffectMs": 1490,
+      "lcpMs": 1152,
+      "largest": "pc-image",
+      "fcpMs": 1100,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 804,
+      "scripts": 4,
+      "menuTested": true
+    },
+    {
+      "run": 5,
+      "name": "optimized",
+      "menuEffectMs": 1447,
+      "lcpMs": 1120,
+      "largest": "pc-image",
+      "fcpMs": 1084,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 804,
+      "scripts": 4,
+      "menuTested": true
+    },
+    {
+      "run": 6,
+      "name": "optimized",
+      "menuEffectMs": 1468,
+      "lcpMs": 1148,
+      "largest": "pc-image",
+      "fcpMs": 1112,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 809,
+      "scripts": 4,
+      "menuTested": true
+    },
+    {
+      "run": 6,
+      "name": "first",
+      "menuEffectMs": 1443,
+      "lcpMs": 1108,
+      "largest": "pc-image",
+      "fcpMs": 1072,
+      "coverRequests": 1,
+      "coverBytes": 24060,
+      "coverLoadedMs": 809,
+      "scripts": 4,
+      "menuTested": true
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "engine": "firefox",
+  "body": "\"Noto Sans KR Variable\", \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif",
+  "samples": [
+    {
+      "weight": 400,
+      "ink": 350023
+    },
+    {
+      "weight": 700,
+      "ink": 535980
+    }
+  ],
+  "ratio": 1.531,
+  "consoleErrors": []
+}

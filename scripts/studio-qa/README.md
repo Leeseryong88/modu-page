@@ -211,3 +211,130 @@ node scripts/studio-qa/throttled.mjs 3537 3540 legacy
 `guided-comparison.mjs`는 서버가 보낸 본문에서 하단 모두페이지 링크의 로컬 포트만 통일해 비교하며, 정적 대조군과 현재 페이지의 본문은 원문 그대로도 대조한다. 대표 사진 파일의 바이트와 방문 통계 비활성화도 확인한다. 추가 측정은 원래 36회와 합치지 않는다. 두 빌드의 기존 사이트는 같은 회선 조건에서 5초 이상 관찰해 첫 표시와 글꼴 로드 시점도 남긴다.
 
 최종 증빙은 `docs/modu-ux/screens`에 검토한 캡처, `docs/modu-ux/qa`에 가상 계정의 검사 결과와 성능 요약을 보관한다. 원시 Lighthouse 파일, 로그인 상태, 로컬 인증 정보는 저장소에 넣지 않는다. 검토한 Lighthouse 요약을 `docs/modu-ux/qa`에 옮긴 뒤 `node scripts/studio-qa/guided-metrics.mjs`를 실행하면 36회 측정값이 오프라인 화면에 들어간다. `node scripts/studio-qa/guided-gallery.mjs`는 인터넷 요청을 차단하고 커밋된 화면 비교 파일을 8개 너비로 열어 단계별 선택, 전체 크기·화면 맞춤·닫기와 초점 복귀, 20개 이미지의 로딩을 확인한다. 기기 두 가지와 지표 일곱 가지를 전환해 차트에 표시한 중앙값을 원본 요약과 대조한다.
+
+## 예시 사이트, 이전 버전, 공개 전 점검
+
+이 단계는 1차 개편 `5a6bd0b`와 직전 `55a6250`을 비교한다. 앞에서 설명한 것처럼 프로젝트마다 별도의 폴더를 사용한다. 초기 `0dae128` 제작기는 3471, 직전 버전은 3483, 1차 개편의 프로덕션 빌드는 3482 포트다. 전부 하나의 로컬 demo-woori에 연결한다. 3471에서 `MODU_UX_QA=1`을 설정하고 `before.mjs`, `legacy.mjs`로 가상 사이트 두 개를 한 번 만든다. 아래 명령은 모두 현재 저장소 루트에서 실행한다. 이전 단계의 계정이나 운영 서비스는 필요하지 않다.
+
+```powershell
+$env:MODU_UX_QA="1"
+$env:PORT="3482"
+$env:LOCAL_APP_PORT="3482"
+$env:ENGINE="msedge"
+node scripts/studio-qa/showcase.mjs
+node scripts/studio-qa/showcase-a11y.mjs
+node scripts/studio-qa/showcase-pairs.mjs 3483
+node scripts/studio-qa/version-flow.mjs
+node scripts/studio-qa/version-flow.mjs mobile
+node scripts/studio-qa/comparison-flow.mjs
+node scripts/studio-qa/comparison-flow.mjs mobile
+node scripts/studio-qa/landing.mjs
+node scripts/studio-qa/guided.mjs
+node scripts/studio-qa/guided.mjs mobile
+node scripts/studio-qa/visits.mjs
+node scripts/studio-qa/flow.mjs
+node scripts/studio-qa/flow.mjs mobile
+node scripts/studio-qa/design-flow.mjs
+node scripts/studio-qa/legacy.mjs
+node scripts/studio-qa/public.mjs
+node scripts/studio-qa/accessibility.mjs
+foreach ($engine in @("firefox","webkit")) {
+  $env:ENGINE=$engine
+  node scripts/studio-qa/showcase.mjs compact
+  node scripts/studio-qa/cross.mjs
+  node scripts/studio-qa/guided.mjs mobile
+}
+$env:ENGINE="msedge"
+```
+
+- `showcase.mjs`는 모바일 상호작용, 3가지 필터, 보관과 초기화, 기기 전환, 사진 업로드 시점, 8가지 문의 동작, 예시 주소 14개와 화면 폭 재조정을 검사한다. `compact`는 390·1440px를 사용한다. 기기별로 별도 탭을 사용하고 실제 크기 변경도 검사한다.
+- `showcase-pairs.mjs`는 이전 홈과 갤러리, 셰프·꽃집·인테리어의 변경 전후를 같은 크기로 캡처한다. `showcase-a11y.mjs`는 홈·목록·모달·개별 예시에서 axe 검사를 실행한다.
+- `version-flow.mjs`는 문구 추천과 대표색, 움직임 선택, 예시 종류 필터와 공개 점검, 저장·복원·새로고침과 공개본 분리를 검사한다. `comparison-flow.mjs`는 사진 연결과 순서, 삭제 후 복구, 공개본의 키보드 비교와 문의 연결을 확인한다.
+- 상세 회귀 검사는 앞 절의 `stress`, `rescue`, `typing`, `contact`, `existing`, `themes`, `responsive`, `sweep`, `tour`, `industries`, `photo-recovery`도 실행한다. 결과는 `.local/modu-qa/regression`, 신규 예시 검사는 `.local/modu-qa/showcase`에 쓴다.
+
+성능 검사에서는 `flow.mjs`와 `stress.mjs`에서 각각 만든 가상 주소가 필요하다. 아래 첫 블록은 별도 터미널에서 실행해 결과를 메모리에 보관한다. 검사가 끝날 때까지 개발 서버의 변경 감지, 다른 빌드와 브라우저 검사를 멈춘다.
+
+```powershell
+$modern = (Get-Content -Raw .local/modu-qa/regression/scenario-a.json | ConvertFrom-Json).id
+node scripts/studio-qa/static.mjs 3482 3484 $modern
+```
+
+```powershell
+$env:MODU_UX_QA="1"
+$env:ENGINE="msedge"
+$env:PORT="3482"
+$modern = (Get-Content -Raw .local/modu-qa/regression/scenario-a.json | ConvertFrom-Json).id
+$many = (Get-Content -Raw .local/modu-qa/regression/scenario-d.json | ConvertFrom-Json).id
+node scripts/studio-qa/guided-comparison.mjs 3482 3483 3484 showcase
+node scripts/studio-qa/perf.mjs showcase-prior 3483 modu-benchmark 3
+node scripts/studio-qa/perf.mjs showcase-current 3482 modu-benchmark 3
+node scripts/studio-qa/perf.mjs showcase-modern 3482 $modern 3
+node scripts/studio-qa/perf.mjs showcase-recheck 3482 $modern 3
+node scripts/studio-qa/perf.mjs showcase-plain 3484 $modern 3
+node scripts/studio-qa/perf.mjs showcase-many 3482 $many 3
+node scripts/studio-qa/throttled.mjs 3482 3484
+node scripts/studio-qa/throttled.mjs 3482 3483 legacy
+```
+
+새 업종별 동작이 없던 이전 버전은 그때 만들 수 있던 기존 사이트 두 개로 비교한다. 신규 사이트는 같은 본문·사진의 스크립트 없는 복사본과 비교한다. 회선과 CPU를 직접 제한한 별도 측정은 Lighthouse 결과에 합치지 않는다.
+
+첫 입력은 `flow.mjs`에서 만든 신규 주소로 검사한다. 회선 속도와 무관하게 DOM을 파싱한 직후에 입력한 경우를 재현하려고 첫 프레임을 모사한다. 이 결과를 성능 수치나 물리적인 기기 사용 결과로 집계하지 않는다.
+
+```powershell
+foreach ($engine in @("msedge","firefox","webkit")) {
+  $env:ENGINE=$engine
+  node scripts/studio-qa/first-interaction.mjs
+}
+$env:ENGINE="msedge"
+```
+
+동일한 에뮬레이터의 다른 프로덕션 빌드(3485)를 비교할 때는 `node scripts/studio-qa/throttled.mjs 3485 3482 pair`로 같은 신규 사이트를 각 6번씩 번갈아 연다. `showcase-release-pair.json`은 이 쌍의 관찰 자료다. 다른 실험에 앞서 기록을 별도 이름으로 보관한다. `showcase-opt`와 `showcase-release`의 기록은 최종판에 넣지 않은 중간 시험들이다.
+
+### 사진 전송과 예시 이름 확인
+
+1차 개편 `5a6bd0b`를 3482, 최종 코드를 3485, 앞서 사용한 직전 코드 `55a6250`을 3483에서 각각 빌드한다. 따로 둔 작업 폴더에서 `LOCAL_APP_PORT`와 `NEXT_DIST_DIR` 값을 지정한다. 기존 3482 가상 주소를 재사용한다. 아래 검사는 최종 저장소 루트에서 실행한다.
+
+```powershell
+$env:PORT="3485"
+$env:MODU_UX_QA="1"
+$env:LOCAL_APP_PORT="3485"
+$modern = (Get-Content -Raw .local/modu-qa/regression/scenario-a.json | ConvertFrom-Json).id
+$many = (Get-Content -Raw .local/modu-qa/regression/scenario-d.json | ConvertFrom-Json).id
+node scripts/studio-qa/thumbnail-encoding.mjs
+foreach ($engine in @("msedge","firefox","webkit")) {
+  $env:ENGINE=$engine
+  node scripts/studio-qa/photo-delivery.mjs 3482
+  node scripts/studio-qa/first-interaction.mjs
+  node scripts/studio-qa/name-check.mjs mobile
+  $env:PORT="3482"
+  node scripts/studio-qa/type-weights.mjs before
+  $env:PORT="3485"
+  node scripts/studio-qa/type-weights.mjs
+}
+$env:ENGINE="webkit"
+node scripts/studio-qa/showcase.mjs
+node scripts/studio-qa/cross.mjs
+node scripts/studio-qa/version-flow.mjs mobile
+node scripts/studio-qa/comparison-flow.mjs mobile
+node scripts/studio-qa/guided.mjs mobile
+$env:ENGINE="msedge"
+node scripts/studio-qa/name-check.mjs
+```
+
+`thumbnail-encoding.mjs`는 예시 사진 중 긴 변이 640px 이하인 파일의 픽셀 크기와 인코딩 용량을 비교한다. `photo-delivery.mjs`는 브라우저에서 갤러리 사진을 전부 열고 실제로 선택된 썸네일만 비교한다. `name-check.mjs`는 표지의 이름을 바꾼 뒤 안내에 따라 남은 예시 이름을 모두 고치고 발행한 결과를 검사한다.
+
+`type-weights.mjs`는 브라우저가 표시한 27px 한글 문구를 무손실 화면으로 받아 같은 바탕에서 보통 굵기와 굵은 글씨의 실제 픽셀을 비교한다. 이 표본에서 글자의 진하기 차이가 10% 이하면 검토 대상으로 삼는다. 1차 개편을 확인할 때는 `before` 인자로 원자료만 남긴다. 글꼴 구현 문제가 있어도 CSS의 계산값은 서로 다를 수 있다. 스크린샷에서의 픽셀 차이는 공인된 가독성 지표가 아니며 사람이 읽는 속도를 뜻하지 않는다.
+
+정적 서버는 별도 창에서 `node scripts/studio-qa/static.mjs 3485 3486 $modern`으로 실행한다. 변수는 앞 명령과 같이 설정한다. 이전 결과를 보존할 때는 `showcase-comparison-inputs.json`과 `showcase-release-pair.json`을 별도 폴더에 복사한 후 아래를 실행한다. 최종판의 두 결과물은 각각 `showcase-final-inputs.json`, `showcase-final-pair.json`으로 구분했다.
+
+```powershell
+node scripts/studio-qa/guided-comparison.mjs 3485 3483 3486 showcase
+node scripts/studio-qa/perf.mjs showcase-final-cover 3485 $modern 3
+node scripts/studio-qa/perf.mjs showcase-final-many 3485 $many 3
+node scripts/studio-qa/perf.mjs showcase-final-legacy 3485 modu-benchmark 3
+node scripts/studio-qa/perf.mjs showcase-final-static 3486 $modern 3
+node scripts/studio-qa/perf.mjs showcase-final-second 3485 $modern 3
+node scripts/studio-qa/throttled.mjs 3485 3482 pair
+```
+
+커밋된 자료는 `node scripts/studio-qa/report-showcase.mjs`로 오프라인 검증한다. 예시 8종과 같은 내용에 적용한 디자인 8종 등 82개 화면의 디코딩과 크기, 키보드와 초점, 7가지 성능 지표를 모든 너비에서 확인한다. 새 결과로 교체할 때는 가상 사이트로 생성된 `showcase-*-performance.json` 중 비교 화면에서 사용하는 각 조건의 파일을 검토해 `docs/modu-showcase/qa`에 둔 뒤 `node scripts/studio-qa/report-showcase.mjs copy measure`를 실행한다. `copy`는 선택한 JPG를 옮기고 `measure`는 측정값을 갱신한다. `portable` 인자로 실행하면 `.local/modu-qa/모두페이지-전후-비교.html`에 그림과 데이터를 포함한 단일 파일을 만들고 다시 검사한다. 원시 Lighthouse 결과와 인증 정보, 가상 계정의 전체 사이트 문서는 커밋하지 않는다.

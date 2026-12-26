@@ -37,7 +37,7 @@ try {
   await examine(v, "빠른 시작");
   await start(p, id, 4);
   await p.locator(".guide-trigger").click();
-  await p.locator(".studio-guide .sample-review summary").click();
+  await p.locator(".studio-guide .sample-review > summary").click();
   await examine(p, "제작 안내와 남은 예시");
   await button(p, "전체 구성 보기").click();
   await p.locator(".map-region").first().waitFor();

@@ -1,0 +1,200 @@
+{
+  "note": "신규 공개 사이트의 최초 모바일 3회. trace는 브라우저의 로컬 관찰값이고 lighthouse는 모바일 환경으로 환산한 시뮬레이션이다. 네트워크에는 방문자 모듈과 CSS, 표지, 나머지 사진 중 첫 요청만 기록한다.",
+  "rows": [
+    {
+      "run": 1,
+      "lighthouseLCPms": 2181,
+      "lighthouseFCPms": 1396,
+      "traceLCPms": 356,
+      "traceFCPms": 356,
+      "largest": "div.profile-cover > div.pc-frame > div.pc-visual > img.pc-image",
+      "traceBreakdownMs": {
+        "timeToFirstByte": 25,
+        "resourceLoadDelay": 47,
+        "resourceLoadDuration": 50,
+        "elementRenderDelay": 234
+      },
+      "initial": [
+        {
+          "type": "import",
+          "priority": "Low",
+          "transferBytes": 789,
+          "traceRequestMs": 71,
+          "traceEndMs": 88
+        },
+        {
+          "type": "import",
+          "priority": "Low",
+          "transferBytes": 10289,
+          "traceRequestMs": 71,
+          "traceEndMs": 111
+        },
+        {
+          "type": "import",
+          "priority": "Low",
+          "transferBytes": 1159,
+          "traceRequestMs": 72,
+          "traceEndMs": 117
+        },
+        {
+          "type": "stylesheet",
+          "priority": "VeryHigh",
+          "transferBytes": 20797,
+          "traceRequestMs": 72,
+          "traceEndMs": 118
+        },
+        {
+          "type": "cover",
+          "priority": "High",
+          "transferBytes": 24650,
+          "traceRequestMs": 72,
+          "traceEndMs": 118
+        },
+        {
+          "type": "entry",
+          "priority": "High",
+          "transferBytes": 80835,
+          "traceRequestMs": 72,
+          "traceEndMs": 142
+        },
+        {
+          "type": "other image",
+          "priority": "High",
+          "transferBytes": 32082,
+          "traceRequestMs": 278,
+          "traceEndMs": 355
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "lighthouseLCPms": 2265,
+      "lighthouseFCPms": 1403,
+      "traceLCPms": 339,
+      "traceFCPms": 339,
+      "largest": "div.profile-cover > div.pc-frame > div.pc-visual > img.pc-image",
+      "traceBreakdownMs": {
+        "timeToFirstByte": 25,
+        "resourceLoadDelay": 27,
+        "resourceLoadDuration": 70,
+        "elementRenderDelay": 217
+      },
+      "initial": [
+        {
+          "type": "import",
+          "priority": "Low",
+          "transferBytes": 789,
+          "traceRequestMs": 52,
+          "traceEndMs": 97
+        },
+        {
+          "type": "import",
+          "priority": "Low",
+          "transferBytes": 10289,
+          "traceRequestMs": 52,
+          "traceEndMs": 115
+        },
+        {
+          "type": "import",
+          "priority": "Low",
+          "transferBytes": 1159,
+          "traceRequestMs": 53,
+          "traceEndMs": 117
+        },
+        {
+          "type": "stylesheet",
+          "priority": "VeryHigh",
+          "transferBytes": 20797,
+          "traceRequestMs": 52,
+          "traceEndMs": 127
+        },
+        {
+          "type": "cover",
+          "priority": "High",
+          "transferBytes": 24650,
+          "traceRequestMs": 52,
+          "traceEndMs": 119
+        },
+        {
+          "type": "entry",
+          "priority": "High",
+          "transferBytes": 80835,
+          "traceRequestMs": 53,
+          "traceEndMs": 161
+        },
+        {
+          "type": "other image",
+          "priority": "High",
+          "transferBytes": 32082,
+          "traceRequestMs": 250,
+          "traceEndMs": 342
+        }
+      ]
+    },
+    {
+      "run": 3,
+      "lighthouseLCPms": 2635,
+      "lighthouseFCPms": 1388,
+      "traceLCPms": 317,
+      "traceFCPms": 317,
+      "largest": "div.profile-cover > div.pc-frame > div.pc-visual > img.pc-image",
+      "traceBreakdownMs": {
+        "timeToFirstByte": 20,
+        "resourceLoadDelay": 14,
+        "resourceLoadDuration": 60,
+        "elementRenderDelay": 223
+      },
+      "initial": [
+        {
+          "type": "import",
+          "priority": "Low",
+          "transferBytes": 789,
+          "traceRequestMs": 33,
+          "traceEndMs": 56
+        },
+        {
+          "type": "import",
+          "priority": "Low",
+          "transferBytes": 10289,
+          "traceRequestMs": 33,
+          "traceEndMs": 58
+        },
+        {
+          "type": "import",
+          "priority": "Low",
+          "transferBytes": 1159,
+          "traceRequestMs": 34,
+          "traceEndMs": 60
+        },
+        {
+          "type": "stylesheet",
+          "priority": "VeryHigh",
+          "transferBytes": 20797,
+          "traceRequestMs": 34,
+          "traceEndMs": 79
+        },
+        {
+          "type": "cover",
+          "priority": "High",
+          "transferBytes": 24650,
+          "traceRequestMs": 34,
+          "traceEndMs": 90
+        },
+        {
+          "type": "entry",
+          "priority": "High",
+          "transferBytes": 80835,
+          "traceRequestMs": 34,
+          "traceEndMs": 105
+        },
+        {
+          "type": "other image",
+          "priority": "High",
+          "transferBytes": 32082,
+          "traceRequestMs": 223,
+          "traceEndMs": 310
+        }
+      ]
+    }
+  ]
+}

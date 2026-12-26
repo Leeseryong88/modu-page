@@ -1,0 +1,83 @@
+{
+  "purpose": "첫 화면 시험판의 신규 사이트 모바일 3회. 아래 시각은 로컬 브라우저에서 이동을 시작한 시점으로부터 경과한 밀리초다. Lighthouse 환산값과 별개로 수집했다.",
+  "runs": [
+    {
+      "run": 1,
+      "simulatedLcpMs": 4416,
+      "observedFcpMs": 3831,
+      "observedLcpMs": 6615,
+      "document": {
+        "requestMs": 1,
+        "endMs": 39,
+        "bytes": 7010
+      },
+      "css": {
+        "requestMs": 71,
+        "endMs": 3570,
+        "bytes": 20806
+      },
+      "cover": {
+        "requestMs": 71,
+        "endMs": 6533,
+        "bytes": 24650
+      },
+      "visitor": {
+        "requestMs": 71,
+        "endMs": 6519,
+        "bytes": 80964
+      }
+    },
+    {
+      "run": 2,
+      "simulatedLcpMs": 2424,
+      "observedFcpMs": 399,
+      "observedLcpMs": 399,
+      "document": {
+        "requestMs": 1,
+        "endMs": 22,
+        "bytes": 7010
+      },
+      "css": {
+        "requestMs": 38,
+        "endMs": 113,
+        "bytes": 20806
+      },
+      "cover": {
+        "requestMs": 38,
+        "endMs": 107,
+        "bytes": 24650
+      },
+      "visitor": {
+        "requestMs": 39,
+        "endMs": 157,
+        "bytes": 80964
+      }
+    },
+    {
+      "run": 3,
+      "simulatedLcpMs": 2034,
+      "observedFcpMs": 421,
+      "observedLcpMs": 421,
+      "document": {
+        "requestMs": 3,
+        "endMs": 28,
+        "bytes": 7010
+      },
+      "css": {
+        "requestMs": 56,
+        "endMs": 118,
+        "bytes": 20806
+      },
+      "cover": {
+        "requestMs": 56,
+        "endMs": 121,
+        "bytes": 24650
+      },
+      "visitor": {
+        "requestMs": 56,
+        "endMs": 171,
+        "bytes": 80964
+      }
+    }
+  ]
+}

@@ -164,6 +164,28 @@ try {
   await dialog.locator(".arrange-options input").first().check();
   const proposal = await dialog.locator(".review-column .pc-image").last().getAttribute("src");
   assert.notEqual(old, proposal);
+  if (!mobile) {
+    // A photo can still be zoomed from hovering the editor behind this
+    // dialog. Check its clipping boundary and the settled button geometry.
+    const frames = await p.locator(".fo-frame").evaluateAll((buttons) =>
+      buttons.filter((b) => b.clientWidth && b.scrollWidth > b.clientWidth + 3).map((b) => ({
+        extra: b.scrollWidth - b.clientWidth,
+        clip: getComputedStyle(b).overflowX,
+        hasPhoto: !!b.querySelector("img"),
+        text: b.innerText.trim(),
+      })),
+    );
+    for (const frame of frames) {
+      assert(["hidden", "clip"].includes(frame.clip));
+      assert(frame.hasPhoto && !frame.text);
+    }
+    assert.equal((await overlook(p)).extra, 0);
+    await dialog.locator(".review-title").hover();
+    await p.waitForFunction(() => [...document.querySelectorAll(".fo-frame")].every(
+      (b) => !b.clientWidth || b.scrollWidth <= b.clientWidth + 3,
+    ));
+    proof.push({ key: "arrange-photo-motion", frames });
+  }
   await shot("arrange");
   if (mobile) {
     await button(dialog, "지금 초안").click();

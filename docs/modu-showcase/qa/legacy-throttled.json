@@ -1,0 +1,130 @@
+{
+  "browser": "159.0.4402.78",
+  "network": {
+    "offline": false,
+    "latency": 150,
+    "downloadThroughput": 200000,
+    "uploadThroughput": 93750,
+    "connectionType": "cellular4g"
+  },
+  "cpuRate": 4,
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "deviceScaleFactor": 2,
+  "stages": [
+    {
+      "name": "prior",
+      "url": "http://127.0.0.1:3483/modu-benchmark"
+    },
+    {
+      "name": "current",
+      "url": "http://127.0.0.1:3482/modu-benchmark"
+    }
+  ],
+  "results": [
+    {
+      "run": 1,
+      "name": "prior",
+      "menuEffectMs": 1595,
+      "lcpMs": 1268,
+      "largest": "pc-image",
+      "fontCount": 16,
+      "fontCSSStart": 1394,
+      "firstFontStart": 1761,
+      "lastFontEnd": 3542,
+      "fcpMs": 1268,
+      "coverRequests": 1,
+      "coverBytes": 11665,
+      "coverLoadedMs": 603,
+      "scripts": 21,
+      "menuTested": true
+    },
+    {
+      "run": 1,
+      "name": "current",
+      "menuEffectMs": 1411,
+      "lcpMs": 1132,
+      "largest": "pc-image",
+      "fontCount": 16,
+      "fontCSSStart": 1264,
+      "firstFontStart": 1583,
+      "lastFontEnd": 3364,
+      "fcpMs": 1132,
+      "coverRequests": 1,
+      "coverBytes": 11665,
+      "coverLoadedMs": 624,
+      "scripts": 21,
+      "menuTested": true
+    },
+    {
+      "run": 2,
+      "name": "current",
+      "menuEffectMs": 1386,
+      "lcpMs": 1112,
+      "largest": "pc-image",
+      "fontCount": 16,
+      "fontCSSStart": 1265,
+      "firstFontStart": 1591,
+      "lastFontEnd": 3366,
+      "fcpMs": 1112,
+      "coverRequests": 1,
+      "coverBytes": 11665,
+      "coverLoadedMs": 629,
+      "scripts": 21,
+      "menuTested": true
+    },
+    {
+      "run": 2,
+      "name": "prior",
+      "menuEffectMs": 1324,
+      "lcpMs": 1068,
+      "largest": "pc-image",
+      "fontCount": 16,
+      "fontCSSStart": 1195,
+      "firstFontStart": 1507,
+      "lastFontEnd": 3288,
+      "fcpMs": 1068,
+      "coverRequests": 1,
+      "coverBytes": 11665,
+      "coverLoadedMs": 592,
+      "scripts": 21,
+      "menuTested": true
+    },
+    {
+      "run": 3,
+      "name": "prior",
+      "menuEffectMs": 1381,
+      "lcpMs": 1112,
+      "largest": "pc-image",
+      "fontCount": 16,
+      "fontCSSStart": 1248,
+      "firstFontStart": 1566,
+      "lastFontEnd": 3327,
+      "fcpMs": 1112,
+      "coverRequests": 1,
+      "coverBytes": 11665,
+      "coverLoadedMs": 604,
+      "scripts": 21,
+      "menuTested": true
+    },
+    {
+      "run": 3,
+      "name": "current",
+      "menuEffectMs": 1403,
+      "lcpMs": 1100,
+      "largest": "pc-image",
+      "fontCount": 16,
+      "fontCSSStart": 1248,
+      "firstFontStart": 1570,
+      "lastFontEnd": 3335,
+      "fcpMs": 1100,
+      "coverRequests": 1,
+      "coverBytes": 11665,
+      "coverLoadedMs": 641,
+      "scripts": 21,
+      "menuTested": true
+    }
+  ]
+}

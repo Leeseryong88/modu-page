@@ -1,0 +1,160 @@
+{
+  "reports": [
+    {
+      "name": "home",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "name": "home-diver",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "name": "home-director",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "name": "home-trainer",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "name": "home-cafe",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "name": "home-florist",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "name": "home-photographer",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "name": "home-interior",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "name": "gallery",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "name": "viewer",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "name": "before-after",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "name": "chef",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "name": "diver",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "name": "director",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "name": "trainer",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "name": "cafe",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "name": "florist",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "name": "photographer",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "name": "interior",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "name": "home",
+      "width": 1440,
+      "issues": []
+    },
+    {
+      "name": "gallery",
+      "width": 1440,
+      "issues": []
+    },
+    {
+      "name": "viewer",
+      "width": 1440,
+      "issues": []
+    },
+    {
+      "name": "before-after",
+      "width": 1440,
+      "issues": []
+    },
+    {
+      "name": "chef",
+      "width": 1440,
+      "issues": []
+    },
+    {
+      "name": "diver",
+      "width": 1440,
+      "issues": []
+    },
+    {
+      "name": "director",
+      "width": 1440,
+      "issues": []
+    },
+    {
+      "name": "trainer",
+      "width": 1440,
+      "issues": []
+    },
+    {
+      "name": "cafe",
+      "width": 1440,
+      "issues": []
+    },
+    {
+      "name": "florist",
+      "width": 1440,
+      "issues": []
+    },
+    {
+      "name": "photographer",
+      "width": 1440,
+      "issues": []
+    },
+    {
+      "name": "interior",
+      "width": 1440,
+      "issues": []
+    }
+  ],
+  "errors": []
+}

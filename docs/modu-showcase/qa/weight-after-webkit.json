@@ -1,0 +1,16 @@
+{
+  "engine": "webkit",
+  "body": "\"Apple SD Gothic Neo\", \"Malgun Gothic\", -apple-system, system-ui, sans-serif",
+  "samples": [
+    {
+      "weight": 400,
+      "ink": 333878
+    },
+    {
+      "weight": 700,
+      "ink": 500986
+    }
+  ],
+  "ratio": 1.501,
+  "consoleErrors": []
+}
