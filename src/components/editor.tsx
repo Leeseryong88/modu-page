@@ -1,5 +1,9 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { StudioGuide } from "./studio-guide";
+import { remainingExamples } from "@/lib/sample-review";
+import type { ReviewRequest } from "./studio-review";
 import Link from "next/link";
 import {
   Undo2,
@@ -43,7 +47,13 @@ import {
   type SiteImage,
 } from "@/lib/schema";
 import { DEFAULT_LAYOUT } from "@/lib/section-layouts";
-import { galleryTarget, insertSection, moveSection, updateSection } from "@/lib/section-edit";
+import {
+  galleryTarget,
+  insertSection,
+  moveSection,
+  updateSection,
+  unpublishedChanges,
+} from "@/lib/section-edit";
 import { useSite } from "@/hooks/use-site";
 import { BrandLogo } from "./site-header";
 import { BusinessTemplate } from "./business-template";
@@ -67,6 +77,8 @@ import { DraftFiles } from "./draft-files";
 import { PublicationResult } from "./publication-result";
 
 import "./studio.css";
+const StudioReview = dynamic(() => import("./studio-review").then((mod) => mod.StudioReview));
+const PageMap = dynamic(() => import("./page-map").then((mod) => mod.PageMap));
 function withLayout(content: SiteContent): SiteContent {
   return { ...content, layout: { ...DEFAULT_LAYOUT, ...content.layout } };
 }
@@ -161,6 +173,12 @@ function EditorWorkspace({
   const [sidebarOpen, setSidebarOpen] = useState(!!initialDesign);
   const [candidate, compare] = useState<Design | undefined>(initialDesign);
   const [after, setAfter] = useState<SitePart>();
+  const [review, setReview] = useState<ReviewRequest>();
+  const [showMap, setShowMap] = useState(false);
+  const [arranging, setArranging] = useState(false);
+  const [solo, setSolo] = useState<string>();
+  const [focusRequest, requestFocus] = useState<{ field: string }>();
+  const [pickerKey, setPickerKey] = useState(0);
   const lastChange = useRef({ key: "", time: 0 });
   const inputTime = useRef(0);
   const fileDrop = useRef<((files: File[]) => void) | null>(null);
@@ -171,6 +189,25 @@ function EditorWorkspace({
   const draft = useDraftSave(initial, content, slug, !!uploads || publishOpen, started);
   const { site, dirty, saving, failure, offline } = draft;
   const busy = draft.mode === "publishing";
+  const [knownExamples, setKnownExamples] = useState<string[]>(() => [
+    ...new Set([...(initial.exampleOrigin?.images ?? []), ...(previous?.exampleOrigin?.images ?? [])]),
+  ]);
+  const samples = useMemo(
+    () => remainingExamples(content, site, knownExamples),
+    [content, site, knownExamples],
+  );
+  const hasLive = !!(site.status === "published" && site.published);
+  const liveChanges = useMemo(
+    () => !!(site.status === "published" && site.published && unpublishedChanges(content, site.published)),
+    [content, site],
+  );
+  const visibility = hasLive
+    ? liveChanges
+      ? "수정본 미공개"
+      : "현재 공개 중"
+    : site.status === "private"
+      ? "비공개"
+      : "나만 보는 초안";
   function changed() {
     draft.clearFailure();
     setNotice("");
@@ -180,7 +217,8 @@ function EditorWorkspace({
   function setContent(update: Parameters<ChangeSite>[0]) {
     const focused = document.activeElement;
     const key =
-      focused instanceof HTMLTextAreaElement || (focused instanceof HTMLInputElement && focused.type === "text")
+      focused instanceof HTMLTextAreaElement ||
+      (focused instanceof HTMLInputElement && focused.type === "text")
         ? current + ":" + (focused.getAttribute("data-field") ?? focused.getAttribute("aria-label") ?? "")
         : "";
     const time = inputTime.current;
@@ -189,7 +227,11 @@ function EditorWorkspace({
     setHistory((old) => {
       const next = update(old.current);
       if (next === old.current) return old;
-      return { current: next, before: group ? old.before : [...old.before.slice(-59), old.current], after: [] };
+      return {
+        current: next,
+        before: group ? old.before : [...old.before.slice(-59), old.current],
+        after: [],
+      };
     });
     changed();
   }
@@ -205,6 +247,7 @@ function EditorWorkspace({
     changed();
     setPicking(null);
     compare(undefined);
+    setSolo(undefined);
     setNotice(back ? "실행을 취소했어요." : "다시 적용했어요.");
   }
   useEffect(() => {
@@ -231,9 +274,11 @@ function EditorWorkspace({
   const [libraryLoading, setLibraryLoading] = useState(false);
   const [libraryError, setLibraryError] = useState("");
   const [picking, setPicking] = useState<{ target: ImageTarget; label: string } | null>(null);
-  const [cropTarget, setCropTarget] = useState<{ target: ImageTarget; image: SiteImage; ratio: number } | null>(
-    null,
-  );
+  const [cropTarget, setCropTarget] = useState<{
+    target: ImageTarget;
+    image: SiteImage;
+    ratio: number;
+  } | null>(null);
   const libraryLock = useRef(false);
   const loadLibrary = useCallback(
     async (cursor?: string | null) => {
@@ -242,10 +287,13 @@ function EditorWorkspace({
       setLibraryLoading(true);
       setLibraryError("");
       try {
-        const page = await api<{ images: SiteImage[]; cursor: string | null }>(
+        const page = await api<{ images: SiteImage[]; examples?: string[]; cursor: string | null }>(
           "/api/media" + (cursor ? "?cursor=" + encodeURIComponent(cursor) : ""),
         );
-        setLibrary((old) => [...new Map([...old, ...page.images].map((image) => [image.id, image])).values()]);
+        setLibrary((old) => [
+          ...new Map([...old, ...page.images].map((image) => [image.id, image])).values(),
+        ]);
+        if (page.examples?.length) setKnownExamples((old) => [...new Set([...old, ...page.examples!])]);
         setLibraryCursor(page.cursor);
       } catch (error) {
         setLibraryError((error as Error).message);
@@ -298,7 +346,9 @@ function EditorWorkspace({
     setSidebarTab(target === "share" ? "sharing" : "content");
     if (target !== "share")
       requestAnimationFrame(() => {
-        const field = root.current?.querySelector<HTMLElement>('[data-placement="' + CSS.escape(target) + '"]');
+        const field = root.current?.querySelector<HTMLElement>(
+          '[data-placement="' + CSS.escape(target) + '"]',
+        );
         if (field) focusInput(field);
       });
     setNotice("사진을 교체했어요.");
@@ -356,23 +406,16 @@ function EditorWorkspace({
     input.focus({ preventScroll: true });
     input.scrollIntoView({ block: "nearest", behavior: "instant" });
   }
-  function edit(part: SitePart, path?: string) {
+  function edit(part: SitePart, path?: string, single = true) {
     if (locked) return;
     compare(undefined);
     setPicking(null);
     setSidebarTab("content");
     setSidebarOpen(true);
     setCurrent(path === "name" || path === "region" ? "hero" : part);
-    if (path === "layout") {
-      requestAnimationFrame(() => {
-        const layout = root.current?.querySelector<HTMLDetailsElement>(".section-layout");
-        if (layout) {
-          layout.open = true;
-          focusInput(layout.querySelector("summary")!);
-        }
-      });
-      return;
-    }
+    setArranging(false);
+    const mobile = single && window.matchMedia("(max-width:900px)").matches;
+
     if (path === "addAction") {
       const index = content.actions?.length ?? 0;
       const suggested = defaultCoverAction(content);
@@ -380,9 +423,23 @@ function EditorWorkspace({
       path = "actions." + Math.min(index, 1) + ".label";
     }
     if (path === "addHero") path = "hero";
-    if (!path) return;
-    const field = path;
-    requestAnimationFrame(() => {
+    requestFocus(path ? { field: path } : undefined);
+    setSolo(mobile ? path : undefined);
+  }
+  // Mobile sheets start hidden. Wait for React to commit the correct field
+  // before focusing it, even when the action came from a closing dialog.
+  useLayoutEffect(() => {
+    if (!focusRequest) return;
+    const { field } = focusRequest;
+    const frame = requestAnimationFrame(() => {
+      if (field === "layout") {
+        const layout = root.current?.querySelector<HTMLDetailsElement>(".section-layout");
+        if (layout) {
+          layout.open = true;
+          focusInput(layout.querySelector("summary")!);
+        }
+        return;
+      }
       const input = root.current?.querySelector<HTMLElement>(
         '.content-panel [data-field="' + CSS.escape(field) + '"]',
       );
@@ -393,10 +450,29 @@ function EditorWorkspace({
       }
       focusInput(input);
     });
-  }
+    return () => cancelAnimationFrame(frame);
+  }, [focusRequest]);
   function jump(part: SitePart, path?: string) {
     choose(part);
+    edit(part, path, false);
+  }
+  function openItem(part: SitePart, path?: string) {
+    setPreview(false);
+    setPublishOpen(false);
+    if (path?.startsWith("sharing.")) {
+      openSharing();
+      return;
+    }
+    choose(part);
     edit(part, path);
+  }
+  function openTool(tab: SidebarTab, automatic = false) {
+    setPicking(null);
+    setSolo(undefined);
+    setArranging(automatic);
+    if (automatic) setPickerKey((key) => key + 1);
+    setSidebarTab(tab);
+    setSidebarOpen(true);
   }
   function highlight(path?: string) {
     const frame = canvas.current;
@@ -404,7 +480,11 @@ function EditorWorkspace({
     frame.querySelector(".fo-focus")?.classList.remove("fo-focus");
     if (!path) return;
     const review = path.match(/^reviews\.(\d+)\./);
-    if (review && sectionView(content, current).reviewLayout === "spotlight" && reviewIndex !== Number(review[1])) {
+    if (
+      review &&
+      sectionView(content, current).reviewLayout === "spotlight" &&
+      reviewIndex !== Number(review[1])
+    ) {
       setReviewIndex(Number(review[1]));
       requestAnimationFrame(() => highlightVisible(frame, path));
       return;
@@ -466,8 +546,7 @@ function EditorWorkspace({
     setPublishOpen(false);
     setPreview(false);
     setPicking(null);
-    setSidebarTab("sharing");
-    setSidebarOpen(true);
+    openTool("sharing");
   }
   function openPublish() {
     rememberFocus();
@@ -563,6 +642,8 @@ function EditorWorkspace({
   const shown = candidate ? applyStudioDesign(content, candidate) : content;
   function togglePreview() {
     setPreview(!preview);
+    setArranging(false);
+    setSolo(undefined);
     setSidebarOpen(false);
     setPicking(null);
     setNotice("");
@@ -587,7 +668,8 @@ function EditorWorkspace({
           window.matchMedia("(max-width: 900px)").matches
         ) {
           requestAnimationFrame(() => {
-            if (document.activeElement === target) target.scrollIntoView({ block: "nearest", behavior: "instant" });
+            if (document.activeElement === target)
+              target.scrollIntoView({ block: "nearest", behavior: "instant" });
           });
         }
       }}
@@ -618,13 +700,13 @@ function EditorWorkspace({
         <BrandLogo />
         <div className="studio-filename">
           <strong>{content.name || "새 홈페이지"}</strong>
-          <span>{site.status === "published" ? "공개본과 별도인 초안" : "나만 보는 초안"}</span>
+          <span className={liveChanges ? "draft-pending" : ""}>{visibility}</span>
         </div>
         <div className="assembly-header-actions">
           <button
             className="studio-save"
             disabled={saving || locked || !!failure?.conflict || !dirty || offline}
-            aria-label={stateText + " · 지금 저장"}
+            aria-label={visibility + " · " + stateText + " · 지금 저장"}
             onClick={() => void draft.save()}
             title="지금 저장 (Ctrl+S)"
           >
@@ -637,7 +719,10 @@ function EditorWorkspace({
             ) : (
               <Check />
             )}
-            <span role="status">{stateText}</span>
+            <span role="status">
+              <small className={liveChanges ? "draft-pending" : ""}>{visibility}</small>
+              {stateText}
+            </span>
           </button>
           <button
             className="studio-share"
@@ -661,6 +746,14 @@ function EditorWorkspace({
       <main id="main" className={`assembly-main sidebar-workspace ${preview ? "workspace-preview" : ""}`}>
         {!preview && (
           <EditorSidebar
+            key={pickerKey}
+            solo={solo}
+            expand={() => setSolo(undefined)}
+            arranging={arranging}
+            setArranging={setArranging}
+            reviewArrangement={(selection) => setReview({ mode: "arrange", selection })}
+            polish={() => setReview({ mode: "polish" })}
+            showPage={() => setShowMap(true)}
             content={content}
             ownerId={site.ownerId}
             tab={sidebarTab}
@@ -684,6 +777,7 @@ function EditorWorkspace({
             }
             tools={{
               part: current,
+              sampleImages: knownExamples,
               add: setAfter,
               duplicate: (id) => insert(kindFor(content, id) as Repeatable, id, id),
             }}
@@ -701,15 +795,20 @@ function EditorWorkspace({
             }}
             setTab={(tab) => {
               if (tab !== "templates") compare(undefined);
-              setSidebarTab(tab);
-              setPicking(null);
+              openTool(tab);
             }}
             cancelPick={() => {
               setSidebarTab(picking?.target === "share" ? "sharing" : "content");
               setPicking(null);
             }}
             open={sidebarOpen}
-            setOpen={setSidebarOpen}
+            setOpen={(open) => {
+              setSidebarOpen(open);
+              if (!open) {
+                setSolo(undefined);
+                setArranging(false);
+              }
+            }}
             disabled={locked}
             images={images}
             issues={allIssues}
@@ -718,6 +817,7 @@ function EditorWorkspace({
             picking={picking?.label ?? ""}
             media={{
               pick: (target, label) => {
+                setArranging(false);
                 setPicking(target ? { target, label } : null);
                 setSidebarTab("images");
                 setSidebarOpen(true);
@@ -776,6 +876,23 @@ function EditorWorkspace({
                   <Redo2 />
                 </button>
               </div>
+            )}
+            {!preview && !candidate && !sharing && (
+              <StudioGuide
+                site={site}
+                content={content}
+                changed={liveChanges}
+                disabled={locked || !!failure?.conflict}
+                samples={samples}
+                edit={openItem}
+                preview={togglePreview}
+                publish={openPublish}
+                design={() => openTool("templates")}
+                photos={() => openTool("images", true)}
+                map={() => setShowMap(true)}
+                polish={() => setReview({ mode: "polish" })}
+                compare={() => setReview({ mode: "compare" })}
+              />
             )}
             <span role="status">
               {candidate
@@ -848,10 +965,14 @@ function EditorWorkspace({
                 return;
               }
               setCurrent(part);
+              setSolo(undefined);
+              setArranging(false);
               setSidebarTab("images");
               setSidebarOpen(true);
               setPicking(
-                target && files.length === 1 ? { target, label: target === "hero" ? "대표 사진" : "사진" } : null,
+                target && files.length === 1
+                  ? { target, label: target === "hero" ? "대표 사진" : "사진" }
+                  : null,
               );
               requestAnimationFrame(() => fileDrop.current?.(files));
             }}
@@ -868,6 +989,8 @@ function EditorWorkspace({
                   if (locked) return;
                   setCurrent(part);
                   if (!preview && !candidate) {
+                    setSolo(undefined);
+                    setArranging(false);
                     setSidebarTab("content");
                     setPicking(null);
                     setSidebarOpen(false);
@@ -909,7 +1032,42 @@ function EditorWorkspace({
           </div>
         </div>
       </main>
-      {after && <AddSectionDialog onClose={() => setAfter(undefined)} onAdd={(kind) => insert(kind, after)} />}
+      {showMap && (
+        <PageMap
+          content={content}
+          ownerId={site.ownerId}
+          current={current}
+          close={() => setShowMap(false)}
+          jump={jump}
+          move={(id, to) => {
+            setContent((c) => moveSection(c, id, to));
+            choose(id);
+          }}
+        />
+      )}
+      {review && (
+        <StudioReview
+          request={review}
+          samplePhotos={knownExamples}
+          site={site}
+          content={content}
+          close={() => {
+            if (review.mode === "compare" && review.returnToPublish) setPublishOpen(true);
+            setReview(undefined);
+          }}
+          apply={(value, message) => {
+            setReview(undefined);
+            setArranging(false);
+            setSidebarOpen(false);
+            setContent(() => value);
+            setNotice(message + " 실행 취소로 되돌릴 수 있어요.");
+            choose("hero");
+          }}
+        />
+      )}
+      {after && (
+        <AddSectionDialog onClose={() => setAfter(undefined)} onAdd={(kind) => insert(kind, after)} />
+      )}
       {draft.recovery && (
         <Dialog open>
           <DialogContent className="recovery-dialog" onEscapeKeyDown={(e) => e.preventDefault()}>
@@ -919,7 +1077,10 @@ function EditorWorkspace({
                 ? "이 탭에서 마지막으로 작성한 내용을 불러올까요?"
                 : "서버에 더 최근 변경이 있어요. 내 초안을 내려받고 최신 버전을 여세요. 파일은 보관함에서 다시 열 수 있어요."}
             </DialogDescription>
-            <Button variant="outline" onClick={() => downloadDraft(draft.recovery!.content, draft.recovery!.slug)}>
+            <Button
+              variant="outline"
+              onClick={() => downloadDraft(draft.recovery!.content, draft.recovery!.slug)}
+            >
               이 탭의 초안 내려받기
             </Button>
             <Button variant="outline" onClick={draft.discardBackup}>
@@ -984,12 +1145,23 @@ function EditorWorkspace({
           submit={() => void publish()}
           feedback={feedback}
           focusField={focusField}
+          samples={samples}
+          editSample={openItem}
+          compareLive={
+            hasLive
+              ? () => {
+                  setPublishOpen(false);
+                  setReview({ mode: "compare", returnToPublish: true });
+                }
+              : undefined
+          }
         />
       )}
-      {success && site.slug && (
+      {success && site.slug && site.published && (
         <PublicationResult
           slug={site.slug}
-          name={content.name}
+          ownerId={site.ownerId}
+          published={site.published}
           updated={success === "updated"}
           onClose={() => setSuccess(null)}
           restoreFocus={() => returnFocus.current?.focus({ preventScroll: true })}

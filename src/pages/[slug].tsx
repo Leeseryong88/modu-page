@@ -1,4 +1,6 @@
 import Head from "next/head";
+import { useEffect } from "react";
+import { viewPermit } from "@/lib/server/view-permit";
 import type { GetServerSideProps } from "next";
 import { BusinessTemplate } from "@/components/business-template";
 import { CARD_WIDTH, CARD_HEIGHT, shareInfo, shareImageFile } from "@/lib/sharing";
@@ -15,16 +17,37 @@ const assets: Assets | undefined = process.env.NEXT_PUBLIC_VISITOR_ASSETS
   ? JSON.parse(process.env.NEXT_PUBLIC_VISITOR_ASSETS)
   : undefined;
 
-type Props = { site: PublicSite; analytics: boolean };
+type Props = { site: PublicSite; analytics: boolean; visits: string | null };
 export const getServerSideProps: GetServerSideProps<Props, { slug: string }> = async ({ params, res }) => {
   res.setHeader("Cache-Control", "private, no-store, max-age=0");
   const site = await getPublicSite(params?.slug ?? "");
   if (!site) return { notFound: true };
-  return { props: { site, analytics: !!process.env.VERCEL } };
+  return {
+    props: {
+      site,
+      analytics: !!process.env.VERCEL,
+      visits: site.statsEnabled ? viewPermit(site.slug) : null,
+    },
+  };
 };
 
-export default function PublicPage({ site, analytics }: Props) {
+export default function PublicPage({ site, analytics, visits }: Props) {
   const { slug, content, ownerId } = site;
+  useEffect(() => {
+    if (!visits) return;
+    let closed = false;
+    let cleanup: (() => void) | undefined;
+    void import("@/visitor/stats")
+      .then(({ trackViews }) => {
+        const root = document.getElementById("main");
+        if (root && !closed) cleanup = trackViews(root, slug, visits);
+      })
+      .catch(() => {});
+    return () => {
+      closed = true;
+      cleanup?.();
+    };
+  }, [visits, slug]);
   const url = SITE_ORIGIN + "/" + slug;
   const { title, description, image } = shareInfo(content);
   const srcSet = coverSource(ownerId, content, slug);
@@ -78,6 +101,7 @@ export default function PublicPage({ site, analytics }: Props) {
           defer
           data-site={JSON.stringify({ slug, content, ownerId })}
           data-analytics={analytics ? "1" : undefined}
+          data-visits={visits ?? undefined}
           data-font={content.designVersion ? undefined : assets.font}
         />
       )}

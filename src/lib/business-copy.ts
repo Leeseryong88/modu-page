@@ -1,7 +1,7 @@
 import type { SiteContent } from "./schema";
 
 export function isBusiness(industry: SiteContent["industry"]) {
-  return ["카페", "꽃집", "이사·운송", "인테리어", "도배·장판", "설비", "청소"].includes(industry);
+  return ["카페", "꽃집", "음식점", "미용·네일", "펜션·숙박", "공방", "기업", "이사·운송", "인테리어", "도배·장판", "설비", "청소"].includes(industry);
 }
 
 export function businessCopy(industry: SiteContent["industry"]) {
@@ -24,6 +24,30 @@ export function businessCopy(industry: SiteContent["industry"]) {
   if (industry === "모임·커뮤니티" || industry === "행사·프로젝트") return {
     services: "활동 안내", servicesTitle: "함께하는 즐거움", projects: "활동 기록", about: "우리의 이야기",
     contactTitle: "같은 관심사로,\n함께 만나요.", contactIntro: "참여 방법이 궁금하거나 함께하고 싶은 일이 있다면 메시지를 남겨주세요.", region: "활동 지역",
+  };
+  if (industry === "음식점") return {
+    services: "메뉴", servicesTitle: "대표 메뉴", projects: "매장과 음식", about: "가게 소개",
+    contactTitle: "방문 안내", contactIntro: "방문이나 예약에 관해 궁금한 점을 남겨주세요.", region: "매장 지역",
+  };
+  if (industry === "미용·네일") return {
+    services: "시술과 가격", servicesTitle: "시술 안내", projects: "스타일 사진", about: "매장 소개",
+    contactTitle: "예약 문의", contactIntro: "원하시는 시술과 날짜를 남겨주세요.", region: "매장 지역",
+  };
+  if (industry === "펜션·숙박") return {
+    services: "객실과 요금", servicesTitle: "객실 안내", projects: "숙소 사진", about: "공간 소개",
+    contactTitle: "숙박 문의", contactIntro: "머무르실 날짜와 인원, 궁금한 점을 남겨주세요.", region: "숙소 지역",
+  };
+  if (industry === "공방") return {
+    services: "수업과 주문", servicesTitle: "수업과 주문 안내", projects: "작품", about: "공방 소개",
+    contactTitle: "공방에 문의하기", contactIntro: "관심 있는 수업이나 작품에 대해 알려주세요.", region: "공방 지역",
+  };
+  if (industry === "사진작가") return {
+    services: "촬영 안내", servicesTitle: "촬영 상품", projects: "사진 작업", about: "작가 소개",
+    contactTitle: "촬영 문의", contactIntro: "어떤 순간을 사진으로 남기고 싶은지 알려주세요.", region: "촬영 지역",
+  };
+  if (industry === "기업") return {
+    services: "사업 분야", servicesTitle: "주요 사업", projects: "주요 실적", about: "회사 소개",
+    contactTitle: "사업 문의", contactIntro: "협업이나 서비스에 관한 문의를 남겨주세요.", region: "소재지",
   };
   if (industry === "카페") return {
     services: "메뉴", servicesTitle: "커피와 함께하는 시간", projects: "메뉴와 공간", about: "카페 소개",

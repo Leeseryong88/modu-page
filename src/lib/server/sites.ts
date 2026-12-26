@@ -9,7 +9,7 @@ export async function getSite(uid: string): Promise<SiteRecord> {
   const snapshot = await admin().db.doc(`sites/${uid}`).get();
   return snapshot.exists ? snapshot.data() as SiteRecord : freshSite(uid);
 }
-export async function saveSite(uid: string, content: SiteContent, revision: number, publishSlug?: string, draftSlug?: string, sample?:string | null): Promise<SiteRecord> {
+export async function saveSite(uid: string, content: SiteContent, revision: number, publishSlug?: string, draftSlug?: string, sample?:string | null, personalized=false): Promise<SiteRecord> {
   const { db } = admin();
   if (publishSlug !== undefined) {
     const error = slugError(publishSlug);
@@ -41,12 +41,26 @@ export async function saveSite(uid: string, content: SiteContent, revision: numb
     }
     const now = new Date().toISOString();
     const updated: SiteRecord = { ...site, ownerId: uid, draft: content, draftSlug: publishSlug ?? site.slug ?? draftSlug ?? site.draftSlug ?? "", revision: site.revision + 1, savedAt: now };
-    if (sample) updated.sample = sample;
+    if (sample) {
+      updated.sample = sample;
+      updated.exampleOrigin = { slug:sample, images:imageIds(content), personalized };
+    }
+    if (sample===null) delete updated.exampleOrigin;
+    // Reused example photos stay labelled after reload, even in a blank
+    // draft. Use media records already read in this transaction.
+    if (!sample) {
+      const marked = new Set(updated.exampleOrigin?.images.filter(id => required.has(id)));
+      for (const doc of retainedDocs)
+        if (required.has(doc.id) && doc.data()?.example === true) marked.add(doc.id);
+      if (marked.size || updated.exampleOrigin?.slug)
+        updated.exampleOrigin = { ...(updated.exampleOrigin ?? { personalized: true }), images: [...marked] };
+      else delete updated.exampleOrigin;
+    }
     if (sample===null || publishSlug!==undefined) delete updated.sample;
     if (publishSlug !== undefined) {
       updated.slug = publishSlug; updated.status = "published"; updated.published = onlyVisible(content);
       updated.firstPublishedAt ||= now; updated.publishedAt = now;
-      const publicSite: PublicSite = { ownerId: uid, slug: publishSlug, content: updated.published, firstPublishedAt: updated.firstPublishedAt, publishedAt: now };
+      const publicSite: PublicSite = { ...(site.statsEnabled && { statsEnabled:true }), ownerId: uid, slug: publishSlug, content: updated.published, firstPublishedAt: updated.firstPublishedAt, publishedAt: now };
       tx.set(db.doc(`slugs/${publishSlug}`), { ownerId: uid });
       tx.set(db.doc(`publicSites/${publishSlug}`), publicSite);
     }
@@ -119,6 +133,7 @@ export async function deleteSite(uid: string, revision: number) {
     if (site.revision !== revision) throw new AppError(409, "다른 창에서 변경됐어요. 새로고침 후 다시 시도해주세요.");
     // The slug reservation stays so old links and QR codes never lead to another owner's site.
     if (site.slug) tx.delete(db.doc(`publicSites/${site.slug}`));
+    tx.delete(db.doc(`siteStats/${uid}`));
     tx.delete(ref);
   });
   await Promise.all([db.recursiveDelete(db.collection(`sites/${uid}/media`)), bucket.deleteFiles({ prefix: `users/${uid}/media/` })]);

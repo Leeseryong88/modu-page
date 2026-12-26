@@ -1,0 +1,439 @@
+.dialog-content.quick-dialog.guided-start {
+  width: min(1160px, 96vw);
+  max-width: none;
+  max-height: 94dvh;
+  padding: 0;
+  border: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(350px, 1fr);
+  gap: 0;
+  color: #191916;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: white;
+  border-radius: 18px;
+}
+.guided-start .quick-art {
+  display: grid;
+  align-content: center;
+  padding: clamp(18px, 2.5vw, 36px);
+  gap: 22px;
+  background: #f4f2ee;
+  min-width: 0;
+}
+.guided-start .start-live {
+  min-width: 0;
+}
+.guided-start .quick-art .pc-frame {
+  min-height: 54cqw;
+}
+.guided-start .start-live > .profile-cover {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  box-shadow: 0 2px 9px #28200e13;
+}
+.guided-start .quick-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 10px;
+  font-size: 14px;
+}
+.guided-start .quick-choices button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: start;
+  gap: 6px;
+  font-weight: 550;
+  min-width: 0;
+  color: #484743;
+  cursor: pointer;
+}
+.guided-start .quick-choices button[aria-pressed="true"] {
+  color: #9c340d;
+  background: none;
+}
+.guided-start .quick-choices button > span:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.guided-start .mini-cover {
+  width: 100%;
+  display: block;
+  border-radius: 5px;
+  overflow: hidden;
+  aspect-ratio: 1.83;
+  position: relative;
+}
+.guided-start .quick-choices .profile-cover {
+  width: 100%;
+  border-radius: 0;
+  box-shadow: none;
+  margin: 0;
+}
+.guided-start .quick-choices button[aria-pressed="true"] .mini-cover {
+  outline: 2px solid #be4516;
+  outline-offset: 2px;
+}
+.guided-start form,
+.guided-start .quick-flow {
+  display: contents;
+}
+.guided-start .quick-art {
+  grid-row: 1/3;
+}
+.guided-start .start-fields {
+  min-width: 0;
+  align-self: end;
+  padding: 42px clamp(22px, 3vw, 44px) 0;
+}
+.guided-start .start-next {
+  min-width: 0;
+  align-self: start;
+  padding: 0 clamp(22px, 3vw, 44px) 28px;
+}
+.guided-start .start-title {
+  display: flex;
+  gap: 5px 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.guided-start .start-title button {
+  min-height: 44px;
+  font-weight: 600;
+  font-size: 14px;
+  color: #a2380f;
+}
+.start-compare-back {
+  min-height: 44px;
+  font-size: 15px;
+  background: #1d1e1e;
+  color: white;
+  border-radius: 9px;
+  padding: 10px 18px;
+}
+.guided-start form h2 {
+  font-size: clamp(23px, 2vw, 29px);
+  letter-spacing: -0.06em;
+  line-height: 1.35;
+  font-weight: 680;
+}
+.guided-start .start-fields > p[id] {
+  font-size: 14px;
+  color: #5d5b56;
+  line-height: 1.55;
+  margin: 8px 0 18px;
+  word-break: keep-all;
+}
+.guided-start form label {
+  display: grid;
+  gap: 5px;
+  font-weight: 580;
+  font-size: 14px;
+  margin: 12px auto;
+  line-height: 1.5;
+}
+.guided-start label small {
+  font-size: 12px;
+  margin-left: 7px;
+  color: #64645e;
+  font-weight: 450;
+}
+.guided-start form input {
+  border: 1px solid #cfcec9;
+  background: #fff;
+  color: #181814;
+  border-radius: 8px;
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.45;
+  padding: 10px 12px;
+}
+.guided-start form input::placeholder {
+  color: #747470;
+}
+.guided-start .start-add-photo,
+.start-custom {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fff5ee;
+  color: #8e330f;
+  font-size: 15px;
+  font-weight: 620;
+  cursor: pointer;
+  border: 1px solid #f3cbb8;
+}
+.start-custom {
+  width: fit-content;
+  margin: 20px auto 0;
+  border-radius: 32px;
+  padding: 10px 22px;
+}
+.start-looks em {
+  margin-left: 10px;
+  font-size: 13px;
+  color: #9f3b17;
+  font-style: normal;
+}
+.guided-start .start-add-photo {
+  width: 100%;
+}
+.guided-start .start-add-photo small {
+  font-size: 12px;
+  font-weight: 500;
+}
+.guided-start .start-add-photo:hover,
+.start-custom:hover {
+  background: #ffebdc;
+}
+.guided-start .start-hint,
+.guided-start .field-error {
+  color: #64635e;
+  font-size: 13px;
+  line-height: 1.55;
+  word-break: keep-all;
+  margin: 7px 0 0;
+}
+.guided-start .field-error {
+  color: #9c2b13;
+}
+.guided-start .start-recipe {
+  display: grid;
+  gap: 3px;
+  background: #f4f6f3;
+  border-radius: 10px;
+  padding: 8px 14px 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.guided-start .start-recipe button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #255640;
+  font-size: 14px;
+  font-weight: 650;
+  text-align: left;
+  min-height: 44px;
+}
+.guided-start .start-recipe small {
+  font-size: 12px;
+  color: #565f58;
+}
+.guided-start form .mp-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 50px;
+  font-size: 16px;
+  font-weight: 650;
+  border-radius: 28px;
+  background: #191918;
+  color: white;
+  width: 100%;
+  margin: 15px auto 8px;
+}
+.guided-start form :is(.start-back, a) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 14px;
+  min-height: 36px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: #514f4a;
+  margin: auto;
+}
+.guided-start :focus-visible {
+  outline: 3px solid #b44316;
+  outline-offset: 3px;
+}
+.guided-start .start-thumbs {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  margin: 3px -5px 0;
+  padding: 13px 13px 6px 6px;
+  scroll-snap-type: x proximity;
+}
+.start-thumbs > div {
+  position: relative;
+  flex: none;
+  scroll-snap-align: start;
+}
+.start-thumbs button:first-child {
+  position: relative;
+  display: block;
+  border-radius: 8px;
+}
+.start-thumbs button:last-child {
+  position: absolute;
+  right: -9px;
+  top: -11px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #242422;
+  color: white;
+  border: 2px solid white;
+}
+.start-thumbs img {
+  width: 69px;
+  height: 58px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.start-thumbs button[aria-pressed="true"] {
+  outline: 2px solid #ad390e;
+  outline-offset: 2px;
+}
+.start-thumbs span {
+  position: absolute;
+  inset: auto 0 0;
+  background: #191919dd;
+  color: white;
+  font-size: 12px;
+  border-radius: 0 0 7px 7px;
+}
+@media (max-width: 800px) {
+  .dialog-content.quick-dialog.guided-start {
+    display: block;
+    width: min(500px, 96vw);
+    max-height: 95dvh;
+    overflow: hidden;
+  }
+  .guided-start form {
+    display: flex;
+    flex-direction: column;
+    max-height: 95dvh;
+    min-height: 0;
+    padding: 0;
+  }
+  .guided-start .quick-flow {
+    flex: auto;
+    display: block;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding: 60px 0 20px;
+  }
+  .guided-start .start-next {
+    flex: none;
+    align-self: stretch;
+    border-top: 1px solid #eaeae7;
+    padding: 10px 18px max(4px, env(safe-area-inset-bottom));
+  }
+  .guided-start form .mp-cta {
+    min-height: 46px;
+    margin: 0 auto 2px;
+  }
+  .guided-start .start-thumbs button:last-child {
+    width: 34px;
+    height: 34px;
+    right: -12px;
+  }
+  .guided-start .start-thumbs {
+    gap: 16px;
+  }
+  .guided-start .start-title {
+    margin-bottom: 8px;
+  }
+  .guided-start .quick-art {
+    padding: 14px 16px 10px;
+    gap: 12px;
+  }
+  .guided-start .start-live {
+    width: min(100%, 34dvh, 320px);
+    margin-inline: auto;
+  }
+  .guided-start .quick-choices {
+    gap: 6px 9px;
+  }
+  .guided-start .quick-choices button {
+    font-size: 13px;
+    gap: 4px;
+    min-height: 44px;
+  }
+  .guided-start .quick-choices button > span:last-child {
+    white-space: nowrap;
+  }
+  .guided-start .quick-choices button > span:last-child svg {
+    display: none;
+  }
+  .guided-start .start-fields {
+    padding: 8px 20px 18px;
+  }
+  .guided-start form h2 {
+    font-size: 20px;
+    margin: 0;
+  }
+  .guided-start form label {
+    margin: 9px auto;
+  }
+  .guided-start .start-fields > p[id] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .guided-start .dialog-close {
+    background: white;
+  }
+}
+@media (max-width: 370px) {
+  .guided-start .start-live {
+    width: calc(100% - 48px);
+  }
+  .guided-start .start-fields {
+    padding-inline: 14px;
+  }
+  .guided-start form h2 {
+    font-size: 17px;
+  }
+  .guided-start .start-title button {
+    font-size: 13px;
+  }
+  .guided-start .quick-choices button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 800px) and (max-height: 680px) {
+  .guided-start .quick-choices {
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding: 4px;
+    scroll-snap-type: x proximity;
+  }
+  .guided-start .quick-choices button {
+    width: 24%;
+    flex: none;
+    scroll-snap-align: center;
+  }
+  .guided-start .start-live {
+    width: min(100%, 34dvh, 235px);
+  }
+}
+.guided-start .start-next .field-error {
+  max-height: min(25dvh, 150px);
+  overflow: auto;
+  margin: 0 0 8px;
+}

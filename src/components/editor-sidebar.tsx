@@ -1,7 +1,23 @@
 "use client";
 import { useImperativeHandle, type Ref, type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import { ImagePlus, Layers3, PencilLine, LayoutList, Upload, X } from "lucide-react";
-import { DesignPresets, SiteBuilder, type ChangeSite, type DesignTools, type SectionTools } from "./site-builder";
+import {
+  ImagePlus,
+  Layers3,
+  PencilLine,
+  LayoutList,
+  Upload,
+  X,
+  PanelsTopLeft,
+  Sparkles,
+  Images,
+} from "lucide-react";
+import {
+  DesignPresets,
+  SiteBuilder,
+  type ChangeSite,
+  type DesignTools,
+  type SectionTools,
+} from "./site-builder";
 import { SharingSettings } from "./sharing";
 import { ContentPanel, type MediaTools } from "./content-panel";
 import { galleryTarget, photoCount } from "@/lib/section-edit";
@@ -45,9 +61,23 @@ export function EditorSidebar({
   design,
   fileDrop,
   draftFiles,
+  solo,
+  expand,
+  arranging,
+  setArranging,
+  reviewArrangement,
+  polish,
+  showPage,
 }: {
+  solo?: string;
+  expand: () => void;
+  arranging: boolean;
+  setArranging: (next: boolean) => void;
+  reviewArrangement: (selection: SiteImage[]) => void;
+  polish: () => void;
+  showPage: () => void;
   draftFiles: ReactNode;
-  tools: SectionTools;
+  tools: SectionTools & { sampleImages?: string[] };
   design: DesignTools;
   fileDrop: Ref<(files: File[]) => void>;
   content: SiteContent;
@@ -79,7 +109,35 @@ export function EditorSidebar({
   const panel = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     if (panel.current) panel.current.scrollTop = 0;
-  }, [tab, part, picking]);
+    const body = panel.current?.querySelector(".sidebar-body");
+    if (body) body.scrollTop = 0;
+  }, [tab, part, picking, solo]);
+  // Reuse the exact same controlled field in compact and full editing modes.
+  // Keeping it mounted preserves IME composition and the caret.
+  useLayoutEffect(() => {
+    const box = panel.current?.querySelector<HTMLElement>(".content-panel");
+    if (!box || !solo) return;
+    const input = box.querySelector<HTMLElement>('[data-field="' + CSS.escape(solo) + '"]');
+    const target =
+      solo === "layout"
+        ? box.querySelector<HTMLElement>(".section-layout")
+        : input?.closest<HTMLElement>(
+            /^(actions|links)\./.test(solo) ? ".cp-row" : ".cp-field,.cp-photo,.cp-check,.cp-select",
+          );
+    if (!target) return;
+    const branches: HTMLElement[] = [];
+    for (let parent = target.parentElement; parent && box.contains(parent); parent = parent.parentElement) {
+      if (parent instanceof HTMLDetailsElement) parent.open = true;
+      parent.dataset.soloBranch = "";
+      branches.push(parent);
+    }
+    if (target instanceof HTMLDetailsElement) target.open = true;
+    target.dataset.soloTarget = "";
+    return () => {
+      delete target.dataset.soloTarget;
+      for (const ancestor of branches) delete ancestor.dataset.soloBranch;
+    };
+  }, [solo, part, tab, content]);
   const gallery = galleryTarget(content, part);
   const galleryContent = sectionView(content, gallery);
   const privatePane =
@@ -95,14 +153,21 @@ export function EditorSidebar({
   const [bulk, setBulk] = useState(false);
   const [chosen, setChosen] = useState<SiteImage[]>([]);
   const [retry, setRetry] = useState<File[]>([]);
-  const scope = part + ":" + (pickTarget ?? "gallery");
+  const scope = part + ":" + (pickTarget ?? (arranging ? "arrange" : "gallery"));
   const [lastScope, setLastScope] = useState("");
   const [direct, setDirect] = useState(true);
   const used = new Set(galleryContent.projects.map((row) => row.image?.id));
   const space = MAX_PHOTOS - photoCount(content);
-  const pending = chosen.filter((image) => !used.has(image.id));
+  const sampleIds = new Set(tools.sampleImages);
+  const selectable = arranging ? images.filter((image) => !sampleIds.has(image.id)) : images;
+  const pending = arranging
+    ? chosen.filter((image) => !sampleIds.has(image.id))
+    : chosen.filter((image) => !used.has(image.id));
+  const limit = arranging ? MAX_PHOTOS : space;
+  const atLimit = !picking && (bulk || arranging) && pending.length >= limit;
+  const selectedIds = new Set(pending.map((image) => image.id));
   const cancelled = useRef(false);
-  async function upload(files: File[], intoGallery = !picking && direct) {
+  async function upload(files: File[], intoGallery = !picking && !arranging && direct) {
     if (disabled || uploadLock.current || !files.length) return;
     setLastScope(scope);
     if (picking && files.length > 1) {
@@ -111,6 +176,14 @@ export function EditorSidebar({
     }
     if (files.length > MAX_PHOTOS) {
       setErrors(["한 번에 최대 60장까지 선택하세요."]);
+      return;
+    }
+    if (arranging && !picking && files.length + pending.length > MAX_PHOTOS) {
+      setErrors([
+        pending.length === MAX_PHOTOS
+          ? "사진을 더 올리려면 먼저 선택한 사진을 해제해 주세요."
+          : "이번에는 " + (MAX_PHOTOS - pending.length) + "장 더 선택할 수 있어요.",
+      ]);
       return;
     }
     uploadLock.current = true;
@@ -155,6 +228,7 @@ export function EditorSidebar({
       await Promise.all([worker(), worker()]);
       const saved = added.filter((image): image is SiteImage => !!image);
       if (picking && saved[0]) onSelect(saved[0]);
+      if (arranging && !picking && saved.length) setChosen((old) => [...old, ...saved]);
       const inserted = !picking && intoGallery ? saved.slice(0, space) : [];
       if (inserted.length) addPhotos(inserted);
       const remaining = [...failed, ...files.slice(cursor)];
@@ -174,7 +248,11 @@ export function EditorSidebar({
   }
   useImperativeHandle(fileDrop, () => (files) => void upload(files));
   return (
-    <aside ref={panel} className={`editor-sidebar ${open ? "sidebar-open" : ""}`} aria-label="홈페이지 편집 도구">
+    <aside
+      ref={panel}
+      className={`editor-sidebar ${open ? "sidebar-open" : ""}`}
+      aria-label="홈페이지 편집 도구"
+    >
       <nav className="sidebar-tabs" aria-label="편집 도구 선택">
         {(
           [
@@ -217,11 +295,21 @@ export function EditorSidebar({
                       : labelFor(content, part) + " 편집"}
             </h2>
           </div>
-          <button className="sidebar-close" onClick={() => setOpen(false)} aria-label="편집 도구 접기">
-            <X size={20} />
+          {solo && tab === "content" && (
+            <button className="single-expand" onClick={expand}>
+              영역 전체
+            </button>
+          )}
+          <button
+            className="sidebar-close"
+            data-solo={solo && tab === "content" ? "" : undefined}
+            onClick={() => setOpen(false)}
+            aria-label={solo && tab === "content" ? "편집 완료" : "편집 도구 접기"}
+          >
+            {solo && tab === "content" ? "완료" : <X size={20} />}
           </button>
         </div>
-        {privatePane && (
+        {privatePane && !arranging && (
           <div className="sidebar-private">
             추가한 사진은 숨긴 영역에 보관돼요.
             <button
@@ -229,7 +317,10 @@ export function EditorSidebar({
               onClick={() => {
                 change((c) => ({
                   ...c,
-                  navigation: { ...c.navigation!, hidden: c.navigation!.hidden.filter((id) => id !== privatePane) },
+                  navigation: {
+                    ...c.navigation!,
+                    hidden: c.navigation!.hidden.filter((id) => id !== privatePane),
+                  },
                 }));
                 onJump(privatePane);
               }}
@@ -244,7 +335,13 @@ export function EditorSidebar({
           </button>
         )}
         {tab === "sharing" && (
-          <SharingSettings content={content} ownerId={ownerId} disabled={disabled} media={media} change={change} />
+          <SharingSettings
+            content={content}
+            ownerId={ownerId}
+            disabled={disabled}
+            media={media}
+            change={change}
+          />
         )}
         {tab === "content" && (
           <ContentPanel
@@ -260,7 +357,17 @@ export function EditorSidebar({
         )}
         {tab === "templates" && (
           <fieldset disabled={disabled} className="sidebar-fieldset">
-            <DesignPresets design={design} content={content} ownerId={ownerId} change={change} choose={choose} />
+            <button className="guided-command" disabled={!!design.candidate} onClick={polish}>
+              <Sparkles />
+              디자인 다듬기
+            </button>
+            <DesignPresets
+              design={design}
+              content={content}
+              ownerId={ownerId}
+              change={change}
+              choose={choose}
+            />
           </fieldset>
         )}
         {tab === "images" && (
@@ -269,32 +376,57 @@ export function EditorSidebar({
               <>
                 <p className="sidebar-help">새 사진 한 장을 올리거나 보관함에서 골라주세요.</p>
                 <button className="share-cancel-pick" disabled={disabled} onClick={cancelPick}>
-                  사진 선택 취소
+                  {solo && pickTarget !== "share" ? "사진 설정으로 돌아가기" : "사진 선택 취소"}
                 </button>
               </>
             ) : (
               <>
-                <p className="sidebar-help">
-                  여러 장을 함께 올리거나 보관함에서 선택하세요. 사진을 원하는 위치로 끌어 놓을 수도 있어요.
-                </p>
-                <label className="direct-upload">
-                  <input
-                    type="checkbox"
-                    checked={direct}
-                    disabled={disabled}
-                    onChange={(event) => setDirect(event.target.checked)}
-                  />
-                  ‘{labelFor(content, gallery)}’에 바로 추가
-                </label>
-                <p className="upload-space">
-                  전체 갤러리 {photoCount(content)}/{MAX_PHOTOS}장 · 남은 칸을 넘는 사진은 보관함에만 저장됩니다.
-                </p>
+                <button
+                  type="button"
+                  className="guided-command"
+                  disabled={disabled}
+                  aria-pressed={arranging}
+                  onClick={() => {
+                    setArranging(!arranging);
+                    setChosen([]);
+                    setBulk(false);
+                  }}
+                >
+                  <Images />
+                  {arranging ? "자동 배치 취소" : "사진 자동 배치"}
+                </button>
+                {arranging ? (
+                  <p className="sidebar-help">
+                    새 사진을 올리거나 아래에서 내 사진을 골라주세요. 적용하기 전에 위치를 확인할 수 있어요.
+                  </p>
+                ) : (
+                  <>
+                    <p className="sidebar-help">
+                      여러 장을 함께 올리거나 보관함에서 선택하세요. 사진을 원하는 위치로 끌어 놓을 수도
+                      있어요.
+                    </p>
+                    <label className="direct-upload">
+                      <input
+                        type="checkbox"
+                        checked={direct}
+                        disabled={disabled}
+                        onChange={(event) => setDirect(event.target.checked)}
+                      />
+                      ‘{labelFor(content, gallery)}’에 바로 추가
+                    </label>
+                    <p className="upload-space">
+                      전체 갤러리 {photoCount(content)}/{MAX_PHOTOS}장 · 남은 칸을 넘는 사진은 보관함에만
+                      저장됩니다.
+                    </p>
+                  </>
+                )}
               </>
             )}
             <div
               className="library-upload"
               onDragOver={(event) => {
-                if (!disabled && !uploading && event.dataTransfer.types.includes("Files")) event.preventDefault();
+                if (!disabled && !uploading && event.dataTransfer.types.includes("Files"))
+                  event.preventDefault();
               }}
               onDrop={(event) => {
                 if (event.dataTransfer.files.length) {
@@ -311,7 +443,11 @@ export function EditorSidebar({
                 장당 {PHOTO_LIMIT_MB}MB{!picking && " · 한 번에 60장"}
                 <br />큰 사진은 화질을 유지하도록 자동으로 줄여요.
               </span>
-              <Button variant="outline" disabled={disabled || uploading} onClick={() => fileInput.current?.click()}>
+              <Button
+                variant="outline"
+                disabled={disabled || uploading}
+                onClick={() => fileInput.current?.click()}
+              >
                 사진 업로드
               </Button>
               <input
@@ -360,25 +496,39 @@ export function EditorSidebar({
                 ))}
               </ul>
             )}
-            {!picking && draftFiles}
+            {!picking && !arranging && draftFiles}
             <div className="library-count">
               <strong>
-                내 이미지 <span>{images.length}</span>
+                내 이미지 <span>{selectable.length}</span>
               </strong>
-              {!picking && (
+              {arranging && !picking ? (
                 <button
                   className="batch-button"
-                  disabled={disabled}
-                  onClick={() => {
-                    setBulk(!bulk);
-                    setChosen([]);
-                  }}
+                  disabled={disabled || !selectable.length}
+                  onClick={() => setChosen(pending.length ? [] : selectable.slice(0, MAX_PHOTOS))}
                 >
-                  {bulk ? "선택 취소" : "여러 장 선택"}
+                  {pending.length
+                    ? "선택 해제"
+                    : selectable.length > MAX_PHOTOS
+                      ? "앞 " + MAX_PHOTOS + "장 선택"
+                      : "모두 선택"}
                 </button>
+              ) : (
+                !picking && (
+                  <button
+                    className="batch-button"
+                    disabled={disabled}
+                    onClick={() => {
+                      setBulk(!bulk);
+                      setChosen([]);
+                    }}
+                  >
+                    {bulk ? "선택 취소" : "여러 장 선택"}
+                  </button>
+                )
               )}
             </div>
-            {bulk && !picking && (
+            {bulk && !picking && !arranging && (
               <div className="photo-actions">
                 <button
                   disabled={disabled}
@@ -399,27 +549,35 @@ export function EditorSidebar({
                 </button>
               </div>
             )}
+            {atLimit && limit > 0 && (
+              <p role="status" className="upload-space">
+                {limit}장을 선택했어요. 다른 사진을 고르려면 선택한 사진을 한 번 더 누르세요.
+              </p>
+            )}
             <div className="library-grid">
-              {images.map((image, index) => (
+              {selectable.map((image, index) => (
                 <button
                   type="button"
                   key={image.id}
-                  disabled={disabled || (!picking && (used.has(image.id) || !space))}
-                  draggable={!disabled && !bulk}
-                  aria-pressed={!picking && bulk && pending.some((row) => row.id === image.id)}
+                  disabled={
+                    disabled ||
+                    (atLimit && !selectedIds.has(image.id)) ||
+                    (!picking && !arranging && (used.has(image.id) || !space))
+                  }
+                  draggable={!disabled && !bulk && !arranging}
+                  aria-pressed={!picking && (bulk || arranging) && selectedIds.has(image.id)}
                   aria-label={`보관함 사진 ${index + 1} 선택`}
                   onClick={() => {
                     if (picking) {
                       onSelect(image);
                       return;
                     }
-                    if (!bulk) {
+                    if (!bulk && !arranging) {
                       addPhotos([image]);
                       return;
                     }
-                    if (pending.some((row) => row.id === image.id))
-                      setChosen(pending.filter((row) => row.id !== image.id));
-                    else if (pending.length < space) setChosen([...pending, image]);
+                    if (selectedIds.has(image.id)) setChosen(pending.filter((row) => row.id !== image.id));
+                    else if (pending.length < limit) setChosen([...pending, image]);
                   }}
                   onDragStart={(event) => {
                     event.dataTransfer.setData(IMAGE_DRAG_TYPE, image.id);
@@ -435,12 +593,23 @@ export function EditorSidebar({
                     loading="lazy"
                   />
                   <span>
+                    {sampleIds.has(image.id) && "예시 · "}
                     {image.width} × {image.height}
                   </span>
                 </button>
               ))}
             </div>
-            {!images.length && !loading && (
+            {arranging && !picking && (
+              <button
+                className="guided-command"
+                data-review
+                disabled={disabled || !pending.length}
+                onClick={() => reviewArrangement(pending)}
+              >
+                {pending.length ? pending.length + "장 배치 미리보기" : "사진을 선택하세요"}
+              </button>
+            )}
+            {!selectable.length && !loading && (
               <p className="sidebar-help">아직 사진이 없어요. 사진을 올리면 여기에 모아둘 수 있어요.</p>
             )}
             {libraryError && (
@@ -459,6 +628,12 @@ export function EditorSidebar({
               </p>
             )}
           </>
+        )}
+        {tab === "structure" && (
+          <button className="guided-command" disabled={disabled} onClick={showPage}>
+            <PanelsTopLeft />
+            전체 구성 보기
+          </button>
         )}
         {tab === "structure" && (
           <SiteBuilder

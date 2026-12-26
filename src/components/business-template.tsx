@@ -528,6 +528,9 @@ export function BusinessTemplate({
     <>
       <div
         data-edition={c.designVersion}
+        data-spacing={c.finish?.spacing}
+        data-shade={c.finish?.shade || undefined}
+        data-balance={c.finish?.longTitle || undefined}
         onClick={navigate}
         className={`business-site folio theme-${layout.top} ${preview ? "is-preview" : ""} ${isExample ? "is-example" : ""} ${editing ? "fo-editing" : ""}`}
         style={{ "--accent": color.value, "--accent-soft": color.soft } as CSSProperties}

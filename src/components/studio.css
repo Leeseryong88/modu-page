@@ -372,7 +372,7 @@
   box-shadow: 0 2px 6px #1112;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.14s;
+  /* Reveal the controls at full contrast on both focus and hover. */
 }
 .canvas-tools {
   right: 12px;

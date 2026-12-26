@@ -2,10 +2,11 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
+import { startWithPhotos, START_PHOTO_LIMIT } from "@/lib/photo-plan";
 import { startContent } from "@/lib/starter";
 import { type Identity } from "@/lib/personalize";
 import { EXAMPLES } from "@/lib/examples";
-import { contentSchema, EMPTY_CONTENT, imageIds, type SiteImage } from "@/lib/schema";
+import { contentSchema, imageSchema, EMPTY_CONTENT, imageIds, type SiteImage } from "@/lib/schema";
 import { admin, AppError } from "./firebase";
 import { storeWebp } from "./webp";
 import { getSite, saveSite } from "./sites";
@@ -17,15 +18,46 @@ export async function startSite(
   replaceDraft = false,
   identity?: Identity,
   guided = false,
+  photos: string[] = [],
 ) {
   const example = exampleSlug === null ? null : EXAMPLES.find((item) => item.slug === exampleSlug);
-  if (example === undefined) throw new AppError(400, "선택한 예시를 찾지 못했어요. 다른 예시를 선택해주세요.");
+  if (example === undefined)
+    throw new AppError(400, "선택한 예시를 찾지 못했어요. 다른 예시를 선택해주세요.");
   const current = await getSite(uid);
   if (revision !== current.revision)
     throw new AppError(409, "다른 창에서 내용이 변경됐어요. 새로고침 후 다시 선택해주세요.");
   if (current.revision > 0 && !replaceDraft)
     throw new AppError(409, "작성한 초안이 있어요. 초안을 바꿀지 먼저 확인해주세요.");
   const content = contentSchema.parse(example ? startContent(example, identity, guided) : EMPTY_CONTENT);
+  if (photos.length) {
+    if (
+      !example ||
+      !guided ||
+      !identity ||
+      photos.length > START_PHOTO_LIMIT ||
+      new Set(photos).size !== photos.length ||
+      photos.some((id) => !imageSchema.shape.id.safeParse(id).success)
+    )
+      throw new AppError(400, "내 사진으로 시작할 내용을 확인해 주세요.");
+    const { db } = admin();
+    const docs = await db.getAll(...photos.map((id) => db.doc(`sites/${uid}/media/${id}`)));
+    const stored = new Map(docs.map((doc) => [doc.id, doc.data()]));
+    const own = photos.map((id) => {
+      const record = stored.get(id);
+      const parsed = imageSchema.safeParse(record?.image);
+      if (
+        !parsed.success ||
+        parsed.data.id !== id ||
+        record?.state !== "ready" ||
+        record.library !== true ||
+        record.example === true
+      )
+        throw new AppError(400, "사진 등록을 확인할 수 없어요. 내 보관함의 사진으로 다시 시도해 주세요.");
+      return parsed.data;
+    });
+    const custom = contentSchema.parse(startWithPhotos(content, own));
+    return saveSite(uid, custom, revision, undefined, undefined, null);
+  }
   if (example) {
     const { db } = admin();
     const images = new Map<string, SiteImage>();
@@ -41,7 +73,7 @@ export async function startSite(
         const image = { id: crypto.randomUUID(), width: metadata.width, height: metadata.height };
         const ref = db.doc(`sites/${uid}/media/${image.id}`);
         // Keep partially copied media discoverable by the existing orphan cleanup job.
-        await ref.create({ state: "pending", image, createdAt: new Date().toISOString() });
+        await ref.create({ state: "pending", example: true, image, createdAt: new Date().toISOString() });
         await storeWebp(uid, image, data);
         await ref.update({ state: "ready" });
         images.set(oldId, image);
@@ -67,5 +99,5 @@ export async function startSite(
       );
   }
   // The revision is checked again inside the save transaction. Published content stays intact.
-  return saveSite(uid, content, revision, undefined, undefined, exampleSlug);
+  return saveSite(uid, content, revision, undefined, undefined, exampleSlug, !!identity);
 }

@@ -1,0 +1,206 @@
+"use client";
+import { useRef, useState } from "react";
+import { ChevronRight, Check, ListChecks, PanelsTopLeft, Sparkles, Columns2, ImagePlus } from "lucide-react";
+import { labelFor, type SitePart } from "@/lib/page-model";
+import { mediaUrl } from "@/lib/media";
+import type { SiteContent, SiteRecord } from "@/lib/schema";
+import type { SampleItem } from "@/lib/sample-review";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "./ui/dialog";
+import "./studio-guide.css";
+
+export function SampleReview({
+  content,
+  items,
+  ownerId,
+  edit,
+}: {
+  content: SiteContent;
+  items: SampleItem[];
+  ownerId: string;
+  edit: (part: SitePart, path: string) => void;
+}) {
+  if (!items.length) return null;
+  const parts = Array.from(new Set(items.map((row) => row.part)));
+  return (
+    <details className="sample-review">
+      <summary>
+        확인할 예시 {items.length}곳 <span>위치 보기</span>
+      </summary>
+      <p>예시와 같은 글이나 사진이 남은 위치예요. 그대로 둘 내용은 건너뛰세요.</p>
+      <div className="sample-scroll">
+        {parts.map((part) => (
+          <div key={part}>
+            <h3>{labelFor(content, part)}</h3>
+            {items
+              .filter((item) => item.part === part)
+              .map((row) => (
+                <button type="button" key={row.path} onClick={() => edit(part, row.path)}>
+                  {row.image && (
+                    <img
+                      alt=""
+                      loading="lazy"
+                      width={40}
+                      height={40}
+                      src={mediaUrl(ownerId, row.image) + "?size=thumb"}
+                    />
+                  )}
+                  <span>
+                    <b>{row.label}</b>
+                    {row.text}
+                  </span>
+                  <em>{row.image ? "교체" : "수정"}</em>
+                </button>
+              ))}
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+type Props = {
+  content: SiteContent;
+  site: SiteRecord;
+  samples: SampleItem[];
+  disabled: boolean;
+  changed: boolean;
+  edit: (part: SitePart, path?: string) => void;
+  preview: () => void;
+  publish: () => void;
+  design: () => void;
+  photos: () => void;
+  map: () => void;
+  polish: () => void;
+  compare: () => void;
+};
+export function StudioGuide({
+  content: c,
+  site,
+  samples,
+  disabled,
+  changed,
+  edit,
+  preview,
+  publish,
+  design,
+  photos,
+  map,
+  polish,
+  compare,
+}: Props) {
+  const [open, setOpen] = useState(false);
+  const afterClose = useRef<(() => void) | undefined>(undefined);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const hasLive = !!(site.published && site.status === "published");
+  const own = (path: "name" | "tagline" | "hero") => !!c[path] && !samples.some((row) => row.path === path);
+  const contact =
+    !c.navigation?.hidden.includes("contact") &&
+    (c.inquiryEnabled || !!c.phone || !!c.kakao || c.links.some((l) => !!l.url));
+  const steps = [
+    {
+      title: "이름과 한 줄 소개",
+      done: own("name") && own("tagline"),
+      start: () => edit("hero", own("name") ? "tagline" : "name"),
+    },
+    {
+      title: "대표 사진 또는 글 표지",
+      done: own("hero") || !!(!c.hero && c.textCover),
+      start: () => edit("hero", !c.hero ? undefined : "hero"),
+    },
+    { title: "디자인 선택", done: !!c.layout?.top, start: design },
+    { title: "연락 방법 확인", done: contact, optional: true, start: () => edit("contact") },
+    { title: hasLive ? "최신 내용 공개" : "사이트 공개", done: hasLive && !changed, start: publish },
+  ];
+  const count = steps.filter((s) => s.done).length;
+  const total = steps.filter((s) => s.done || !s.optional).length;
+  function run(action: () => void) {
+    afterClose.current = action;
+    setOpen(false);
+  }
+  return (
+    <>
+      <button
+        type="button"
+        className="guide-trigger"
+        ref={trigger}
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        disabled={disabled}
+      >
+        <ListChecks size={17} />
+        <span>제작 안내</span>
+        <b>
+          {count}/{total}
+        </b>
+      </button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent
+          className="studio-guide"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            const next = afterClose.current;
+            afterClose.current = undefined;
+            if (next) next();
+            else trigger.current?.focus({ preventScroll: true });
+          }}
+        >
+          <DialogTitle>내 홈페이지 만들기</DialogTitle>
+          <DialogDescription>
+            원하는 항목부터 시작하세요. 공개 전까지 수정한 내용은 나에게만 보여요.
+          </DialogDescription>
+          <div className="guide-count">
+            <span>제작 안내</span> {count} / {total}
+          </div>
+          <progress max={total} value={count} aria-label="제작 진행 상황" />
+          <ol>
+            {steps.map(({ title, start, done, optional }, i) => (
+              <li key={title}>
+                <button type="button" onClick={() => run(start)}>
+                  <span data-done={done}>
+                    {done ? (
+                      <>
+                        <Check size={15} />
+                        <span className="sr-only">완료</span>
+                      </>
+                    ) : optional ? (
+                      "–"
+                    ) : (
+                      Math.min(i + 1, total)
+                    )}
+                  </span>
+                  {title}
+                  {optional && <small>선택</small>}
+                  <ChevronRight size={17} />
+                </button>
+              </li>
+            ))}
+          </ol>
+          <SampleReview
+            content={c}
+            items={samples}
+            ownerId={site.ownerId}
+            edit={(part, path) => run(() => edit(part, path))}
+          />
+          <div className="guide-actions">
+            <button onClick={() => run(photos)}>
+              <ImagePlus />
+              사진 자동 배치
+            </button>
+            <button onClick={() => run(polish)}>
+              <Sparkles />
+              디자인 다듬기
+            </button>
+            <button onClick={() => run(map)}>
+              <PanelsTopLeft />
+              전체 구성 보기
+            </button>
+            <button onClick={() => run(hasLive ? compare : preview)}>
+              <Columns2 />
+              {hasLive ? "공개본과 비교" : "미리보기"}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

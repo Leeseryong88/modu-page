@@ -1,3 +1,4 @@
+import { matchRecipe, setRecommendedOrder } from "./site-recipes";
 import { EXAMPLES, type BusinessExample } from "./examples";
 import { applyStudioDesign, navigationFor, studioDesigns } from "./site-structure";
 import { personalize, type Identity } from "./personalize";
@@ -23,7 +24,11 @@ export function startContent(example: BusinessExample, identity?: Identity, guid
 function prepareContent(source: SiteContent, identity: Identity | undefined, guided: boolean): SiteContent {
   const c = identity ? personalize(source, identity) : { ...source };
   // The selected design alone doesn't tell us what this person does.
-  if (identity) c.industry = INDUSTRIES.find((x) => x === identity.specialty) ?? "기타";
+  if (identity)
+    c.industry =
+      INDUSTRIES.find((x) => x === identity.specialty) ??
+      (guided ? matchRecipe(identity.specialty)?.industry : undefined) ??
+      "기타";
   if (c.highlights && c.region) c.highlights = c.highlights.filter((item) => !c.region.includes(item.value));
   c.phone = "";
   c.kakao = "";
@@ -55,7 +60,8 @@ function prepareContent(source: SiteContent, identity: Identity | undefined, gui
       c.about = identity.tagline;
       c.headings = business
         ? { aboutTitle: copy.about }
-        : { ...c.headings, aboutTitle: identity.specialty, projectsTitle: "작업 모음" };
+        : { ...c.headings, aboutTitle: identity.specialty || copy.about, projectsTitle: "작업 모음" };
+      setRecommendedOrder(c, identity.specialty);
       c.actions = [
         { label: business ? "사진 보기" : "작업 보기", target: "projects" },
         { label: "문의하기", target: "contact" },

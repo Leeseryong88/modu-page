@@ -1,0 +1,85 @@
+.share-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  margin: 6px 0;
+}
+.share-actions > div > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 580;
+  border-radius: 9px;
+  color: #33353b;
+}
+.share-actions > div > button:hover {
+  background: #eff0f2;
+}
+.share-actions > div > button svg {
+  width: 16px;
+  height: 16px;
+}
+.share-actions > p {
+  font-size: 13px;
+  color: #484b52;
+  line-height: 1.6;
+  margin: 4px 0 12px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.dashboard .share-actions {
+  margin: 14px auto 6px;
+}
+.dashboard .share-actions > div,
+.dashboard .share-actions > p {
+  justify-content: flex-start;
+  text-align: left;
+}
+.dialog-content.share-card {
+  width: min(430px, calc(100vw - 26px));
+  max-height: 94dvh;
+  overflow: auto;
+  padding: 24px;
+}
+.share-card h2 {
+  margin: 0 26px 6px 0;
+  font-size: 20px;
+}
+.share-card p {
+  color: #62656d;
+  line-height: 1.55;
+  font-size: 14px;
+  word-break: keep-all;
+}
+.share-card img {
+  display: block;
+  max-width: 100%;
+  width: auto;
+  height: min(54dvh, 430px);
+  object-fit: contain;
+  margin: 20px auto;
+}
+.share-card > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.share-card > div .button {
+  min-height: 44px;
+}
+.dialog-content.publication-result:has(.share-actions) {
+  overflow-y: auto;
+}
+@media (max-width: 500px) {
+  .publication-result .share-actions > div > button {
+    font-size: 13px;
+    padding: 6px;
+  }
+}

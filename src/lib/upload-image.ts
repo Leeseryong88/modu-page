@@ -5,10 +5,23 @@ import type { SiteImage } from "./schema";
 // Uploads can overlap but only one full-resolution bitmap is held at a time.
 let processing = Promise.resolve();
 
-export async function uploadLibraryImage(file: File, onProgress: (status: string) => void): Promise<SiteImage> {
+export async function uploadLibraryImage(
+  file: File,
+  onProgress: (status: string) => void,
+): Promise<SiteImage> {
   const task = processing.then(() => prepareImage(file, onProgress));
-  processing = task.then(() => {}, () => {});
+  processing = task.then(
+    () => {},
+    () => {},
+  );
   const prepared = await task;
+  return uploadPreparedImage(prepared, onProgress);
+}
+
+export async function uploadPreparedImage(
+  prepared: Blob,
+  onProgress: (status: string) => void,
+): Promise<SiteImage> {
   onProgress("전송 준비 중");
   const token = await firebaseClient().auth.currentUser?.getIdToken();
   if (!token) throw new Error("로그인을 다시 확인해주세요.");
@@ -19,13 +32,21 @@ export async function uploadLibraryImage(file: File, onProgress: (status: string
     xhr.setRequestHeader("Content-Type", prepared.type);
     xhr.setRequestHeader("X-Image-Id", crypto.randomUUID());
     xhr.timeout = 90000;
-    xhr.upload.onprogress = event => { if (event.lengthComputable) onProgress("전송 중 " + Math.min(99, Math.round(event.loaded / event.total * 100)) + "%"); };
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable)
+        onProgress("전송 중 " + Math.min(99, Math.round((event.loaded / event.total) * 100)) + "%");
+    };
     xhr.upload.onload = () => onProgress("저장 중");
     xhr.onerror = () => reject(new Error("인터넷 연결을 확인하고 다시 올려주세요."));
     xhr.ontimeout = () => reject(new Error("등록 시간이 초과됐어요. 다시 올려주세요."));
     xhr.onload = () => {
-      try { const data = JSON.parse(xhr.responseText); if (xhr.status >= 200 && xhr.status < 300) resolve(data); else reject(new Error(data.error || "사진을 등록하지 못했어요.")); }
-      catch { reject(new Error("사진을 등록하지 못했어요. 다시 올려주세요.")); }
+      try {
+        const data = JSON.parse(xhr.responseText);
+        if (xhr.status >= 200 && xhr.status < 300) resolve(data);
+        else reject(new Error(data.error || "사진을 등록하지 못했어요."));
+      } catch {
+        reject(new Error("사진을 등록하지 못했어요. 다시 올려주세요."));
+      }
     };
     xhr.send(prepared);
   });

@@ -22,6 +22,12 @@ export const INDUSTRIES = [
   "행사·프로젝트",
   "카페",
   "꽃집",
+  "음식점",
+  "미용·네일",
+  "펜션·숙박",
+  "공방",
+  "사진작가",
+  "기업",
   "이사·운송",
   "인테리어",
   "도배·장판",
@@ -62,6 +68,11 @@ const fields = z
   .object({
     designVersion: z.literal(2).optional(),
     textCover: z.boolean().optional(),
+    finish: z.object({
+      spacing: z.enum(["compact","regular","roomy"]),
+      shade: z.boolean(),
+      longTitle: z.boolean(),
+    }).strict().optional(),
     aboutLayout: z.enum(["left", "right", "center", "backdrop", "vertical", "text"]).optional(),
     sharing: z
       .object({
@@ -475,7 +486,10 @@ export function imageIds(content: SiteContent) {
   ];
 }
 export type SiteRecord = {
+  statsEnabled?: boolean;
   sample?: string;
+  // Only on the private record. Public documents contain no example or work-in-progress metadata.
+  exampleOrigin?: { slug?: string; images: string[]; personalized: boolean };
   ownerId: string;
   draft: SiteContent;
   draftSlug: string;
@@ -488,6 +502,7 @@ export type SiteRecord = {
   publishedAt: string | null;
 };
 export type PublicSite = {
+  statsEnabled?: boolean;
   ownerId: string;
   slug: string;
   content: SiteContent;

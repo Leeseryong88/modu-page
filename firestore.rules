@@ -11,6 +11,7 @@ service cloud.firestore {
     match /slugs/{slug} { allow read, write: if false; }
     // Private inquiries and aggregate counts are served only through owner-authenticated APIs.
     match /inboxes/{uid} { allow read, write: if false; match /messages/{id} { allow read, write: if false; } }
+    match /siteStats/{uid} { allow read, write: if false; }
     match /inquiryLimits/{id} { allow read, write: if false; }
     match /{document=**} { allow read, write: if false; }
   }

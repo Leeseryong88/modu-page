@@ -3,7 +3,13 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { starters, startContent } from "@/lib/starter";
 import { EXAMPLES, type BusinessExample } from "@/lib/examples";
-import { identitySchema } from "@/lib/personalize";
+import { Camera } from "lucide-react";
+import { readSession, forgetSession } from "@/lib/start-photo";
+import { useRestoredPhotos } from "@/hooks/use-start-photos";
+import { startWithPhotos } from "@/lib/photo-plan";
+import { matchRecipe } from "@/lib/site-recipes";
+import { QuickStart } from "./quick-start";
+import type { SiteImage } from "@/lib/schema";
 import { api } from "@/lib/api-client";
 import { downloadDraft } from "@/hooks/use-draft-save";
 import { studioDesigns } from "@/lib/site-structure";
@@ -27,17 +33,15 @@ export function SiteStarter({
   onStarted: (site: SiteRecord, exampleName?: string) => void;
   onContinue: (design?: Design) => void;
 }) {
-  const [setup] = useState(() => {
-    if (typeof window === "undefined" || !starters.some((item) => item.example.slug === exampleSlug)) return null;
-    const id = new URLSearchParams(window.location.search).get("setup");
-    if (!id) return null;
-    try {
-      const parsed = identitySchema.safeParse(JSON.parse(sessionStorage.getItem("modu-" + id) || "null"));
-      return parsed.success ? { id, identity: parsed.data } : null;
-    } catch {
+  const [setup, setSetup] = useState(() => {
+    if (typeof window === "undefined" || !starters.some((item) => item.example.slug === exampleSlug))
       return null;
-    }
+    return readSession(new URLSearchParams(window.location.search).get("setup"));
   });
+  const [quick, setQuick] = useState(false);
+  const [progress, setProgress] = useState("");
+  const uploaded = useRef(new Map<string, SiteImage>());
+  const restored = useRestoredPhotos(setup);
   const [selected, setSelected] = useState<BusinessExample | null>(() => {
     if (
       setup ||
@@ -48,9 +52,26 @@ export function SiteStarter({
     }
     return EXAMPLES.find((item) => item.slug === exampleSlug) ?? null;
   });
-  const identity = setup && selected?.slug === exampleSlug ? setup.identity : undefined;
+  const [lastDesign, rememberDesign] = useState(selected?.slug);
+  const identity = setup?.identity;
+  const recipe = identity && matchRecipe(identity.specialty);
+  function ownPreview(example: BusinessExample, useGuide: boolean) {
+    const photos = restored.photos.map(({ id, width, height }) => ({ id, width, height }));
+    const content = startWithPhotos(startContent(example, identity, useGuide), photos);
+    const imageSources = {
+      ...example.imageSources,
+      ...Object.fromEntries(restored.photos.map((photo) => [photo.id, photo.src])),
+    };
+    return {
+      ...example,
+      category: identity?.specialty || (identity ? "내 홈페이지" : example.category),
+      hero: restored.photos[0]?.src ?? example.hero,
+      content,
+      imageSources,
+    };
+  }
   const guided = !!identity || starters.some((s) => s.example === selected);
-  const previewSite = selected ? { ...selected, content: startContent(selected, identity, guided) } : null;
+  const previewSite = selected && !restored.loading && !restored.error ? ownPreview(selected, guided) : null;
   const selectedDesign = studioDesigns.find((d) => d.id === selected?.content.layout?.top);
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -70,14 +91,30 @@ export function SiteStarter({
   function preview(example: BusinessExample) {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setError("");
+    rememberDesign(example.slug);
     setSelected(example);
   }
   async function start(example: BusinessExample | null) {
-    if (pending.current) return;
+    if (pending.current || restored.loading || (example && restored.error)) return;
     pending.current = true;
     setBusy(true);
     setError("");
     try {
+      const photos: string[] = [];
+      if (example && restored.photos.length) {
+        const { uploadPreparedImage } = await import("@/lib/upload-image");
+        for (const [i, item] of restored.photos.entries()) {
+          const cached = uploaded.current.get(item.id);
+          const image =
+            cached ??
+            (await uploadPreparedImage(item.blob, (stage) =>
+              setProgress("내 사진 " + (i + 1) + "/" + restored.photos.length + " · " + stage),
+            ));
+          uploaded.current.set(item.id, image);
+          photos.push(image.id);
+        }
+        setProgress("내 사진을 배치하고 있어요…");
+      }
       const next = await api<SiteRecord>("/api/site/start", {
         method: "POST",
         body: JSON.stringify({
@@ -85,14 +122,11 @@ export function SiteStarter({
           revision: site.revision,
           replaceDraft: replacing,
           guided,
+          photos: photos.length ? photos : undefined,
           identity: example ? identity : undefined,
         }),
       });
-      if (setup) {
-        try {
-          sessionStorage.removeItem("modu-" + setup.id);
-        } catch {}
-      }
+      if (setup) void forgetSession(setup.id);
       window.history.replaceState(null, "", "/dashboard/editor");
       onStarted(next, identity ? undefined : example?.content.name);
       window.scrollTo({ top: 0, behavior: "instant" });
@@ -100,14 +134,17 @@ export function SiteStarter({
       setError((e as Error).message);
     } finally {
       pending.current = false;
+      setProgress("");
       setBusy(false);
     }
   }
   const replacementNotice = replacing
     ? `‘${site.draft.name || "내 홈페이지"}’의 글과 사진을 그대로 두고 디자인을 확인할 수 있어요.`
-    : identity
-      ? "이름과 소개에 예시 사진을 담았어요. 사진은 내 작업으로 교체해 주세요."
-      : "예시의 글과 사진, 디자인을 비공개로 복사해요. 공개 전 이름·경력·수치·후기·일정을 내 정보로 바꿔주세요.";
+    : restored.photos.length
+      ? "내 사진 " + restored.photos.length + "장을 보관함에 올리고 비공개 초안을 만들어요."
+      : identity
+        ? "이름과 소개에 예시 사진을 담았어요. 사진은 내 작업으로 교체해 주세요."
+        : "예시의 글과 사진, 디자인을 비공개로 복사해요. 공개 전 이름·경력·수치·후기·일정을 내 정보로 바꿔주세요.";
   return (
     <div className="site-starter">
       <header className="starter-header">
@@ -117,7 +154,29 @@ export function SiteStarter({
       <main id="main" className="starter-main">
         <div className="starter-intro">
           <h1>어떤 모습으로 시작할까요?</h1>
-          <p>디자인을 눌러 전체를 둘러보세요. 글과 사진을 바꾼 뒤에도 다른 디자인을 입혀 볼 수 있어요.</p>
+          <p>
+            {recipe
+              ? recipe.examples
+              : "디자인을 눌러 전체를 둘러보세요. 글과 사진을 바꾼 뒤에도 다른 디자인을 입혀 볼 수 있어요."}
+          </p>
+          <button
+            type="button"
+            className="start-custom"
+            disabled={busy || restored.loading}
+            onClick={(event) => {
+              opener.current = event.currentTarget;
+              setQuick(true);
+            }}
+          >
+            <Camera size={19} />
+            {setup ? "사진과 소개 다시 고르기" : "내 사진으로 디자인 비교"}
+          </button>
+          {restored.loading && <p role="status">선택한 사진을 준비하고 있어요…</p>}
+          {restored.error && (
+            <p role="alert" className="field-error">
+              {restored.error}
+            </p>
+          )}
         </div>
         {replacing && (
           <div className="starter-existing">
@@ -125,7 +184,14 @@ export function SiteStarter({
               <strong>이미 작성한 홈페이지가 있어요.</strong>
               <p>기존 내용을 이어서 편집하거나, 확인 후 새 구성으로 바꿀 수 있어요.</p>
             </div>
-            <Button variant="outline" onClick={() => onContinue()} disabled={busy}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (setup) void forgetSession(setup.id);
+                onContinue();
+              }}
+              disabled={busy}
+            >
               기존 초안 이어서 편집
             </Button>
           </div>
@@ -136,16 +202,26 @@ export function SiteStarter({
           </p>
         )}
         <section className="start-looks" aria-label="디자인 선택">
-          {starters.map(({ example, design }) => (
-            <button key={example.slug} onClick={() => preview(example)} disabled={busy}>
-              <ProfileCover content={example.content} src={example.hero} />
-              <strong>
-                {design.name}
-                <small>전체 보기 ↗</small>
-              </strong>
-              <span>{design.hint}</span>
-            </button>
-          ))}
+          {starters.map(({ example, design }) => {
+            const card = identity ? ownPreview(example, true) : example;
+            return (
+              <button
+                key={example.slug}
+                onClick={() => preview(example)}
+                disabled={busy || restored.loading || !!restored.error}
+              >
+                <ProfileCover content={card.content} src={card.hero} />
+                <strong>
+                  <span>
+                    {design.name}
+                    {recipe?.design === design.id && <em>업종 추천</em>}
+                  </span>
+                  <small>전체 보기 ↗</small>
+                </strong>
+                <span>{design.hint}</span>
+              </button>
+            );
+          })}
         </section>
         <button
           className="start-empty"
@@ -155,8 +231,35 @@ export function SiteStarter({
           예시 없이 직접 작성하기
         </button>
       </main>
+      {quick && (
+        <QuickStart
+          initial={Math.max(
+            0,
+            starters.findIndex((item) => item.example.slug === lastDesign),
+          )}
+          initialIdentity={identity}
+          initialPhotos={restored.photos}
+          close={() => setQuick(false)}
+          onPrepared={(id, slug) => {
+            const session = readSession(id);
+            const example = starters.find((item) => item.example.slug === slug);
+            if (!session || !example) throw Error("missing setup");
+            rememberDesign(slug);
+            setSetup(session);
+            setQuick(false);
+            setError("");
+            setSelected(example.example);
+            window.history.replaceState(
+              null,
+              "",
+              "/dashboard/editor?guided=1&example=" + slug + "&setup=" + id,
+            );
+          }}
+        />
+      )}
       <ExamplePreviewDialog
         example={previewSite}
+        personal={!!identity}
         onClose={() => setSelected(null)}
         opener={opener}
         busy={busy}
@@ -177,20 +280,30 @@ export function SiteStarter({
             </div>
             {replacing ? (
               <div className="starter-choices">
-                <Button disabled={busy} onClick={() => onContinue(selectedDesign)}>
+                <Button
+                  disabled={busy}
+                  onClick={() => {
+                    if (setup) void forgetSession(setup.id);
+                    onContinue(selectedDesign);
+                  }}
+                >
                   {selectedDesign ? "내 내용으로 디자인 보기" : "기존 초안 이어서 편집"}
                 </Button>
                 <Button variant="outline" disabled={busy} onClick={confirmReplacement}>
-                  예시로 다시 시작
+                  {identity ? "새 정보로 다시 시작" : "예시로 다시 시작"}
                 </Button>
               </div>
             ) : (
               <Button onClick={() => selected && void start(selected)} disabled={busy}>
-                {busy ? "사진과 내용을 가져오고 있어요…" : identity ? "내 초안 만들기" : "이 예시로 시작하기"}
+                {busy
+                  ? progress || "사진과 내용을 가져오고 있어요…"
+                  : identity
+                    ? "내 초안 만들기"
+                    : "이 예시로 시작하기"}
               </Button>
             )}
             <span className="sr-only" role="status">
-              {busy ? "예시 사진과 내용을 내 초안으로 복사하고 있어요." : ""}
+              {busy ? progress || "새 초안을 만들고 있어요." : ""}
             </span>
           </div>
         }
@@ -208,10 +321,16 @@ export function SiteStarter({
             replaceOpener.current?.focus({ preventScroll: true });
           }}
         >
-          <DialogTitle>{selected ? "이 예시로 초안을 교체할까요?" : "빈 페이지로 다시 시작할까요?"}</DialogTitle>
+          <DialogTitle>
+            {selected
+              ? identity
+                ? "새 정보로 초안을 교체할까요?"
+                : "이 예시로 초안을 교체할까요?"
+              : "빈 페이지로 다시 시작할까요?"}
+          </DialogTitle>
           <DialogDescription>
-            현재 초안 ‘{site.draft.name || "작성 중인 홈페이지"}’의 글과 사진 배치를 바꿉니다. 공개 중인 홈페이지와
-            주소, 보관함의 사진은 유지돼요. 내려받은 파일은 보관함에서 다시 열 수 있어요.
+            현재 초안 ‘{site.draft.name || "작성 중인 홈페이지"}’의 글과 사진 배치를 바꿉니다. 공개 중인
+            홈페이지와 주소, 보관함의 사진은 유지돼요. 내려받은 파일은 보관함에서 다시 열 수 있어요.
           </DialogDescription>
           <button
             className="starter-backup"
@@ -225,7 +344,13 @@ export function SiteStarter({
               취소
             </Button>
             <Button onClick={() => void start(selected)} disabled={busy}>
-              {busy ? "준비 중…" : selected ? "초안을 이 예시로 바꾸기" : "초안을 빈 페이지로 바꾸기"}
+              {busy
+                ? progress || "준비 중…"
+                : selected
+                  ? identity
+                    ? "새 정보로 초안 교체"
+                    : "초안을 이 예시로 바꾸기"
+                  : "초안을 빈 페이지로 바꾸기"}
             </Button>
           </div>
           {error && (

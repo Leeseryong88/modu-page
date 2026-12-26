@@ -1,9 +1,12 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useRef, type ReactNode } from "react";
 import { Eye, Pencil } from "lucide-react";
 import { SITE_ORIGIN } from "@/lib/brand";
 import { api } from "@/lib/api-client";
-import { publishIssues, slugError, type SiteContent, type SiteRecord } from "@/lib/schema";
+import { imageIds, publishIssues, slugError, type SiteContent, type SiteRecord } from "@/lib/schema";
+import { SampleReview } from "./studio-guide";
+import type { SampleItem } from "@/lib/sample-review";
+import type { SitePart } from "@/lib/page-model";
 import { PublishSharing } from "./sharing";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { Button } from "./ui/button";
@@ -22,7 +25,13 @@ export function PublishDialog({
   submit,
   feedback,
   focusField,
+  samples,
+  editSample,
+  compareLive,
 }: {
+  samples: SampleItem[];
+  editSample: (part: SitePart, path: string) => void;
+  compareLive?: () => void;
   site: SiteRecord;
   content: SiteContent;
   slug: string;
@@ -38,9 +47,21 @@ export function PublishDialog({
   focusField: (path: string) => void;
 }) {
   const [reviewed, setReviewed] = useState(false);
-  const [slugResult, setSlugResult] = useState<{ value: string; message: string; available: boolean } | null>(null);
+  const moving = useRef(false);
+  function follow(visit: () => void) {
+    moving.current = true;
+    visit();
+  }
+  const [slugResult, setSlugResult] = useState<{ value: string; message: string; available: boolean } | null>(
+    null,
+  );
   const [checking, setChecking] = useState(false);
   const pending = publishIssues(content);
+  const publishedIds = new Set(site.published ? imageIds(site.published) : []);
+  const requiresReview =
+    (!!site.sample && !site.exampleOrigin) ||
+    (!!samples.length && (!!site.sample || !site.published)) ||
+    samples.some((item) => item.image && !publishedIds.has(item.image.id));
   async function checkSlug(value: string) {
     const invalid = slugError(value);
     if (invalid) {
@@ -80,14 +101,18 @@ export function PublishDialog({
         className="publish-dialog"
         onCloseAutoFocus={(e) => {
           e.preventDefault();
-          restoreFocus();
+          if (!moving.current) restoreFocus();
         }}
         onEscapeKeyDown={(e) => {
           if (busy) e.preventDefault();
         }}
       >
-        <DialogTitle>내 사이트 공개하기</DialogTitle>
-        <DialogDescription>주소를 정해 공개하면 링크와 QR 코드가 바로 만들어져요.</DialogDescription>
+        <DialogTitle>{site.status === "published" ? "공개 내용 업데이트" : "내 사이트 공개하기"}</DialogTitle>
+        <DialogDescription>
+          {site.status === "published"
+            ? "업데이트하면 현재 주소에 새 내용이 표시돼요."
+            : "주소를 정해 공개하면 링크와 QR 코드가 바로 만들어져요."}
+        </DialogDescription>
         <fieldset disabled={busy} className="editor-fieldset">
           <div className="field">
             <label htmlFor={"field-slug"}>
@@ -121,15 +146,25 @@ export function PublishDialog({
               </p>
             )}
           </div>
-          <PublishSharing content={content} ownerId={site.ownerId} open={share} />
-          <button className="preview-link" onClick={preview}>
+          <PublishSharing content={content} ownerId={site.ownerId} open={() => follow(share)} />
+          <button className="preview-link" onClick={() => follow(preview)}>
             <Eye size={18} />
             방문자 화면 전체 확인
           </button>
+          {compareLive && (
+            <button className="preview-link" onClick={() => follow(compareLive)}>
+              <Eye size={18} />
+              현재 공개본과 비교
+            </button>
+          )}
           <div className="publish-checklist">
-            <h2>{pending.length ? "공개 전에 확인해 주세요" : "공개할 준비가 되었어요"}</h2>
+            <h2>
+              {pending.length || (requiresReview && !reviewed)
+                ? "공개 전에 확인해 주세요"
+                : "공개할 준비가 되었어요"}
+            </h2>
             {pending.map((issue) => (
-              <button key={issue.path} onClick={() => focusField(issue.path)}>
+              <button key={issue.path} onClick={() => follow(() => focusField(issue.path))}>
                 <span className="check-pending">
                   <Pencil size={14} />
                 </span>
@@ -138,7 +173,13 @@ export function PublishDialog({
               </button>
             ))}
           </div>
-          {site.sample && (
+          <SampleReview
+            content={content}
+            items={samples}
+            ownerId={site.ownerId}
+            edit={(part, path) => follow(() => editSample(part, path))}
+          />
+          {requiresReview && (
             <label className="review-sample">
               <input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} />
               예시 사진과 문구, 경력·후기·일정을 확인했고 공개해도 좋은 내용만 남겼어요.
@@ -146,7 +187,11 @@ export function PublishDialog({
           )}
           <p className="notice">지금 보이는 초안을 이 주소로 누구나 볼 수 있게 공개해요.</p>
           {feedback}
-          <Button className="full-width" onClick={submit} disabled={busy || saving || !!(site.sample && !reviewed)}>
+          <Button
+            className="full-width"
+            onClick={submit}
+            disabled={busy || saving || (requiresReview && !reviewed)}
+          >
             {busy
               ? "공개 중…"
               : saving

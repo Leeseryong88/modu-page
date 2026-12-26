@@ -14,7 +14,7 @@ describe("Firestore·Storage 보안 규칙", () => {
   it("문의와 집계·접수 제한 정보는 소유자를 포함한 모든 직접 접근을 차단한다", async () => {
     await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), "inboxes/owner"), { total: 1 }); await setDoc(doc(ctx.firestore(), "inboxes/owner/messages/private"), { phone: "01000000000" }); });
     for (const context of [env.unauthenticatedContext(), env.authenticatedContext("owner"), env.authenticatedContext("other")]) {
-      for (const path of ["inboxes/owner", "inboxes/owner/messages/private", "inquiryLimits/private"]) { await assertFails(getDoc(doc(context.firestore(), path))); await assertFails(setDoc(doc(context.firestore(), path), { forged: true })); }
+      for (const path of ["inboxes/owner", "inboxes/owner/messages/private", "inquiryLimits/private", "siteStats/owner"]) { await assertFails(getDoc(doc(context.firestore(), path))); await assertFails(setDoc(doc(context.firestore(), path), { forged: true })); }
     }
   });
   it("소유자는 자신의 초안만 읽고 직접 쓰기는 차단", async () => { const owner = env.authenticatedContext("owner").firestore(), other = env.authenticatedContext("other").firestore(); await assertSucceeds(getDoc(doc(owner, "sites/owner"))); await assertFails(getDoc(doc(other, "sites/owner"))); await assertFails(setDoc(doc(owner, "sites/owner"), { draft: "tamper" })); });

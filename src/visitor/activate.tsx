@@ -15,6 +15,8 @@ if (root && entry?.dataset.site && !document.getElementById("__NEXT_DATA__")) {
     link.href = entry.dataset.font;
     document.head.append(link);
   }
+  const proof = entry.dataset.visits;
+  if (proof) void import("./stats").then(({ trackViews }) => trackViews(root, slug, proof)).catch(() => {});
   if (entry.dataset.analytics) {
     void import("@vercel/analytics").then(({ inject }) => inject());
   }

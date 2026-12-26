@@ -1,0 +1,149 @@
+.dashboard .visit-stats {
+  margin: 20px 0;
+  border: 1px solid #e1e4e5;
+  background: white;
+  padding: clamp(18px, 3vw, 32px);
+  border-radius: 18px;
+}
+.visit-stats > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: static;
+}
+.visit-stats > header h2 {
+  margin: 0;
+  font-size: 21px;
+  flex: 1;
+  font-weight: 720;
+}
+.visit-stats > header button {
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.visit-enable {
+  background: #202125;
+  color: white;
+  padding: 9px 16px;
+}
+.visit-enable[aria-pressed="true"],
+.visit-refresh {
+  background: #f2f4f5;
+  color: #42454d;
+}
+.visit-refresh {
+  width: 42px;
+}
+.visit-stats p {
+  font-size: 14px;
+  color: #555861;
+  line-height: 1.65;
+  max-width: 680px;
+  margin: 10px 0 0;
+  word-break: keep-all;
+}
+.visit-stats p[role="alert"] {
+  color: #a73311;
+}
+.visit-stats dl,
+.visit-report {
+  display: grid;
+  gap: 22px;
+  margin: 20px 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.visit-stats dl {
+  padding: 20px 0;
+  border-block: 1px solid #e6e8ea;
+}
+.visit-stats dt {
+  color: #525660;
+  font-size: 14px;
+}
+.visit-stats dd {
+  margin: 6px 0 0;
+  font-size: 28px;
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.visit-report {
+  grid-template-columns: 1.25fr 1fr;
+  gap: 40px;
+}
+.visit-report h3 {
+  font-size: 16px;
+  font-weight: 660;
+}
+.visit-report ol {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  min-height: 118px;
+}
+.visit-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: end;
+  gap: 4px;
+}
+.visit-days li {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.visit-days i {
+  width: min(25px, 70%);
+  background: #a3b0b5;
+  border-radius: 4px 4px 0 0;
+}
+.visit-days li:last-child i {
+  background: #e75f2a;
+}
+.visit-days time {
+  font-size: 12px;
+  color: #575a64;
+}
+.visit-top li {
+  display: flex;
+  justify-content: space-between;
+  line-height: 2;
+  gap: 12px;
+  font-size: 14px;
+}
+.visit-top span {
+  font-weight: 630;
+}
+.visit-stats summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: #555965;
+  padding: 10px 0;
+  line-height: 1.5;
+}
+@media (max-width: 680px) {
+  .visit-stats dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .visit-report {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .visit-report .visit-top {
+    min-height: 0;
+  }
+  .visit-stats > header h2 {
+    font-size: 18px;
+  }
+  .visit-enable {
+    padding-inline: 11px;
+  }
+}

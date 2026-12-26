@@ -1350,3 +1350,32 @@ html:has(.public-site) {
 .theme-bloom .fo-page .fo-services[data-layout="auto"]:not(:has(.fo-photo)) article {
   border-radius: 30px;
 }
+
+/* Opt-in readability settings. Old sites have no data-spacing attribute. */
+.folio[data-spacing] .fo-page .fo-block:not(.fo-section-hero) {
+  padding-block: clamp(56px, 7cqw, 116px);
+}
+.folio[data-spacing="compact"] .fo-page .fo-block:not(.fo-section-hero) {
+  padding-block: clamp(40px, 5cqw, 80px);
+}
+.folio[data-spacing="roomy"] .fo-page .fo-block:not(.fo-section-hero) {
+  padding-block: clamp(76px, 10cqw, 148px);
+}
+.folio[data-spacing] .fo-page :is(.fo-lead, .fo-bio) {
+  max-inline-size: min(100%, 62ch);
+  text-wrap: pretty;
+  overflow-wrap:anywhere;
+}
+.folio[data-balance] .fo-page .profile-cover .pc-copy .pc-name.pc-long {
+  font-size: clamp(27px,4.75cqw,76px);
+  text-wrap: balance;
+  line-height: 1.2;
+}
+.folio[data-balance] .fo-page .profile-cover .pc-copy .pc-tagline {
+  text-wrap: balance;
+  line-height: 1.6;
+  max-inline-size: min(100%, 44ch);
+}
+.folio[data-shade] .fo-page .profile-cover:is(.pc-cinema,.pc-ocean,.pc-noir) .pc-image {
+  filter:brightness(.75);
+}
