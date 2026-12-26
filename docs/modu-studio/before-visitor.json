@@ -1,0 +1,84 @@
+{
+  "note": "메뉴 이동·사진 열기·다음 사진·닫기 중 Event Timing이 보고한 16ms 이상 상호작용. 실제 사용자 INP와 구분.",
+  "rows": [
+    {
+      "width": 1440,
+      "landing": {
+        "width": 1440,
+        "extra": 0,
+        "overflow": [],
+        "height": 3377
+      },
+      "page": {
+        "width": 1440,
+        "extra": 0,
+        "overflow": [],
+        "height": 8111
+      },
+      "headline": "온유 키친",
+      "coverRequests": 1,
+      "originalFont": true,
+      "initialScripts": 14,
+      "matchedOwnerCode": [
+        "/api/session"
+      ],
+      "brokenResources": [
+        "404 /_vercel/insights/script.js"
+      ],
+      "eventSample": {
+        "thresholdMs": 16,
+        "observed": 4,
+        "maxDurationMs": 64,
+        "timings": [
+          40,
+          64,
+          32,
+          32
+        ]
+      }
+    },
+    {
+      "width": 390,
+      "landing": {
+        "width": 390,
+        "extra": 0,
+        "overflow": [],
+        "height": 3366
+      },
+      "page": {
+        "width": 390,
+        "extra": 0,
+        "overflow": [],
+        "height": 6601
+      },
+      "headline": "온유 키친",
+      "coverRequests": 1,
+      "originalFont": true,
+      "initialScripts": 14,
+      "matchedOwnerCode": [
+        "/api/session"
+      ],
+      "brokenResources": [
+        "404 /_vercel/insights/script.js"
+      ],
+      "eventSample": {
+        "thresholdMs": 16,
+        "observed": 5,
+        "maxDurationMs": 48,
+        "timings": [
+          24,
+          24,
+          40,
+          16,
+          48
+        ]
+      }
+    }
+  ],
+  "consoleErrors": [
+    "Refused to execute script from 'http://127.0.0.1:3471/_vercel/insights/script.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled.",
+    "Refused to execute script from 'http://127.0.0.1:3471/_vercel/insights/script.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled.",
+    "Refused to execute script from 'http://127.0.0.1:3471/_vercel/insights/script.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled.",
+    "Refused to execute script from 'http://127.0.0.1:3471/_vercel/insights/script.js' because its MIME type ('text/plain') is not executable, and strict MIME type checking is enabled."
+  ]
+}

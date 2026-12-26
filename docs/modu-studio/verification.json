@@ -1,0 +1,93 @@
+{
+  "appCommit": "a02d078d87dc6fecfb9271f71f1bb0ae4bc9caac",
+  "baseline": "0dae128aa8f7f44d189999f11b19333c8daaee1d",
+  "environment": {
+    "platform": "Windows",
+    "node": "20.20.2",
+    "next": "16.4.6",
+    "vitest": "3.2.7",
+    "project": "demo-woori",
+    "appHost": "http://127.0.0.1:3492",
+    "firebaseEmulators": [
+      "auth",
+      "firestore",
+      "storage"
+    ]
+  },
+  "checks": [
+    {
+      "command": "node scripts/studio-qa/serve.mjs build",
+      "result": "passed",
+      "staticPages": 40,
+      "publicRoute": "/[slug] SSR"
+    },
+    {
+      "command": "npm run typecheck",
+      "exit": 0
+    },
+    {
+      "command": "npm run lint",
+      "exit": 0
+    }
+  ],
+  "vitest": {
+    "unit": {
+      "passed": 222,
+      "total": 222,
+      "files": {
+        "tests/unit.test.ts": 140,
+        "tests/studio.test.ts": 56,
+        "tests/photo-upload.test.ts": 6,
+        "tests/inquiries-unit.test.ts": 14,
+        "tests/google-auth.test.ts": 6
+      }
+    },
+    "integration": {
+      "passed": 39,
+      "total": 39,
+      "files": {
+        "tests/integration.test.ts": 28,
+        "tests/inquiries-integration.test.ts": 6,
+        "tests/rules.test.ts": 5
+      }
+    },
+    "http": {
+      "passed": 15,
+      "total": 15,
+      "files": {
+        "tests/http.test.ts": 13,
+        "tests/inquiries-http.test.ts": 2
+      }
+    }
+  },
+  "vitestPassed": 276,
+  "playwright": {
+    "passed": 17,
+    "commands": [
+      "landing.mjs",
+      "public.mjs",
+      "flow.mjs",
+      "flow.mjs mobile",
+      "stress.mjs",
+      "themes.mjs",
+      "existing.mjs",
+      "accessibility.mjs",
+      "design-flow.mjs",
+      "rescue.mjs",
+      "legacy.mjs",
+      "responsive.mjs",
+      "sweep.mjs",
+      "typing.mjs",
+      "contact.mjs",
+      "ENGINE=firefox cross.mjs",
+      "ENGINE=webkit cross.mjs"
+    ],
+    "comparedPreviews": 64,
+    "maximumOffsetPx": 1,
+    "comparedRegionsPerPreview": 8,
+    "differingStyles": 0,
+    "responsiveStates": 76,
+    "axeStates": 19,
+    "axeViolations": 0
+  }
+}

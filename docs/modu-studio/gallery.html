@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>모두의페이지 · 편집기 개편과 디자인 비교</title>
+<link rel="icon" href="../../public/brand/mark.svg">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#202321;--quiet:#525954;--line:#d6d7d2;--accent:#bb461a}
+body{margin:0;background:#f9f9f6;color:var(--ink);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+main,header,footer{width:min(1440px,93%);margin:auto}
+header,footer{display:flex;align-items:center;flex-wrap:wrap;gap:14px;padding:20px 0;border-bottom:1px solid var(--line)}
+header strong{font:bold 22px/1 Arial,sans-serif;letter-spacing:-1px}
+header img{width:28px;height:28px}
+header span{color:var(--quiet);margin-left:auto;font-size:14px}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(32px,4.2vw,68px);line-height:1.22;letter-spacing:-.07em;margin-top:12px}
+h2{font-size:clamp(24px,2.6vw,40px);line-height:1.35;letter-spacing:-.055em}
+h3{font-size:19px;font-weight:650;margin:8px 0 16px}
+p,figcaption{color:var(--quiet);margin:10px 0}
+a{color:inherit;text-underline-offset:5px}
+section{padding:clamp(36px,5vw,86px) 0;border-bottom:1px solid var(--line)}
+.overline{font-size:14px;color:var(--accent);font-weight:650;letter-spacing:.08em}
+.controls{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:24px 0}
+button,select{appearance:auto;min-height:45px;font:inherit;cursor:pointer;background:#fff;color:var(--ink);padding:8px 16px;border:1px solid var(--line);border-radius:50px}
+button[aria-pressed=true],button:hover{background:var(--ink);color:white;border-color:var(--ink)}
+select{border-radius:8px;padding:9px 34px 9px 12px;max-width:100%}
+:focus-visible{outline:3px solid #bb461a;outline-offset:4px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+figure img{width:100%;display:block;height:auto;border:1px solid var(--line);border-radius:8px;background:#ededeb}
+figure a{display:block}
+#compare.small{max-width:880px;margin:auto}
+#showcase{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,24%);gap:24px}
+#showcase .shot{max-height:min(86vh,1120px);overflow:auto;border-radius:8px}
+#showcase.full .shot{max-height:none;overflow:visible}
+.raw{margin-left:auto;display:inline-flex;gap:9px;align-items:center;cursor:pointer;min-height:44px}
+input{width:19px;height:19px;accent-color:#bb461a}
+#examples{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-top:28px}
+#examples h3{margin:0 0 10px;font-size:17px}
+footer{font-size:14px;color:var(--quiet);border:none;padding:32px 0 60px;justify-content:space-between}
+@media(max-width:760px){
+header{gap:8px}header span{font-size:12px}
+.row,#showcase,#examples{grid-template-columns:minmax(0,1fr);gap:16px}
+#showcase .shot{max-height:none;overflow:visible}
+#showcase figure:nth-child(2){order:-1}
+#showcase figure:nth-child(2),.small figure{width:min(100%,390px);margin:auto}
+.controls{gap:6px}
+.controls button{font-size:14px;padding-inline:13px;flex-grow:1}
+.raw{width:100%;margin:0}
+}
+
+details{margin-top:28px}
+summary{font-weight:650;font-size:18px;cursor:pointer;padding-block:10px;min-height:46px}
+@media(min-width:761px){#parity{grid-template-columns:minmax(0,3.4fr) minmax(0,1fr)}}
+#measurements h2{margin:5px 0 18px}
+#measurements .controls label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#measurements .controls{gap:14px 30px}
+#comparison{margin:26px 0;max-width:1120px}
+.reading{display:grid;align-items:center;grid-template-columns:205px minmax(0,1fr) 92px;gap:15px;margin:14px 0}
+.reading div{height:18px;background:#e8e8e3;border-radius:3px;overflow:hidden}
+.reading i{display:block;height:100%;background:#2a5b48}
+.reading.is-before i{background:#b24b24}
+.reading.is-static i{background:#697577}
+.reading b{font-variant-numeric:tabular-nums;text-align:right}
+#measurements p{max-width:940px}
+@media(max-width:760px){
+  .reading{grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;font-size:14px;margin:19px 0}
+  .reading div{height:11px;grid-area:2/1/3/3}
+  #measurements select{max-width:calc(100% - 45px)}
+}
+</style>
+</head>
+<body>
+<header><img src="../../public/brand/mark.svg" alt=""><strong>modu.page</strong><span>제작 경험 개편 · 검증 자료</span></header>
+<main>
+<section>
+<span class="overline">01 &nbsp; 편집 화면</span>
+<h1>사진과 글을 바꾸면서<br>완성된 사이트를 확인하세요</h1>
+<p>변경 전후의 제작 흐름을 단계별로 비교할 수 있어요. 사진을 누르면 원본 크기로 열립니다.</p>
+<div class="controls">
+<label for="stage">비교할 화면</label>
+<select id="stage"><option>PC 편집기</option><option>모바일 편집기</option><option>첫 화면</option><option>모바일 첫 화면</option><option>디자인 선택</option><option>페이지 구성</option><option>공개 전 확인</option><option>같은 공개 사이트</option><option>같은 공개 사이트 · 모바일</option><option>기존 탭형 사이트</option><option>모바일 연락 버튼 수정</option></select>
+</div>
+<div id="compare" class="row" aria-live="polite"></div>
+<p id="caption"></p>
+</section>
+<section id="designs">
+<span class="overline">02 &nbsp; 디자인 8종</span>
+<h2>같은 카페, 여덟 가지 첫인상</h2>
+<p>온유 커피의 사진, 문구, 버튼과 메뉴 순서를 그대로 두고 디자인만 바꿔 발행했습니다.</p>
+<div class="controls" role="group" aria-label="디자인 고르기" id="themes"></div>
+<h3 id="themeName" aria-live="polite"></h3>
+<div id="showcase"></div>
+<p><a href="compare-desktop.jpg">PC 8종 모아 보기</a> &nbsp; <a href="compare-mobile.jpg">모바일 8종 모아 보기</a> &nbsp; <a href="compare-desktop-full.jpg">PC 전체 구성</a> &nbsp; <a href="compare-mobile-full.jpg">모바일 전체 구성</a></p>
+</section>
+<section>
+<span class="overline">03 &nbsp; 확인과 복구</span>
+<h2>작성한 내용을 지키는 과정</h2>
+<div id="examples"></div>
+</section>
+<section>
+<span class="overline">04 &nbsp; 화면 크기와 예외 상황</span>
+<h2>작은 화면부터 큰 화면까지</h2>
+<div class="row" id="checks"></div>
+<p><a href="no-photo-mobile.jpg">글로만 구성한 모바일 8종</a> &nbsp; <a href="no-photo-desktop.jpg">글로만 구성한 PC 8종</a> &nbsp; <a href="browser-compare.jpg">Firefox와 WebKit 비교</a></p>
+<details><summary>미리보기를 실제 공개 화면과 비교하기</summary>
+<p>아래 두 사진에서 왼쪽은 미리보기, 오른쪽은 같은 크기로 연 방문자 화면입니다. 8개 디자인과 8개 너비에서 주요 요소의 위치와 크기, 글꼴과 사진을 <a href="scenario-e.json">대조했습니다</a>.</p>
+<div class="row" id="parity"></div>
+</details>
+</section>
+
+<section id="measurements">
+<span class="overline">05 &nbsp; 공개 화면의 속도</span>
+<h2>방문자에게 첫 화면이 보이기까지</h2>
+<p>Lighthouse로 각 조건을 세 번 측정했습니다. 기기와 지표를 바꾸면 로컬 프로덕션 빌드의 중앙값을 비교할 수 있어요. 사이트 이름을 누르면 측정 기록이 열립니다.</p>
+<div class="controls">
+  <label>기기 <select id="device"><option value="mobile">모바일</option><option value="desktop">PC</option></select></label>
+  <label>지표 <select id="metric">
+    <option value="LCP">주요 콘텐츠 표시 시간</option><option value="FCP">첫 콘텐츠 표시 시간</option>
+    <option value="score">Lighthouse 성능 점수</option><option value="CLS">레이아웃 이동</option>
+    <option value="JS">자바스크립트 전송량</option><option value="bytes">전체 전송량</option>
+    <option value="requests">네트워크 요청 수</option>
+  </select></label>
+</div>
+<div id="comparison" aria-live="polite"></div>
+<p id="metric-describe"></p>
+<p>정적 비교본에서는 메뉴와 문의 등 자바스크립트 동작을 뺐습니다. 기존 사이트의 정적 비교본에는 나중에 불러오는 한글 글꼴도 없습니다. 새 사이트와 그 정적 비교본은 같은 시스템 글꼴을 씁니다.</p>
+<p>브라우저의 회선과 CPU를 직접 제한한 <a href="throttled.json">추가 검사 9회</a>는 따로 기록했습니다. 실사용자 INP는 측정하지 않았습니다.</p>
+</section>
+<script type="application/json" id="readings">{"before":{"mobile":{"score":78,"FCP":2182,"LCP":5145,"CLS":0,"TBT":99,"bytes":919761,"JS":313224,"CSS":55716,"images":233887,"fonts":298496,"requests":48},"desktop":{"score":97,"FCP":685,"LCP":1194,"CLS":0.0006916508074863389,"TBT":0,"bytes":811466,"JS":264835,"CSS":55716,"images":176951,"fonts":298496,"requests":41}},"after":{"mobile":{"score":99,"FCP":1496,"LCP":2035,"CLS":0.0004125595713356491,"TBT":32,"bytes":513713,"JS":90039,"CSS":44712,"images":72050,"fonts":298496,"requests":28},"desktop":{"score":99,"FCP":623,"LCP":783,"CLS":0.000670124423122782,"TBT":0,"bytes":532061,"JS":90039,"CSS":44712,"images":90398,"fonts":298496,"requests":26}},"static":{"mobile":{"score":100,"FCP":912,"LCP":1079,"CLS":0,"TBT":9,"bytes":37275,"JS":0,"CSS":18896,"images":11835,"fonts":0,"requests":4},"desktop":{"score":100,"FCP":294,"LCP":326,"CLS":0,"TBT":0,"bytes":91100,"JS":0,"CSS":18896,"images":65660,"fonts":0,"requests":4}},"modern":{"mobile":{"score":97,"FCP":1403,"LCP":2420,"CLS":0,"TBT":18,"bytes":252972,"JS":90039,"CSS":19254,"images":137591,"fonts":0,"requests":11},"desktop":{"score":100,"FCP":377,"LCP":617,"CLS":0,"TBT":0,"bytes":377042,"JS":90039,"CSS":19254,"images":261661,"fonts":0,"requests":11}},"many":{"mobile":{"score":98,"FCP":1398,"LCP":2362,"CLS":0,"TBT":26,"bytes":203403,"JS":90039,"CSS":19254,"images":85350,"fonts":0,"requests":9},"desktop":{"score":100,"FCP":382,"LCP":682,"CLS":0,"TBT":0,"bytes":391262,"JS":90039,"CSS":19254,"images":273209,"fonts":0,"requests":9}},"static-modern":{"mobile":{"score":99,"FCP":906,"LCP":1352,"CLS":0,"TBT":147,"bytes":159600,"JS":0,"CSS":18896,"images":135908,"fonts":0,"requests":7},"desktop":{"score":100,"FCP":276,"LCP":489,"CLS":0,"TBT":0,"bytes":283672,"JS":0,"CSS":18896,"images":259980,"fonts":0,"requests":7}}}</script>
+</main>
+<footer><span>로컬 프로덕션 빌드에서 가상 계정으로 촬영했습니다. 실제 사용자나 고객 데이터는 포함하지 않았습니다.</span><a href="REPORT.md">결과 보고서 원문</a></footer>
+<script>
+const $=s=>document.querySelector(s);
+const shots=[['before-editor','after-editor'],['before-mobile','after-mobile-typing',true],['before-home','after-home'],['before-home-mobile','after-home-mobile',true],['before-start','after-start'],['before-menu','after-menu'],['before-publish','after-publish'],['before-public','after-public'],['before-public-mobile','after-public-mobile',true],['legacy-before','legacy-after'],['review-contact-covered','contact-375',true]];
+const themes=[['cinema','시네마','사진과 제목이 한 장면을 이루는 전면 표지'],['ocean','오션','사진 아래쪽에 모은 소개와 둥근 버튼'],['studio','스튜디오','아치형 사진과 넉넉한 여백'],['motion','모션','대각선 분할과 굵은 글자'],['press','프레스','넓은 가로 사진 위에 배치한 제목과 소개'],['bloom','블룸','원형 사진과 부드러운 연녹색'],['archive','아카이브','사진과 목록을 나란히 배치한 작품집'],['noir','누아르','어두운 배경 위에 제목을 가운데 정렬한 액자형 표지']];
+const markup=(title,id)=>'<figure><h3>'+title+'</h3><a class="shot" href="'+id+'.jpg"><img alt="'+title+' 원본 열기" src="'+id+'.jpg"></a></figure>';
+function changeStage(){
+ const i=$('#stage').selectedIndex,[a,b,m]=shots[i];
+ $('#compare').classList.toggle('small',!!m);
+ $('#compare').innerHTML=markup('변경 전',a)+markup('변경 후',b);
+ $('#caption').textContent=i===10?'모바일에서 고정 연락 버튼이 가리던 맨 위로 링크에 다시 접근할 수 있습니다.':i>=7?'같은 공개 데이터를 변경 전후 빌드에서 열어 비교했습니다.':'작업 단계를 비교하는 화면입니다. 선택한 예시와 입력 내용은 다를 수 있습니다.';
+}
+$('#stage').addEventListener('change',changeStage);
+changeStage();
+let current=4;
+function show(){
+ const [key,name,desc]=themes[current],full=$('#full').checked;
+ $('#themeName').textContent=name+' · '+desc;
+ const suffix=full?'-full':'';
+ $('#themes').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===current)));
+ $('#showcase').classList.toggle('full',full);
+ $('#showcase').innerHTML=markup('PC · 1440px','design-'+key+suffix)+markup('모바일 · 390px','design-'+key+'-mobile'+suffix);
+}
+themes.forEach(([,name],i)=>{
+ const button=document.createElement('button');button.textContent=name;
+ button.addEventListener('click',()=>{current=i;show()});$('#themes').append(button);
+});
+$('#themes').insertAdjacentHTML('beforeend','<label class="raw"><input id="full" type="checkbox">전체 길이 보기</label>');
+$('#full').addEventListener('change',show);show();
+$('#examples').innerHTML=[['전송 실패 후 재시도','stress-upload-retry'],['오프라인 상태 안내','stress-offline'],['저장하지 못한 초안 복원','stress-restore'],['두 창의 저장 충돌','stress-conflict'],['내 사진과 글로 디자인 보기','existing-design'],['기존 초안 교체 전 확인','existing-replace'],['보관함에서 초안 복원','backup-restore'],['작은 화면에서 초안 확인','backup-mobile'],['사진 31장 편집','stress-many-editor'],['영역별 배치 변경','after-layout'],['공개 직전 확인','after-publish'],['주소와 QR 코드','after-publish-result']].map(x=>markup(...x)).join('');
+$('#checks').innerHTML=markup('320 · 375 · 390 · 430px','responsive-editor-mobile')+markup('768 · 1024 · 1440 · 1920px','responsive-editor-desktop');
+$('#parity').innerHTML=markup('PC · 1440px','preview-compare')+markup('모바일 · 390px','preview-mobile-compare');
+const readings=JSON.parse($('#readings').textContent);
+const labels={before:'기존 사이트 · 변경 전',after:'기존 사이트 · 변경 후',static:'기존 사이트 · 정적 비교',modern:'새 원페이지','static-modern':'새 원페이지 · 정적 비교',many:'사진 31장과 영역 16개'};
+const guides={
+ LCP:'첫 화면에서 가장 큰 이미지나 글이 나타나는 시간입니다. 목표는 2.5초 이내입니다.',
+ FCP:'첫 글자나 이미지가 나타날 때까지 걸린 시간입니다.',
+ score:'100점에 가까울수록 빠릅니다. 목표는 90점 이상입니다.',
+ CLS:'페이지를 여는 동안 요소가 움직인 정도입니다. 목표는 0.1 이하입니다.',
+ JS:'브라우저가 처음 받은 스크립트의 크기입니다. 1kB는 1,000바이트입니다.',
+ bytes:'첫 화면을 여는 동안 브라우저가 받은 전체 파일의 전송량입니다.',
+ requests:'첫 화면을 여는 동안 발생한 요청 수입니다.'
+};
+function compareLoad(){
+ const metric=$('#metric').value,device=$('#device').value;
+ const entries=Object.entries(labels).map(([id,name])=>[id,name,readings[id][device][metric]]);
+ const scale=metric==='score'?100:Math.max(...entries.map(row=>row[2]))||1;
+ function format(n){
+   if(metric==='score')return n+'점';
+   if(metric==='CLS')return String(+n.toFixed(5));
+   if(metric==='requests')return n+'건';
+   if(metric==='LCP'||metric==='FCP')return (n/1000).toFixed(3)+'초';
+   return (n/1000).toFixed(1)+' kB';
+ }
+ $('#comparison').innerHTML=entries.map(([id,name,n])=>'<div class="reading is-'+id.split('-')[0]+'"><a href="'+id+'-performance.json">'+name+'</a><div aria-hidden="true"><i style="width:'+(n/scale*100)+'%"></i></div><b>'+format(n)+'</b></div>').join('');
+ $('#metric-describe').textContent=guides[metric];
+}
+if(Object.keys(readings).length){
+ $('#device').addEventListener('change',compareLoad);
+ $('#metric').addEventListener('change',compareLoad);
+ compareLoad();
+}else $('#measurements').hidden=true;
+
+</script>
+</body>
+</html>

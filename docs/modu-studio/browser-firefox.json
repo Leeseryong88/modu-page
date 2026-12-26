@@ -1,0 +1,83 @@
+{
+  "engine": "firefox",
+  "version": "142.0.1",
+  "checks": [
+    "기존 원페이지 공개본의 메뉴와 초점 이동",
+    "모의 로그인, 사진 업로드, 문구 변경·저장, 숨김, 미리보기와 공개",
+    "공개와 편집 제목, 링크 미리보기 제목, 여덟 너비와 PC 메뉴"
+  ],
+  "rows": [
+    {
+      "phase": "글과 사진",
+      "width": 390,
+      "extra": 0,
+      "overflow": [],
+      "height": 844
+    },
+    {
+      "phase": "미리보기",
+      "width": 390,
+      "extra": 0,
+      "overflow": [],
+      "height": 844
+    },
+    {
+      "phase": "공개",
+      "width": 320,
+      "extra": 0,
+      "overflow": [],
+      "height": 3343
+    },
+    {
+      "phase": "공개",
+      "width": 375,
+      "extra": 0,
+      "overflow": [],
+      "height": 3373
+    },
+    {
+      "phase": "공개",
+      "width": 390,
+      "extra": 0,
+      "overflow": [],
+      "height": 3153
+    },
+    {
+      "phase": "공개",
+      "width": 430,
+      "extra": 0,
+      "overflow": [],
+      "height": 3195
+    },
+    {
+      "phase": "공개",
+      "width": 768,
+      "extra": 0,
+      "overflow": [],
+      "height": 3222
+    },
+    {
+      "phase": "공개",
+      "width": 1024,
+      "extra": 0,
+      "overflow": [],
+      "height": 2941
+    },
+    {
+      "phase": "공개",
+      "width": 1440,
+      "extra": 0,
+      "overflow": [],
+      "height": 3664
+    },
+    {
+      "phase": "공개",
+      "width": 1920,
+      "extra": 0,
+      "overflow": [],
+      "height": 4206
+    }
+  ],
+  "errors": [],
+  "consoleErrors": []
+}

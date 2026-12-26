@@ -1,0 +1,66 @@
+{
+  "checks": [
+    "연락 수단이 없으면 문의 양식·상단 메뉴·표지 문의 버튼을 생략",
+    "연락처를 등록하면 전화·카카오톡 연결과 영업시간·주소, 모바일 고정 버튼 및 푸터 표시, 미리보기 대체 안내",
+    "소개와 문의에서 상호와 지역을 누르면 해당 기본 정보로 연결되고 미공개 수정은 별도 방문자 화면에 표시되지 않음"
+  ],
+  "layouts": [
+    {
+      "width": 320,
+      "extra": 0,
+      "overflow": [],
+      "height": 3801,
+      "footerCovered": 0
+    },
+    {
+      "width": 375,
+      "extra": 0,
+      "overflow": [],
+      "height": 3789,
+      "footerCovered": 0
+    },
+    {
+      "width": 390,
+      "extra": 0,
+      "overflow": [],
+      "height": 3841,
+      "footerCovered": 0
+    },
+    {
+      "width": 430,
+      "extra": 0,
+      "overflow": [],
+      "height": 3981,
+      "footerCovered": 0
+    },
+    {
+      "width": 768,
+      "extra": 0,
+      "overflow": [],
+      "height": 2975,
+      "footerCovered": 0
+    },
+    {
+      "width": 1024,
+      "extra": 0,
+      "overflow": [],
+      "height": 3654,
+      "footerCovered": 0
+    },
+    {
+      "width": 1440,
+      "extra": 0,
+      "overflow": [],
+      "height": 4912,
+      "footerCovered": 0
+    },
+    {
+      "width": 1920,
+      "extra": 0,
+      "overflow": [],
+      "height": 5889,
+      "footerCovered": 0
+    }
+  ],
+  "consoleErrors": []
+}

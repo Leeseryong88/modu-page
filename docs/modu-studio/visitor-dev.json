@@ -1,0 +1,9 @@
+{
+  "mode": "next dev",
+  "defaultRuntime": true,
+  "checks": [
+    "개발 모드 기존 공개 문서와 제목",
+    "모바일 메뉴, 갤러리 이동과 사진 확대·닫기"
+  ],
+  "consoleErrors": []
+}

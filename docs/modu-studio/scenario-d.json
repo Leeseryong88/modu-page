@@ -1,0 +1,77 @@
+{
+  "id": "many-my4jrfnc",
+  "checks": [
+    "글 중심 표지·사진 0장·제목과 설명 1자·표지와 문의 2개 영역·외부 링크 3개",
+    "첫 업로드 503 주입, 원상 유지와 재시도, 파일 끌어 놓기, 사진 1장 재공개",
+    "긴 이름 30자·한 줄 소개 80자·소개 1000자, 한영 숫자 혼합, 16개 섹션",
+    "31장 일괄 등록, 세로·가로, 순서 변경·삭제와 복원, 보관함 재사용",
+    "긴 메뉴 스크롤·앵커·사진 12→24→31장·확대 보기·키보드·초점 복귀"
+  ],
+  "layouts": [
+    {
+      "phase": "only-text",
+      "width": 320,
+      "extra": 0,
+      "overflow": [],
+      "height": 2095
+    },
+    {
+      "phase": "many",
+      "width": 320,
+      "extra": 0,
+      "overflow": [],
+      "height": 11268
+    },
+    {
+      "phase": "many",
+      "width": 375,
+      "extra": 0,
+      "overflow": [],
+      "height": 11504
+    },
+    {
+      "phase": "many",
+      "width": 390,
+      "extra": 0,
+      "overflow": [],
+      "height": 11419
+    },
+    {
+      "phase": "many",
+      "width": 430,
+      "extra": 0,
+      "overflow": [],
+      "height": 11763
+    },
+    {
+      "phase": "many",
+      "width": 768,
+      "extra": 0,
+      "overflow": [],
+      "height": 8594
+    },
+    {
+      "phase": "many",
+      "width": 1024,
+      "extra": 0,
+      "overflow": [],
+      "height": 9837
+    },
+    {
+      "phase": "many",
+      "width": 1440,
+      "extra": 0,
+      "overflow": [],
+      "height": 13325
+    },
+    {
+      "phase": "many",
+      "width": 1920,
+      "extra": 0,
+      "overflow": [],
+      "height": 15555
+    }
+  ],
+  "errors": [],
+  "consoleErrors": []
+}
