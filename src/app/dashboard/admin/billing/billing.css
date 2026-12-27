@@ -1,0 +1,115 @@
+.toss-lab {
+  width: min(92%, 690px);
+  margin: 28px auto 90px;
+  color: #1a322b;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.toss-lab h1 {
+  font-size: clamp(26px, 4vw, 35px);
+  letter-spacing: -0.045em;
+  margin: 20px 0 8px;
+  font-weight: 700;
+}
+.toss-lab h2 {
+  font-size: 20px;
+  letter-spacing: -0.03em;
+  font-weight: 650;
+}
+.toss-lab p {
+  font-size: 15px;
+  line-height: 1.65;
+  color: #515e58;
+  margin: 6px 0;
+}
+.toss-lab .tb-title,
+.tb-actions,
+.toss-lab a,
+.toss-lab button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.toss-lab .tb-title {
+  justify-content: space-between;
+}
+.tb-title span {
+  font-size: 13px;
+  background: #dcf7ea;
+  color: #13553e;
+  padding: 4px 10px;
+  border-radius: 18px;
+  font-weight: 700;
+}
+.toss-lab button,
+.toss-lab a {
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+  justify-content: center;
+}
+.toss-lab button {
+  background: #eef2ef;
+  border-radius: 10px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+.toss-lab button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.toss-lab button:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+.tb-box {
+  border: 1px solid #d9e2dd;
+  padding: clamp(16px, 4vw, 30px);
+  border-radius: 20px;
+  margin: 22px 0;
+  background: white;
+}
+.tb-box dl {
+  font-size: 15px;
+  margin: 22px 0;
+  font-variant-numeric: tabular-nums;
+}
+.tb-box dl div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-bottom: 1px solid #eef1ef;
+}
+.tb-box dt {
+  color: #56645e;
+}
+.tb-box dd {
+  font-weight: 600;
+}
+.tb-actions {
+  margin: 18px 0 4px;
+}
+.tb-actions button:first-child {
+  background: #185342;
+  color: white;
+}
+.toss-lab [role="alert"] {
+  color: #a33b23;
+}
+.toss-lab [role="status"] {
+  color: #116d53;
+}
+.tb-health button {
+  margin-top: 10px;
+}
+@media (max-width: 520px) {
+  .tb-actions button {
+    width: 100%;
+  }
+  .tb-box dd {
+    max-width: 100%;
+    font-size: 14px;
+  }
+}

@@ -1,0 +1,115 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+import { GET as cron } from "@/app/api/cron/toss-test/route";
+import { GET as callback } from "@/app/api/admin/toss-test/return/route";
+import { POST } from "@/app/api/admin/toss-test/route";
+import {
+  probeTestConnection,
+  testCharge,
+  testConfig,
+  testRefund,
+  issueTestKey,
+} from "@/lib/server/toss-test-api";
+
+const url = "http://localhost:3000/api/admin/toss-test";
+const mock = vi.fn();
+const valid = {
+  orderId: "mp_test_123",
+  paymentKey: "test-payment",
+  status: "DONE",
+  totalAmount: 19800,
+  balanceAmount: 19800,
+  currency: "KRW",
+};
+beforeEach(() => {
+  vi.stubGlobal("fetch", mock);
+  vi.stubEnv("MODU_TOSS_MODE", "test");
+  vi.stubEnv("CRON_SECRET", "s".repeat(40));
+  vi.stubEnv("TOSS_TEST_CLIENT_KEY", "test_ck_" + "c".repeat(28));
+  vi.stubEnv("TOSS_TEST_SECRET_KEY", "test_sk_" + "s".repeat(28));
+});
+afterEach(() => {
+  mock.mockReset();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+it.each([
+  ["MODU_TOSS_MODE", "live"],
+  ["TOSS_TEST_CLIENT_KEY", "live_ck_fake"],
+  ["TOSS_TEST_SECRET_KEY", "live_sk_fake"],
+  ["CRON_SECRET", ""],
+])("테스트 환경 외에는 전송하지 않음 %s", async (key, value) => {
+  vi.stubEnv(key, value);
+  expect(testConfig).toThrow();
+  await expect(testCharge("a", "b", "c")).rejects.toMatchObject({ status: 503 });
+  expect(mock).not.toHaveBeenCalled();
+});
+it("Cron 잘못된 인증과 HEAD를 거부", async () => {
+  for (const req of [
+    new Request(url),
+    new Request(url, { headers: { authorization: "Bearer " + "x".repeat(40) } }),
+    new Request(url, { method: "HEAD", headers: { authorization: "Bearer " + "s".repeat(40) } }),
+  ]) {
+    expect((await cron(req)).status).toBe(401);
+  }
+  vi.stubEnv("CRON_SECRET", undefined);
+  expect((await cron(new Request(url, { headers: { authorization: "Bearer undefined" } }))).status).toBe(401);
+});
+it("타 사이트 요청과 로그인 없는 요청 거절", async () => {
+  for (const [origin, code] of [
+    ["https://example.org", 403],
+    ["http://localhost:3000", 401],
+  ] as const) {
+    expect((await POST(new NextRequest(url, { method: "POST", headers: { origin } }))).status).toBe(code);
+  }
+});
+it("콜백은 일회용 코드를 URL에서 제거하고 서버 전용 쿠키에만 전달", async () => {
+  const key = crypto.randomUUID();
+  const res = await callback(new NextRequest(url + "/return?authKey=example&customerKey=" + key));
+  expect(res.status).toBe(303);
+  expect(res.headers.get("location")).toMatch(/billing\?result=finish$/);
+  expect(res.headers.get("set-cookie")).toMatch(/HttpOnly/);
+  expect(res.headers.get("cache-control")).toContain("no-store");
+  expect((await callback(new NextRequest(url + "/return?code=FAIL"))).headers.get("location")).toMatch(
+    /result=cancel$/,
+  );
+  expect(mock).not.toHaveBeenCalled();
+});
+it("테스트 인증 확인은 고유한 미생성 주문만 조회", async () => {
+  mock.mockResolvedValueOnce(Response.json({ code: "NOT_FOUND_PAYMENT" }, { status: 404 }));
+  await probeTestConnection();
+  expect(mock.mock.calls[0][0]).toMatch(/^https:\/\/api.tosspayments.com\/v1\/payments\/orders\/mp_check_/);
+  expect(mock.mock.calls[0][1].method).toBe("GET");
+  mock.mockResolvedValueOnce(Response.json({ code: "UNAUTHORIZED_KEY" }, { status: 401 }));
+  await expect(probeTestConnection()).rejects.toMatchObject({ status: 502 });
+});
+it("잘못된 고객 매핑, 주문, 금액, 취소 결과를 승인하지 않음", async () => {
+  mock.mockResolvedValueOnce(Response.json({ billingKey: "never", customerKey: "incorrect" }));
+  await expect(issueTestKey("right", "one-time")).rejects.toMatchObject({ code: "INVALID_BILLING_RESPONSE" });
+  for (const change of [
+    { totalAmount: 1 },
+    { orderId: "other" },
+    { status: "ABORTED" },
+    { balanceAmount: 10 },
+    { currency: "USD" },
+  ]) {
+    mock.mockResolvedValueOnce(Response.json({ ...valid, ...change }));
+    await expect(testCharge(valid.orderId, "customer", "bk")).rejects.toMatchObject({
+      code: "INVALID_PAYMENT_RESPONSE",
+    });
+  }
+  mock.mockResolvedValueOnce(Response.json(valid));
+  await expect(testRefund(valid.orderId, valid.paymentKey)).rejects.toMatchObject({
+    code: "INVALID_CANCEL_RESPONSE",
+  });
+});
+it("정액 승인에는 고정 멱등키, 전체 취소에는 별도 멱등키 사용", async () => {
+  mock.mockResolvedValueOnce(Response.json(valid));
+  expect((await testCharge(valid.orderId, "customer", "bk")).stage).toBe("paid");
+  const options = mock.mock.calls[0][1];
+  expect(options.headers["Idempotency-Key"]).toBe("pay-" + valid.orderId);
+  expect(JSON.parse(options.body).amount).toBe(19800);
+  mock.mockResolvedValueOnce(Response.json({ ...valid, status: "CANCELED", balanceAmount: 0 }));
+  expect((await testRefund(valid.orderId, valid.paymentKey)).stage).toBe("refunded");
+  expect(mock.mock.calls[1][1].headers["Idempotency-Key"]).toBe("cancel-" + valid.orderId);
+});

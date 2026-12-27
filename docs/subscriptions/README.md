@@ -36,12 +36,26 @@
 - `subscriptions/{uid}`와 하위 `events`에 이용 기간과 변경 내역을 기록한다. 사이트 삭제로 체험을 재설정하지 않는다. `refundRequests/{uid}`는 최근 신청이며 이전 처리 내역은 이벤트에 남긴다. 서버에서만 변경 가능하다.
 - 사이트와 공개본에 기한만 복사한다. 만료 시 정리 작업을 기다리지 않고 방문자 페이지, 목록, 공유 사진, 미디어, 문의 접수와 방문 집계를 차단한다. 만료된 공개 스냅숏은 저장소에 남을 수 있다. 사용자가 이미 내려받은 사본은 회수할 수 없다. 공개본을 직접 조회하는 외부 클라이언트가 있다면 목록은 `/api/sites`를 사용한다.
 
-## 토스페이먼츠 연결 전에 할 일
+## 관리자 전용 토스페이먼츠 테스트
+
+[운영 관리 → 토스 결제 테스트](https://modu-page.vercel.app/dashboard/admin/billing)에서만 이용한다. 테스트는 실제 공개·회원 구독·정산과 분리된다. 서비스 회원이 가입하거나 사이트를 공개해도 여기서 승인 요청을 보내지 않는다.
+
+1. Vercel Production에 `MODU_TOSS_MODE=test`, 빌링 MID에 속한 API 개별 연동 키 `TOSS_TEST_CLIENT_KEY`와 `TOSS_TEST_SECRET_KEY`, 독립적으로 생성한 32자 이상 `CRON_SECRET`을 설정하고 배포한다. 서버는 라이브 키 또는 누락된 설정이면 실행을 중단한다. Config 값은 환경변수 열람 권한자에게 보인다. 운영 결제용 키를 이 변수에 넣지 않는다.
+2. ‘토스 API 연결 확인’은 임의의 새 주문번호로 조회 API 인증을 검사한다. 미생성 주문에 대한 토스의 `NOT_FOUND_PAYMENT` 응답이 정상이다. 실제 승인 여부는 별도로 확인한다.
+3. ‘테스트 카드 등록’으로 토스의 테스트 등록창을 열고 완료한다. 일반 회원의 결제수단을 사용하지 않는다. 등록만으로 승인은 발생하지 않는다. 한 관리자당 한 번에 한 건만 테스트할 수 있다.
+4. ‘지금 19,800원 테스트 승인’ 또는 ‘다음 실행에 1회 예약’을 선택한다. `vercel.json`의 `/api/cron/toss-test`는 5분마다 실행되며, 이미 예약된 건에 한해 한 번만 처리한다. 실행 전 ‘예약 취소’가 가능하다. 상태의 마지막 실행 시각은 한국 시간이다. 배포 직후 첫 실행 전에는 비어 있다.
+5. 주문번호를 토스 개발자센터의 테스트 결제내역과 대조한다. 승인 응답이 불명확할 경우 ‘토스 주문 조회’로 확인한다. 테스트 승인 전액 취소 후 ‘카드 등록 해제’를 눌러 테스트 빌링키를 폐기할 수 있다.
+
+Firestore의 `tossTestRuns`와 `tossTestSystem/cron`은 서버 전용이다. API는 관리자별 결과와 주문번호만 전달하며, 카드번호·인증번호를 받지 않는다. 비밀값이나 일회용 인증 링크를 로그, 이슈, 스크린샷에 넣지 않는다. 기존 Firestore의 기본 차단 규칙을 사용하며 새 복합 색인은 필요 없다.
+
+[토스 테스트 결제창 안내](https://docs.tosspayments.com/guides/v2/billing/integration) · [Vercel Cron 관리](https://vercel.com/docs/cron-jobs/manage-cron-jobs)
+
+## 토스페이먼츠 실결제 연결 전에 할 일
 
 1. [토스페이먼츠 자동결제 계약 및 테스트 환경](https://docs.tosspayments.com/guides/v2/billing/integration)을 준비한다. 회원과 별도 결제 고객 식별자를 연결한다. 빌링키는 서버의 보호된 저장소에 두고 브라우저, 공개 문서와 일반 로그에 남기지 않는다.
 2. 무료 → 유료 전환 시점·가격·결제방법과 해지 효과를 별도 안내하고 해당 전환 전 30일 이내의 명시적 동의 기록을 남긴다. 31일짜리 무료 기간의 첫날 가입만으로는 충분하지 않다. [전자상거래법 제13조](https://www.law.go.kr/lsLawLinkInfo.do?chrClsCd=010202&lsJoLnkSeq=1027063817)와 [시행령 제20조의2](https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1034118783)를 확인한다.
 3. 현재 운영에서는 결제 동의를 받지 않으며 무료 구독은 갱신 없이 끝난다. 과거 회원을 소급 청구하지 않는다. 추후 구매 화면에서 새 동의와 결제수단을 확인한 뒤에만 서버에서 갱신을 허용한다.
-4. [서버 월 결제 계산과 승인 반영 함수](../../src/lib/server/billing-cycle.ts)는 추후 검증된 결제 처리기에서만 호출한다. 현재 외부 호출 API와 예약 작업은 없다. 결제 동의 저장 및 철회, 청구 직전 해지 재확인, 회차별 고유 주문번호와 멱등 처리, 실제 승인 조회, 실패 안내·재시도, 불일치 승인 취소, 웹훅 검증, 영수증·환불 대사, 만료 후 재가입 흐름을 연결한다. 이미 종료된 기간은 자동 청구하지 않는다.
+4. [서버 월 결제 계산과 승인 반영 함수](../../src/lib/server/billing-cycle.ts)는 추후 검증된 실결제 처리기에서만 호출한다. 현재 회원에게 청구하는 API와 예약 작업은 없다. 결제 동의 저장 및 철회, 청구 직전 해지 재확인, 회차별 고유 주문번호와 멱등 처리, 실제 승인 조회, 실패 안내·재시도, 불일치 승인 취소, 웹훅 검증, 영수증·환불 대사, 만료 후 재가입 흐름을 연결한다. 이미 종료된 기간은 자동 청구하지 않는다.
 5. 사업자 정보, 만 14세 이상 가입, 월 19,800원 부가세 포함 표기, 결제·환불 및 장애 보상, 실제 수탁자와 국외이전 국가·연락처·보유기간, 민원·파기 절차를 사업자가 최종 확인한다. 약관은 법률 검토 전 작성안이다. [청약철회](https://www.law.go.kr/LSW/lsLawLinkInfo.do?chrClsCd=010202&lsJoLnkSeq=900618564), [환급](https://www.law.go.kr/LSW/lsLawLinkInfo.do?chrClsCd=010202&lsJoLnkSeq=1000527285), [거래 기록](https://www.law.go.kr/LSW/lsLinkCommonInfo.do?lsJoLnkSeq=1018638379), [국외 이전](https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1029334953), [Firebase 처리 방침](https://firebase.google.com/support/privacy), [Vercel 처리 방침](https://vercel.com/legal/privacy-notice)을 참고했다.
 
 ## 검증 범위

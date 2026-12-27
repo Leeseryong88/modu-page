@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
@@ -202,7 +203,10 @@ function Workspace() {
           <RefreshCw size={15} aria-hidden /> 새로고침
         </button>
       </header>
-      <p className="ops-sub">결제 연동 준비 중 · 이 화면에서 실제 청구나 송금은 이루어지지 않아요.</p>
+      <p className="ops-sub">
+        실제 청구나 송금은 이루어지지 않아요.{" "}
+        <Link href="/dashboard/admin/billing" style={{ textDecoration:"underline", fontWeight:600 }}>토스 결제 테스트</Link>
+      </p>
       {stats === null && (
         <p role="alert">
           현황 집계를 불러오지 못했어요. 회원 조회는 계속 이용할 수 있어요. 위의 새로고침으로 다시 확인하세요.
