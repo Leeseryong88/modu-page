@@ -9,8 +9,39 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dial
 import "./site-examples.css";
 import "./example-viewer.css";
 
+export type ExampleItem = { section: "projects" | "services" | "schedule"; id: string };
+
+// Reuse the same choice button that a visitor would press. This keeps the
+// initial selection, image, copy and inquiry in sync without publishing
+// landing-page state or shipping extra code in the visitor bundle.
+function locateItem(body: HTMLElement, site: BusinessExample, item: ExampleItem) {
+  const section = body.querySelector<HTMLElement>('[data-part="' + item.section + '"]');
+  if (!section) return null;
+  const index = site.content[item.section]?.findIndex((row) => row.id === item.id) ?? -1;
+  if (index === -1) return section;
+  if (item.section === "projects") {
+    const choice = section.querySelectorAll<HTMLButtonElement>(".fo-choices button[aria-pressed]")[index];
+    if (choice) {
+      if (choice.getAttribute("aria-pressed") === "false") choice.click();
+      return choice;
+    }
+    return (
+      Array.from(section.querySelectorAll<HTMLElement>(".fo-frame")).find(
+        (node) => node.dataset.picture === "project:" + item.id,
+      ) ?? section
+    );
+  }
+  const path = item.section === "schedule" ? "schedule." + item.id : "services." + index + ".title";
+  return (
+    Array.from(section.querySelectorAll<HTMLElement>("article[data-path]")).find(
+      (node) => node.dataset.path === path,
+    ) ?? section
+  );
+}
+
 export function ExamplePreviewDialog({
   example,
+  initialItem,
   onClose,
   opener,
   footer,
@@ -20,6 +51,7 @@ export function ExamplePreviewDialog({
   busy = false,
 }: {
   example: BusinessExample | null;
+  initialItem?: ExampleItem;
   onClose: () => void;
   opener: RefObject<HTMLElement | null>;
   footer?: ReactNode;
@@ -33,6 +65,18 @@ export function ExamplePreviewDialog({
   const [device, setDevice] = useState(0);
   const [full, setFull] = useState(false);
   const previousPart = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!body || !example || !initialItem) return;
+    const target = locateItem(body, example, initialItem);
+    if (!target) return;
+    const frame = requestAnimationFrame(() => {
+      if (!target.isConnected) return;
+      if (target.tagName === "ARTICLE") target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [body, example, initialItem]);
   useLayoutEffect(() => {
     if (!body || !example) return;
     const resize = () => {
@@ -95,7 +139,12 @@ export function ExamplePreviewDialog({
         aria-busy={busy}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          titleRef.current?.focus({ preventScroll: true });
+          if (
+            !initialItem ||
+            !event.target ||
+            !(event.target as HTMLElement).contains(document.activeElement)
+          )
+            titleRef.current?.focus({ preventScroll: true });
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();

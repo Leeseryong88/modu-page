@@ -8,7 +8,7 @@ import { starters } from "@/lib/starter";
 import { studioDesigns as designs } from "@/lib/site-structure";
 import { exampleEditorHref } from "@/lib/start-path";
 import { SiteHeader } from "./site-header";
-import { ExamplePreviewDialog } from "./example-preview-dialog";
+import { ExamplePreviewDialog, type ExampleItem } from "./example-preview-dialog";
 import { CompanyFooter } from "./company-footer";
 import { ProfileCover } from "./profile-cover";
 import { QuickStart } from "./quick-start";
@@ -75,7 +75,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 export function Landing() {
   const [index, setIndex] = useState(0);
   const [quick, setQuick] = useState(false);
-  const [preview, setPreview] = useState<BusinessExample | null>(null);
+  const [preview, setPreview] = useState<{ site: BusinessExample; item?: ExampleItem } | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const drag = useRef<number | null>(null);
   const labelTouch = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -107,9 +107,9 @@ export function Landing() {
     if (focused >= 0) labels[next]?.focus({ preventScroll: true });
     setIndex(next);
   }
-  function show(example: BusinessExample) {
-    opener.current = document.activeElement as HTMLElement;
-    setPreview(example);
+  function show(site: BusinessExample, trigger?: HTMLButtonElement, item?: ExampleItem) {
+    opener.current = trigger ?? (document.activeElement as HTMLElement);
+    setPreview({ site, item });
   }
   function start() {
     setPreview(null);
@@ -196,7 +196,12 @@ export function Landing() {
                 </button>
               );
             })}
-            <MobileExample key={active.slug} example={active} show={() => show(active)} start={start} />
+            <MobileExample
+              key={active.slug}
+              example={active}
+              show={(button, item) => show(active, button, item)}
+              start={start}
+            />
             <button className="mp-prev" aria-label="이전 표지" onClick={() => move(-1)}>
               <ChevronLeft />
             </button>
@@ -310,7 +315,8 @@ export function Landing() {
       <CompanyFooter />
       <ExamplePreviewDialog
         guided
-        example={preview}
+        example={preview?.site ?? null}
+        initialItem={preview?.item}
         onClose={() => setPreview(null)}
         opener={opener}
         onTry={start}

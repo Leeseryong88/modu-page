@@ -23,12 +23,12 @@ export async function screen(p, name, fullPage = false) {
     fullPage,
   });
 }
-export async function pageFor(width = 1440, height = 900) {
+export async function pageFor(width = 1440, height = 900, { hasTouch = width < 600 } = {}) {
   const context = await browser.newContext({
     baseURL: base,
     viewport: { width, height },
     isMobile: engine !== "firefox" && width < 600,
-    hasTouch: width < 600,
+    hasTouch,
     locale: "ko-KR",
     timezoneId: "Asia/Seoul",
   });
