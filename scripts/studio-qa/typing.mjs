@@ -47,7 +47,7 @@ try {
     }));
   const mid = await state();
   assert.deepEqual(mid, { active: true, value: "온유 커피", caret: [2, 2] });
-  assert.equal(await title.textContent(), mid.value);
+  assert.equal(await title.locator("textarea").inputValue(), mid.value);
   const ack = p.waitForResponse((r) => r.request().method() === "PUT" && r.url().endsWith("/api/site"));
   release();
   await ack;
@@ -59,7 +59,7 @@ try {
   assert.deepEqual(final, { active: true, value: "온유의 커피", caret: [3, 3] });
   await stored(p);
   assert.deepEqual(await state(), final);
-  assert.equal(await title.textContent(), final.value);
+  assert.equal(await title.locator("textarea").inputValue(), final.value);
   const composition = await p.evaluate(() => window.compositions);
   assert.equal(composition[0][0], "compositionstart");
   assert.equal(composition.at(-1)[0], "compositionend");

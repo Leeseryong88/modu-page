@@ -108,6 +108,7 @@ let sample,
   stage = "";
 try {
   await start(editor, id, 4);
+  await button(editor.locator(".sidebar-tabs"),"글과 사진").click();
   await editor.locator("[data-field=name]").fill("온유 커피");
   await editor.locator("[data-field=tagline]").fill("커피와 구움과자가 있는 조용한 오후");
   await editor.locator(".cp-select select").selectOption("about");

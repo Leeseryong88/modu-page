@@ -10,6 +10,7 @@ import {
   Check,
   PanelTop,
   Pencil,
+  PanelsTopLeft,
 } from "lucide-react";
 import {
   applyStudioDesign,
@@ -306,6 +307,7 @@ export function CanvasTools({
   id,
   c,
   edit,
+  layout,
   add,
   move,
   disabled,
@@ -313,6 +315,7 @@ export function CanvasTools({
   id: SitePart;
   c: SiteContent;
   edit: () => void;
+  layout: () => void;
   add: () => void;
   move: (to: number) => void;
   disabled: boolean;
@@ -327,6 +330,9 @@ export function CanvasTools({
         <button disabled={disabled} onClick={edit}>
           <Pencil />
           {title} 편집
+        </button>
+        <button disabled={disabled} onClick={layout} aria-label={title + " 배치 바꾸기"}>
+          <PanelsTopLeft />{id === "hero" || kindFor(c, id) in layouts ? "배치" : "배경"}
         </button>
         {index >= 0 && (
           <>
@@ -517,12 +523,14 @@ function LayoutSketch({ name }: { name: string }) {
 }
 
 export function SectionLayout({
+  expanded = false,
   part,
   id,
   c,
   change,
   global,
 }: {
+  expanded?: boolean;
   part: SitePart;
   id: SitePart;
   c: SiteContent;
@@ -536,7 +544,7 @@ export function SectionLayout({
     { about: "aboutLayout", projects: "gallery", services: "serviceLayout", reviews: "reviewLayout" } as const
   )[kind];
   return (
-    <details className="section-layout">
+    <details className="section-layout" open={expanded || undefined}>
       <summary>{options ? "배치와 배경" : "영역 배경"}</summary>
       {options && (
         <div className="layout-options">

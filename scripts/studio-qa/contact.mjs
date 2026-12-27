@@ -12,6 +12,7 @@ const visit = async () => {
 const checks = [];
 try {
   await start(p, id, 4);
+  await button(p.locator(".sidebar-tabs"), "글과 사진").click();
   await p.locator(".cp-select select").selectOption("contact");
   assert.equal(await p.locator(".fo-details").count(), 0);
   assert.equal(await p.locator(".fo-services img").count(), 0);
@@ -58,7 +59,9 @@ try {
     await v.mouse.move(1, 1);
     await v.waitForTimeout(520);
     const layout = await overlook(v);
-    const bottom = await v.locator(".fo-footer a:last-child").evaluate((el) => el.getBoundingClientRect().bottom);
+    const bottom = await v.locator(".fo-footer a").evaluateAll((links) =>
+      Math.max(...links.map((el) => el.getBoundingClientRect().bottom)),
+    );
     const top = await quick.evaluate((el) => (el.offsetHeight ? el.getBoundingClientRect().top : innerHeight));
     if (width === 375 || width === 1440) await screen(v, "contact-" + width);
     assert.equal(await quick.isVisible(), width < 700);
@@ -68,7 +71,7 @@ try {
   assert(layouts.every((l) => !l.extra && !l.footerCovered && !l.overflow.length));
   await v.setViewportSize({ width: 375, height: 770 });
   await v.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
-  await v.locator(".fo-footer a:last-child").click();
+  await v.getByRole("link", { name: "맨 위로", exact: true }).click();
   await v.waitForFunction(() => document.activeElement?.id === "business-top");
   await v.waitForFunction(() => window.scrollY < 80);
   await button(p, "미리보기").click();
@@ -79,8 +82,8 @@ try {
   );
   await p.keyboard.press("Escape");
   await button(p, "편집으로 돌아가기").click();
-  const select = p.locator(".cp-select select");
-  await select.selectOption("hero");
+  if (!(await p.locator(".cp-select select").isVisible())) await button(p.locator(".sidebar-tabs"), "글과 사진").click();
+  await p.locator(".cp-select select").selectOption("hero");
   await field(p, "region").fill("연남동");
   for (const [part, path] of [
     ["about", "region"],
@@ -88,11 +91,10 @@ try {
     ["contact", "name"],
     ["about", "name"],
   ]) {
-    await select.selectOption(part);
     const copy = p.locator('[data-part="' + part + '"] [data-path="' + path + '"]').first();
     await copy.click();
-    await p.waitForFunction((key) => document.activeElement?.dataset.field === key, path);
-    assert.equal(await select.inputValue(), "hero");
+    assert(await copy.locator(".canvas-writing textarea").evaluate((el) => el === document.activeElement));
+    assert.equal(await p.locator(".sidebar-body").count(), 0);
     const remains = await copy.evaluate((el) => {
       const view = el.closest(".work-canvas").getBoundingClientRect(),
         r = el.getBoundingClientRect();
@@ -101,6 +103,7 @@ try {
     assert(remains, part + " " + path);
   }
   await field(p, "name").fill("연남 작업실");
+  await button(p.locator(".writing-tools"), "완료").click();
   assert.equal(await p.locator(".fo-details strong").textContent(), "연남 작업실");
   assert.equal(await p.locator(".fo-location [data-path=name]").textContent(), "연남 작업실");
   await stored(p);
@@ -112,7 +115,7 @@ try {
   assert.notEqual(await v.locator(".fo-details strong").textContent(), "연남 작업실");
   assert.equal(await v.locator(".fo-location").count(), 0);
   checks.push(
-    "소개와 문의에서 상호와 지역을 누르면 해당 기본 정보로 연결되고 미공개 수정은 별도 방문자 화면에 표시되지 않음",
+    "소개와 문의에서 상호와 지역을 바로 수정하고, 미발행 변경은 방문자에게 노출되지 않음",
   );
   await record("contact", { checks, layouts });
 } catch (error) {

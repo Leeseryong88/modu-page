@@ -26,6 +26,7 @@ const checks = [];
 const actions = p.locator(".starter-preview-action");
 try {
   await start(p, id, 4);
+  await action(p, "글과 사진");
   await field(p, "name").fill("윤슬 공방");
   await field(p, "region").fill("온라인");
   await stored(p);
@@ -118,6 +119,7 @@ try {
   checks.push("별도 확인한 예시 교체는 공개본과 주소 유지, 실행 취소로 이전 초안 전체 복구");
   // Load exactly the downloaded backup after a later change and a full reload.
   const writeAgain = saved();
+  await p.locator(".work-canvas .pc-name").click();
   await field(p, "name").fill("내일 공방");
   const updated = await (await writeAgain).json();
   await stored(p);

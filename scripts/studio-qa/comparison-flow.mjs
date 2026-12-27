@@ -16,8 +16,7 @@ async function open(i) {
 }
 try {
   await start(p, id, 6, undefined, "/dashboard/editor?example=photographer&guided=1");
-  await p.locator(".work-canvas .pc-name").click();
-  if (mobile) await button(p, "영역 전체").click();
+  await button(p.locator(".sidebar-tabs"), "글과 사진").click();
   await p.locator(".cp-select select").selectOption("projects");
   await open(0);
   const n = await p.locator("details.cp-row").count();

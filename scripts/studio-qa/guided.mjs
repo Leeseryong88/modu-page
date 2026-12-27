@@ -21,6 +21,7 @@ const shot = async (key) => {
   await screen(p, capture + "-" + key);
 };
 async function dismiss() {
+  if (await p.locator(".writing-tools").isVisible()) await button(p, "완료").click();
   if (await p.locator(".sidebar-close").isVisible()) await p.locator(".sidebar-close").click();
 }
 let stages = 0;

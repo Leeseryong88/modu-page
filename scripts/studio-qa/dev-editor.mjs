@@ -12,13 +12,15 @@ try {
   const cover = p.locator(".work-canvas .pc-image");
   const src = await cover.getAttribute("src");
   assert.match(src, /^\/api\/media\//);
+  await p.locator(".work-canvas .pc-name").click();
   await field(p, "name").fill("로컬 작업실");
   await stored(p);
   await p.reload();
   await pageReady(p);
   assert.equal(await cover.getAttribute("src"), src);
-  assert.equal(await field(p, "name").inputValue(), "로컬 작업실");
   assert.equal(await p.locator(".work-canvas .pc-name").innerText(), "로컬 작업실");
+  await p.locator(".work-canvas .pc-name").click();
+  assert.equal(await field(p, "name").inputValue(), "로컬 작업실");
   await record("editor-dev", {
     mode: "next dev",
     checks: [

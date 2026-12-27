@@ -78,6 +78,9 @@ import { DraftFiles } from "./draft-files";
 import { PublicationResult } from "./publication-result";
 
 import "./studio.css";
+import { useCanvasWriting } from "./canvas-writing";
+import { LayoutTray } from "./layout-tray";
+import "./canvas-editor.css";
 const StudioReview = dynamic(() => import("./studio-review").then((mod) => mod.StudioReview));
 const PageMap = dynamic(() => import("./page-map").then((mod) => mod.PageMap));
 const VersionDialog = dynamic(() => import("./version-dialog").then((mod) => mod.VersionDialog));
@@ -173,6 +176,9 @@ function EditorWorkspace({
   const current =
     isBlock(selectedPart) && !content.blocks?.some((b) => b.id === selectedPart) ? "hero" : selectedPart;
   const [sidebarOpen, setSidebarOpen] = useState(!!initialDesign);
+  const [picking, setPicking] = useState<{ target: ImageTarget; label: string; quick?: boolean } | null>(null);
+  const [layoutPart, showLayout] = useState<SitePart>();
+  const [hint, showHint] = useState(true);
   const [candidate, compare] = useState<Design | undefined>(initialDesign);
   const [after, setAfter] = useState<SitePart>();
   const [review, setReview] = useState<ReviewRequest>();
@@ -239,9 +245,45 @@ function EditorWorkspace({
     });
     changed();
   }
+  const writing = useCanvasWriting(canvas, content, setContent, (part) => {
+    showLayout(undefined);
+    setCurrent(part);
+    setPicking(null);
+    setSidebarOpen(false);
+    setSidebarTab("content");
+    setArranging(false);
+    requestFocus(undefined);
+    setSolo(undefined);
+    setNotice("");
+  });
+  function finishEditing() {
+    writing.close();
+    showLayout(undefined);
+  }
+  function openLayout(part: SitePart) {
+    if (locked || candidate) return;
+    writing.close();
+    setPicking(null);
+    setSolo(undefined);
+    setSidebarOpen(false);
+    setSidebarTab("content");
+    showLayout(part);
+    choose(part);
+  }
+  function layoutInView() {
+    const frame = canvas.current;
+    if (!frame) return;
+    const rect = frame.getBoundingClientRect();
+    const active = frame.querySelector<HTMLElement>(".fo-selected")?.getBoundingClientRect();
+    const visible = active && Math.min(rect.bottom, active.bottom) - Math.max(rect.top + 70, active.top);
+    const center = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height * .45);
+    const part = center?.closest<HTMLElement>("[data-part]")?.dataset.part as SitePart | undefined;
+    openLayout(visible && visible > rect.height * .33 ? current : part ?? "hero");
+  }
   function restore(back: boolean) {
     const previous = back ? history.before.at(-1) : history.after[0];
     if (!previous) return;
+    finishEditing();
     setHistory(
       back
         ? { current: previous, before: history.before.slice(0, -1), after: [content, ...history.after] }
@@ -277,7 +319,6 @@ function EditorWorkspace({
   const [libraryCursor, setLibraryCursor] = useState<string | null>(null);
   const [libraryLoading, setLibraryLoading] = useState(false);
   const [libraryError, setLibraryError] = useState("");
-  const [picking, setPicking] = useState<{ target: ImageTarget; label: string } | null>(null);
   const [cropTarget, setCropTarget] = useState<{
     target: ImageTarget;
     image: SiteImage;
@@ -347,6 +388,11 @@ function EditorWorkspace({
     if (!picking) return;
     const { target } = picking;
     putImage(current, target, image);
+    if (picking.quick) {
+      setPicking(picking);
+      setNotice("사진을 교체했어요.");
+      return;
+    }
     setSidebarTab(target === "share" ? "sharing" : "content");
     if (target !== "share")
       requestAnimationFrame(() => {
@@ -412,6 +458,7 @@ function EditorWorkspace({
   }
   function edit(part: SitePart, path?: string, single = true) {
     if (locked) return;
+    finishEditing();
     compare(undefined);
     setPicking(null);
     setSidebarTab("content");
@@ -471,6 +518,7 @@ function EditorWorkspace({
     edit(part, path);
   }
   function openTool(tab: SidebarTab, automatic = false) {
+    finishEditing();
     setPicking(null);
     setSolo(undefined);
     setArranging(automatic);
@@ -553,6 +601,7 @@ function EditorWorkspace({
     openTool("sharing");
   }
   function openPublish() {
+    finishEditing();
     rememberFocus();
     setIssues([]);
     setError("");
@@ -656,6 +705,7 @@ function EditorWorkspace({
               : "저장 완료";
   const shown = candidate ? applyStudioDesign(content, candidate) : content;
   function togglePreview() {
+    finishEditing();
     setPreview(!preview);
     setArranging(false);
     setSolo(undefined);
@@ -668,7 +718,17 @@ function EditorWorkspace({
   return (
     <div
       className="assembly-editor new-workspace studio"
+      data-writing={writing.inline ? "" : undefined}
+      data-tray={layoutPart ? "" : undefined}
       ref={root}
+      onClickCapture={(e) => {
+        if (hint) showHint(false);
+        if (!writing.inline && !layoutPart) return;
+        const el = e.target as Element;
+        if (el.closest('.canvas-writing,.writing-tools,.layout-tray,[role="dialog"],.work-history')) return;
+        if (el.closest(".work-canvas [data-path]")) return;
+        finishEditing();
+      }}
       onInputCapture={(e) => {
         inputTime.current = e.timeStamp;
       }}
@@ -677,7 +737,7 @@ function EditorWorkspace({
       }}
       onFocus={(e) => {
         const target = e.target;
-        highlight(target.dataset.field);
+        if (!target.closest(".canvas-writing")) highlight(target.dataset.field);
         if (
           target.matches(".sidebar-body :is(textarea,select,input:not([type]))") &&
           window.matchMedia("(max-width: 900px)").matches
@@ -689,6 +749,17 @@ function EditorWorkspace({
         }
       }}
       onKeyDown={(e) => {
+        if (e.key === "Escape" && !e.nativeEvent.isComposing && !(e.target as Element).closest('[role="dialog"],.canvas-writing')) {
+          if (writing.inline || layoutPart) finishEditing();
+          else if (sidebarOpen && !locked) {
+            setSidebarOpen(false);
+            setSolo(undefined);
+            setPicking(null);
+            setArranging(false);
+            compare(undefined);
+            setSidebarTab("content");
+          }
+        }
         if (
           !(e.ctrlKey || e.metaKey) ||
           locked ||
@@ -758,10 +829,14 @@ function EditorWorkspace({
           </Button>
         </div>
       </header>
-      <main id="main" className={`assembly-main sidebar-workspace ${preview ? "workspace-preview" : ""}`}>
+      <main id="main" className={`assembly-main sidebar-workspace ${preview ? "workspace-preview" : picking?.quick ? "quick-photo" : sidebarOpen ? "tools-open" : "canvas-first"}`}>
         {!preview && (
           <EditorSidebar
             key={pickerKey}
+            writing={!!writing.inline}
+            quick={!!picking?.quick}
+            library={() => picking && setPicking({ ...picking, quick: false })}
+            layout={layoutInView}
             solo={solo}
             expand={() => setSolo(undefined)}
             arranging={arranging}
@@ -820,6 +895,9 @@ function EditorWorkspace({
             setOpen={(open) => {
               setSidebarOpen(open);
               if (!open) {
+                compare(undefined);
+                setPicking(null);
+                if (sidebarTab === "sharing" || picking?.target === "share") setSidebarTab("content");
                 setSolo(undefined);
                 setArranging(false);
               }
@@ -872,6 +950,7 @@ function EditorWorkspace({
         )}
         <div className="editor-workspace-page">
           <div className="work-bar">
+            {writing.toolbar}
             {!preview && (
               <div className="work-history">
                 <button
@@ -910,6 +989,12 @@ function EditorWorkspace({
                 versions={() => showVersions(true)}
               />
             )}
+            {!preview && !candidate && !sharing && !writing.inline && !layoutPart && !sidebarOpen && (
+              <div className="canvas-start" data-hint={hint ? "" : undefined}>
+                {hint && <span>글과 사진을 눌러 바로 수정하세요</span>}
+                {!locked && writing.start}
+              </div>
+            )}
             <span role="status">
               {candidate
                 ? candidate.name + " 디자인 미리보기"
@@ -919,8 +1004,8 @@ function EditorWorkspace({
                     (sharing
                       ? "공유 및 검색 미리보기"
                       : site.sample
-                        ? "예시 · 글과 사진을 눌러 수정"
-                        : "글이나 사진을 눌러 수정")}
+                        ? "예시 · 바꿀 글이나 사진을 눌러 보세요"
+                        : "글과 사진을 눌러 바로 수정하세요")}
             </span>
             {!sharing && (
               <div className="work-size">
@@ -958,6 +1043,23 @@ function EditorWorkspace({
           <div
             ref={canvas}
             className={`work-canvas ${sharing ? "work-sharing" : device}`}
+            onClickCapture={(e) => {
+              if (preview || candidate || sharing || locked) return;
+              const image = (e.target as Element).closest<HTMLElement>("[data-picture]");
+              const target = image?.dataset.picture as ImageTarget | undefined;
+              if (!image || !target || target === "logo") return writing.click(e);
+              e.preventDefault();
+              e.stopPropagation();
+              finishEditing();
+              const part = image.closest<HTMLElement>("[data-part]")?.dataset.part as SitePart;
+              setCurrent(part || "hero");
+              setSolo(undefined);
+              setArranging(false);
+              setSidebarTab("images");
+              setSidebarOpen(true);
+              setPicking({ target, label: target === "hero" ? "대표 사진" : "사진", quick: true });
+              setNotice("");
+            }}
             aria-busy={busy}
             onDragOver={(event) => {
               if (event.dataTransfer.types.includes("Files")) event.preventDefault();
@@ -966,6 +1068,7 @@ function EditorWorkspace({
               if (!e.dataTransfer.files.length) return;
               e.preventDefault();
               if (locked || preview || candidate || sharing) return;
+              finishEditing();
               const element = e.target as HTMLElement;
               const part = (element.closest<HTMLElement>("[data-part]")?.dataset.part as SitePart) ?? "hero";
               const target = element.closest<HTMLElement>("[data-picture]")?.dataset.picture as
@@ -1003,6 +1106,7 @@ function EditorWorkspace({
                 current={current}
                 onSection={(part) => {
                   if (locked) return;
+                  finishEditing();
                   setCurrent(part);
                   if (!preview && !candidate) {
                     setSolo(undefined);
@@ -1016,7 +1120,8 @@ function EditorWorkspace({
                   preview || candidate
                     ? undefined
                     : {
-                        open: edit,
+                        open: (part, path) => path === "layout" ? openLayout(part) : edit(part, path),
+                        inline: writing.inline,
                         reviewIndex,
                         setReviewIndex,
                         controls: (part) => (
@@ -1025,6 +1130,7 @@ function EditorWorkspace({
                             c={content}
                             disabled={locked}
                             edit={() => edit(part)}
+                            layout={() => openLayout(part)}
                             add={() => setAfter(part)}
                             move={(to) => {
                               if (part !== "hero") {
@@ -1046,6 +1152,10 @@ function EditorWorkspace({
               />
             )}
           </div>
+          {layoutPart && !preview && !sharing && !candidate && (
+            <LayoutTray part={layoutPart} content={content} ownerId={site.ownerId} change={setContent}
+              close={() => showLayout(undefined)} />
+          )}
         </div>
       </main>
       {showMap && (

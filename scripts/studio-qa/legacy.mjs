@@ -29,6 +29,7 @@ try {
     assert.deepEqual((await responses[0]).published, old);
     assert.equal(old.navigation.mode, "tabs");
     const changed = old.tagline + " · 2027";
+    await p.locator(".work-canvas .pc-tagline").click();
     const done = p.waitForResponse((r) => r.request().method() === "PUT" && r.url().endsWith("/api/site"));
     await p.locator("[data-field=tagline]").fill(changed);
     const result = await (await done).json();
@@ -36,6 +37,7 @@ try {
     assert.deepEqual(result.draft, { ...old, tagline: changed });
     await p.reload();
     await p.locator(".studio").waitFor();
+    await p.locator(".work-canvas .pc-tagline").click();
     assert.equal(await p.locator("[data-field=tagline]").inputValue(), changed);
     await screen(p, "legacy-editor");
     const saved = p.waitForResponse((r) => r.request().method() === "PUT" && r.url().endsWith("/api/site"));

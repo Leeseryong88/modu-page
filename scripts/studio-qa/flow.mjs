@@ -31,6 +31,7 @@ try {
   await start(p, id, mobile ? 5 : 4, "after-" + (mobile ? "mobile-" : "") + "start");
   if (!mobile) await p.mouse.move(12, 12);
   await snap("editor");
+  assert.equal(await p.locator(".sidebar-body").count(), 0);
   checks.push("예시 선택 후 오직 스크롤 방식");
   await p.locator("a[href$='-services']").first().waitFor({ state: "attached" });
   assert.equal(
@@ -39,23 +40,25 @@ try {
   );
   stage = "사진 교체";
   const hero = p.locator(".work-canvas .pc-visual");
+  const oldPhoto = await hero.locator("img").getAttribute("src");
   if (mobile) await hero.tap();
   else await hero.click({ position: { x: 26, y: 32 } });
+  await snap("photo-tools");
   await p
-    .locator(".library-upload input")
+    .locator(".photo-tools input")
     .setInputFiles(
       mobile
         ? "public/images/examples-expanded/florist-installation.webp"
         : "public/images/examples-expanded/cafe-bar.webp",
     );
-  await p.locator(".content-panel").waitFor();
+  await p.waitForFunction((previous) => document.querySelector(".work-canvas .pc-image")?.getAttribute("src") !== previous, oldPhoto);
   await pageReady(p);
-  await button(p, "대표 사진 구도 조절").click();
+  await button(p, "구도 조절").click();
   const slider = p.getByLabel("사진 확대 비율");
   await slider.fill("1.17");
   await p.getByLabel("사진 좌우 위치").fill("68");
   await button(p, "적용하기").click();
-  if (mobile) await p.locator(".sidebar-close").click();
+  await button(p.locator(".photo-tools"), "완료").click();
   assert.match(await p.locator(".work-canvas .pc-image").getAttribute("style"), /1.17/);
   checks.push("사진 교체와 초점·확대");
   stage = "제목과 소개";
@@ -64,28 +67,29 @@ try {
   const name = mobile ? "오후의 숲" : "온유 커피";
   const tagline = mobile ? "계절의 꽃을 모아 당신의 마음을 전해요" : "매일 아침 볶은 원두와 계절을 담은 디저트";
   await field(p, "name").fill(name);
-  if(mobile){
-    assert.equal(await field(p,"tagline").isVisible(),false);
-    await p.locator(".sidebar-close").click();
-    await p.locator(".work-canvas .pc-tagline").click();
-    await p.waitForFunction(()=>document.activeElement?.dataset.field==="tagline");
-  }
+  assert.equal(await p.locator(".pc-name textarea").inputValue(), name);
+  assert.equal(await p.locator(".sidebar-body").count(), 0);
+  if(mobile) await button(p,"다음 문구").tap();
+  else await p.keyboard.press("Tab");
+  await p.waitForFunction(()=>document.activeElement?.dataset.field==="tagline");
   await field(p, "tagline").fill(tagline);
   assert.equal(await p.locator(".pc-live .pc-name").textContent(), name);
-  assert.equal(await p.locator(".pc-live .pc-tagline").textContent(), tagline);
+  assert.equal(await p.locator(".pc-tagline textarea").inputValue(), tagline);
   await snap("typing");
-  if (mobile) await p.locator(".sidebar-close").click();
+  await button(p,"완료").click();
+  assert.equal(await p.locator(".pc-live .pc-tagline").textContent(), tagline);
   stage = "버튼";
   await p.locator(".work-canvas .pc-more button").first().click();
   await field(p, "actions.0.label").fill("예약하기");
   await field(p, "actions.0.target").selectOption("external");
   await field(p, "actions.0.url").fill("https://example.test/reserve");
-  if(mobile)await button(p,"영역 전체").click();
-  await p.locator(".cp-select select").selectOption("about");
+  await p.locator(".sidebar-close").click();
+  await p.locator(".work-canvas .fo-bio").click();
   const intro = mobile
     ? "골목 끝 작은 꽃집, 오후의 숲입니다. 선물하는 분의 이야기를 듣고 계절에 어울리는 꽃을 고릅니다."
     : "좋은 커피와 달콤한 빵, 이웃의 하루를 만나는 곳입니다.";
   await field(p, "about").fill(intro);
+  await button(p, "완료").click();
   assert.equal(await p.locator(".work-canvas .fo-bio").textContent(), intro);
   checks.push("결과를 눌러 제목·문구·버튼 편집, 소개 즉시 반영");
   stage = "구성";

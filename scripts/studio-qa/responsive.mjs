@@ -10,6 +10,7 @@ const name = "담담 작업실",
   hero = p.locator(".work-canvas .pc-name");
 let stage = "홈";
 const close = async () => {
+  if (await p.locator(".writing-tools").isVisible()) await button(p.locator(".writing-tools"), "완료").click();
   if (await p.locator(".sidebar-close").isVisible()) await p.locator(".sidebar-close").click();
 };
 async function metrics(key) {
@@ -104,10 +105,8 @@ try {
     await p.waitForFunction(() => document.activeElement?.dataset?.field === "name");
     assert.equal(await field(p, "name").inputValue(), name);
     await metrics("제목 입력");
-    if(w<=900){
-      assert.equal(await field(p,"tagline").isVisible(),false);
-      await button(p,"영역 전체").click();
-    }
+    assert.equal(await field(p,"tagline").isVisible(),false);
+    await button(p, "다음 문구").click();
     await field(p, "tagline").focus();
     await metrics("한 줄 소개 입력");
     if (w < 600) {
@@ -130,7 +129,9 @@ try {
       rows.push({ key: "가상 뷰포트 높이 모사", width: w, ...reduced });
       await p.waitForTimeout(200);
     }
-    await field(p, "name").focus();
+    await button(p, "이전 문구").click();
+    assert.equal(await field(p, "name").inputValue(), name);
+    await close();
     await action(p, "페이지 구성");
     await metrics("페이지 구성");
     await action(p, "디자인");

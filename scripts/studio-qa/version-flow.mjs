@@ -25,6 +25,7 @@ async function openVersions() {
   await versions.waitFor();
 }
 async function closePanel() {
+  if (await p.locator(".writing-tools").isVisible()) await button(p, "완료").click();
   if (await p.locator(".sidebar-close").isVisible()) await p.locator(".sidebar-close").click();
 }
 try {

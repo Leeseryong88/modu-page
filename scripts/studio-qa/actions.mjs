@@ -72,7 +72,7 @@ export async function publish(p, id, shot, checkResult) {
   return site;
 }
 export async function chooseDesign(p, i) {
-  await action(p, "디자인");
+  if (!(await p.locator(".look-card").first().isVisible())) await action(p, "디자인");
   await p.locator(".look-card").nth(i).click();
   await p.locator(".compare-actions button").last().click();
 }

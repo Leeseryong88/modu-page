@@ -4,6 +4,7 @@ import { coverSizes } from "@/lib/media";
 import { defaultCoverAction, labelFor, sectionsFor } from "@/lib/page-model";
 import { safeHttpUrl } from "@/lib/http-url";
 import { type SiteContent } from "@/lib/schema";
+import type { LiveEditing } from "./business-template";
 
 export function hasProfileCover(c: SiteContent) {
   return ["cinema", "ocean", "studio", "motion", "press", "bloom", "archive", "noir"].includes(c.layout.top);
@@ -96,6 +97,7 @@ export function ProfileCover({
   anchor,
   priority = false,
   editing = false,
+  inline,
   editAction,
   onExternal,
 }: ActionProps & {
@@ -104,6 +106,7 @@ export function ProfileCover({
   lazy?: boolean;
   priority?: boolean;
   editing?: boolean;
+  inline?: LiveEditing["inline"];
 }) {
   const menu = sectionsFor(c, false).map((id) => ({ id, label: labelFor(c, id) }));
   const first = menu[0];
@@ -146,7 +149,7 @@ export function ProfileCover({
         )}
         <div className="pc-copy">
           <div className="pc-role" data-path="specialty">
-            {c.specialty ||
+            {inline?.path === "specialty" ? inline.editor : c.specialty ||
               ((c.industry !== "기타" || !c.designVersion) && c.industry) ||
               (editing && "직업 · 전문 분야")}
           </div>
@@ -154,10 +157,10 @@ export function ProfileCover({
             data-path="name"
             className={`pc-name ${length > 14 ? (c.designVersion && !/\s/.test(c.name.trim()) ? "pc-long pc-packed" : "pc-long") : length > 9 ? "pc-medium" : ""}`}
           >
-            {c.name || "나의 이름"}
+            {inline?.path === "name" ? inline.editor : c.name || "나의 이름"}
           </Heading>
           <div className="pc-tagline" data-path="tagline">
-            {c.tagline || (editing && "어떤 일을 하는지 한 문장으로 소개해 보세요.")}
+            {inline?.path === "tagline" ? inline.editor : c.tagline || (editing && "어떤 일을 하는지 한 문장으로 소개해 보세요.")}
           </div>
           <CoverActions content={c} anchor={anchor} editAction={editAction} onExternal={onExternal} />
         </div>

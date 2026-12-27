@@ -8,6 +8,8 @@ import {
   Upload,
   X,
   PanelsTopLeft,
+  LayoutTemplate,
+  Crop,
   Sparkles,
   Images,
 } from "lucide-react";
@@ -21,7 +23,7 @@ import {
 import { SharingSettings } from "./sharing";
 import { ContentPanel, type MediaTools } from "./content-panel";
 import { galleryTarget, photoCount } from "@/lib/section-edit";
-import { MAX_PHOTOS, labelFor, sectionView, type SitePart } from "@/lib/site-structure";
+import { MAX_PHOTOS, labelFor, sectionView, illustrationFor, type SitePart } from "@/lib/site-structure";
 import { IMAGE_DRAG_TYPE, type ImageTarget } from "@/lib/image-layout";
 import { mediaUrl } from "@/lib/media";
 import { PHOTO_ACCEPT, PHOTO_LIMIT_MB } from "@/lib/photo-limits";
@@ -31,7 +33,22 @@ import { Button } from "./ui/button";
 
 export type SidebarTab = "templates" | "images" | "structure" | "content" | "sharing";
 
+function placedPhoto(c: SiteContent, target: ImageTarget) {
+  if (target === "hero" || target === "logo") return c[target];
+  if (target === "about" || target === "career" || target === "schedule")
+    return illustrationFor(c, c.sectionPhotos?.[target], {about: 0, career: 1, schedule: 2}[target]);
+  if (target.startsWith("service:")) {
+    const i = c.services.findIndex((s) => "service:" + s.id === target);
+    return i < 0 ? null : illustrationFor(c, c.services[i].image, i);
+  }
+  return c.projects.find((p) => "project:" + p.id === target)?.image;
+}
+
 export function EditorSidebar({
+  quick,
+  library,
+  layout,
+  writing,
   content,
   ownerId,
   tab,
@@ -69,6 +86,10 @@ export function EditorSidebar({
   polish,
   showPage,
 }: {
+  writing: boolean;
+  quick: boolean;
+  library: () => void;
+  layout: () => void;
   solo?: string;
   expand: () => void;
   arranging: boolean;
@@ -247,6 +268,40 @@ export function EditorSidebar({
     }
   }
   useImperativeHandle(fileDrop, () => (files) => void upload(files));
+  useLayoutEffect(() => {
+    if (!quick || !pickTarget) return;
+    const picture = panel.current?.parentElement?.querySelector<HTMLElement>(
+      '[data-part="' + CSS.escape(part) + '"] [data-picture="' + CSS.escape(pickTarget) + '"]',
+    );
+    picture?.setAttribute("data-photo-selected", "");
+    panel.current?.querySelector("button")?.focus({preventScroll:true});
+    return () => picture?.removeAttribute("data-photo-selected");
+  }, [quick, pickTarget, part]);
+  if (quick && pickTarget) {
+    const image = placedPhoto(sectionView(content, part), pickTarget);
+    return (
+      <aside ref={panel} className="photo-tools" aria-label={picking + " 편집"}>
+        <div>
+          {image && <img src={mediaUrl(ownerId, image, undefined, "thumb")} alt="선택한 사진" />}
+          <button className="replace-photo" disabled={disabled} onClick={() => fileInput.current?.click()}>
+            <ImagePlus />사진 교체
+          </button>
+          <input type="file" className="sr-only" tabIndex={-1} accept={PHOTO_ACCEPT} ref={fileInput}
+            disabled={disabled} aria-label={picking + " 업로드"}
+            onChange={e => void upload(Array.from(e.target.files ?? []))} />
+          <button disabled={disabled} onClick={library}><Images />보관함</button>
+          <button disabled={disabled || !image} onClick={() => image && media.crop(pickTarget, image)}>
+            <Crop />구도 조절
+          </button>
+          <button disabled={disabled} onClick={() => setOpen(false)}>완료</button>
+        </div>
+        {uploading && <p role="status">{Object.values(inFlight)[0] || "사진 업로드 중…"}</p>}
+        {!uploading && lastScope === scope && errors.length > 0 && (
+          <p role="alert">{errors[0]} {retry.length > 0 && <button disabled={disabled} onClick={() => void upload(retry)}>다시 시도</button>}</p>
+        )}
+      </aside>
+    );
+  }
   return (
     <aside
       ref={panel}
@@ -265,7 +320,8 @@ export function EditorSidebar({
           <button
             type="button"
             key={value}
-            aria-pressed={tab === value}
+            aria-pressed={open && tab === value}
+            aria-expanded={open && tab === value}
             disabled={uploading}
             onClick={() => {
               setTab(value);
@@ -276,8 +332,17 @@ export function EditorSidebar({
             {label}
           </button>
         ))}
+        {!design.candidate && !picking && tab !== "sharing" && (
+          <button className="canvas-layout" type="button" disabled={disabled} onClick={layout}>
+            <LayoutTemplate />배치
+          </button>
+        )}
+        <button className="canvas-map" type="button" disabled={disabled} onClick={showPage}>
+          <PanelsTopLeft />
+          전체 보기
+        </button>
       </nav>
-      <div className="sidebar-body" key={tab + (tab === "content" ? part : "") + picking}>
+      {open && !writing && <div className="sidebar-body" key={tab + (tab === "content" ? part : "") + picking}>
         <div className="sidebar-heading">
           <div>
             <span>사이트 편집</span>
@@ -302,6 +367,7 @@ export function EditorSidebar({
           )}
           <button
             className="sidebar-close"
+            disabled={uploading}
             data-solo={solo && tab === "content" ? "" : undefined}
             onClick={() => setOpen(false)}
             aria-label={solo && tab === "content" ? "편집 완료" : "편집 도구 접기"}
@@ -645,7 +711,7 @@ export function EditorSidebar({
             jump={onJump}
           />
         )}
-      </div>
+      </div>}
     </aside>
   );
 }

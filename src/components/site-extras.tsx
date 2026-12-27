@@ -3,12 +3,12 @@ import { ArrowLeft, ArrowRight, Plus } from "lucide-react";
 import type { SiteContent } from "@/lib/schema";
 import type { LiveEditing } from "./business-template";
 
-export function Highlights({rows}:{rows:NonNullable<SiteContent["highlights"]>}) {
+export function Highlights({rows,inline}:{rows:NonNullable<SiteContent["highlights"]>;inline?:LiveEditing["inline"]}) {
   if (!rows.length) return null;
   return <dl className="fo-highlights">{rows.map((row,i)=>
     <div key={i}>
-      <dt data-path={`highlights.${i}.label`}>{row.label || "설명"}</dt>
-      <dd data-path={`highlights.${i}.value`}>{row.value || "핵심 정보"}</dd>
+      <dt data-path={`highlights.${i}.label`}>{inline?.path === `highlights.${i}.label` ? inline.editor : row.label || "설명"}</dt>
+      <dd data-path={`highlights.${i}.value`}>{inline?.path === `highlights.${i}.value` ? inline.editor : row.value || "핵심 정보"}</dd>
     </div>)}</dl>;
 }
 
@@ -18,14 +18,15 @@ export function Reviews({rows,spotlight,editing}:{
   const [index,setIndex]=useState(0);
   if (!rows.length) return null;
   const active=Math.min(editing?.reviewIndex??index,rows.length-1);
+  const at = (path:string) => editing?.inline?.path === path ? editing.inline.editor : undefined;
   const move=(step:number)=>(editing?.setReviewIndex??setIndex)((active+step+rows.length)%rows.length);
   return <div className={spotlight?"fo-spotlight":"fo-reviews"}>
     <div className="fo-quotes" aria-live={spotlight?"polite":"off"}>
       {rows.map((row,i)=>spotlight && i!==active ? null :
         <figure key={i} data-path={`reviews.${i}.quote`}>
-          <blockquote>{row.quote || "후기 내용을 입력하세요."}</blockquote>
-          <figcaption><strong data-path={`reviews.${i}.author`}>{row.author || "작성자"}</strong>
-            {row.role && <span data-path={`reviews.${i}.role`}>{row.role}</span>}</figcaption>
+          <blockquote>{at(`reviews.${i}.quote`) ?? (row.quote || "후기 내용을 입력하세요.")}</blockquote>
+          <figcaption><strong data-path={`reviews.${i}.author`}>{at(`reviews.${i}.author`) ?? (row.author || "작성자")}</strong>
+            {(row.role || at(`reviews.${i}.role`)) && <span data-path={`reviews.${i}.role`}>{at(`reviews.${i}.role`) ?? row.role}</span>}</figcaption>
         </figure>)}
     </div>
     {spotlight && rows.length>1 && <div className="fo-review-nav">
@@ -37,10 +38,10 @@ export function Reviews({rows,spotlight,editing}:{
   </div>;
 }
 
-export function Questions({rows}:{rows:NonNullable<SiteContent["faq"]>}) {
+export function Questions({rows,inline}:{rows:NonNullable<SiteContent["faq"]>;inline?:LiveEditing["inline"]}) {
   return <div className="fo-questions">{rows.map((row,i)=>
     <details key={i}>
       <summary data-path={`faq.${i}.question`}>{row.question || "질문을 입력하세요."}<Plus aria-hidden size={21}/></summary>
-      <p data-path={`faq.${i}.answer`}>{row.answer || "답변을 입력하세요."}</p>
+      <p data-path={`faq.${i}.answer`}>{inline?.path === `faq.${i}.answer` ? inline.editor : row.answer || "답변을 입력하세요."}</p>
     </details>)}</div>;
 }

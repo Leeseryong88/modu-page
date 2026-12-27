@@ -27,6 +27,7 @@ const arrange = (x) => p.locator("#arrange-" + x);
 try {
   stage = "새 사진과 문구";
   await start(p, id, 4);
+  await action(p, "글과 사진");
   await field(p, "name").fill("홍연 커피");
   await p.locator('[data-placement="hero"]').click();
   await p.locator(".library-upload input").setInputFiles("public/images/examples-expanded/cafe-bakery.webp");

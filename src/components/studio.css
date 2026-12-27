@@ -213,7 +213,7 @@
   scrollbar-gutter: stable;
 }
 .studio .sidebar-body:has(.content-panel) .sidebar-heading {
-  display: none;
+  display: flex;
 }
 .studio .content-panel {
   gap: 18px;

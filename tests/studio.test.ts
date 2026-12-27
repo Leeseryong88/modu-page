@@ -1,4 +1,5 @@
 import { parseDraftFile } from "@/lib/draft-file";
+import { canvasField, readCanvasText, writeCanvasText } from "@/lib/canvas-text";
 import { contactCopy } from "@/lib/business-copy";
 import { defaultCoverAction } from "@/lib/page-model";
 import { describe, expect, it } from "vitest";
@@ -36,6 +37,48 @@ import { mediaUrl, responsiveSource, coverSizes, coverSource } from "@/lib/media
 
 const sample = () => startContent(EXAMPLES.find((e) => e.slug === "cafe")!, undefined, true);
 const image = { id: crypto.randomUUID(), width: 1920, height: 1080 };
+
+describe("페이지에서 문구 직접 수정", () => {
+  it("복제한 영역의 제목, 설명, 가격이 원본 및 기존 사진에 영향을 주지 않는다", () => {
+    const original = sample();
+    const { id, content } = insertSection(original, "services", "services", "services");
+    let draft = content;
+    for (const [path, value] of [
+      ["headings.servicesTitle", "여름 메뉴"],
+      ["services.0.title", "여름 라테"],
+      ["services.0.description", "시원한 오트 라테"],
+      ["services.0.meta", "6,500원"],
+    ]) {
+      const key = canvasField(id, path)!;
+      draft = writeCanvasText(draft, key, value);
+      expect(readCanvasText(draft, key)).toBe(value);
+    }
+    expect(draft.services).toEqual(original.services);
+    expect(draft.headings).toEqual(original.headings);
+    expect(imageIds(draft)).toEqual(imageIds(content));
+    expect(contentSchema.safeParse(draft).success).toBe(true);
+  });
+  it("공통 이름은 모든 표시 위치에서 변경되고 소개글은 선택한 복제본에만 남는다", () => {
+    const { id, content } = insertSection(sample(), "about", "about", "about");
+    const copy = writeCanvasText(content, canvasField(id, "about")!, "새 이야기");
+    const updated = writeCanvasText(copy, canvasField(id, "name")!, "동백 카페");
+    expect(updated.about).toBe(content.about);
+    expect(updated.name).toBe("동백 카페");
+    expect(sectionView(updated, id).about).toBe("새 이야기");
+    expect(sectionView(updated, id).name).toBe("동백 카페");
+    expect(readCanvasText(updated, canvasField("contact", "name")!)).toBe("동백 카페");
+  });
+  it("편집 허용 항목 외 속성, 최대 글자 수, 취소에 따른 기본 문구 복원", () => {
+    for (const path of ["actions.0.url","links.0.url","projects.0.id","projects.0.image","services.0.price","headings.unknown","navigation.mode"])
+      expect(canvasField("hero",path)).toBeUndefined();
+    const site = sample();
+    expect(writeCanvasText(site, canvasField("hero","name")!, "가".repeat(31))).toBe(site);
+    const heading = canvasField("about","headings.aboutTitle")!;
+    const initial = readCanvasText(site,heading);
+    const revised = writeCanvasText(site,heading,"우리 매장");
+    expect(readCanvasText(writeCanvasText(revised,heading,initial),heading)).toBe(initial);
+  });
+});
 
 describe("완성된 예시와 신규 원페이지", () => {
   it.each(EXAMPLES.map((ex) => [ex.slug, ex] as const))(

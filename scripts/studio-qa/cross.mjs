@@ -34,17 +34,20 @@ try {
   await start(p, id, 5);
   stage = "업로드";
   const image = p.locator(".pc-live .pc-visual");
+  const oldPhoto = await image.locator("img").getAttribute("src");
   await image.click();
-  await p.locator(".library-upload input").setInputFiles("public/images/examples-expanded/florist-basket.webp");
-  await p.locator(".content-panel").waitFor();
+  await p.locator(".photo-tools input").setInputFiles("public/images/examples-expanded/florist-basket.webp");
+  await p.waitForFunction((previous) => document.querySelector(".work-canvas .pc-image")?.getAttribute("src") !== previous, oldPhoto);
   await pageReady(p);
-  await p.locator(".sidebar-close").click();
+  await button(p.locator(".photo-tools"), "완료").click();
   stage = "이름";
   await p.locator(".pc-live .pc-name").click();
   await p.waitForFunction(() => document.activeElement?.dataset?.field === "name");
   await field(p, "name").fill("오후의 정원");
-  await button(p,"영역 전체").click();
+  await button(p,"다음 문구").click();
   await field(p, "tagline").fill("햇살과 꽃이 가득한 작은 공간");
+  await button(p,"완료").click();
+  await action(p,"글과 사진");
   await p.locator(".cp-select select").selectOption("about");
   await field(p, "about").fill(
     "햇살이 드는 창가에서 꽃을 다듬는 작은 가게입니다. 소중한 날의 이야기를 들려주세요.",

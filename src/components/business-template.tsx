@@ -40,6 +40,7 @@ const SiteDialogs = lazy(() => import("./site-dialogs"));
 export { mediaUrl } from "@/lib/media";
 
 export type LiveEditing = {
+  inline?: { part: SitePart; path: string; editor: ReactNode };
   reviewIndex: number;
   setReviewIndex: (index: number) => void;
   open: (section: SitePart, path?: string) => void;
@@ -67,6 +68,7 @@ export function BusinessTemplate({
   editing?: LiveEditing;
 }) {
   const c = preview ? onlyVisible(content) : content;
+  const cover = editing?.inline?.part === "hero" ? editing.inline : undefined;
   const layout = { ...DEFAULT_LAYOUT, ...c.layout };
   const PageTag = preview ? "div" : "main";
   const copy = businessCopy(c.industry);
@@ -204,10 +206,14 @@ export function BusinessTemplate({
       )
     );
   }
-  function title(key: PageSection, small: string, text: string, intro?: string) {
+  function sectionTitle(slot: LiveEditing["inline"], key: PageSection, small: string, text: string, intro?: string) {
+    const kicker = !["career", "schedule", "reviews", "faq"].includes(key);
+    const top = kicker && slot?.path === "headings." + key + "Kicker" ? slot.editor : small;
+    const heading = slot?.path === "headings." + key + "Title" ? slot.editor : text;
+    const lead = slot?.path === "headings." + key + "Intro" ? slot.editor : intro;
     return (
       <div className="fo-title">
-        {small && (
+        {top && (
           <p
             className="fo-eyebrow"
             data-path={
@@ -216,13 +222,13 @@ export function BusinessTemplate({
               (["career", "schedule", "reviews", "faq"].includes(key) ? "Title" : "Kicker")
             }
           >
-            {small}
+            {top}
           </p>
         )}
-        {text && <h2 data-path={"headings." + key + "Title"}>{text}</h2>}
-        {intro && (
+        {heading && <h2 data-path={"headings." + key + "Title"}>{heading}</h2>}
+        {lead && (
           <p className="fo-lead" data-path={"headings." + key + "Intro"}>
-            {intro}
+            {lead}
           </p>
         )}
       </div>
@@ -241,6 +247,10 @@ export function BusinessTemplate({
   const numbers = (n: number) => String(n).padStart(2, "0");
   function sectionContent(part: SectionId, c: SiteContent) {
     const h = c.headings ?? {};
+    const slot = editing?.inline?.part === part ? editing.inline : undefined;
+    const at = (path: string) => slot?.path === path ? slot.editor : undefined;
+    const title = (key: PageSection, small: string, text: string, intro?: string) =>
+      sectionTitle(slot, key, small, text, intro);
     const contents: Record<PageSection, () => ReactNode> = {
       about: () => (
         <div className="fo-story" data-layout={c.aboutLayout ?? "auto"}>
@@ -248,17 +258,17 @@ export function BusinessTemplate({
           <div>
             {title("about", h.aboutKicker ?? "ABOUT", h.aboutTitle ?? copy.about)}
             <p className="fo-bio" data-path="about">
-              {c.about}
+              {at("about") ?? c.about}
             </p>
-            {c.region && (
+            {(c.region || at("region")) && (
               <p className="fo-location">
-                {c.name && (
+                {(c.name || at("name")) && (
                   <>
-                    <span data-path="name">{c.name}</span>
+                    <span data-path="name">{at("name") ?? c.name}</span>
                     {" / "}
                   </>
                 )}
-                <span data-path="region">{c.region}</span>
+                <span data-path="region">{at("region") ?? c.region}</span>
               </p>
             )}
             {tabs && linkTo("career", c.navigation?.names.career || "경력과 활동")}
@@ -274,9 +284,9 @@ export function BusinessTemplate({
           <div className="fo-timeline">
             {c.career?.map((row, i) => (
               <article key={i} data-path={`career.${i}.title`}>
-                {row.period && <span data-path={`career.${i}.period`}>{row.period}</span>}
-                <h3>{row.title || (editing && "새 경력")}</h3>
-                {row.detail && <p data-path={`career.${i}.detail`}>{row.detail}</p>}
+                {(row.period || at(`career.${i}.period`)) && <span data-path={`career.${i}.period`}>{at(`career.${i}.period`) ?? row.period}</span>}
+                <h3>{at(`career.${i}.title`) ?? (row.title || (editing && "새 경력"))}</h3>
+                {(row.detail || at(`career.${i}.detail`)) && <p data-path={`career.${i}.detail`}>{at(`career.${i}.detail`) ?? row.detail}</p>}
               </article>
             ))}
             {tabs && linkTo("projects", c.navigation?.names.projects || "작업 보기")}
@@ -303,9 +313,9 @@ export function BusinessTemplate({
                 )}
                 <div>
                   <span className="fo-num">{numbers(i + 1)}</span>
-                  <h3>{s.title || (editing && "새 항목")}</h3>
-                  {s.meta && <strong data-path={`services.${i}.meta`}>{s.meta}</strong>}
-                  {s.description && <p data-path={`services.${i}.description`}>{s.description}</p>}
+                  <h3>{at(`services.${i}.title`) ?? (s.title || (editing && "새 항목"))}</h3>
+                  {(s.meta || at(`services.${i}.meta`)) && <strong data-path={`services.${i}.meta`}>{at(`services.${i}.meta`) ?? s.meta}</strong>}
+                  {(s.description || at(`services.${i}.description`)) && <p data-path={`services.${i}.description`}>{at(`services.${i}.description`) ?? s.description}</p>}
                   {offerAction(s.title)}
                 </div>
               </article>
@@ -389,10 +399,10 @@ export function BusinessTemplate({
                   >
                     {frame(p, i)}
                     <div className="fo-caption">
-                      <h3>{p.title || (editing && "작업 제목")}</h3>
-                      {p.meta && <small data-path={`projects.${i}.meta`}>{p.meta}</small>}
+                      <h3>{at(`projects.${i}.title`) ?? (p.title || (editing && "작업 제목"))}</h3>
+                      {(p.meta || at(`projects.${i}.meta`)) && <small data-path={`projects.${i}.meta`}>{at(`projects.${i}.meta`) ?? p.meta}</small>}
                     </div>
-                    {p.description && <p data-path={`projects.${i}.description`}>{p.description}</p>}
+                    {(p.description || at(`projects.${i}.description`)) && <p data-path={`projects.${i}.description`}>{at(`projects.${i}.description`) ?? p.description}</p>}
                   </article>
                 );
               })}
@@ -449,7 +459,7 @@ export function BusinessTemplate({
       faq: () => (
         <>
           {title("faq", "FAQ", h.faqTitle ?? "자주 묻는 질문", h.faqIntro)}
-          <Questions rows={c.faq ?? []} />
+          <Questions rows={c.faq ?? []} inline={slot} />
           {linkTo("contact", c.navigation?.names.contact || "문의하기")}
         </>
       ),
@@ -490,12 +500,12 @@ export function BusinessTemplate({
                 </div>
               )}
             </div>
-            {showDetails && (
+            {(showDetails || at("region") || at("address") || at("hours")) && (
               <div className="fo-details">
-                <strong data-path="name">{c.name}</strong>
-                {c.region && <p data-path="region">{c.region}</p>}
-                {c.address && <p data-path="address">{c.address}</p>}
-                {c.hours && <p data-path="hours">{c.hours}</p>}
+                <strong data-path="name">{at("name") ?? c.name}</strong>
+                {(c.region || at("region")) && <p data-path="region">{at("region") ?? c.region}</p>}
+                {(c.address || at("address")) && <p data-path="address">{at("address") ?? c.address}</p>}
+                {(c.hours || at("hours")) && <p data-path="hours">{at("hours") ?? c.hours}</p>}
                 {c.links.map(
                   (l, i) =>
                     l.label &&
@@ -540,7 +550,7 @@ export function BusinessTemplate({
   function block(part: SitePart, children: ReactNode) {
     const activePart = editing && (current ?? "hero") === part;
     const heading = labelFor(c, part);
-    const empty = part !== "hero" && !hasContent(c, part);
+    const empty = part !== "hero" && editing?.inline?.part !== part && !hasContent(c, part);
     return (
       <section
         key={part}
@@ -677,22 +687,23 @@ export function BusinessTemplate({
                   srcSet={exampleImages ? undefined : coverSource(ownerId, c, slug)}
                   priority
                   editing={!!editing}
+                  inline={cover}
                 />
               ) : (
                 <div className={"region-top layout-" + layout.top}>
                   <section className="business-hero business-shell">
                     <div className="business-hero-copy">
                       <p data-path="specialty" className="business-label">
-                        {[
+                        {cover?.path === "specialty" ? cover.editor : [
                           c.specialty || ((c.industry !== "기타" || !c.designVersion) && c.industry),
                           c.region,
                         ]
                           .filter(Boolean)
                           .join(" · ")}
                       </p>
-                      <h1 data-path="name">{c.name || "나의 이름"}</h1>
+                      <h1 data-path="name">{cover?.path === "name" ? cover.editor : c.name || "나의 이름"}</h1>
                       <p className="business-tagline" data-path="tagline">
-                        {c.tagline || "한 줄로 나를 소개해 보세요."}
+                        {cover?.path === "tagline" ? cover.editor : c.tagline || "한 줄로 나를 소개해 보세요."}
                       </p>
                       {actionProps.content.actions?.length ? (
                         <CoverActions {...actionProps} />
@@ -732,7 +743,7 @@ export function BusinessTemplate({
                   </section>
                 </div>
               )}
-              <Highlights rows={c.highlights ?? []} />
+              <Highlights rows={c.highlights ?? []} inline={cover} />
             </>,
           )}
           {sections.map(({ id }) => {
