@@ -4,10 +4,79 @@
   letter-spacing: -0.035em;
   word-break: keep-all;
 }
-.gx {
+.gx,
+.gallery-shell .company-footer .marketing-shell {
   width: min(91%, 1376px);
-  margin: clamp(40px, 5vw, 84px) auto 116px;
+  margin-inline: auto;
+}
+.gx {
+  margin-block: clamp(40px, 5vw, 84px) clamp(56px, 7vw, 104px);
   min-height: 70vh;
+}
+.gallery-shell .company-footer {
+  border-top: 1px solid #e9e9eb;
+  background: #f8f8f9;
+  color: #525257;
+  font-size: 14px;
+  line-height: 1.65;
+  letter-spacing: -0.02em;
+  padding-block: clamp(32px, 4vw, 56px) 16px;
+}
+.gallery-shell .company-footer .marketing-shell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 24px;
+}
+.gallery-shell .company-footer-main {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(210px, 1fr) minmax(0, 2fr);
+  gap: 32px;
+  padding-bottom: 32px;
+  border-bottom: 1px solid #e2e2e5;
+}
+.gallery-shell .company-footer-brand strong {
+  display: block;
+  margin: 16px 0 2px;
+  font-size: 16px;
+  color: #1c1c1e;
+}
+.gallery-shell .footer-examples {
+  display: none;
+}
+.gallery-shell .company-details {
+  display: grid;
+  gap: 8px;
+}
+.gallery-shell .company-details > div {
+  display: grid;
+  grid-template-columns: 8.5em minmax(0, 1fr);
+  column-gap: clamp(12px, 2vw, 32px);
+}
+.gallery-shell .company-details dt {
+  color: #252529;
+  font-weight: 600;
+}
+.gallery-shell .company-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  letter-spacing: 0;
+}
+.gallery-shell .company-footer nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: #303034;
+}
+.gallery-shell .company-footer a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.gallery-shell .company-footer-bottom {
+  color: #69696e;
+  font-size: 13px;
 }
 .gx-header h1 {
   font-size: clamp(35px, 3.9vw, 63px);
@@ -246,8 +315,18 @@
   }
 }
 @media (max-width: 800px) {
-  .gx {
+  .gx,
+  .gallery-shell .company-footer .marketing-shell {
     width: min(92%, 598px);
+  }
+  .gallery-shell .company-footer-main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding-bottom: 24px;
+  }
+  .gallery-shell .company-footer-bottom {
+    width: 100%;
+    padding-bottom: 8px;
   }
   .gx-grid {
     grid-template-columns: 1fr;
@@ -312,6 +391,19 @@
   }
 }
 @media (max-width: 520px) {
+  .gallery-shell .company-footer {
+    font-size: 13px;
+  }
+  .gallery-shell .company-details > div {
+    grid-template-columns: 8.1em minmax(0, 1fr);
+  }
+  .gallery-shell .company-footer nav {
+    width: 100%;
+  }
+  .gallery-shell .company-footer nav a {
+    width: calc(50% - 10px);
+    min-height: 40px;
+  }
   .gx-goals {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
