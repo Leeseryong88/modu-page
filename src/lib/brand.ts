@@ -1,7 +1,9 @@
 export const BRAND = {
-  name: "모두의페이지",
-  logoText: "modu.page",
-  description: "전문가를 위한 퍼스널 브랜딩 사이트. 디자인을 고르고 내 이름과 경력, 포트폴리오를 담아 하나의 주소로 공유하세요.",
+  name: "이즈마이페이지",
+  logoText: "IsMyPage",
+  mark: "/brand/mark.svg?v=ismypage1",
+  tagline: "코딩 없이 만드는 나만의 홈페이지",
+  description: "코딩 없이 만드는 나만의 홈페이지. 원하는 디자인을 고르고 사진과 글만 바꿔 보세요. 완성된 홈페이지를 링크 하나로 공유할 수 있어요.",
   templateName: "퍼스널 브랜딩",
 };
 export const SITE_ORIGIN = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");

@@ -8,7 +8,7 @@ import "@/app/management.css";
 import "@fontsource-variable/noto-sans-kr";
 import "./plans.css";
 
-function Shell({ children }: { children: React.ReactNode }) {
+export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
       <SiteHeader />
@@ -26,47 +26,28 @@ export function Pricing() {
     <Shell>
       <header className="mp-lead">
         <span className="mp-kicker">요금제</span>
-        <h1>
-          제작은 언제나 무료,
-          <br />첫 공개도 한 달간 무료예요.
-        </h1>
-        <p>카드 없이 만들고 저장하세요. 무료 한 달은 처음 공개한 날부터 계산해요.</p>
+        <h1>모든 기능을 하나의 요금제로</h1>
       </header>
-      <section className="mp-price" aria-label="요금 비교">
-        <article>
-          <h2>무료 제작</h2>
+      <section className="mp-price" aria-label="월 구독 요금제">
+        <div>
+          <h2>이즈마이페이지 월 구독</h2>
           <div className="mp-offer">
-            <b>0원</b>
-            <small>기간 제한 없이 만들고 저장하세요.</small>
+            <b>{monthly}</b>
+            <span>/ 월</span>
+            <small>
+              부가세 포함 · <strong>첫 달 무료</strong>
+            </small>
           </div>
-          <ul>
-            {["모든 디자인과 섹션 편집", "사진 등록과 초안 저장", "PC·태블릿·휴대전화 미리보기"].map((t) => (
-              <li key={t}>
-                <Check />
-                {t}
-              </li>
-            ))}
-          </ul>
-          <Link className="mp-primary" href="/dashboard/editor">
-            무료로 만들기 <ArrowUpRight />
-          </Link>
-        </article>
-        <article>
-          <h2>전체 기능</h2>
-          <div className="mp-offer">
-            <s aria-label={`월 이용료 ${monthly}`}>{monthly}</s>
-            <b>0원</b>
-            <strong>(첫 달 무료)</strong>
-            <small>유료 전환 시 월 {monthly} · 부가세 포함</small>
-          </div>
+        </div>
+        <div>
           <ul>
             {[
-              "무료 제작의 모든 기능",
+              "모든 디자인과 섹션 편집, 사진 등록",
               "홈페이지 1개 공개 · 링크와 QR 공유",
               "문의함, 일정 관리, 방문 통계",
             ].map((t) => (
               <li key={t}>
-                <Check />
+                <Check aria-hidden />
                 {t}
               </li>
             ))}
@@ -77,22 +58,35 @@ export function Pricing() {
           >
             {sandbox ? "구독 및 결제 확인하기" : "첫 공개 준비하기"} <ArrowUpRight />
           </Link>
-        </article>
+        </div>
+      </section>
+      <section className="mp-commission" aria-labelledby="commission-title">
+        <div>
+          <h2 id="commission-title">맞춤 제작 의뢰</h2>
+          <p>홈페이지 제작을 맡기고 싶거나 내 도메인 연결, 추가 기능이 필요하신가요?</p>
+          <p>원하시는 내용을 남겨 주시면 작업 범위를 검토해 별도 견적과 예상 일정을 안내해 드려요.</p>
+        </div>
+        <Link className="mp-primary" href="/service/quote">
+          견적 문의하기 <ArrowUpRight size={18} aria-hidden />
+        </Link>
       </section>
       <aside className="mp-info">
         <strong>
           {sandbox
-            ? "지금은 테스트 모드예요. 실제 요금은 청구되지 않아요."
+            ? "결제 테스트 중으로 실제 요금은 청구되지 않아요."
             : "지금은 한 달이 지나도 자동 결제되지 않아요."}
         </strong>
+        <p>
+          첫 공개부터 한 달간 이용할 수 있어요. 현재는 기간이 끝나면 비공개로 바뀌고 글과 사진은 그대로
+          남아요.
+        </p>
         {sandbox && (
-          <p>
-            토스페이먼츠에서 테스트 카드를 등록하고 첫 공개를 완료하면 한 달 뒤 19,800원 테스트 승인을 한 번
-            요청해요. 카드 없이 무료 기간만 이용할 수도 있어요.
-          </p>
+          <details className="mp-test-detail">
+            <summary>테스트 결제 안내</summary>
+            <p>테스트 카드를 등록하고 첫 공개를 완료하면 한 달 뒤 {monthly} 테스트 승인을 한 번 요청해요.</p>
+            <Link href="/dashboard/subscription/checkout?preview=1">한 달 뒤 결제 미리 체험하기</Link>
+          </details>
         )}
-        <p>무료 기간이 끝나면 홈페이지는 비공개로 바뀌고 작성한 글과 사진은 그대로 남아요.</p>
-        {sandbox&&<Link href="/dashboard/subscription/checkout?preview=1" style={{display:"inline-flex",alignItems:"center",minHeight:44,fontWeight:650,textDecoration:"underline",textUnderlineOffset:4}}>한 달 뒤 19,800원 결제 미리 체험하기</Link>}
       </aside>
       <section className="mp-copy">
         <h2>언제부터 요금을 내나요?</h2>
@@ -117,7 +111,7 @@ const policies = {
     sections: [
       [
         "서비스와 회원 가입",
-        "모두컴퍼니는 모두페이지를 통해 홈페이지 제작·호스팅과 문의·일정 관리 기능을 제공합니다. 만 14세 이상인 분이 본인의 Google 계정으로 로그인하고 필수 약관에 동의하면 회원 서비스를 이용할 수 있습니다. 미성년자가 법정대리인 동의 없이 체결한 유료 계약은 법령에 따라 본인이나 법정대리인이 취소할 수 있습니다.",
+        "모두컴퍼니는 이즈마이페이지를 통해 홈페이지 제작·호스팅과 문의·일정 관리 기능을 제공합니다. 만 14세 이상인 분이 본인의 Google 계정으로 로그인하고 필수 약관에 동의하면 회원 서비스를 이용할 수 있습니다. 미성년자가 법정대리인 동의 없이 체결한 유료 계약은 법령에 따라 본인이나 법정대리인이 취소할 수 있습니다.",
       ],
       [
         "제작과 공개",
@@ -132,8 +126,20 @@ const policies = {
         "구독 관리에서 해지하고 환불 규정에 따라 환불을 신청할 수 있습니다. 단순 비공개나 홈페이지 삭제는 결제 해지가 아닙니다. 회원 탈퇴는 고객센터로 요청하면 본인 확인 후 정기결제를 중단하고 처리합니다. 탈퇴 전 필요한 자료는 내보내기로 보관하세요.",
       ],
       [
-        "게시물과 이용 제한",
-        "작성자가 등록한 글과 사진의 권리는 작성자 또는 정당한 권리자에게 있습니다. 서비스 제공에 필요한 저장, 크기 조정, 공개 전송만 허용받습니다. 회원은 게시 권한과 방문자 개인정보 처리 근거를 확보해야 합니다. 사칭·불법 게시물·권리 침해·스팸은 금지하며 피해 방지를 위해 필요한 범위에서 공개를 제한할 수 있습니다. 사유를 안내하며 이의 신청은 고객센터에서 받습니다.",
+        "게시자 책임과 공개 기준",
+        "회원은 자신의 홈페이지를 운영하며 게시물과 연결된 외부 서비스, 광고·판매 내용에 대해 본인의 귀책 범위에서 책임을 집니다. 글·사진의 권리는 원권리자에게 있으며 회원은 저작물 이용 허락, 초상권과 개인정보 처리에 필요한 동의를 확보해야 합니다. 회사는 서비스 제공에 필요한 저장, 크기 조정, 전송만 허용받습니다. 사칭·사기, 불법 도박·거래, 불법 촬영물·성착취물, 권리 침해, 개인정보 무단 공개 및 스팸은 금지됩니다.",
+      ],
+      [
+        "자동 검사와 서비스 제공자의 책임",
+        "이즈마이페이지는 제작·호스팅 도구를 제공합니다. 회원의 영업·계약 당사자가 아니며 공개 여부가 게시물의 사실성이나 안전성을 보증하지 않습니다. 공개 요청 시 글과 링크를 자동 검사해 의심되는 문구의 수정을 요청할 수 있습니다. 오류는 고객센터에 이의를 제기할 수 있습니다. 회사의 고의·과실에 따른 책임과 법령상 의무는 배제하지 않습니다.",
+      ],
+      [
+        "신고와 권리 보호",
+        "홈페이지 하단 신고하기 또는 모두컴퍼니 고객센터로 주소, 침해 위치, 구체적인 사유와 요청 사항을 알려 주세요. 증빙은 이메일로 받습니다. 신고 건수만으로 차단하지 않습니다. 사생활 침해·명예훼손 등 소명된 권리 침해 요청에는 지체 없이 삭제·반박 게재·임시조치 등 필요한 조치를 취하고 신청인과 게시자에게 통지하며 필요한 사실을 공지합니다. 판단이 어렵거나 다툼이 예상되는 경우 법에 따른 임시조치는 30일 이내입니다. 중대한 위반이나 반복 위반은 필요한 범위에서 공개 또는 이용을 제한할 수 있습니다.",
+      ],
+      [
+        "저작권 침해와 이의 신청",
+        "저작권 중단·재개 요청 수령 창구는 모두컴퍼니 고객센터(airiska2025@gmail.com, 070-4571-6016)입니다. 해당 주소와 권리 또는 정당한 이용 근거를 소명해 주세요. 적법한 중단 요청은 즉시 중단하고 관계인에게 알립니다. 게시자의 정당한 재개 요구가 있으면 권리주장자에게 재개 요구와 예정일을 통지하고 소 제기 사실 통보 등 법정 예외를 확인해 법정 절차에 따라 재개합니다. 잘못된 제한은 같은 창구로 사유와 자료를 보내 재검토를 요청할 수 있습니다.",
       ],
       [
         "변경, 장애 및 분쟁",
@@ -182,8 +188,16 @@ const policies = {
         "회원이 등록한 글·사진·연락처·일정과 저장 이력은 편집, 복원, 홈페이지 제공에 사용합니다. 공개한 내용은 누구나 볼 수 있습니다. 방문자 문의의 이름·연락처·내용은 해당 홈페이지 운영자에게 전달되며 문의 양식에 별도 안내합니다. 방문 통계를 켜면 방문·메뉴·전화 버튼 이용 횟수를 집계합니다.",
       ],
       [
+        "게시물 관리와 신고",
+        "공개 요청 시 게시 기준 버전, 일시, 게시본 번호를 홈페이지 관리 기록으로 보관합니다. 신고 처리와 회신을 위해 신고한 주소, 분류, 설명, 회신 이메일과 처리 기록을 접수 후 90일간 보관하고 매일 정리합니다. 별도 법정 보존 의무가 있는 경우 그 범위에서 보관합니다. 신고인의 연락처는 게시자에게 표시하지 않습니다.",
+      ],
+      [
+        "맞춤 제작 견적 문의",
+        "모두컴퍼니는 제작 범위 검토, 견적 및 일정 안내와 상담을 위해 이름 또는 업체명, 선택한 연락처(전화번호 또는 이메일), 의뢰 유형과 내용, 상담 이력을 처리합니다. 접수일부터 90일 동안 보관한 뒤 매일 진행하는 정리 작업에서 삭제합니다. 동의를 거부할 수 있으며 이 경우 온라인 견적 접수가 제한됩니다.",
+      ],
+      [
         "구독과 고객 지원",
-        "구독과 공개 권한 관리, 민원 처리를 위해 시작·종료·해지 시각, 처리 이력 및 고객이 보낸 상담 내용을 사용합니다. 테스트 결제수단은 토스페이먼츠 등록창에서 처리합니다. 모두페이지는 카드번호나 결제 비밀번호를 직접 받지 않으며, 테스트 고객 식별자와 결제수단 연결 정보, 주문번호 및 처리 결과를 관리합니다. 등록을 해제하면 연결 정보를 삭제합니다.",
+        "구독과 공개 권한 관리, 민원 처리를 위해 시작·종료·해지 시각, 처리 이력 및 고객이 보낸 상담 내용을 사용합니다. 테스트 결제수단은 토스페이먼츠 등록창에서 처리합니다. 이즈마이페이지는 카드번호나 결제 비밀번호를 직접 받지 않으며, 테스트 고객 식별자와 결제수단 연결 정보, 주문번호 및 처리 결과를 관리합니다. 등록을 해제하면 연결 정보를 삭제합니다.",
       ],
       [
         "보유 기간 및 파기",
@@ -213,10 +227,10 @@ export function PolicyPage({ kind }: { kind: keyof typeof policies }) {
   return (
     <Shell>
       <article className="mp-copy mp-policy">
-        <span className="mp-kicker">모두페이지 · 2026년 12월 27일 시행</span>
+        <span className="mp-kicker">이즈마이페이지 · 2026년 12월 27일 시행</span>
         <h1>{page.title}</h1>
         {page.sections.map(([title, text], i) => (
-          <section key={title}>
+          <section key={title} id={title === "게시자 책임과 공개 기준" ? "content-policy" : undefined}>
             <h2>
               {i + 1}. {title}
             </h2>
@@ -236,7 +250,8 @@ export function PolicyPage({ kind }: { kind: keyof typeof policies }) {
           <a href="mailto:airiska2025@gmail.com">airiska2025@gmail.com</a> ·{" "}
           <a href="tel:07045716016">070-4571-6016</a>
         </aside>
-        <Link href="/dashboard/subscription">내 구독 관리</Link> · <Link href="/service/pricing">요금제</Link>
+        <Link href="/dashboard/subscription">내 구독 관리</Link> · <Link href="/service/pricing">요금제</Link>{" "}
+        · <Link href="/service/report">게시물 신고</Link>
       </article>
     </Shell>
   );

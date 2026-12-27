@@ -502,6 +502,7 @@ export type VersionMeta = {
 };
 export const VERSION_LIMIT=8;
 export type SiteRecord = {
+  publicationCheck?: { policy: string; at: string; revision: number };
   versions?: VersionMeta[];
   statsEnabled?: boolean;
   sample?: string;

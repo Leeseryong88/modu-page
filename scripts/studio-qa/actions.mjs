@@ -43,8 +43,10 @@ export async function publish(p, id, shot, checkResult) {
     await check.check();
   }
   await dialog.locator(".mp-publish strong").waitFor();
+  for(const consent of await dialog.locator(".mp-publish input").all())await consent.check();
   const trial=dialog.locator(".mp-publish input");
-  if(await trial.count())await trial.check();
+  if(await trial.count())await trial.last().check();
+  if(await dialog.locator(".content-check input").count())await dialog.locator(".content-check input").check();
   if (shot) await screen(p, shot);
   const result = p.waitForResponse((r) => r.url().endsWith("/api/site/publish"));
   await dialog.locator("button.full-width").click();

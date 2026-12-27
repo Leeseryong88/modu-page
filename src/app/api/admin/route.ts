@@ -4,10 +4,13 @@ import { assertOrigin, requireUser, errorResponse, noStore, jsonBody } from "@/l
 import { AppError } from "@/lib/server/firebase";
 import { isOperator, change } from "@/lib/server/subscriptions";
 import { addNote, directory, overview } from "@/lib/server/operator";
+import { listQuotes, quoteList, quoteChange, updateQuote } from "@/lib/server/quotes";
 import { PRICE, memberFilters, type MemberFilter } from "@/lib/subscription";
 const target = z.string().regex(/^[\w-]{1,128}$/);
 const reason = z.string().trim().min(2).max(300);
 const command = z.discriminatedUnion("action", [
+  quoteList,
+  quoteChange,
   z.object({ action: z.literal("overview") }).strict(),
   z.object({ action: z.literal("note"), uid: target, note: reason, requestId: z.string().uuid() }).strict(),
   z
@@ -41,6 +44,9 @@ export async function POST(req: NextRequest) {
     const { uid } = await requireUser(req);
     if (!isOperator(uid)) throw new AppError(403, "관리자만 이용할 수 있어요.");
     const body = command.parse(await jsonBody(req));
+    if (body.action === "quotes") return NextResponse.json(await listQuotes(body), { headers: noStore });
+    if (body.action === "updateQuote")
+      return NextResponse.json(await updateQuote(uid, body), { headers: noStore });
     if (body.action === "overview") return NextResponse.json(await overview(), { headers: noStore });
     if (body.action === "list")
       return NextResponse.json(await directory(body.search, body.cursor, body.filter), { headers: noStore });

@@ -7,15 +7,15 @@ import { Landing } from "@/components/landing";
 import { BRAND, SITE_ORIGIN } from "@/lib/brand";
 import { CARD_HEIGHT, CARD_WIDTH } from "@/lib/sharing";
 
-const title = `${BRAND.name} | 퍼스널 브랜딩 사이트 만들기`;
-const description = "내 소개와 포트폴리오, 수업 일정을 담은 홈페이지를 코딩 없이 만들고 링크 하나로 공유하세요.";
+const title = `${BRAND.name} | ${BRAND.tagline}`;
+const description = BRAND.description;
 const url = `${SITE_ORIGIN}/`;
 const images = [{
-  url: `${SITE_ORIGIN}/images/modu-page-share-v1.jpg`,
+  url: `${SITE_ORIGIN}/images/ismypage-share-v1.jpg`,
   type: "image/jpeg",
   width: CARD_WIDTH,
   height: CARD_HEIGHT,
-  alt: "모두의페이지에서 코딩 없이 만든 셰프와 크리에이티브 디렉터의 PC·모바일 홈페이지 예시",
+  alt: `${BRAND.name}에서 사진과 글을 바꿔 완성할 수 있는 홈페이지 예시`,
 }];
 
 // Keep the service card local to the landing page. Each published profile has its own metadata.

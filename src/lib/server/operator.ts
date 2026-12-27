@@ -5,12 +5,13 @@ import { z } from "zod";
 import type { Directory, Member, MemberFilter, Overview } from "@/lib/subscription";
 import { admin, AppError } from "./firebase";
 import { isOperator, summaries } from "./subscriptions";
+import { freshQuotes, urgentReports } from "./quotes";
 
 const pageSize = 25;
 const week = 7 * 86400000;
 const after = z.tuple([
   z.string(),
-  z.number().int().nonnegative(),
+  z.union([z.number().int().nonnegative(),z.iso.datetime()]),
   z
     .string()
     .min(1)
@@ -36,13 +37,16 @@ export async function overview(at = Date.now()): Promise<Overview> {
         .get()
     ).data();
   const subs = db.collection("subscriptions");
-  const [members, trials, restricted, ending, pending, approved] = await Promise.all([
+  const [members, trials, restricted, ending, pending, approved, newQuotes, newReports, priorityReports] = await Promise.all([
     count(db.collection("agreements")),
     count(subs.where("trialAt", ">", 0)),
     count(subs.where("suspended", "==", true)),
     count(expiring(at)),
     refunds("pending"),
     refunds("approved"),
+    count(freshQuotes(at)),
+    count(freshQuotes(at,true)),
+    count(urgentReports(at)),
   ]);
   return {
     at,
@@ -54,6 +58,9 @@ export async function overview(at = Date.now()): Promise<Overview> {
     pendingAmount: pending.amount,
     approved: approved.count,
     approvedAmount: approved.amount,
+    newQuotes,
+    newReports,
+    priorityReports,
   };
 }
 
@@ -68,6 +75,8 @@ function source(
   const { db } = admin();
   const subs = db.collection("subscriptions");
   switch (filter) {
+    case "sites":
+      return { q:db.collection("sites").where("publishedAt",">","").select("publishedAt"),field:"publishedAt",direction:"desc" };
     case "members":
       return { q: db.collection("agreements"), field: "at", direction: "desc" };
     case "trials":
@@ -104,6 +113,7 @@ async function filtered(filter: Exclude<MemberFilter, "all">, cursor?: string) {
     if (!result.success || result.data[0] !== filter)
       throw new AppError(400, "목록을 처음부터 다시 열어 주세요.");
     const [, value, uid] = result.data;
+    if ((filter === "sites") !== (typeof value === "string")) throw new AppError(400, "목록을 처음부터 다시 열어 주세요.");
     query = field ? query.startAfter(value, uid) : query.startAfter(uid);
   }
   const page = await query.limit(pageSize + 1).get();

@@ -45,10 +45,10 @@ async function sample(port, slug) {
   // The builder credit links to the local build that rendered the page.
   // Keep any other differences, including content links, visible to the assertion.
   const local = port === plain ? current : port;
-  const credit = '<a href="http://127.0.0.1:' + local + '">모두의페이지';
+  const credit = '<a href="http://127.0.0.1:' + local + '">이즈마이페이지';
   const footer = body.lastIndexOf("<footer");
   assert(footer >= 0 && body.indexOf(credit) > footer);
-  const comparable = body.replace(credit, '<a href="http://127.0.0.1:' + current + '">모두의페이지');
+  const comparable = body.replace(credit, '<a href="http://127.0.0.1:' + current + '">이즈마이페이지');
   return { body, comparable, bytes };
 }
 const tests = [

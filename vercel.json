@@ -1,6 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
+    "src/app/api/reports/route.ts": { "regions": ["icn1"] },
+    "src/app/api/quotes/route.ts": { "regions": ["icn1"] },
+    "src/app/api/cron/quotes/route.ts": { "regions": ["icn1"] },
     "src/app/api/subscription/checkout/route.ts": { "regions": ["icn1"] },
     "src/app/api/subscription/checkout/return/route.ts": { "regions": ["icn1"] },
     "src/app/api/admin/toss-test/route.ts": { "regions": ["icn1"] },
@@ -8,6 +11,7 @@
     "src/app/api/cron/toss-test/route.ts": { "regions": ["icn1"] }
   },
   "crons": [
+    { "path": "/api/cron/quotes", "schedule": "20 18 * * *" },
     { "path": "/api/cron/toss-test", "schedule": "*/5 * * * *" }
   ]
 }

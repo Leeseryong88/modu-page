@@ -10,8 +10,8 @@ import "./site-header.css";
 export function BrandLogo() {
   return (
     <Link href="/" className="brand modu-logo" aria-label={`${BRAND.name} 메인`}>
-      <svg aria-hidden="true" viewBox="0 0 36 30" fill="currentColor">
-        <path d="M0 26 7 4h8L8 26zM10.5 26l7-22h8l-7 22zM21 26l7-22h8l-7 22z" />
+      <svg aria-hidden="true" viewBox="0 0 64 64">
+        <use href={BRAND.mark + "#mark"} />
       </svg>
       {BRAND.logoText}
     </Link>

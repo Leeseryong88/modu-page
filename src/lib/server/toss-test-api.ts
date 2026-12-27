@@ -103,7 +103,7 @@ export async function testCharge(orderId: string, customerKey: string, billingKe
       customerKey,
       amount: PRICE,
       orderId,
-      orderName: "모두페이지 구독 1개월 (테스트)",
+      orderName: "이즈마이페이지 구독 1개월 (테스트)",
     },
     "pay-" + orderId,
   );
@@ -114,7 +114,7 @@ export async function testRefund(orderId: string, paymentKey: string) {
   const r = await toss(
     "payments/" + encodeURIComponent(paymentKey) + "/cancel",
     "POST",
-    { cancelReason: "모두페이지 테스트 승인 전액 취소" },
+    { cancelReason: "이즈마이페이지 테스트 승인 전액 취소" },
     "cancel-" + orderId,
   );
   const checked = payment(r, orderId);

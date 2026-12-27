@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
+import { CONTENT_POLICY } from "@/lib/content-policy";
 import {
   contentSchema,
   recoveryContentSchema,
@@ -128,7 +129,7 @@ export function useDraftSave(
           body: JSON.stringify({
             content: parsed.data,
             revision: site.revision,
-            ...(publish ? { slug, trial } : { draftSlug: slug }),
+            ...(publish ? { slug, trial, rights: CONTENT_POLICY } : { draftSlug: slug }),
           }),
         });
         setSite(next);

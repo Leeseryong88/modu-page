@@ -751,7 +751,10 @@ export function BusinessTemplate({
             {preview ? (
               <button onClick={() => showDestination("/")}>{BRAND.name}로 만든 홈페이지</button>
             ) : (
-              <a href={SITE_ORIGIN}>{BRAND.name}로 만든 홈페이지</a>
+              <div style={{display:"flex",alignItems:"center",flexWrap:"wrap",gap:"4px 16px",minWidth:0}}>
+                <a href={SITE_ORIGIN}>{BRAND.name}로 만든 홈페이지</a>
+                {slug && <a href={SITE_ORIGIN+"/service/report?site="+encodeURIComponent(slug)} target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",minHeight:36}}>신고하기</a>}
+              </div>
             )}
             <a href={"#" + anchor("business-top")} aria-label="맨 위로">
               <ArrowUp size={18} />

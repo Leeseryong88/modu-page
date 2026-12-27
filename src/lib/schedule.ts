@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CONTENT_POLICY } from "./content-policy";
 import type { SiteRecord } from "./schema";
 import { eventSchema, type SiteEvent } from "./site-structure";
 
@@ -19,7 +20,7 @@ export function copyEvent(event:SiteEvent):SiteEvent {
 
 const revision = z.number().int().nonnegative();
 export const scheduleChangeSchema = z.discriminatedUnion("action",[
-  z.object({action:z.literal("save"),revision,entry:eventSchema,publish:z.boolean()}).strict(),
+  z.object({action:z.literal("save"),revision,entry:eventSchema,publish:z.boolean(),rights:z.literal(CONTENT_POLICY).optional()}).strict(),
   z.object({action:z.literal("delete"),revision,id:z.string().uuid()}).strict(),
 ]);
 export type ScheduleChange = z.infer<typeof scheduleChangeSchema>;

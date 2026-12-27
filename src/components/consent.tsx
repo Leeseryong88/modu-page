@@ -31,7 +31,7 @@ export function Consent({ email, logout }: { email: string; logout: () => Promis
   }
   return (
     <main id="main" className="mp-plan mp-consent">
-      <span className="mp-kicker">모두페이지 · 이용 동의</span>
+      <span className="mp-kicker">이즈마이페이지 · 이용 동의</span>
       <h1>시작 전에 확인해 주세요</h1>
       <p>{email}</p>
       <p>제작과 저장은 무료예요. 구독은 공개할 때 따로 선택해요. 여기서는 결제에 동의하지 않아요.</p>

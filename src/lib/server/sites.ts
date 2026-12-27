@@ -1,6 +1,7 @@
 import "server-only";
 import { inPeriod } from "@/lib/subscription";
 import { publishAccess } from "./subscriptions";
+import { screenPublication } from "./publication";
 import { MAX_EVENTS, onlyVisible, type SiteEvent } from "@/lib/site-structure";
 import { scheduleHidden, type ScheduleChange } from "@/lib/schedule";
 import { FieldPath } from "firebase-admin/firestore";
@@ -15,7 +16,7 @@ export async function getSite(uid: string): Promise<SiteRecord> {
   const snapshot = await admin().db.doc(`sites/${uid}`).get();
   return snapshot.exists ? effective(snapshot.data() as SiteRecord) : freshSite(uid);
 }
-export async function saveSite(uid: string, content: SiteContent, revision: number, publishSlug?: string, draftSlug?: string, sample?:string | null, personalized=false, restore?: SavedVersion, trial?:string,checkoutVersion?:number): Promise<SiteRecord> {
+export async function saveSite(uid: string, content: SiteContent, revision: number, publishSlug?: string, draftSlug?: string, sample?:string | null, personalized=false, restore?: SavedVersion, trial?:string,checkoutVersion?:number,rights?:string): Promise<SiteRecord> {
   const { db } = admin();
   if(restore && publishSlug!==undefined) throw new AppError(400,"이전 버전은 초안으로만 복원할 수 있어요.");
   if (publishSlug !== undefined) {
@@ -23,6 +24,7 @@ export async function saveSite(uid: string, content: SiteContent, revision: numb
     if (error) throw new AppError(400, error, [{ path: "slug", message: error, step: 4 }]);
     const issues = publishIssues(content);
     if (issues.length) throw new AppError(400, "공개 전에 아래 항목을 확인해주세요.", issues);
+    screenPublication(onlyVisible(content));
   }
   return db.runTransaction(async tx => {
     const siteRef = db.doc(`sites/${uid}`);
@@ -85,6 +87,7 @@ export async function saveSite(uid: string, content: SiteContent, revision: numb
       updated.versions=archive(tx,uid,updated.versions,updated,"published",now);
       updated.slug = publishSlug; updated.status = "published"; updated.published = onlyVisible(content);
       updated.firstPublishedAt ||= now; updated.publishedAt = now;
+      if(rights) updated.publicationCheck = { policy:rights, at:now, revision:updated.revision };
       if(until)updated.accessUntil=until;
       const publicSite: PublicSite = { ...(until && {accessUntil:until}), ...(site.statsEnabled && { statsEnabled:true }), ownerId: uid, slug: publishSlug, content: updated.published, firstPublishedAt: updated.firstPublishedAt, publishedAt: now };
       tx.set(db.doc(`slugs/${publishSlug}`), { ownerId: uid });
@@ -97,6 +100,7 @@ export async function saveSite(uid: string, content: SiteContent, revision: numb
 }
 // Only the selected event may cross from a private draft to the live document.
 export async function changeSchedule(uid:string, change:ScheduleChange):Promise<SiteRecord> {
+  if(change.action==="save" && change.publish) screenPublication(change.entry);
   const {db}=admin();
   const id=change.action==="delete" ? change.id : change.entry.id;
   function update(entries:SiteEvent[] = []) {
@@ -127,10 +131,12 @@ export async function changeSchedule(uid:string, change:ScheduleChange):Promise<
       const schedule=update(site.published.schedule);
       next.published={...site.published,schedule};
       next.publishedAt=now;
+      if(change.action==="save"&&change.rights)next.publicationCheck={policy:change.rights,at:now,revision:next.revision};
       tx.update(publicRef,{"content.schedule":schedule,publishedAt:now});
     }
     tx.update(ref,{draft:next.draft,revision:next.revision,savedAt:now,
-      ...(applyLive ? {published:next.published,publishedAt:now} : {})});
+      ...(applyLive ? {published:next.published,publishedAt:now} : {}),
+      ...(applyLive&&next.publicationCheck?{publicationCheck:next.publicationCheck}:{})});
     return next;
   });
 }

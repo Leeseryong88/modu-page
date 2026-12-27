@@ -125,9 +125,10 @@ export function Landing() {
       <main id="main">
         <section className="mp-intro">
           <h1>
-            내 이름이 <br className="mp-title-break" />
+            코딩 없이 만드는 <br className="mp-title-break" />
+            나만의{" "}
             <span>
-              브랜드
+              홈페이지
               <svg viewBox="0 0 220 22" preserveAspectRatio="none" aria-hidden="true">
                 <path
                   d="M2 17C45 4 139 -2 217 9C218 10 219 12 217 13C151 8 78 10 6 22Z"
@@ -135,11 +136,10 @@ export function Landing() {
                 />
               </svg>
             </span>
-            가 되는 곳
           </h1>
           <p>
-            사진과 글만 바꾸면 완성되는 나만의 홈페이지.
-            <br className="mp-mobile" /> 가입 전에 내 사진으로 먼저 확인해 보세요.
+            마음에 드는 디자인을 고르고{" "}
+            <br className="mp-mobile" />사진과 글만 바꿔 보세요.
           </p>
           <div className="mp-entry">
             <button className="mp-cta" onClick={start}>

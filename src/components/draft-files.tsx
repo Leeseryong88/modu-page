@@ -68,7 +68,7 @@ export function DraftFiles({
       const data = parseDraftFile(await file.text(), content);
       if (signal.aborted) return;
       if (!data) {
-        setError("초안 형식이나 링크를 확인할 수 없어요. 모두의페이지에서 내려받은 초안 파일을 선택해 주세요.");
+        setError("초안 형식이나 링크를 확인할 수 없어요. 이즈마이페이지에서 내려받은 초안 파일을 선택해 주세요.");
         return;
       }
       const found = await hasPhotos(data, signal);

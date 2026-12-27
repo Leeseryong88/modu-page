@@ -1,0 +1,133 @@
+.quote-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr);
+  gap: clamp(32px, 6vw, 88px);
+}
+.quote-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0 0 24px;
+}
+.quote-layout h1,
+.quote-done h1 {
+  font-size: clamp(30px, 4vw, 42px);
+}
+.quote-layout fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+.quote-layout legend,
+.quote-field,
+.quote-consent label {
+  font-weight: 650;
+}
+.quote-layout small {
+  font-weight: 400;
+  color: #696966;
+  margin-left: 6px;
+}
+.quote-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 10px 0 20px;
+}
+.quote-options label,
+.quote-consent label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  min-height: 44px;
+  font-size: 15px;
+}
+.quote-options label {
+  border: 1px solid #d6d6d1;
+  border-radius: 11px;
+  padding: 10px 14px;
+}
+.quote-options label:has(:checked) {
+  background: #fff3eb;
+  border-color: #dc6238;
+}
+.quote-layout input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: #ad3810;
+}
+.quote-field {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+.quote-field input,
+.quote-field textarea {
+  resize: vertical;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.6;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #cdcdca;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.quote-field :is(input, textarea):focus-visible {
+  outline: 2px solid #32322e;
+  outline-offset: 2px;
+}
+.quote-layout form p {
+  font-size: 14px;
+  margin: 6px 0;
+}
+.quote-consent {
+  margin-block: 20px;
+  border-top: 1px solid #e3e3df;
+  padding-top: 10px;
+}
+.quote-consent a {
+  text-decoration: underline;
+}
+.quote-layout button.mp-primary {
+  width: 100%;
+  min-height: 52px;
+}
+.quote-done {
+  max-width: 540px;
+  margin: 36px auto 60px;
+  text-align: center;
+}
+.quote-done svg {
+  color: #147054;
+  margin: auto;
+}
+.quote-done .mp-primary {
+  margin-top: 20px;
+}
+@media (max-width: 800px) {
+  .quote-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .quote-back {
+    margin-bottom: 16px;
+  }
+  .quote-layout header p {
+    margin: 6px 0;
+  }
+}
+@media (max-width: 470px) {
+  .quote-options {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .quote-options label {
+    padding: 8px 12px;
+  }
+}

@@ -9,7 +9,7 @@ import { admin, AppError } from "./firebase";
 type StoredInquiry = Inquiry & { submissionHash: string; consentVersion: string; consentAt: string };
 const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function checkId(id: string) { if (!idPattern.test(id)) throw new AppError(404, "문의를 찾을 수 없어요."); }
-function hash(value: string) {
+export function inquiryHash(value: string) {
   const key = process.env.INQUIRY_RATE_LIMIT_SECRET;
   if (!key || key.length < 32) throw new AppError(503, "문의 접수 연결을 준비하고 있어요. 전화로 문의해주세요.");
   return createHmac("sha256", key).update(value).digest("hex");
@@ -23,7 +23,7 @@ export async function submitInquiry(slug: string, input: InquiryInput) {
   if (slugError(slug)) throw new AppError(404, "문의할 홈페이지를 찾을 수 없어요.");
   checkId(input.requestId);
   const phone = input.phone.replace(/[^\d+]/g, "");
-  const submissionHash = hash(JSON.stringify([slug, input.name, phone, input.kind, input.region, input.message]));
+  const submissionHash = inquiryHash(JSON.stringify([slug, input.name, phone, input.kind, input.region, input.message]));
   const { db } = admin();
   return db.runTransaction(async tx => {
     const publicDoc = await tx.get(db.doc(`publicSites/${slug}`));
@@ -32,8 +32,8 @@ export async function submitInquiry(slug: string, input: InquiryInput) {
     if (site.content.inquiryEnabled === false) throw new AppError(403, "온라인 문의 접수를 사용하지 않는 홈페이지예요. 등록된 연락처로 문의해주세요.");
     const inbox = db.doc(`inboxes/${site.ownerId}`);
     const ref = inbox.collection("messages").doc(input.requestId);
-    const senderRef = db.doc(`inquiryLimits/sender-${hash(`${slug}:${phone}`)}`);
-    const siteLimitRef = db.doc(`inquiryLimits/site-${hash(slug)}`);
+    const senderRef = db.doc(`inquiryLimits/sender-${inquiryHash(`${slug}:${phone}`)}`);
+    const siteLimitRef = db.doc(`inquiryLimits/site-${inquiryHash(slug)}`);
     const [existing, statsDoc, senderDoc, limitDoc] = await tx.getAll(ref, inbox, senderRef, siteLimitRef);
     if (existing.exists) {
       if (existing.data()?.submissionHash !== submissionHash) throw new AppError(409, "문의 내용이 변경됐어요. 다시 접수해주세요.");

@@ -20,7 +20,7 @@ describe("Firestore·Storage 보안 규칙", () => {
   it("만료된 공개본·결제·동의·권한 기록은 직접 열거나 수정할 수 없다",async()=>{
     await env.withSecurityRulesDisabled(async ctx=>{await setDoc(doc(ctx.firestore(),"publicSites/expired-test"),{accessUntil:1})});
     const db=env.authenticatedContext("owner").firestore();
-    for(const key of ["publicSites/expired-test","subscriptions/owner","agreements/owner","refundRequests/owner","subscriptions/owner/events/e","tossTestRuns/owner","tossTestSystem/cron","memberTestCheckouts/owner"]){
+    for(const key of ["publicSites/expired-test","subscriptions/owner","agreements/owner","refundRequests/owner","subscriptions/owner/events/e","tossTestRuns/owner","tossTestSystem/cron","memberTestCheckouts/owner","quoteRequests/owner","quoteLimits/owner","contentReports/owner","reportLimits/owner"]){
       await assertFails(getDoc(doc(db,key)));await assertFails(setDoc(doc(db,key),{plan:"paid"}));
     }
   });

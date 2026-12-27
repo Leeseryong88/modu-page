@@ -45,13 +45,55 @@ async function shot(name, width) {
 const key = "qa-" + Date.now().toString(36);
 try {
   await mkdir(dir, { recursive: true });
+  await page.goto("/");
+  assert.match(await page.title(), /이즈마이페이지 .*코딩 없이 만드는 나만의 홈페이지/);
+  assert.equal(
+    (await page.locator("h1").first().innerText()).replace(/\s/g, ""),
+    "코딩없이만드는나만의홈페이지",
+  );
+  await page.locator(".modu-header .modu-logo svg use").waitFor({ state: "attached" });
+  await page.waitForFunction(
+    () => document.querySelector(".modu-header .modu-logo svg use")?.getBBox().width > 40,
+  );
+  for (const w of widths) await shot("ismypage", w);
   await page.goto("/service/pricing");
-  await page.locator(".mp-offer s").waitFor();
-  assert.match(await page.locator(".mp-offer s").innerText(), /19,800원/);
+  await page.locator(".mp-offer b").waitFor();
+  assert.equal(await page.locator(".mp-offer").count(), 1);
+  assert.match(await page.locator(".mp-offer b").innerText(), /19,800원/);
+  assert.doesNotMatch(await page.locator("main").innerText(), /무료 제작/);
   assert.match(await page.locator(".mp-offer strong").innerText(), /첫 달 무료/);
   for (const w of widths) await shot("pricing", w);
   await page.setViewportSize({ width: 1440, height: 900 });
   console.log("Pricing", widths);
+  assert.match(await page.title(), /이즈마이페이지/);
+  assert.match(
+    await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute("href"),
+    /mark\.svg/,
+  );
+  await page.getByRole("link", { name: "견적 문의하기" }).click();
+  await page.locator(".quote-layout").waitFor();
+  for (const w of widths) await shot("quote", w);
+  await page.setViewportSize({ width: 375, height: 810 });
+  const customer = key + "@example.test";
+  const lead = async (name, contact) => {
+    await page.getByLabel("홈페이지 제작", { exact: true }).check();
+    await page.getByLabel("개인 도메인 연결", { exact: true }).check();
+    await page
+      .locator("textarea[name=message]")
+      .fill("작은 꽃집의 도메인 연결 및 예약 양식 견적을 문의합니다.");
+    await page.locator("input[name=name]").fill(name);
+    await page.locator("input[name=contact]").fill(contact);
+    await button("견적 요청 보내기").click();
+    assert.equal(await page.locator("input[name=consent]:invalid").count(), 1);
+    await page.locator("input[name=consent]").check();
+    await button("견적 요청 보내기").click();
+    await page.locator(".quote-done").waitFor();
+  };
+  await lead("이메일 의뢰", customer);
+  await shot("received", 390);
+  await page.goto("/service/quote");
+  await lead("전화 의뢰", "010-0000-0000");
+  await page.setViewportSize({ width: 1440, height: 900 });
   const operator = await auth.getUser(uid).catch(async (e) => {
     if (e.code !== "auth/user-not-found") throw e;
     return await auth.createUser({ uid, email, emailVerified: true, displayName: "테스트 운영자" });
@@ -70,33 +112,95 @@ try {
   await auth.createUser({ uid: key, email: account });
   const now = Date.now(),
     day = 86400000;
-  await db
-    .doc("subscriptions/" + key)
-    .set({
-      plan: "paid",
-      version: 2,
-      start: now - 27 * day,
-      end: now + 3 * day,
-      renew: false,
-      paymentId: key,
-    });
-  await db
-    .doc("refundRequests/" + key)
-    .set({
-      uid: key,
-      paymentId: key,
-      id: crypto.randomUUID(),
-      status: "pending",
-      requested: now,
-      reason: "테스트 환불 신청",
-      amount: 1980,
-    });
+  const reviewSlug = "qa-review-" + Date.now().toString(36);
+  const publishedAt = new Date().toISOString();
+  const reviewContent = {name:"테스트 꽃집",industry:"기타",tagline:"예약 문의",textCover:true};
+  await db.doc("sites/"+key).set({ownerId:key,slug:reviewSlug,status:"published",publishedAt,firstPublishedAt:publishedAt,published:reviewContent,draft:{...reviewContent,name:"비밀 초안"},revision:1});
+  await db.doc("publicSites/"+reviewSlug).set({ownerId:key,slug:reviewSlug,content:reviewContent,publishedAt,firstPublishedAt:publishedAt});
+  await db.doc("slugs/"+reviewSlug).set({ownerId:key});
+  await page.goto("/service/report?site="+reviewSlug);
+  await page.locator('select[name=reason]').selectOption("사칭·사기");
+  await page.locator("textarea[name=message]").fill("첫 화면의 업체 이름에 대한 신고입니다.");
+  await page.locator("input[name=contact]").fill("visitor@example.test");
+  await page.locator("input[name=consent]").check();
+  await button("신고 접수하기").click();
+  await page.getByText("신고가 접수됐어요").waitFor();
+  assert((await db.doc("publicSites/"+reviewSlug).get()).exists);
+  await db.doc("subscriptions/" + key).set({
+    plan: "paid",
+    version: 2,
+    start: now - 27 * day,
+    end: now + 3 * day,
+    renew: false,
+    paymentId: key,
+  });
+  await db.doc("refundRequests/" + key).set({
+    uid: key,
+    paymentId: key,
+    id: crypto.randomUUID(),
+    status: "pending",
+    requested: now,
+    reason: "테스트 환불 신청",
+    amount: 1980,
+  });
   await login(page, "/dashboard/editor", "operator");
   await page.goto("/dashboard/subscription");
-  await page.locator(".mp-manage .mp-card").waitFor();
+  await page.locator(".mp-manage .mp-card").first().waitFor();
   assert.doesNotMatch(await page.locator("main").innerText(), /UID|ops-local-demo-admin/);
   await page.getByRole("link", { name: "운영 관리" }).click();
   await page.locator(".ops-stats").waitFor();
+  const quoteLink=page.getByRole("link",{name:/제작 견적 문의/});
+  await quoteLink.getByText("신규 2건").waitFor();
+  await quoteLink.click();
+  await button("신규 접수").click();
+  const emailEntry = page.locator(".qm-entry").filter({ hasText: "이메일 의뢰" });
+  const phoneEntry = page.locator(".qm-entry").filter({ hasText: "전화 의뢰" });
+  await phoneEntry.locator("summary").click();
+  assert.equal(
+    await phoneEntry.getByRole("link", { name: "전화하기" }).getAttribute("href"),
+    "tel:01000000000",
+  );
+  await phoneEntry.locator("summary").click();
+  await emailEntry.locator("summary").click();
+  assert.ok(
+    (await emailEntry.getByRole("link", { name: "메일 쓰기" }).getAttribute("href")).startsWith(
+      "mailto:" + customer + "?",
+    ),
+  );
+  await emailEntry.locator("select").selectOption("consulting");
+  await emailEntry.locator("textarea").fill("조건 안내 완료, 다음 주 재연락");
+  for (const w of widths) await shot("quote-admin", w);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await button("상태와 메모 저장", emailEntry).click();
+  await emailEntry.waitFor({ state: "detached" });
+  await page.reload();
+  await button("상담 중").click();
+  await emailEntry.locator("summary").click();
+  assert.equal(await emailEntry.locator("textarea").inputValue(), "조건 안내 완료, 다음 주 재연락");
+  await page.locator(".qm-back").click();
+  await quoteLink.getByText("신규 1건").waitFor();
+  await button("회원 홈페이지 보기").click();
+  const publishedLink=page.getByRole("link",{name:/테스트 꽃집 홈페이지 보기/});
+  await publishedLink.waitFor();
+  assert.equal(await publishedLink.getAttribute("href"),"/"+reviewSlug);
+  assert.doesNotMatch(await page.locator("main").innerText(),/비밀 초안/);
+  await page.getByRole("link",{name:/게시물 신고/}).click();
+  await button("우선 확인").click();
+  await page.locator('button[aria-pressed="true"]').filter({hasText:"우선 확인"}).waitFor();
+  await page.getByText(/신고 당시와 같은 공개본/).first().waitFor();
+  await page.locator(".qm-entry").filter({hasText:reviewSlug}).locator("summary").click();
+  await page.getByText(/긴급 확인/).first().waitFor();
+  assert.equal(await page.getByRole("link",{name:"공개본 보기"}).getAttribute("href"),"/"+reviewSlug);
+  const manage=await page.getByRole("link",{name:"게시자 연락·공개 관리"}).getAttribute("href");
+  await page.goto(manage);
+  await page.locator(".ops-panel").getByText("회원에게 메일 쓰기").waitFor();
+  await button("닫기",page.locator(".ops-panel")).click();
+  await page.goto("/dashboard/admin");
+  await page.locator(".ops-stats").waitFor();
+  console.log("PASS report form, auto-triage, live link, private draft isolation, member review and contact");
+  console.log(
+    "PASS public price, quote, consent, receipt, operator badge, mail, phone, status and private note",
+  );
   for (const w of widths) await shot("overview", w);
   await page.setViewportSize({ width: 390, height: 844 });
   const pager = page.locator(".ops-list footer");

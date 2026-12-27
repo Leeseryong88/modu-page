@@ -1,4 +1,5 @@
 import {POLICY} from "@/lib/subscription";
+import {CONTENT_POLICY} from "@/lib/content-policy";
 import { beforeAll, describe, expect, it } from "vitest";
 import sharp from "sharp";
 import { EMPTY_CONTENT, type SiteImage, type SiteRecord } from "@/lib/schema";
@@ -13,7 +14,7 @@ async function account(): Promise<Account> {
   const session = await fetch(`${base}/api/session`, { method: "POST", body:JSON.stringify({version:POLICY,terms:true,privacy:true,age14:true}), headers: { Origin: base, Authorization: `Bearer ${user.idToken}` } });
   expect(session.status).toBe(200); return { ...user, email, cookie: session.headers.get("set-cookie")!.split(";")[0] };
 }
-function request(user: Account, path: string, method = "GET", body?: unknown) { return fetch(base + path, { method, headers: { Origin: base, Authorization: `Bearer ${user.idToken}`, "Content-Type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(path==="/api/site/publish"?{trial:POLICY,...body as object}:body) }) }); }
+function request(user: Account, path: string, method = "GET", body?: unknown) { return fetch(base + path, { method, headers: { Origin: base, Authorization: `Bearer ${user.idToken}`, "Content-Type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(path==="/api/site/publish"?{trial:POLICY,rights:CONTENT_POLICY,...body as object}:body) }) }); }
 async function upload(user: Account, color = "#526449", dimensions = { width: 450, height: 900 }): Promise<SiteImage> {
   const data = await sharp({ create: { ...dimensions, channels: 3, background: color } }).png().toBuffer();
   const response = await fetch(`${base}/api/media/upload`, { method: "POST", headers: { Origin: base, Authorization: `Bearer ${user.idToken}`, "Content-Type": "image/png", "X-Image-Id": crypto.randomUUID() }, body: new Uint8Array(data) });
@@ -39,7 +40,9 @@ describe("브라우저가 사용하는 실제 HTTP 흐름", () => {
     const hero=await upload(u);
     const slug="check-"+crypto.randomUUID().slice(0,8);
     const content={...EMPTY_CONTENT,name:"체험 검증",industry:"기타",tagline:"첫 공개",hero};
-    const pub=async (revision:number,trial?:string)=>fetch(base+"/api/site/publish",{method:"POST",headers:{Origin:base,Authorization:"Bearer "+u.idToken,"Content-Type":"application/json"},body:JSON.stringify({revision,slug,content,trial})});
+    const pub=async (revision:number,trial?:string,rights:string|null=CONTENT_POLICY)=>fetch(base+"/api/site/publish",{method:"POST",headers:{Origin:base,Authorization:"Bearer "+u.idToken,"Content-Type":"application/json"},body:JSON.stringify({revision,slug,content,trial,rights:rights??undefined})});
+    expect((await pub(0,POLICY,null)).status).toBe(400);
+    expect((await pub(0,POLICY,"old-policy")).status).toBe(400);
     expect((await pub(0)).status).toBe(402);
     expect((await pub(0,POLICY)).status).toBe(200);
     const photo=base+"/api/media/"+u.localId+"/"+hero.id+"?site="+slug;
@@ -91,10 +94,26 @@ describe("브라우저가 사용하는 실제 HTTP 흐름", () => {
       ...view, about: "출시 전 작품 이야기", sectionPhotos: { about: photo },
     }));
     const hidden = toggleSection(draft, id);
+    const missing=await request(owner,"/api/site/publish","POST",{content:hidden,revision:0,slug,rights:undefined});
+    expect(missing.status).toBe(400);
+    const blocked = await request(owner,"/api/site/publish","POST",{content:{...hidden,tagline:"사설 토토 회원 모집"},revision:0,slug});
+    expect(blocked.status).toBe(400);
+    expect((await blocked.json()).error).toContain("불법 도박");
     const result = await request(owner, "/api/site/publish", "POST", { content: hidden, revision: 0, slug });
     expect(result.status).toBe(200);
     const saved: SiteRecord = await result.json();
     expect(saved.draft.blocks).toEqual(draft.blocks);
+    expect(saved.publicationCheck?.policy).toBe(CONTENT_POLICY);
+    const rejected = await request(owner,"/api/site/publish","POST",{content:{...hidden,tagline:"카드 비밀번호를 문자로 보내주세요"},revision:saved.revision,slug});
+    expect(rejected.status).toBe(400);
+    expect((await rejected.json()).error).toContain("인증 정보");
+    const report={requestId:crypto.randomUUID(),contact:"rights@example.test",reason:"사칭·사기",message:"피해 의심 상황을 신고합니다.",slug,consent:"report-v1",website:""};
+    for(let i=0;i<2;i++){
+      const response=await fetch(base+"/api/reports",{method:"POST",headers:{"Content-Type":"application/json",Origin:base},body:JSON.stringify(report)});
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({received:true});
+    }
+    expect((await request(owner,"/api/admin","POST",{action:"quotes",reports:true})).status).toBe(403);
     expect(saved.published?.blocks).toEqual([]);
     const url = base + "/" + slug;
     const media = base + "/api/media/" + owner.localId + "/" + photo.id + "?size=thumb&site=" + slug;
@@ -102,6 +121,9 @@ describe("브라우저가 사용하는 실제 HTTP 흐름", () => {
     expect(visitor.status).toBe(200);
     expect(visitor.headers.get("cache-control")).toContain("no-store");
     const markup = await visitor.text();
+    expect(markup).toContain("/service/report?site="+slug);
+    expect(markup).not.toContain("rights@example.test");
+    expect(markup).not.toContain("publicationCheck");
     expect(markup).toContain("기록 공방");
     expect(markup).not.toContain("출시 전 작품 이야기");
     expect(markup).not.toContain(photo.id);
@@ -170,9 +192,9 @@ describe("브라우저가 사용하는 실제 HTTP 흐름", () => {
     const response = await fetch(base + "/", { headers });
     expect(response.status).toBe(200);
     const head = (await response.text()).split("</head>")[0];
-    expect(head).toContain('property="og:site_name" content="모두의페이지"');
-    expect(head).toContain('property="og:title" content="모두의페이지 | 퍼스널 브랜딩 사이트 만들기"');
-    expect(head).toContain('property="og:description" content="내 소개와 포트폴리오');
+    expect(head).toContain('property="og:site_name" content="이즈마이페이지"');
+    expect(head).toContain('property="og:title" content="이즈마이페이지 | 코딩 없이 만드는 나만의 홈페이지"');
+    expect(head).toContain('property="og:description" content="코딩 없이 만드는 나만의 홈페이지');
     const canonical = head.match(/property="og:url" content="([^"]+)"/)?.[1];
     expect(new URL(canonical!).href).toBe(new URL("/", base).href);
     expect(head).toContain('property="og:image:width" content="1200"');

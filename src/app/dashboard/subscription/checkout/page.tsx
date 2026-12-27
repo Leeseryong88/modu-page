@@ -4,6 +4,8 @@ import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, CircleCheck, CreditCard, LockKeyhole } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
+import { ContentCheck } from "@/components/content-check";
+import { CONTENT_POLICY } from "@/lib/content-policy";
 import { api } from "@/lib/api-client";
 import { checkout, checkoutApi } from "@/lib/checkout";
 import { SITE_ORIGIN } from "@/lib/brand";
@@ -42,6 +44,7 @@ export default function CheckoutPage() {
   const [pending, setPending] = useState(false);
   const [sdk, setSdk] = useState(false);
   const [accepted, setAccepted] = useState(false);
+  const [rights, setRights] = useState(false);
   const [published, setPublished] = useState<Published>();
   const [done, setDone] = useState<TestView>();
   useEffect(() => {
@@ -102,9 +105,15 @@ export default function CheckoutPage() {
       } else if (accepted) {
         if (preview) {
           setDone(await checkout("charge", { version, accept: POLICY }));
-        } else if (site && slug) {
+        } else if (site && slug && rights) {
           setPublished(
-            await checkout<Published>("publish", { version, revision: site.revision, slug, accept: POLICY }),
+            await checkout<Published>("publish", {
+              version,
+              revision: site.revision,
+              slug,
+              accept: POLICY,
+              rights: CONTENT_POLICY,
+            }),
           );
         }
       }
@@ -178,7 +187,7 @@ export default function CheckoutPage() {
                 )}
                 <div className="co-grid">
                   <section className="co-main">
-                    <p className="co-caption">모두의페이지 · 전체 기능</p>
+                    <p className="co-caption">이즈마이페이지 · 전체 기능</p>
                     <h2>{trial ? "첫 한 달은 무료예요" : "한 달 이용료를 확인하세요"}</h2>
                     {site && slug && (
                       <p className="co-address">
@@ -273,6 +282,7 @@ export default function CheckoutPage() {
                       </>
                     ) : (
                       <>
+                        {ready && trial && <ContentCheck checked={rights} onChange={setRights} />}
                         {ready && (
                           <label>
                             <input
@@ -289,7 +299,7 @@ export default function CheckoutPage() {
                           type="button"
                           className="mp-primary"
                           onClick={submit}
-                          disabled={pending || (registering ? !sdk : !accepted)}
+                          disabled={pending || (registering ? !sdk : !accepted || (trial && !rights))}
                         >
                           <LockKeyhole size={17} />
                           {pending

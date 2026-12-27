@@ -149,6 +149,9 @@ function summarize(
       (state === "free" || state === "expired" || state === "cancelled"),
     live: site?.status === "published" && inPeriod(site) && !s.suspended,
     slug: site?.slug ?? undefined,
+    publicName: site?.status==="published"&&inPeriod(site)&&!s.suspended?site.published?.name:undefined,
+    publishedAt: site?.publishedAt??undefined,
+    publicationCheck:site?.publicationCheck,
     refund,
     estimate:
       paid && s.end! > Date.now() && refund?.paymentId !== s.paymentId
@@ -161,7 +164,7 @@ export async function summaries(ids: string[]) {
   const { db } = admin();
   const [subs, sites, refunds, agreements] = await Promise.all([
     db.getAll(...ids.map(ref)),
-    db.getAll(...ids.map((id) => db.doc("sites/" + id)), { fieldMask: ["status", "slug", "accessUntil"] }),
+    db.getAll(...ids.map((id) => db.doc("sites/" + id)), { fieldMask: ["status", "slug", "accessUntil","published.name","publishedAt","publicationCheck"] }),
     db.getAll(...ids.map(refundRef)),
     db.getAll(...ids.map(agreement)),
   ]);

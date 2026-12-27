@@ -63,6 +63,9 @@ export type Refund = {
   answer?: string;
 };
 export type Summary = {
+  publicName?: string;
+  publishedAt?: string;
+  publicationCheck?: {policy:string; at:string; revision:number};
   checkout?: boolean;
   state: Access;
   version: number;
@@ -90,6 +93,7 @@ export type Member = Summary & {
 };
 export const memberFilters = {
   all: "전체 계정",
+  sites: "홈페이지 발행 이력",
   members: "약관 동의 회원",
   trials: "누적 체험 회원",
   ending: "7일 내 이용 기한",
@@ -104,6 +108,9 @@ export const memberFilters = {
 };
 export type MemberFilter = keyof typeof memberFilters;
 export type Overview = {
+  newQuotes: number;
+  newReports: number;
+  priorityReports: number;
   at: number;
   members: number;
   trials: number;

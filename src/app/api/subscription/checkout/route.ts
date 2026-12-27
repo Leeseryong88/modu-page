@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { POLICY } from "@/lib/subscription";
+import { CONTENT_POLICY } from "@/lib/content-policy";
 import { AppError } from "@/lib/server/firebase";
 import { assertOrigin, errorResponse, jsonBody, noStore, requireUser } from "@/lib/server/http";
 import { actOnTest, beginTest, finishTest, readTest } from "@/lib/server/toss-test";
@@ -16,6 +17,7 @@ const command = z.union([
   z
     .object({
       action: z.literal("publish"),
+      rights: z.literal(CONTENT_POLICY),
       version,
       accept: z.literal(POLICY),
       revision: version,
@@ -56,6 +58,7 @@ export async function POST(req: NextRequest) {
         undefined,
         POLICY,
         cmd.version,
+        cmd.rights,
       );
       return NextResponse.json({ slug: saved.slug, end: saved.accessUntil }, { headers: noStore });
     } else if ("version" in cmd) await actOnTest(subject, cmd.action, cmd.version);

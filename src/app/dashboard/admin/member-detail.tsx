@@ -100,7 +100,8 @@ export function MemberDetail({
         <dd>
           {user.live && user.slug ? (
             <a className="ops-link" href={"/" + user.slug} target="_blank" rel="noreferrer">
-              /{user.slug} <ExternalLink size={14} /> <span className="sr-only">새 창</span>
+              {user.publicName} /{user.slug} · 홈페이지 보기 <ExternalLink size={14} />{" "}
+              <span className="sr-only">새 창</span>
             </a>
           ) : user.slug ? (
             "/" + user.slug
@@ -108,6 +109,33 @@ export function MemberDetail({
             "주소 없음"
           )}
         </dd>
+        {user.publicationCheck && (
+          <>
+            <dt>게시 기준 확인</dt>
+            <dd>
+              {dateK(Date.parse(user.publicationCheck.at))} · {user.publicationCheck.policy} ·{" "}
+              {user.publicationCheck.revision}판
+            </dd>
+          </>
+        )}
+        {user.email && (
+          <>
+            <dt>회원 연락</dt>
+            <dd>
+              <a
+                className="ops-link"
+                href={
+                  "mailto:" +
+                  encodeURIComponent(user.email).replace("%40", "@") +
+                  "?subject=" +
+                  encodeURIComponent("이즈마이페이지 게시물 관련 안내")
+                }
+              >
+                회원에게 메일 쓰기
+              </a>
+            </dd>
+          </>
+        )}
         <dt>구독</dt>
         <dd>
           {labels[user.state]} · {user.renew ? "정기결제 예정" : "갱신 없음"}

@@ -6,6 +6,7 @@ import { useSite } from "@/hooks/use-site";
 import { api, ApiError } from "@/lib/api-client";
 import { SITE_ORIGIN } from "@/lib/brand";
 import { blankEvent, copyEvent, dateLabel, dayInKorea, includesDate, scheduleHidden, scheduleRows, statuses, type ScheduleChange } from "@/lib/schedule";
+import { CONTENT_POLICY } from "@/lib/content-policy";
 import type { SiteRecord } from "@/lib/schema";
 import { eventSchema, MAX_EVENTS, type SiteEvent } from "@/lib/site-structure";
 import { SiteHeader } from "./site-header";
@@ -193,7 +194,7 @@ function EventDialog({action,revision,canPublish,error,busy,conflict,reload,clos
   function save(publish:boolean) {
     const result=eventSchema.safeParse(entry);
     if (!result.success) {setValidation(result.error.issues[0].message);return;}
-    setValidation("");commit({action:"save",revision,entry:result.data,publish});
+    setValidation("");commit({action:"save",revision,entry:result.data,publish,...(publish?{rights:CONTENT_POLICY}:{})});
   }
   return <Dialog open onOpenChange={value=>{if(!value && !busy) close();}}>
     <DialogContent className={"plan-dialog"+(deleting?"":" event-dialog")} onPointerDownOutside={e=>{if (busy || entry!==action.entry) e.preventDefault();}}>
@@ -205,7 +206,7 @@ function EventDialog({action,revision,canPublish,error,busy,conflict,reload,clos
           {action.row.changed && published && <p>공개본 ‘{published.title}’ {dateLabel(published)} {published.start}도 삭제됩니다.</p>}</div>
         : <>
           <fieldset disabled={busy||conflict}><EventFields compact item={entry} setItem={value=>{setEntry(value);setValidation("");}}/></fieldset>
-          <p className="plan-hint">{canPublish?"공개하면 이 일정만 바로 반영돼요. 다른 초안은 그대로 유지됩니다.":"초안에만 저장하며 방문자에게는 반영되지 않아요."}</p>
+          <p className="plan-hint">{canPublish?<>이 일정만 바로 반영돼요. 공개·반영 버튼을 누르면 게시 권한과 <a href="/terms#content-policy" target="_blank" rel="noopener" style={{textDecoration:"underline"}}>게시 기준</a>을 확인한 것으로 기록돼요.</>:"초안에만 저장하며 방문자에게는 반영되지 않아요."}</p>
         </>}
         {(validation || error) && <p className="field-error" role="alert">{validation||error}</p>}
         <div className="dialog-actions">

@@ -15,6 +15,8 @@ import type { SitePart } from "@/lib/page-model";
 import { PublishSharing } from "./sharing";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { Button } from "./ui/button";
+import { ContentCheck } from "./content-check";
+import { CONTENT_POLICY } from "@/lib/content-policy";
 
 export function PublishDialog({
   site,
@@ -61,6 +63,8 @@ export function PublishDialog({
   const [problem, setProblem] = useState("");
   const [retry, setRetry] = useState(0);
   const [trial, setTrial] = useState(false);
+  const [rights, setRights] = useState(false);
+  const confirmed = site.publicationCheck?.policy === CONTENT_POLICY;
   const [noCard, setNoCard] = useState(false);
   const useCheckout = info?.canStart && info.checkout && !noCard;
   useEffect(() => {
@@ -323,12 +327,30 @@ export function PublishDialog({
               </>
             )}
           </div>
+          {!useCheckout &&
+            (confirmed ? (
+              <p style={{ fontSize: 14, marginBlock: 12 }}>
+                공개·업데이트하면{" "}
+                <a
+                  style={{ textDecoration: "underline" }}
+                  href="/terms#content-policy"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  게시 권한과 공개 기준
+                </a>
+                을 다시 확인한 것으로 기록돼요.
+              </p>
+            ) : (
+              <ContentCheck checked={rights} onChange={setRights} />
+            ))}
           {feedback}
           <Button
             className="full-width"
             onClick={() => (useCheckout ? checkout() : submit(info?.canStart ? POLICY : undefined))}
             disabled={
               !allowed ||
+              (!useCheckout && !confirmed && !rights) ||
               busy ||
               saving ||
               (requiresReview && !reviewed) ||

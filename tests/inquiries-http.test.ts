@@ -12,6 +12,18 @@ beforeAll(async () => {
   [a, b] = await Promise.all([account(), account()]); await Promise.all([agree(a.localId),agree(b.localId)]); slug = `inq-http-${crypto.randomUUID().slice(0, 8)}`; await admin().db.doc(`publicSites/${slug}`).set({ ownerId: a.localId, slug, content: { name: "온결인테리어" } });
 });
 describe("공개 문의와 비공개 문의함 HTTP", () => {
+  it("견적 접수 검증, 운영자 전용 목록과 상태 변경, 정리 작업 보호", async()=>{
+    const input={requestId:crypto.randomUUID(),name:"견적 요청",contact:"qa@example.test",services:["기능 추가"],message:"견적을 요청합니다",consent:"quote-v1",website:""};
+    expect((await request("/api/quotes","POST",input,undefined,"https://other.example")).status).toBe(403);
+    expect((await request("/api/quotes","POST",{...input,consent:false})).status).toBe(400);
+    const receipt=await request("/api/quotes","POST",input);
+    expect(receipt.status).toBe(200);
+    expect(await receipt.json()).toEqual({received:true});
+    expect((await request("/api/admin","POST",{action:"quotes"})).status).toBe(401);
+    expect((await request("/api/admin","POST",{action:"quotes"},a)).status).toBe(403);
+    expect((await request("/api/admin","POST",{action:"updateQuote",id:input.requestId,stage:"closed",revision:1,note:""},b)).status).toBe(403);
+    expect((await request("/api/cron/quotes")).status).toBe(401);
+  });
   it("비로그인 접수, 재전송, 소유자별 조회, 상태·메모, 삭제까지 연결된다", async () => {
     const body = inquiry(), path = `/api/public/inquiries/${slug}`;
     expect((await request(path, "POST", body)).status).toBe(200); expect((await request(path, "POST", body)).status).toBe(200);

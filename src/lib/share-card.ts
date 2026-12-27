@@ -72,7 +72,7 @@ export async function makeShareCard(content: SiteContent, ownerId: string, slug:
     ctx.fillRect(0, 0, 1080, 740);
     ctx.fillStyle = "white";
     ctx.font = "600 32px " + font;
-    ctx.fillText(content.specialty || content.industry || "modu.page", 70, 113, 934);
+    ctx.fillText(content.specialty || content.industry || "IsMyPage", 70, 113, 934);
     ctx.fillRect(70, 161, 58, 5);
   }
   await document.fonts?.ready;

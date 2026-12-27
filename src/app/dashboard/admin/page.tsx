@@ -9,6 +9,7 @@ import {
   ChevronRight,
   CircleDollarSign,
   Clock3,
+  ExternalLink,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -60,41 +61,57 @@ function MemberRow({ member: m, filter, open }: { member: Member; filter: Member
   const showRefund =
     refund && (refund.status === "pending" || refund.status === "approved" || filter === refund.status);
   return (
-    <button className="ops-row" onClick={open}>
-      <span className="ops-account">
-        <strong>{m.email || m.uid}</strong>
-        <small>
-          {m.admin ? "관리자 · " : ""}
-          {m.slug ? "/" + m.slug : "주소 없음"} · {m.live ? "공개 중" : "비공개"}
-        </small>
-      </span>
-      <span>
-        <span className="ops-chip" data-state={m.state}>
-          {labels[m.state]}
+    <div className="ops-member">
+      <button className="ops-row" onClick={open}>
+        <span className="ops-account">
+          <strong>{m.email || m.uid}</strong>
+          <small>
+            {m.admin ? "관리자 · " : ""}
+            {m.publicName && m.publicName + " · "}
+            {m.slug ? "/" + m.slug : "주소 없음"} · {m.live ? "공개 중" : "비공개"}
+          </small>
         </span>
-      </span>
-      <span className="ops-time">
-        {showRefund ? (
-          <>
-            <strong>
-              {refunds[refund.status]} · {fmt(refund.amount)}원
-            </strong>
-            <small>{shortDate.format(refund.requested)} 신청</small>
-          </>
-        ) : filter === "members" && m.agreedAt ? (
-          shortDate.format(m.agreedAt) + " 동의"
-        ) : filter === "trials" && m.trialAt ? (
-          shortDate.format(m.trialAt) + " 체험 시작"
-        ) : m.end ? (
-          shortDate.format(m.end) + (m.renew ? " 갱신 예정" : " 이용 기한")
-        ) : m.agreedAt ? (
-          shortDate.format(m.agreedAt) + " 동의"
-        ) : (
-          "약관 동의 전"
-        )}
-      </span>
-      <ChevronRight size={17} aria-hidden />
-    </button>
+        <span>
+          <span className="ops-chip" data-state={m.state}>
+            {labels[m.state]}
+          </span>
+        </span>
+        <span className="ops-time">
+          {filter === "sites" && m.publishedAt ? (
+            shortDate.format(Date.parse(m.publishedAt)) + " 발행"
+          ) : showRefund ? (
+            <>
+              <strong>
+                {refunds[refund.status]} · {fmt(refund.amount)}원
+              </strong>
+              <small>{shortDate.format(refund.requested)} 신청</small>
+            </>
+          ) : filter === "members" && m.agreedAt ? (
+            shortDate.format(m.agreedAt) + " 동의"
+          ) : filter === "trials" && m.trialAt ? (
+            shortDate.format(m.trialAt) + " 체험 시작"
+          ) : m.end ? (
+            shortDate.format(m.end) + (m.renew ? " 갱신 예정" : " 이용 기한")
+          ) : m.agreedAt ? (
+            shortDate.format(m.agreedAt) + " 동의"
+          ) : (
+            "약관 동의 전"
+          )}
+        </span>
+        <ChevronRight size={17} aria-hidden />
+      </button>
+      {m.live && m.slug && (
+        <a
+          href={"/" + m.slug}
+          className="ops-view"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={(m.publicName || m.slug) + " 홈페이지 보기 (새 창)"}
+        >
+          홈페이지 보기 <ExternalLink size={15} />
+        </a>
+      )}
+    </div>
   );
 }
 
@@ -115,11 +132,18 @@ function Workspace() {
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let active = true;
-    Promise.all([readStats(), list("all")])
-      .then(([counts, items]) => {
+    const site = new URLSearchParams(location.search).get("site");
+    Promise.all([
+      readStats(),
+      list("all"),
+      site && /^[a-z0-9-]{3,30}$/.test(site) ? list("all", undefined, "/" + site) : undefined,
+    ])
+      .then(([counts, items, selected]) => {
         if (active) {
           setStats(counts);
           setData(items);
+          if (selected?.items[0]) setMember(selected.items[0]);
+          else if (selected) setError("현재 이 주소를 사용하는 회원이 없어요.");
         }
       })
       .catch((e) => {
@@ -186,15 +210,18 @@ function Workspace() {
     }
   }
   const isRefund = Object.hasOwn(refunds, filter);
-  const info = isRefund
-    ? "회원별 최근 신청을 접수 시각이 이른 순서로 표시해요."
-    : filter === "all"
-      ? "약관 동의 전 계정도 포함해요."
-      : filter === "members" || filter === "trials"
-        ? "최근 기록부터 표시해요."
-        : filter === "restricted"
-          ? "제한을 해제해도 자동으로 공개되지 않아요."
-          : "기한이 가까운 순서예요. 공개가 제한된 계정과 갱신 예정 계정도 포함해요.";
+  const info =
+    filter === "sites"
+      ? "최근 발행 순서예요. 현재 공개된 홈페이지는 새 창에서 볼 수 있어요."
+      : isRefund
+        ? "회원별 최근 신청을 접수 시각이 이른 순서로 표시해요."
+        : filter === "all"
+          ? "약관 동의 전 계정도 포함해요."
+          : filter === "members" || filter === "trials"
+            ? "최근 기록부터 표시해요."
+            : filter === "restricted"
+              ? "제한을 해제해도 자동으로 공개되지 않아요."
+              : "기한이 가까운 순서예요. 공개가 제한된 계정과 갱신 예정 계정도 포함해요.";
   return (
     <>
       <header className="ops-head">
@@ -203,9 +230,26 @@ function Workspace() {
           <RefreshCw size={15} aria-hidden /> 새로고침
         </button>
       </header>
+      <div className="ops-queues">
+        <button className="ops-quotes" disabled={busy} onClick={() => load("sites", [], false, true)}>
+          회원 홈페이지 보기 <ChevronRight size={18} aria-hidden />
+        </button>
+        <Link className="ops-quotes" href="/dashboard/admin/quotes">
+          제작 견적 문의
+          {stats && <span>신규 {fmt(stats.newQuotes)}건</span>}
+          <ChevronRight size={18} aria-hidden />
+        </Link>
+        <Link className="ops-quotes" href="/dashboard/admin/reports">
+          게시물 신고
+          {stats && <span>{stats.priorityReports > 0 ? "우선 확인 " + fmt(stats.priorityReports) + "건 · " : ""}신규 {fmt(stats.newReports)}건</span>}
+          <ChevronRight size={18} aria-hidden />
+        </Link>
+      </div>
       <p className="ops-sub">
         실제 청구나 송금은 이루어지지 않아요.{" "}
-        <Link href="/dashboard/admin/billing" style={{ textDecoration:"underline", fontWeight:600 }}>토스 결제 테스트</Link>
+        <Link href="/dashboard/admin/billing" style={{ textDecoration: "underline", fontWeight: 600 }}>
+          토스 결제 테스트
+        </Link>
       </p>
       {stats === null && (
         <p role="alert">

@@ -1,5 +1,5 @@
-.brand.modu-logo{font-family:Arial,sans-serif;font-weight:800;font-size:27px;line-height:1;color:#171718;gap:8px;letter-spacing:-.072em}
-.modu-logo svg{width:1.24em;height:1.15em;color:#ff592c;flex-shrink:0}
+.brand.modu-logo{display:inline-flex;align-items:center;font-family:"Noto Sans KR Variable",Arial,sans-serif;font-weight:850;font-size:26px;line-height:1;color:#171718;gap:8px;letter-spacing:-.064em;white-space:nowrap}
+.modu-logo svg{width:1.32em;height:1.32em;flex-shrink:0}
 .modu-header{position:relative;z-index:7;background:#fff;border-bottom:1px solid #eeedeb;color:#191919}
 .modu-bar{width:min(89%,1440px);height:80px;margin:auto;display:grid;align-items:center;grid-template-columns:1fr auto 1fr}
 .modu-bar .modu-logo{justify-self:start}
