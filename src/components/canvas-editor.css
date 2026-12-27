@@ -244,7 +244,7 @@
   .studio .writing-tools button.intro-launch { font-size:12px; gap:3px; }
   .studio .writing-tools button.write-done { padding-inline:11px; }
   .studio .canvas-tools { max-width:calc(100% - 12px); right:6px; }
-  .studio .canvas-tools button { min-height:42px; min-width:40px; padding:5px 8px; }
+  .studio .canvas-tools button { min-height:44px; min-width:44px; padding:5px 8px; }
 }
 @media (max-width:380px) {
   .studio .canvas-start .writing-start svg { display:none; }
@@ -253,4 +253,14 @@
   .studio .writing-tools:has(.intro-launch) b { display:none; }
   .studio .writing-tools .intro-launch svg { display:none; }
   .studio .editor-sidebar .sidebar-tabs:has(.canvas-layout) { padding-inline:4px; gap:1px; grid-template-columns: 1.1fr 1.23fr 1fr 1fr .82fr; }
+}
+.studio .canvas-tools button { white-space:nowrap; flex:none; }
+.studio .canvas-tools button:first-child { flex:0 1 auto; }
+.studio .canvas-tools button:first-child span { overflow:hidden; text-overflow:ellipsis; }
+@container business (max-width: 370px) {
+  .studio .canvas-tools button:first-child span { display:none; }
+  .studio .canvas-tools button { padding-inline:10px; }
+}
+@container business (max-width: 270px) {
+  .studio .canvas-tools button:nth-child(-n+2) svg { display:none; }
 }

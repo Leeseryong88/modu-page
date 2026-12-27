@@ -127,4 +127,6 @@
  .plan-dialog.event-dialog .dialog-actions{bottom:-16px;margin-bottom:-16px;padding:12px 0 16px}
  .plan-dialog .plan-hint{word-break:keep-all;line-height:1.55}
  .plan-buttons .button{white-space:nowrap;flex:1 1 auto}
+ .plan-summary button,.plan-saved button{min-height:44px;min-width:44px}
+ .plan-info a{white-space:nowrap}
 }

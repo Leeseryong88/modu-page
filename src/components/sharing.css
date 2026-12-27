@@ -91,4 +91,5 @@
 @media(max-width:540px){
   .new-workspace .editor-sidebar .sidebar-tabs button{gap:4px;padding-inline:0;font-size:12px}
   .share-field input,.share-field textarea{font-size:16px}
+  .share-switch button,.share-label button,.share-field-foot button,.share-cancel-pick{min-height:44px}
 }

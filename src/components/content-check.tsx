@@ -18,7 +18,7 @@ export function ContentCheck({ checked, onChange }: { checked: boolean; onChange
         </span>
       </label>
       <a
-        style={{ display: "inline-block", padding: "5px 0 5px 29px", textDecoration: "underline" }}
+        style={{ display: "inline-flex", alignItems: "center", minHeight: 44, textDecoration: "underline" }}
         href="/terms#content-policy"
         target="_blank"
         rel="noopener"

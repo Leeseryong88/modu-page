@@ -34,4 +34,12 @@
 @media(max-width:890px){
   .modu-nav .modu-mobile-schedule{display:block}
   .modu-account .modu-desktop-schedule{display:none}
+  .modu-bar .modu-logo, .modu-account > a, .modu-account > button {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    white-space:nowrap;
+    min-height:44px;
+    min-width:44px;
+  }
 }

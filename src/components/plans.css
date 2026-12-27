@@ -269,6 +269,10 @@
   text-underline-offset: 4px;
   font-weight: 600;
 }
+@media (max-width: 540px) {
+  .mp-copy a { display: inline-flex; align-items: center; min-height: 44px; }
+  .mp-consent a, .mp-publish a, .mp-publish button { white-space: nowrap; }
+}
 .mp-consent {
   max-width: 520px;
 }
@@ -413,28 +417,6 @@
   }
   .mp-consent fieldset > div {
     margin-left: 0;
-  }
-}
-@media (max-width: 540px) {
-  .dashboard-nav {
-    column-gap: 14px !important;
-  }
-  .dashboard-nav a {
-    min-height: 44px;
-  }
-  .dashboard-nav a svg {
-    display: none;
-  }
-}
-@media (max-width: 400px) {
-  .dashboard-nav:has(a[href="/dashboard/admin"]) {
-    column-gap: 3px !important;
-    justify-content: space-between;
-  }
-  .dashboard-nav:has(a[href="/dashboard/admin"]) a {
-    padding-inline: 0;
-    font-size: 13px;
-    letter-spacing: -0.045em;
   }
 }
 @media (min-width: 891px) and (max-width: 1200px) {

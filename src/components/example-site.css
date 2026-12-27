@@ -23,3 +23,11 @@
   .example-page .example-toolbar .example-actions button{font-size:13px;white-space:nowrap;padding-inline:12px}
 }
 @media(max-width:360px){.example-page .example-toolbar .example-actions{gap:7px}.example-page .example-toolbar .example-actions button{font-size:12px;padding-inline:9px}}
+@media (max-width: 680px) {
+  .example-page .example-toolbar { flex-wrap: wrap; }
+  .example-page .example-toolbar .example-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-inline-start: auto;
+  }
+}

@@ -44,3 +44,20 @@
     flex-grow: 1.5;
   }
 }
+@media (max-width: 540px) {
+  .starter-header { padding-block: 8px; }
+  .starter-header > a { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; }
+  .starter-preview-action .starter-choices { flex-wrap: wrap; gap: 6px; }
+  .starter-preview-action .starter-choices .button { flex: 1 0 max-content; max-width: 100%; }
+}
+.starter-notice-short { display: none; }
+@media (max-width: 540px) and (max-height: 740px) {
+  .dialog-content.site-example-dialog:has(.starter-preview-action) {
+    height: 100dvh;
+    border-radius: 0;
+  }
+  .starter-preview-action .starter-intro-title, .starter-notice-full { display: none; }
+  .starter-notice-short { display: inline; }
+  .site-example-dialog .starter-preview-action { gap: 7px; }
+  .starter-preview-action p { margin: 0; line-height: 1.45; text-wrap: pretty; }
+}

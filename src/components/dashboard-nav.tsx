@@ -9,16 +9,17 @@ export function DashboardNav() {
   const path = usePathname() ?? "";
   return (
     <nav className="dashboard-nav" aria-label="관리 메뉴">
-      <Link href="/dashboard" aria-current={path === "/dashboard" ? "page" : undefined}>
+      <Link href="/dashboard" aria-label="홈페이지 관리" aria-current={path === "/dashboard" ? "page" : undefined}>
         <PanelsTopLeft size={18} />
-        홈페이지 관리
+        <span>홈페이지<span className="nav-suffix"> 관리</span></span>
       </Link>
       <Link
         href="/dashboard/schedule"
+        aria-label="일정 관리"
         aria-current={path.startsWith("/dashboard/schedule") ? "page" : undefined}
       >
         <CalendarDays size={18} />
-        일정 관리
+        <span>일정<span className="nav-suffix"> 관리</span></span>
       </Link>
       <Link
         href="/dashboard/inquiries"
@@ -29,13 +30,14 @@ export function DashboardNav() {
       </Link>
       <Link
         href="/dashboard/subscription"
+        aria-label="구독 관리"
         aria-current={path === "/dashboard/subscription" ? "page" : undefined}
       >
-        구독 관리
+        <span>구독<span className="nav-suffix"> 관리</span></span>
       </Link>
       {admin && (
-        <Link href="/dashboard/admin" aria-current={path === "/dashboard/admin" ? "page" : undefined}>
-          운영 관리
+        <Link href="/dashboard/admin" aria-label="운영 관리" aria-current={path === "/dashboard/admin" ? "page" : undefined}>
+          <span>운영<span className="nav-suffix"> 관리</span></span>
         </Link>
       )}
     </nav>

@@ -20,6 +20,12 @@
   html:has(.public-mobile-contact) {
     scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom));
   }
+  .business-mobile-contact.public-mobile-contact > .business-button {
+    flex: 1 0 max-content;
+    max-width: 100%;
+    gap: 6px;
+  }
+  .business-mobile-contact.public-mobile-contact { flex-wrap: wrap; }
 }
 
 /* Let the browser prioritize the cover while connecting a long public page.

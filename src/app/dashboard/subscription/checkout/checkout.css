@@ -194,4 +194,10 @@
     width: 100%;
     margin: 6px 0;
   }
+  .co-message button, .co-message a:not(.mp-quiet) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    white-space: nowrap;
+  }
 }

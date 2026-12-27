@@ -16,19 +16,21 @@ import {
 } from "./actions.mjs";
 const mobile = process.argv.includes("mobile");
 const id = "studio-" + (mobile ? "phone" : "desk") + "-" + Date.now().toString(36);
-const w = mobile ? 390 : 1440,
-  h = mobile ? 844 : 900;
+const narrow = mobile && process.argv.includes("narrow");
+const prefix = narrow ? "after-narrow-" : mobile ? "after-mobile-" : "after-";
+const w = narrow ? 320 : mobile ? 390 : 1440,
+  h = narrow ? 640 : mobile ? 844 : 900;
 const p = await pageFor(w, h),
   checks = [],
   dimensions = [];
 const snap = async (key) => {
   await waitVisiblePhotos(p);
   dimensions.push({ key, ...(await overlook(p)) });
-  await screen(p, "after-" + (mobile ? "mobile-" : "") + key);
+  await screen(p, prefix + key);
 };
 let stage = "시작";
 try {
-  await start(p, id, mobile ? 5 : 4, "after-" + (mobile ? "mobile-" : "") + "start");
+  await start(p, id, mobile ? 5 : 4, prefix + "start");
   if (!mobile) await p.mouse.move(12, 12);
   await snap("editor");
   assert.equal(await p.locator(".sidebar-body").count(), 0);
@@ -135,7 +137,7 @@ try {
   await p.keyboard.press("Escape");
   await p.locator(".destination-url").waitFor({ state: "detached" });
   stage = "공개";
-  const site = await publish(p, id, "after-" + (mobile ? "mobile-" : "") + "publish");
+  const site = await publish(p, id, prefix + "publish");
   checks.push("최종 확인, 예시 체크, 주소·QR 코드 저장, 주소 복사");
   assert(!site.sample);
   assert.equal(site.draft.name, name);
@@ -149,7 +151,7 @@ try {
   const v = await pageFor(w, h);
   await v.goto("/" + id);
   await pageReady(v);
-  await screen(v, "after-" + (mobile ? "mobile-" : "") + "visitor");
+  await screen(v, prefix + "visitor");
   assert.deepEqual(await v.locator("[data-part]").evaluateAll((xs) => xs.map((x) => x.dataset.part)), preview);
   assert.equal(await v.locator(".fo-bio").textContent(), intro);
   assert.equal(await v.locator(".pc-more a").first().getAttribute("href"), previewHref);
@@ -176,7 +178,7 @@ try {
   await item.click();
   assert.equal(await p.locator(".inbox-message p").textContent(), "방문 예약을 하고 싶어요.");
   checks.push("미리보기의 문의 체험과 공개 화면의 문의 제출, 소유자 문의함에 실제 접수 1건");
-  await record(mobile ? "scenario-c" : "scenario-a", { id, w, h, checks, dimensions, nav });
+  await record(narrow ? "scenario-c-narrow" : mobile ? "scenario-c" : "scenario-a", { id, w, h, checks, dimensions, nav });
 } catch (e) {
   console.error("Fail", stage, p.url(), (await p.locator("body").innerText()).slice(0, 600));
   await screen(p, "_flow-" + (mobile ? "mobile" : "desktop"));

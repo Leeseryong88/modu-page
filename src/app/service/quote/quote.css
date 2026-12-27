@@ -93,6 +93,7 @@
 }
 .quote-consent a {
   text-decoration: underline;
+  white-space: nowrap;
 }
 .quote-layout button.mp-primary {
   width: 100%;

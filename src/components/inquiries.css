@@ -7,4 +7,26 @@
   .dashboard-nav a{font-size:14px;padding-inline:1px;gap:5px;white-space:nowrap}
   .dashboard-nav a svg{width:16px}
 }
-@media(max-width:355px){.dashboard-nav a svg{display:none}}
+/* Use the same spacing across all dashboard routes, including the fifth admin link. */
+@media (max-width: 640px) {
+  .dashboard-nav { gap: 2px; justify-content: space-between; }
+  .dashboard-nav a {
+    flex: 1 0 auto;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 48px;
+    font-size: 14px;
+    padding-inline: 0;
+    white-space: nowrap;
+  }
+  .dashboard-nav a svg { display: none; }
+  .dashboard-heading .account-menu { max-width: 100%; }
+  .dashboard-heading .account-menu span { min-width: 0; }
+  .dashboard-heading .account-menu button { flex: none; white-space: nowrap; min-height: 44px; }
+}
+@media (max-width: 430px) {
+  .dashboard-nav:has(a:nth-child(5)) .nav-suffix { display: none; }
+}
+@media (max-width: 360px) {
+  .dashboard-nav .nav-suffix { display: none; }
+}

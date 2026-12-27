@@ -144,7 +144,14 @@ export function SiteStarter({
       ? "내 사진 " + restored.photos.length + "장을 보관함에 올리고 비공개 초안을 만들어요."
       : identity
         ? "이름과 소개에 예시 사진을 담았어요. 사진은 내 작업으로 교체해 주세요."
-        : "예시의 글과 사진, 디자인을 비공개로 복사해요. 공개 전 이름·경력·수치·후기·일정을 내 정보로 바꿔주세요.";
+        : (
+          <>
+            <span className="starter-notice-full">
+              예시의 글과 사진, 디자인을 비공개로 복사해요. 공개 전 이름·경력·수치·후기·일정을 내 정보로 바꿔주세요.
+            </span>
+            <span className="starter-notice-short">비공개 초안이에요. 예시는 바꿔 주세요.</span>
+          </>
+        );
   return (
     <div className="site-starter">
       <header className="starter-header">
@@ -266,7 +273,9 @@ export function SiteStarter({
         footer={
           <div className="starter-preview-action">
             <div>
-              <strong>{replacing ? "이미 작성한 초안이 있어요" : "이 모습에서, 나의 이야기로."}</strong>
+              <strong className={replacing ? undefined : "starter-intro-title"}>
+                {replacing ? "이미 작성한 초안이 있어요" : "이 모습에서, 나의 이야기로."}
+              </strong>
               <p>
                 {replacing && !selectedDesign
                   ? "기존 내용을 이어서 편집하거나 예시로 새로 시작할 수 있어요."

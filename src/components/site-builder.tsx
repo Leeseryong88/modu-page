@@ -327,9 +327,9 @@ export function CanvasTools({
   return (
     <>
       <div className="canvas-tools">
-        <button disabled={disabled} onClick={edit}>
+        <button disabled={disabled} onClick={edit} aria-label={title + " 편집"}>
           <Pencil />
-          {title} 편집
+          <span>{title}</span> 편집
         </button>
         <button disabled={disabled} onClick={layout} aria-label={title + " 배치 바꾸기"}>
           <PanelsTopLeft />{id === "hero" || kindFor(c, id) in layouts ? "배치" : "배경"}

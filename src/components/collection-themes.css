@@ -1379,3 +1379,43 @@ html:has(.public-site) {
 .folio[data-shade] .fo-page .profile-cover:is(.pc-cinema,.pc-ocean,.pc-noir) .pc-image {
   filter:brightness(.75);
 }
+
+/* Use the actual preview width. Keep each action intact, with a new row
+   available for custom labels that need the full width of the cover. */
+@container (max-width: 550px) {
+  .pc-live.pc-noir .pc-more > * {
+    background: #080a0bb3;
+    border-color: #fffc;
+  }
+  .pc-live.pc-archive .pc-more:has(> :nth-child(2)) {
+    gap: 8px 16px;
+  }
+  .pc-live.pc-archive .pc-more:has(> :nth-child(2)) > * {
+    width: auto;
+    flex: 1 0 max-content;
+  }
+  .pc-live .pc-more > * {
+    flex-shrink: 0;
+    max-width: 100%;
+    text-wrap: balance;
+  }
+}
+@container (max-width: 390px) {
+  .pc-live:is(.pc-motion, .pc-noir, .pc-ocean, .pc-bloom) .pc-more:has(> :nth-child(2)) {
+    gap: 8px;
+  }
+  .pc-live:is(.pc-motion, .pc-noir, .pc-ocean, .pc-bloom) .pc-more:has(> :nth-child(2)) > * {
+    padding-inline: clamp(9px, 8cqw - 15px, 15px);
+    gap: 5px;
+    justify-content: center;
+  }
+  .pc-live .pc-more svg {
+    min-width: 15px;
+    min-height: 15px;
+  }
+}
+@container (max-width: 330px) {
+  .pc-live:is(.pc-motion, .pc-noir, .pc-ocean, .pc-bloom) .pc-more:has(> :nth-child(2)) svg {
+    display: none;
+  }
+}
