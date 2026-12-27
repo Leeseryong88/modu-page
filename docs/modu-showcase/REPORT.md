@@ -13,6 +13,7 @@
 | 확인할 항목 | 관찰 결과 |
 |---|---|
 | 체험 | [갤러리](https://modu-page.vercel.app/examples)에서 업종 8개를 골라 사진·상품·수업에서 문의 내용으로 이어지는 동작을 확인할 수 있다. |
+| 모바일 탐색 | [홈에서 고른 접시](deployed/cards-msedge-live-home-390.jpg)를 누르면 [같은 요리의 상세 화면](deployed/cards-msedge-course-open-390.jpg)으로 연결된다. 메뉴를 바꿔도 다음 버튼이 같은 위치에 있다. |
 | 제작과 보관 | 사진으로 시작해 실제 화면 위에서 편집할 수 있다. 공개 전 남은 예시 이름을 고치고, 계정별 최근 8개 저장 기록 중 하나를 비공개 초안으로 되돌릴 수 있다. |
 | 동작 | 프로덕션 빌드, 타입·린트, 자동 테스트 337건과 브라우저 시나리오 A~F를 통과했다. 공개본과 미리보기에서 같은 콘텐츠의 8개 디자인을 8개 너비로 대조했다. |
 | 전송량 | Edge 카페 갤러리에서 썸네일 11개의 전송량이 11.6% 줄었다. 방문자가 확대하는 원본은 유지했다. |
@@ -105,6 +106,21 @@ Windows용 Playwright WebKit에서 Noto Sans KR 가변 글꼴을 지정한 홈·
 | 공개 전 예시 확인 | [수정 전](deployed/guide-webkit-before.jpg) | [수정 후](deployed/guide-webkit-after.jpg) |
 
 [픽셀 검사](../../scripts/studio-qa/type-weights.mjs)에서 같은 27px 한글 문구를 검정색으로 400과 700 굵기로 표시했다. 흰 바탕에서 각 픽셀의 어두운 정도를 합산한 뒤 굵은 쪽을 보통 쪽으로 나눈 값은 [WebKit의 수정 전](qa/weight-before-webkit.json) 1.008에서 [수정 후](qa/weight-after-webkit.json) 1.501로 바뀌었다. [Edge 전](qa/weight-before-msedge.json)과 [후](qa/weight-after-msedge.json)는 모두 1.600, [Firefox 전](qa/weight-before-firefox.json)과 [후](qa/weight-after-firefox.json)는 모두 1.531이었다. 특정 컴퓨터의 렌더링 차이를 확인하는 보조 검사로 사용했다. iPhone의 Safari에서 같은 현상이 일어난다는 의미는 아니다.
+
+### 휴대전화에서 고른 예시를 자세히 볼 때
+
+처음에는 셰프의 다음 접시나 사진가의 다음 작업을 볼 때 설명 줄 수에 따라 누르던 버튼이 움직였다. 작은 사진을 열면 방금 선택한 항목까지 다시 찾아가야 했다. 이제 같은 업종에서 가장 긴 글도 담을 공간을 먼저 잡고, 짧은 설명은 휴대전화에서 읽기 좋은 문장으로 다듬었다. 선택하지 않은 글은 화면과 보조 기기에서 숨긴다.
+
+- **전체 보기**는 사이트 맨 위로 열린다. **작은 사진**, **작업 보기**, **모두 보기**는 선택한 작품·상품·수업으로 열린다. 닫으면 출발한 버튼으로 초점이 돌아온다. 키보드의 좌우 방향키로도 선택할 수 있다.
+- 로컬 프로덕션 빌드에서 320·375·390·430px로 25개 선택 상태를 비교했다. 같은 업종의 선택 버튼이 움직인 최대 거리는 Edge에서 **81 → 0px**, WebKit에서 **78 → 0px**였다. 제목이나 설명의 마지막 줄이 두 글자 이하였던 표본은 각각 6개, 9개에서 0개가 됐다. 글자 수는 사람이 읽기 불편할 가능성을 찾는 보조 지표다.
+- Edge·Firefox·WebKit에서 320·360·361·375·390·430·600·760px에 터치 입력을 켰다. 엔진마다 200개 상태, 상세 화면 이동 및 초점 복귀 33건, 그중 문의 내용 반영 14건을 검사했다. Edge에서 예시 회귀 검사 118건과 접근성 자동 검사 31개 화면도 다시 실행했다. 실제 문의는 보내지 않았다. [검사 자료](qa/mobile-interactions.json) · [반복 검사 코드](../../scripts/studio-qa/mobile-showcase.mjs)
+
+| 로컬 WebKit 화면 | 수정 전 | 수정 후 |
+|---|---|---|
+| 셰프 390px | [두 글자만 남은 제목](deployed/card-before-chef-390-2.jpg) | [줄 길이를 맞춘 제목](deployed/card-after-chef-390-2.jpg) |
+| 꽃집 320px | [표지](deployed/card-before-florist-320-0.jpg) | [표지 줄바꿈](deployed/card-after-florist-320-0.jpg) |
+| 사진가 320px 첫 작품 | [선택 위치](deployed/card-before-photographer-320-0.jpg) | [선택 위치](deployed/card-after-photographer-320-0.jpg) |
+| 사진가 320px 두 번째 작품 | [버튼이 움직임](deployed/card-before-photographer-320-1.jpg) | [같은 위치에 유지](deployed/card-after-photographer-320-1.jpg) |
 
 ## 6. 공개 사이트 성능
 
@@ -225,6 +241,14 @@ Edge에서 390×844px, 배율 2, 다운로드 1.6Mbps, 업로드 0.75Mbps, 지�
 
 공개 주소는 공개 문서만 읽어 본문을 서버에서 렌더링한다. 스크립트를 꺼도 대표 사진과 문구가 나타났다. [방문자 전용 번들](../../scripts/build-visitor.mjs)은 편집기·인증·업로드·서버 모듈 유입을 검사한다. 해당 페이지의 초기 스크립트 4개에는 검사한 소유자 코드가 없었다. 대표 사진은 기기별로 한 번만 받아 왔다. 파일 이름이 내용에 따라 달라지는 방문자용 번들은 장기 캐시하고 공개 사진은 공개 철회나 교체를 반영하기 위해 다시 확인한다.
 
+### 추가 진단에서 적용하지 않은 변경
+
+카페 첫 화면이 늦게 표시되는 원인을 좁히기 위해 1차 개편 빌드의 가상 사이트를 메모리에 복제했다. 작은 사진의 전송 개선을 넣기 전 화면이다. 아래 [브라우저 관찰 104회와 Lighthouse 진단 9회](qa/paint-isolation.json)는 앞의 프로덕션 빌드 측정 90회와 분리했다.
+
+모바일 Lighthouse를 각 3회 실행한 LCP 중앙값은 기본 2.648초, 갤러리 항목의 화면 밖 계산을 미룬 경우 2.680초, CSS를 HTML에 포함한 경우 2.594초였다. 글꼴 지정 시험은 제한 없는 환경에서 빨라졌지만, 1.6Mbps·지연 150ms·CPU 4배 감속에서 각각 6회씩 교차 관찰하자 LCP 중앙값은 1,098ms에서 1,172ms로, 메뉴 동작이 연결된 시점은 1,382ms에서 1,426.5ms로 늦어졌다. 이 설정들은 배포에서 제외했다.
+
+모바일 홈의 버튼 위치를 고친 뒤 같은 주소로 방문자용 파일을 다시 만들었다. 스크립트 4개와 글꼴 CSS의 파일명이 일치했고 공개 사이트의 스타일시트도 바이트 단위로 같았다. 이 수정으로 공개 사이트 LCP가 좋아졌다고 판단할 근거는 없다.
+
 ## 7. 코드 구조와 유지보수
 
 | 위치 | 역할 |
@@ -273,10 +297,20 @@ Windows의 터치 화면 모사로 실제 iOS·Android 키보드와 사진 보�
 
 - [b20428e](https://github.com/Leeseryong88/modu-page/commit/b20428e84b4123ea3eedf0f2929865c0192c6a28)에서 이전 버전에 쓰인 사진의 보관 검사, 작은 사진의 전송 개선, 예시 이름 확인을 반영했다. [배포 확인](qa/deployment-media.json)에서 편집기 대화상자에 쓰는 JS와 CSS가 운영 빌드에 포함됐는지 대조했다.
 - [51a177f](https://github.com/Leeseryong88/modu-page/commit/51a177fc45cd9536928c6998a9f6c925966a783c)에서 [홈과 관리 화면의 글꼴](../../src/app/management.css)을 보완했다. [예시 118개 상태](qa/webkit-final-showcase.json)와 [신규 사이트 제작](qa/webkit-final-cross.json)을 WebKit에서 다시 확인했다. [이름 교체](qa/sample-names-webkit-390.json), [이전 초안 복원](qa/versions-390-webkit.json), [시공 비교 편집](qa/pair-390-webkit.json), [사진 선택부터 공개까지](qa/guided-390-webkit.json) 모두 로컬 테스트 계정의 결과다.
-- [최종 운영 확인](qa/deployment-final.json)에서 홈과 예시 목록, 셰프 화면을 PC와 휴대전화 너비에서 Edge와 WebKit으로 열었다. 두 기기에서 글꼴 규칙과 업종 필터, 시공 사진 비교선의 키보드 조작, 문의 양식의 사전 입력을 확인했다. 편집기 번들 배포는 로그인 없이 제공되는 리소스에서 확인했다. 실제 운영 사용자로 새 초안을 만들거나 복원하지 않았다.
+- [글꼴 변경 후 운영 확인](qa/deployment-final.json)에서 홈과 예시 목록, 셰프 화면을 PC와 휴대전화 너비에서 Edge와 WebKit으로 열었다. 두 너비에서 글꼴 규칙과 업종 필터, 시공 사진 비교선의 키보드 조작, 문의 양식의 사전 입력을 확인했다. 편집기 번들 배포는 로그인 없이 제공되는 리소스에서 확인했다. 실제 운영 사용자로 새 초안을 만들거나 복원하지 않았다.
 
 | WebKit으로 본 운영 화면 | PC 1440px | 휴대전화 390px |
 |---|---|---|
 | 홈 | [첫 화면 PC](deployed/webkit-live-home-1440.jpg) | [첫 화면 휴대전화](deployed/webkit-live-home-390.jpg) |
 | 업종별 예시 | [예시 PC](deployed/webkit-live-examples-1440.jpg) | [예시 휴대전화](deployed/webkit-live-examples-390.jpg) |
 | 전후 사진 비교 | [시공 비교 PC](deployed/webkit-live-interior-1440.jpg) | [시공 비교 휴대전화](deployed/webkit-live-interior-390.jpg) |
+
+### 모바일 홈 배포 후 확인
+
+[ba537d5](https://github.com/Leeseryong88/modu-page/commit/ba537d5bd79ed7585b324a75cad2850287e9d79d)를 올린 뒤 [운영 화면](qa/deployment-mobile.json)을 다시 열었다. 예시 주소 8개가 정상 응답했고 사진 5개는 저장소의 파일과 일치했다. 세 브라우저에서 1440·390px로 홈, 예시 목록, 셰프 예시를 확인했다. 390px에서 두 번째 접시를 고르고 사진을 누르면 ‘숲의 향을 담은 맑은 국물’이 열린다. 닫았을 때 선택했던 사진으로 초점이 복귀했다. 브라우저의 외부 요청과 쓰기 요청은 차단했다.
+
+| 운영 화면 390px | 접시 선택 | 작은 사진을 누른 직후 |
+|---|---|---|
+| Edge | [홈](deployed/cards-msedge-live-home-390.jpg) | [상세](deployed/cards-msedge-course-open-390.jpg) |
+| Firefox | [홈](deployed/cards-firefox-live-home-390.jpg) | [상세](deployed/cards-firefox-course-open-390.jpg) |
+| WebKit | [홈](deployed/cards-webkit-live-home-390.jpg) | [상세](deployed/cards-webkit-course-open-390.jpg) |

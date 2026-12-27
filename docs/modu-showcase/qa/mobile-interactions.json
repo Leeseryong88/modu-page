@@ -1,0 +1,4361 @@
+{
+  "note": "모바일 홈 카드 추가 검증. Windows 데모 환경에서 8개 너비에 터치 입력을 켰다. shifts는 같은 업종의 선택 영역, 내 사진으로 보기, 카드 전체 높이 순서의 차이(CSS px). 문의 전송, 운영 DB 접근 없음. WebKit에서 부른 Google 로그인 도우미 스크립트는 차단했다.",
+  "compare": {
+    "note": "로컬 전용 프로덕션 빌드. 320, 375, 390, 430 CSS px에서 같은 업종 안의 항목을 차례로 바꿨다. 카드 상단을 기준으로 선택 도구와 아래 체험 버튼의 세로 위치 최대 차이를 측정했다. 짧은 마지막 줄은 2글자 이하인 행만 가려내는 보조 지표다. 겹침은 표지 글자와 전체 보기 버튼, 브랜드, 좌우 경계 및 넘침을 검사했다. 외부 로그인 스크립트는 의도적으로 차단했다.",
+    "records": [
+      {
+        "engine": "msedge",
+        "revision": "51a177f",
+        "observed": 100,
+        "sets": 32,
+        "movedGroups": 13,
+        "maxChoiceShift": 81,
+        "maxActionShift": 80,
+        "maxShift": 81,
+        "shortEndInDescription": 6,
+        "flaggedRows": 18,
+        "overlap": 0,
+        "groups": [
+          {
+            "width": 320,
+            "slug": "chef",
+            "count": 6,
+            "choose": 63,
+            "action": 53,
+            "shortEnd": 1,
+            "flags": 1
+          },
+          {
+            "width": 320,
+            "slug": "diver",
+            "count": 2,
+            "choose": 0,
+            "action": 20,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "director",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "trainer",
+            "count": 3,
+            "choose": 21,
+            "action": 21,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "cafe",
+            "count": 3,
+            "choose": 21,
+            "action": 21,
+            "shortEnd": 1,
+            "flags": 1
+          },
+          {
+            "width": 320,
+            "slug": "florist",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 3
+          },
+          {
+            "width": 320,
+            "slug": "photographer",
+            "count": 3,
+            "choose": 81,
+            "action": 80,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "interior",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "chef",
+            "count": 6,
+            "choose": 34,
+            "action": 34,
+            "shortEnd": 1,
+            "flags": 1
+          },
+          {
+            "width": 375,
+            "slug": "diver",
+            "count": 2,
+            "choose": 0,
+            "action": 20,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "director",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "trainer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "cafe",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "florist",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 3
+          },
+          {
+            "width": 375,
+            "slug": "photographer",
+            "count": 3,
+            "choose": 49,
+            "action": 49,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "interior",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "chef",
+            "count": 6,
+            "choose": 31,
+            "action": 31,
+            "shortEnd": 1,
+            "flags": 1
+          },
+          {
+            "width": 390,
+            "slug": "diver",
+            "count": 2,
+            "choose": 0,
+            "action": 20,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "director",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "trainer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "cafe",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "florist",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 3
+          },
+          {
+            "width": 390,
+            "slug": "photographer",
+            "count": 3,
+            "choose": 45,
+            "action": 45,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "interior",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "chef",
+            "count": 6,
+            "choose": 26,
+            "action": 26,
+            "shortEnd": 2,
+            "flags": 2
+          },
+          {
+            "width": 430,
+            "slug": "diver",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "director",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "trainer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "cafe",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "florist",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 3
+          },
+          {
+            "width": 430,
+            "slug": "photographer",
+            "count": 3,
+            "choose": 16,
+            "action": 16,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "interior",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          }
+        ]
+      },
+      {
+        "engine": "msedge",
+        "revision": "mobile-items",
+        "observed": 100,
+        "sets": 32,
+        "movedGroups": 0,
+        "maxChoiceShift": 0,
+        "maxActionShift": 0,
+        "maxShift": 0,
+        "shortEndInDescription": 0,
+        "flaggedRows": 0,
+        "overlap": 0,
+        "groups": [
+          {
+            "width": 320,
+            "slug": "chef",
+            "count": 6,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "diver",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "director",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "trainer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "cafe",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "florist",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "photographer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "interior",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "chef",
+            "count": 6,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "diver",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "director",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "trainer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "cafe",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "florist",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "photographer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "interior",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "chef",
+            "count": 6,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "diver",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "director",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "trainer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "cafe",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "florist",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "photographer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "interior",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "chef",
+            "count": 6,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "diver",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "director",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "trainer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "cafe",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "florist",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "photographer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "interior",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          }
+        ]
+      },
+      {
+        "engine": "webkit",
+        "revision": "51a177f",
+        "observed": 100,
+        "sets": 32,
+        "movedGroups": 12,
+        "maxChoiceShift": 78,
+        "maxActionShift": 78,
+        "maxShift": 78,
+        "shortEndInDescription": 9,
+        "flaggedRows": 21,
+        "overlap": 0,
+        "groups": [
+          {
+            "width": 320,
+            "slug": "chef",
+            "count": 6,
+            "choose": 39,
+            "action": 29,
+            "shortEnd": 1,
+            "flags": 1
+          },
+          {
+            "width": 320,
+            "slug": "diver",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "director",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "trainer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "cafe",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "florist",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 3
+          },
+          {
+            "width": 320,
+            "slug": "photographer",
+            "count": 3,
+            "choose": 78,
+            "action": 78,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "interior",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 2,
+            "flags": 2
+          },
+          {
+            "width": 375,
+            "slug": "chef",
+            "count": 6,
+            "choose": 32,
+            "action": 31,
+            "shortEnd": 2,
+            "flags": 2
+          },
+          {
+            "width": 375,
+            "slug": "diver",
+            "count": 2,
+            "choose": 0,
+            "action": 19,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "director",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "trainer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "cafe",
+            "count": 3,
+            "choose": 21,
+            "action": 21,
+            "shortEnd": 1,
+            "flags": 1
+          },
+          {
+            "width": 375,
+            "slug": "florist",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 3
+          },
+          {
+            "width": 375,
+            "slug": "photographer",
+            "count": 3,
+            "choose": 68,
+            "action": 67,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "interior",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "chef",
+            "count": 6,
+            "choose": 29,
+            "action": 29,
+            "shortEnd": 2,
+            "flags": 2
+          },
+          {
+            "width": 390,
+            "slug": "diver",
+            "count": 2,
+            "choose": 0,
+            "action": 19,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "director",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "trainer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "cafe",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "florist",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 3
+          },
+          {
+            "width": 390,
+            "slug": "photographer",
+            "count": 3,
+            "choose": 43,
+            "action": 43,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "interior",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "chef",
+            "count": 6,
+            "choose": 23,
+            "action": 23,
+            "shortEnd": 1,
+            "flags": 1
+          },
+          {
+            "width": 430,
+            "slug": "diver",
+            "count": 2,
+            "choose": 0,
+            "action": 19,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "director",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "trainer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "cafe",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "florist",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 3
+          },
+          {
+            "width": 430,
+            "slug": "photographer",
+            "count": 3,
+            "choose": 34,
+            "action": 34,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "interior",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          }
+        ]
+      },
+      {
+        "engine": "webkit",
+        "revision": "mobile-items",
+        "observed": 100,
+        "sets": 32,
+        "movedGroups": 0,
+        "maxChoiceShift": 0,
+        "maxActionShift": 0,
+        "maxShift": 0,
+        "shortEndInDescription": 0,
+        "flaggedRows": 0,
+        "overlap": 0,
+        "groups": [
+          {
+            "width": 320,
+            "slug": "chef",
+            "count": 6,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "diver",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "director",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "trainer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "cafe",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "florist",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "photographer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 320,
+            "slug": "interior",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "chef",
+            "count": 6,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "diver",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "director",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "trainer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "cafe",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "florist",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "photographer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 375,
+            "slug": "interior",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "chef",
+            "count": 6,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "diver",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "director",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "trainer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "cafe",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "florist",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "photographer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 390,
+            "slug": "interior",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "chef",
+            "count": 6,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "diver",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "director",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "trainer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "cafe",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "florist",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "photographer",
+            "count": 3,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          },
+          {
+            "width": 430,
+            "slug": "interior",
+            "count": 2,
+            "choose": 0,
+            "action": 0,
+            "shortEnd": 0,
+            "flags": 0
+          }
+        ]
+      }
+    ]
+  },
+  "flows": [
+    {
+      "engine": "msedge",
+      "maxShift": 0,
+      "detailViews": 33,
+      "inquiriesPrefilled": 14,
+      "widths": [
+        320,
+        360,
+        361,
+        375,
+        390,
+        430,
+        600,
+        760
+      ],
+      "rows": [
+        {
+          "width": 320,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 320,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 320,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 320,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 320,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 320,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 320,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 320,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "jumps": [
+        {
+          "width": 320,
+          "slug": "chef",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 320,
+          "slug": "diver",
+          "pick": 1,
+          "section": "schedule",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 320,
+          "slug": "director",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 320,
+          "slug": "trainer",
+          "pick": 1,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 320,
+          "slug": "cafe",
+          "pick": 1,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 320,
+          "slug": "florist",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 320,
+          "slug": "photographer",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 320,
+          "slug": "interior",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 390,
+          "slug": "chef",
+          "pick": 0,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "chef",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 390,
+          "slug": "chef",
+          "pick": 2,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "chef",
+          "pick": 3,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "chef",
+          "pick": 4,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "chef",
+          "pick": 5,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "diver",
+          "pick": 0,
+          "section": "schedule",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "diver",
+          "pick": 1,
+          "section": "schedule",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "director",
+          "pick": 0,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "director",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 390,
+          "slug": "director",
+          "pick": 2,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "trainer",
+          "pick": 0,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "trainer",
+          "pick": 1,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 390,
+          "slug": "trainer",
+          "pick": 2,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "cafe",
+          "pick": 0,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "cafe",
+          "pick": 1,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 390,
+          "slug": "cafe",
+          "pick": 2,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "florist",
+          "pick": 0,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "florist",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 390,
+          "slug": "florist",
+          "pick": 2,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "photographer",
+          "pick": 0,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "photographer",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 390,
+          "slug": "photographer",
+          "pick": 2,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "interior",
+          "pick": 0,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "interior",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        }
+      ],
+      "arrows": [
+        "diver",
+        "director",
+        "trainer",
+        "cafe",
+        "florist",
+        "photographer",
+        "interior"
+      ],
+      "covers": [
+        "chef",
+        "diver",
+        "director",
+        "trainer",
+        "cafe",
+        "florist",
+        "photographer",
+        "interior"
+      ],
+      "errors": [],
+      "externalHostsBlocked": []
+    },
+    {
+      "engine": "firefox",
+      "maxShift": 0,
+      "detailViews": 33,
+      "inquiriesPrefilled": 14,
+      "widths": [
+        320,
+        360,
+        361,
+        375,
+        390,
+        430,
+        600,
+        760
+      ],
+      "rows": [
+        {
+          "width": 320,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 320,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 320,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 320,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 320,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 320,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 320,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 320,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "jumps": [
+        {
+          "width": 320,
+          "slug": "chef",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 320,
+          "slug": "diver",
+          "pick": 1,
+          "section": "schedule",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 320,
+          "slug": "director",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 320,
+          "slug": "trainer",
+          "pick": 1,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 320,
+          "slug": "cafe",
+          "pick": 1,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 320,
+          "slug": "florist",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 320,
+          "slug": "photographer",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 320,
+          "slug": "interior",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 390,
+          "slug": "chef",
+          "pick": 0,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "chef",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 390,
+          "slug": "chef",
+          "pick": 2,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "chef",
+          "pick": 3,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "chef",
+          "pick": 4,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "chef",
+          "pick": 5,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "diver",
+          "pick": 0,
+          "section": "schedule",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "diver",
+          "pick": 1,
+          "section": "schedule",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "director",
+          "pick": 0,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "director",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 390,
+          "slug": "director",
+          "pick": 2,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "trainer",
+          "pick": 0,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "trainer",
+          "pick": 1,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 390,
+          "slug": "trainer",
+          "pick": 2,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "cafe",
+          "pick": 0,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "cafe",
+          "pick": 1,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 390,
+          "slug": "cafe",
+          "pick": 2,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "florist",
+          "pick": 0,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "florist",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 390,
+          "slug": "florist",
+          "pick": 2,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "photographer",
+          "pick": 0,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "photographer",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 390,
+          "slug": "photographer",
+          "pick": 2,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "interior",
+          "pick": 0,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "interior",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        }
+      ],
+      "arrows": [
+        "diver",
+        "director",
+        "trainer",
+        "cafe",
+        "florist",
+        "photographer",
+        "interior"
+      ],
+      "covers": [
+        "chef",
+        "diver",
+        "director",
+        "trainer",
+        "cafe",
+        "florist",
+        "photographer",
+        "interior"
+      ],
+      "errors": [],
+      "externalHostsBlocked": []
+    },
+    {
+      "engine": "webkit",
+      "maxShift": 0,
+      "detailViews": 33,
+      "inquiriesPrefilled": 14,
+      "widths": [
+        320,
+        360,
+        361,
+        375,
+        390,
+        430,
+        600,
+        760
+      ],
+      "rows": [
+        {
+          "width": 320,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 320,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 320,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 320,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 320,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 320,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 320,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 320,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 360,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 361,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 375,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 390,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 430,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 600,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "chef",
+          "count": 6,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "diver",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "director",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "trainer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "cafe",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "florist",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "photographer",
+          "count": 3,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "width": 760,
+          "slug": "interior",
+          "count": 2,
+          "shifts": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "jumps": [
+        {
+          "width": 320,
+          "slug": "chef",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 320,
+          "slug": "diver",
+          "pick": 1,
+          "section": "schedule",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 320,
+          "slug": "director",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 320,
+          "slug": "trainer",
+          "pick": 1,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 320,
+          "slug": "cafe",
+          "pick": 1,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 320,
+          "slug": "florist",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 320,
+          "slug": "photographer",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 320,
+          "slug": "interior",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 390,
+          "slug": "chef",
+          "pick": 0,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "chef",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 390,
+          "slug": "chef",
+          "pick": 2,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "chef",
+          "pick": 3,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "chef",
+          "pick": 4,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "chef",
+          "pick": 5,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "diver",
+          "pick": 0,
+          "section": "schedule",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "diver",
+          "pick": 1,
+          "section": "schedule",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "director",
+          "pick": 0,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "director",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 390,
+          "slug": "director",
+          "pick": 2,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "trainer",
+          "pick": 0,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "trainer",
+          "pick": 1,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 390,
+          "slug": "trainer",
+          "pick": 2,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "cafe",
+          "pick": 0,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "cafe",
+          "pick": 1,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 390,
+          "slug": "cafe",
+          "pick": 2,
+          "section": "services",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "florist",
+          "pick": 0,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "florist",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 390,
+          "slug": "florist",
+          "pick": 2,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "photographer",
+          "pick": 0,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "photographer",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        },
+        {
+          "width": 390,
+          "slug": "photographer",
+          "pick": 2,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "interior",
+          "pick": 0,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": false
+        },
+        {
+          "width": 390,
+          "slug": "interior",
+          "pick": 1,
+          "section": "projects",
+          "focusReturned": true,
+          "visible": true,
+          "inquiry": true
+        }
+      ],
+      "arrows": [
+        "diver",
+        "director",
+        "trainer",
+        "cafe",
+        "florist",
+        "photographer",
+        "interior"
+      ],
+      "covers": [
+        "chef",
+        "diver",
+        "director",
+        "trainer",
+        "cafe",
+        "florist",
+        "photographer",
+        "interior"
+      ],
+      "errors": [],
+      "externalHostsBlocked": [
+        "apis.google.com"
+      ]
+    }
+  ],
+  "visitor": {
+    "basis": "Matching demo site origin; rebuild public visitor assets with the same production script and esbuild config.",
+    "before": {
+      "script": "/modu-visitor/activate-F6R5B2WM.js",
+      "font": "/modu-visitor/original-FEPSV6IL.css",
+      "imports": [
+        "/modu-visitor/chunk-R7SCFGCS.js",
+        "/modu-visitor/chunk-SLZKSORJ.js",
+        "/modu-visitor/chunk-OOJM4CTU.js"
+      ]
+    },
+    "after": {
+      "script": "/modu-visitor/activate-F6R5B2WM.js",
+      "font": "/modu-visitor/original-FEPSV6IL.css",
+      "imports": [
+        "/modu-visitor/chunk-R7SCFGCS.js",
+        "/modu-visitor/chunk-SLZKSORJ.js",
+        "/modu-visitor/chunk-OOJM4CTU.js"
+      ]
+    },
+    "css": [
+      {
+        "path": "static/chunks/13zyoc8rzs-2w.css",
+        "size": 94966,
+        "hash": "1736abe4e78e17ebccaec2c0d7ac27dc975aecba96b37e952bbcdccd60c5f11d"
+      },
+      {
+        "path": "static/chunks/13zyoc8rzs-2w.css",
+        "size": 94966,
+        "hash": "1736abe4e78e17ebccaec2c0d7ac27dc975aecba96b37e952bbcdccd60c5f11d"
+      }
+    ],
+    "sameCSS": true
+  },
+  "axe": [
+    [
+      "home",
+      390,
+      0
+    ],
+    [
+      "home-diver",
+      390,
+      0
+    ],
+    [
+      "home-director",
+      390,
+      0
+    ],
+    [
+      "home-trainer",
+      390,
+      0
+    ],
+    [
+      "home-cafe",
+      390,
+      0
+    ],
+    [
+      "home-florist",
+      390,
+      0
+    ],
+    [
+      "home-photographer",
+      390,
+      0
+    ],
+    [
+      "home-interior",
+      390,
+      0
+    ],
+    [
+      "gallery",
+      390,
+      0
+    ],
+    [
+      "viewer",
+      390,
+      0
+    ],
+    [
+      "before-after",
+      390,
+      0
+    ],
+    [
+      "chef",
+      390,
+      0
+    ],
+    [
+      "diver",
+      390,
+      0
+    ],
+    [
+      "director",
+      390,
+      0
+    ],
+    [
+      "trainer",
+      390,
+      0
+    ],
+    [
+      "cafe",
+      390,
+      0
+    ],
+    [
+      "florist",
+      390,
+      0
+    ],
+    [
+      "photographer",
+      390,
+      0
+    ],
+    [
+      "interior",
+      390,
+      0
+    ],
+    [
+      "home",
+      1440,
+      0
+    ],
+    [
+      "gallery",
+      1440,
+      0
+    ],
+    [
+      "viewer",
+      1440,
+      0
+    ],
+    [
+      "before-after",
+      1440,
+      0
+    ],
+    [
+      "chef",
+      1440,
+      0
+    ],
+    [
+      "diver",
+      1440,
+      0
+    ],
+    [
+      "director",
+      1440,
+      0
+    ],
+    [
+      "trainer",
+      1440,
+      0
+    ],
+    [
+      "cafe",
+      1440,
+      0
+    ],
+    [
+      "florist",
+      1440,
+      0
+    ],
+    [
+      "photographer",
+      1440,
+      0
+    ],
+    [
+      "interior",
+      1440,
+      0
+    ]
+  ],
+  "regression": {
+    "checks": [
+      "8 mobile interactions",
+      "3 filters, bookmark across reload, empty state and reset",
+      "phone, tablet, desktop, full, own photo preview without upload",
+      "8 interactive examples and inquiry contexts on phone and desktop",
+      "14 direct routes at both widths and an in-place resize round trip"
+    ],
+    "count": 118,
+    "errors": [],
+    "warnings": []
+  }
+}

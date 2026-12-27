@@ -290,6 +290,23 @@ $env:ENGINE="msedge"
 
 동일한 에뮬레이터의 다른 프로덕션 빌드(3485)를 비교할 때는 `node scripts/studio-qa/throttled.mjs 3485 3482 pair`로 같은 신규 사이트를 각 6번씩 번갈아 연다. `showcase-release-pair.json`은 이 쌍의 관찰 자료다. 다른 실험에 앞서 기록을 별도 이름으로 보관한다. `showcase-opt`와 `showcase-release`의 기록은 최종판에 넣지 않은 중간 시험들이다.
 
+### 모바일 홈에서 고른 항목 열기
+
+모바일 홈 개선판의 로컬 서버 포트를 `PORT`로 지정한다. 예를 들어 다음처럼 실행한다.
+
+```powershell
+$env:MODU_UX_QA="1"
+$env:PORT="3483"
+foreach ($engine in @("msedge","firefox","webkit")) {
+  $env:ENGINE=$engine
+  node scripts/studio-qa/mobile-showcase.mjs
+  if ($LASTEXITCODE -ne 0) { throw "모바일 예시 검사 실패 $engine" }
+}
+$env:ENGINE="msedge"
+```
+
+터치를 켜고 320·360·361·375·390·430·600·760px에서 8개 업종의 25개 선택 상태를 비교한다. 320px와 390px에서는 고른 항목으로 이동한 뒤 닫기와 초점 복귀, 문의 내용 반영을 확인한다. 문의는 전송하지 않는다. `quick`을 끝에 붙이면 390px만 검사한다. 결과는 `.local/modu-qa/showcase/mobile-items-<엔진>.json`에 기록하므로 전체 검사 파일을 보존하려면 빠른 검사를 먼저 실행한다.
+
 ### 사진 전송과 예시 이름 확인
 
 1차 개편 `5a6bd0b`를 3482, 최종 코드를 3485, 앞서 사용한 직전 코드 `55a6250`을 3483에서 각각 빌드한다. 따로 둔 작업 폴더에서 `LOCAL_APP_PORT`와 `NEXT_DIST_DIR` 값을 지정한다. 기존 3482 가상 주소를 재사용한다. 아래 검사는 최종 저장소 루트에서 실행한다.

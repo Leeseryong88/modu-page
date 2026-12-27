@@ -1,0 +1,1281 @@
+{
+  "subject": "51a177f의 홈을 추가 수정하기 전, 카페 공개 화면의 로딩 병목을 분리하기 위한 후속 시험. 시험용 CSS와 JS 변경은 모두 폐기했다.",
+  "base": "첫 개편 시점의 로컬 빌드(3482)에서 가상 카페를 다시 발행했다. 최종판의 작은 썸네일 최적화가 들어가기 전의 빌드다. 서버 응답을 메모리에 보관한 뒤 문서·정적 파일을 127.0.0.1의 두 포트에서 제공했다. 운영 환경이나 본 보고서의 프로덕션 측정 90회와 구분한다.",
+  "test": "Windows Edge. 브라우저 관찰은 390×844 CSS px, DPR 2, 캐시 해제 상태에서 새 컨텍스트를 만든다. 각 실행마다 대표 사진 요청 1회와 메뉴 열기 및 닫기를 확인했다. 첫 화면은 첫 실행에서만 동작 효과를 끈 PNG 캡처의 SHA256 앞 10자리로 대조했다.",
+  "definitions": "시간 단위는 ms. lcp는 PerformanceObserver 관찰값, menu는 동작 연결 표시가 DOM에 추가된 시각, layout은 측정 구간의 누적 배치 계산 시간이다. CLS는 관찰 구간의 사용자 입력과 무관한 이동을 합산했다. direct는 별도 제한 없이 시작 후 600ms 이상을 보고 slow는 1.6Mbps, 지연 150ms, CPU 4배 감속으로 2700ms 이상을 봤다. 최초 화면이 늦게 보이면 대기 시간이 길어진다.",
+  "lighthouse": "같은 메모리 서버에 Lighthouse 모바일 기본 설정을 적용한 9회. 매번 새 Edge를 실행하고 비교 순서를 회전했다. 브라우저 직접 관찰값과 합산하지 않았다. 진단용 수치를 운영 속도로 해석하지 않는다.",
+  "applied": false,
+  "names": {
+    "normal": "비교 기준",
+    "font": "업체 전체에 맑은 고딕을 강제한 진단용 화면",
+    "stable": "처음부터 하단 영역의 전체 크기를 계산",
+    "cards": "방문자 동작 연결 전 갤러리의 개별 항목에 content-visibility auto",
+    "wait": "하단 영역을 메뉴 연결 전까지 숨긴 진단용 화면",
+    "split": "방문자 모듈에서 React DOM을 별도 모듈로 분리",
+    "inline": "외부 CSS를 문서 안에 포함",
+    "sync": "대표 사진의 디코딩 방식을 동기로 지정",
+    "async": "대표 사진의 디코딩 방식을 비동기로 지정",
+    "late": "지연 로딩 사진의 우선순위를 낮추고 디코딩을 비동기로 지정",
+    "skip": "본문 건너뛰기 링크의 한글 서체 명시",
+    "targeted": "본문 건너뛰기, 상호와 업종의 한글 서체 명시",
+    "sansrole": "업종과 분류용 작은 글자에 한글 고딕체 명시",
+    "brand": "상호의 한글 바탕체 명시",
+    "winfirst": "기본 글꼴 순서에서 맑은 고딕을 먼저 지정",
+    "pure": "세 곳 한글 서체 명시와 기본 서체 순서 변경",
+    "wrapped": "균형 줄바꿈 해제",
+    "range": "한글 유니코드 범위를 정한 로컬 바탕체",
+    "batang": "제목에서 바탕을 Georgia보다 먼저 지정",
+    "nobatang": "명조 계열 제목에서 한글은 맑은 고딕으로 지정",
+    "onlybrand": "상호와 업종·분류 한글 서체 명시",
+    "streamlined": "세 곳 한글 서체 명시와 갤러리 항목 크기 계산 조정"
+  },
+  "runs": {
+    "causes": {
+      "flags": "direct",
+      "count": 40,
+      "sequence": [
+        "normal",
+        "font",
+        "stable",
+        "cards",
+        "wait",
+        "split",
+        "inline",
+        "sync",
+        "async",
+        "late",
+        "late",
+        "async",
+        "sync",
+        "inline",
+        "split",
+        "wait",
+        "cards",
+        "stable",
+        "font",
+        "normal",
+        "cards",
+        "wait",
+        "split",
+        "inline",
+        "sync",
+        "async",
+        "late",
+        "normal",
+        "font",
+        "stable",
+        "inline",
+        "split",
+        "wait",
+        "cards",
+        "stable",
+        "font",
+        "normal",
+        "late",
+        "async",
+        "sync"
+      ],
+      "byCase": {
+        "normal": {
+          "lcp": [
+            304,
+            244,
+            260,
+            256
+          ],
+          "menu": [
+            265,
+            228,
+            310,
+            255
+          ],
+          "layout": [
+            144,
+            137,
+            183,
+            156
+          ],
+          "fcp": [
+            304,
+            244,
+            260,
+            256
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "2913e4fa7a",
+          "medians": {
+            "lcp": 258,
+            "menu": 260,
+            "layout": 150
+          }
+        },
+        "font": {
+          "lcp": [
+            136,
+            148,
+            132,
+            164
+          ],
+          "menu": [
+            156,
+            184,
+            181,
+            201
+          ],
+          "layout": [
+            66,
+            92,
+            71,
+            89
+          ],
+          "fcp": [
+            136,
+            148,
+            132,
+            164
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "8f82ba59f2",
+          "medians": {
+            "lcp": 142,
+            "menu": 182.5,
+            "layout": 80
+          }
+        },
+        "stable": {
+          "lcp": [
+            272,
+            184,
+            272,
+            252
+          ],
+          "menu": [
+            294,
+            211,
+            298,
+            278
+          ],
+          "layout": [
+            159,
+            94,
+            176,
+            160
+          ],
+          "fcp": [
+            272,
+            184,
+            272,
+            252
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "2913e4fa7a",
+          "medians": {
+            "lcp": 262,
+            "menu": 286,
+            "layout": 159.5
+          }
+        },
+        "cards": {
+          "lcp": [
+            188,
+            188,
+            224,
+            176
+          ],
+          "menu": [
+            253,
+            250,
+            286,
+            267
+          ],
+          "layout": [
+            140,
+            137,
+            162,
+            138
+          ],
+          "fcp": [
+            188,
+            188,
+            224,
+            176
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "2913e4fa7a",
+          "medians": {
+            "lcp": 188,
+            "menu": 260,
+            "layout": 139
+          }
+        },
+        "wait": {
+          "lcp": [
+            160,
+            176,
+            136,
+            168
+          ],
+          "menu": [
+            277,
+            293,
+            224,
+            300
+          ],
+          "layout": [
+            169,
+            173,
+            124,
+            173
+          ],
+          "fcp": [
+            160,
+            176,
+            136,
+            168
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "2913e4fa7a",
+          "medians": {
+            "lcp": 164,
+            "menu": 285,
+            "layout": 171
+          }
+        },
+        "split": {
+          "lcp": [
+            204,
+            236,
+            256,
+            224
+          ],
+          "menu": [
+            256,
+            300,
+            252,
+            257
+          ],
+          "layout": [
+            144,
+            168,
+            160,
+            153
+          ],
+          "fcp": [
+            204,
+            236,
+            256,
+            224
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "be97987128",
+          "medians": {
+            "lcp": 230,
+            "menu": 256.5,
+            "layout": 156.5
+          }
+        },
+        "inline": {
+          "lcp": [
+            204,
+            228,
+            180,
+            200
+          ],
+          "menu": [
+            230,
+            249,
+            231,
+            266
+          ],
+          "layout": [
+            130,
+            146,
+            129,
+            152
+          ],
+          "fcp": [
+            204,
+            196,
+            180,
+            200
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "2913e4fa7a",
+          "medians": {
+            "lcp": 202,
+            "menu": 240,
+            "layout": 138
+          }
+        },
+        "sync": {
+          "lcp": [
+            228,
+            240,
+            204,
+            192
+          ],
+          "menu": [
+            269,
+            301,
+            265,
+            226
+          ],
+          "layout": [
+            137,
+            172,
+            142,
+            133
+          ],
+          "fcp": [
+            228,
+            240,
+            204,
+            192
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "2913e4fa7a",
+          "medians": {
+            "lcp": 216,
+            "menu": 267,
+            "layout": 139.5
+          }
+        },
+        "async": {
+          "lcp": [
+            208,
+            216,
+            240,
+            192
+          ],
+          "menu": [
+            258,
+            279,
+            309,
+            202
+          ],
+          "layout": [
+            152,
+            162,
+            186,
+            106
+          ],
+          "fcp": [
+            208,
+            216,
+            240,
+            192
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "2913e4fa7a",
+          "medians": {
+            "lcp": 212,
+            "menu": 268.5,
+            "layout": 157
+          }
+        },
+        "late": {
+          "lcp": [
+            220,
+            260,
+            216,
+            276
+          ],
+          "menu": [
+            261,
+            303,
+            269,
+            274
+          ],
+          "layout": [
+            152,
+            185,
+            153,
+            179
+          ],
+          "fcp": [
+            220,
+            260,
+            216,
+            276
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "2913e4fa7a",
+          "medians": {
+            "lcp": 240,
+            "menu": 271.5,
+            "layout": 166
+          }
+        }
+      }
+    },
+    "families": {
+      "flags": "direct",
+      "count": 52,
+      "sequence": [
+        "normal",
+        "skip",
+        "targeted",
+        "sansrole",
+        "brand",
+        "winfirst",
+        "pure",
+        "wrapped",
+        "range",
+        "batang",
+        "nobatang",
+        "onlybrand",
+        "streamlined",
+        "streamlined",
+        "onlybrand",
+        "nobatang",
+        "batang",
+        "range",
+        "wrapped",
+        "pure",
+        "winfirst",
+        "brand",
+        "sansrole",
+        "targeted",
+        "skip",
+        "normal",
+        "sansrole",
+        "brand",
+        "winfirst",
+        "pure",
+        "wrapped",
+        "range",
+        "batang",
+        "nobatang",
+        "onlybrand",
+        "streamlined",
+        "normal",
+        "skip",
+        "targeted",
+        "batang",
+        "range",
+        "wrapped",
+        "pure",
+        "winfirst",
+        "brand",
+        "sansrole",
+        "targeted",
+        "skip",
+        "normal",
+        "streamlined",
+        "onlybrand",
+        "nobatang"
+      ],
+      "byCase": {
+        "normal": {
+          "lcp": [
+            328,
+            252,
+            240,
+            272
+          ],
+          "menu": [
+            310,
+            291,
+            282,
+            300
+          ],
+          "layout": [
+            162,
+            171,
+            171,
+            187
+          ],
+          "fcp": [
+            328,
+            252,
+            240,
+            272
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "2913e4fa7a",
+          "medians": {
+            "lcp": 262,
+            "menu": 295.5,
+            "layout": 171
+          }
+        },
+        "skip": {
+          "lcp": [
+            256,
+            236,
+            216,
+            252
+          ],
+          "menu": [
+            278,
+            276,
+            271,
+            294
+          ],
+          "layout": [
+            179,
+            163,
+            159,
+            183
+          ],
+          "fcp": [
+            256,
+            236,
+            216,
+            252
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "2913e4fa7a",
+          "medians": {
+            "lcp": 244,
+            "menu": 277,
+            "layout": 171
+          }
+        },
+        "targeted": {
+          "lcp": [
+            220,
+            196,
+            232,
+            256
+          ],
+          "menu": [
+            258,
+            257,
+            295,
+            311
+          ],
+          "layout": [
+            146,
+            158,
+            159,
+            176
+          ],
+          "fcp": [
+            220,
+            196,
+            232,
+            256
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "2913e4fa7a",
+          "medians": {
+            "lcp": 226,
+            "menu": 276.5,
+            "layout": 158.5
+          }
+        },
+        "sansrole": {
+          "lcp": [
+            208,
+            204,
+            272,
+            236
+          ],
+          "menu": [
+            255,
+            239,
+            335,
+            276
+          ],
+          "layout": [
+            157,
+            134,
+            198,
+            162
+          ],
+          "fcp": [
+            208,
+            204,
+            272,
+            236
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "2913e4fa7a",
+          "medians": {
+            "lcp": 222,
+            "menu": 265.5,
+            "layout": 159.5
+          }
+        },
+        "brand": {
+          "lcp": [
+            152,
+            212,
+            224,
+            252
+          ],
+          "menu": [
+            199,
+            248,
+            290,
+            319
+          ],
+          "layout": [
+            88,
+            144,
+            157,
+            167
+          ],
+          "fcp": [
+            152,
+            212,
+            224,
+            252
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "2913e4fa7a",
+          "medians": {
+            "lcp": 218,
+            "menu": 269,
+            "layout": 150.5
+          }
+        },
+        "winfirst": {
+          "lcp": [
+            236,
+            200,
+            232,
+            240
+          ],
+          "menu": [
+            271,
+            240,
+            278,
+            288
+          ],
+          "layout": [
+            154,
+            140,
+            163,
+            169
+          ],
+          "fcp": [
+            236,
+            200,
+            232,
+            240
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "2913e4fa7a",
+          "medians": {
+            "lcp": 234,
+            "menu": 274.5,
+            "layout": 158.5
+          }
+        },
+        "pure": {
+          "lcp": [
+            204,
+            220,
+            240,
+            264
+          ],
+          "menu": [
+            250,
+            271,
+            289,
+            323
+          ],
+          "layout": [
+            139,
+            155,
+            168,
+            175
+          ],
+          "fcp": [
+            204,
+            220,
+            240,
+            264
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "2913e4fa7a",
+          "medians": {
+            "lcp": 230,
+            "menu": 280,
+            "layout": 161.5
+          }
+        },
+        "wrapped": {
+          "lcp": [
+            232,
+            236,
+            292,
+            220
+          ],
+          "menu": [
+            268,
+            217,
+            292,
+            292
+          ],
+          "layout": [
+            151,
+            127,
+            182,
+            166
+          ],
+          "fcp": [
+            232,
+            236,
+            292,
+            220
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "2913e4fa7a",
+          "medians": {
+            "lcp": 234,
+            "menu": 280,
+            "layout": 158.5
+          }
+        },
+        "range": {
+          "lcp": [
+            200,
+            224,
+            220,
+            232
+          ],
+          "menu": [
+            226,
+            265,
+            281,
+            294
+          ],
+          "layout": [
+            114,
+            136,
+            139,
+            144
+          ],
+          "fcp": [
+            200,
+            224,
+            220,
+            232
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "18b8a35603",
+          "medians": {
+            "lcp": 222,
+            "menu": 273,
+            "layout": 137.5
+          }
+        },
+        "batang": {
+          "lcp": [
+            212,
+            180,
+            204,
+            204
+          ],
+          "menu": [
+            266,
+            226,
+            251,
+            260
+          ],
+          "layout": [
+            136,
+            128,
+            135,
+            130
+          ],
+          "fcp": [
+            212,
+            180,
+            204,
+            204
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "36efee720a",
+          "medians": {
+            "lcp": 204,
+            "menu": 255.5,
+            "layout": 132.5
+          }
+        },
+        "nobatang": {
+          "lcp": [
+            164,
+            244,
+            224,
+            224
+          ],
+          "menu": [
+            202,
+            299,
+            274,
+            278
+          ],
+          "layout": [
+            88,
+            164,
+            149,
+            154
+          ],
+          "fcp": [
+            164,
+            244,
+            224,
+            224
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "3782e17878",
+          "medians": {
+            "lcp": 224,
+            "menu": 276,
+            "layout": 151.5
+          }
+        },
+        "onlybrand": {
+          "lcp": [
+            200,
+            208,
+            216,
+            268
+          ],
+          "menu": [
+            267,
+            269,
+            259,
+            313
+          ],
+          "layout": [
+            126,
+            141,
+            142,
+            201
+          ],
+          "fcp": [
+            200,
+            208,
+            216,
+            268
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "2913e4fa7a",
+          "medians": {
+            "lcp": 212,
+            "menu": 268,
+            "layout": 141.5
+          }
+        },
+        "streamlined": {
+          "lcp": [
+            200,
+            180,
+            196,
+            212
+          ],
+          "menu": [
+            309,
+            227,
+            269,
+            284
+          ],
+          "layout": [
+            156,
+            109,
+            146,
+            164
+          ],
+          "fcp": [
+            200,
+            180,
+            196,
+            212
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "2913e4fa7a",
+          "medians": {
+            "lcp": 198,
+            "menu": 276.5,
+            "layout": 151
+          }
+        }
+      }
+    },
+    "paired": {
+      "flags": "slow",
+      "count": 12,
+      "sequence": [
+        "normal",
+        "onlybrand",
+        "onlybrand",
+        "normal",
+        "onlybrand",
+        "normal",
+        "normal",
+        "onlybrand",
+        "normal",
+        "onlybrand",
+        "onlybrand",
+        "normal"
+      ],
+      "byCase": {
+        "normal": {
+          "lcp": [
+            1632,
+            1080,
+            1116,
+            1112,
+            1076,
+            1084
+          ],
+          "menu": [
+            1862,
+            1383,
+            1395,
+            1365,
+            1381,
+            1376
+          ],
+          "layout": [
+            377,
+            318,
+            370,
+            346,
+            314,
+            327
+          ],
+          "fcp": [
+            1612,
+            1064,
+            1100,
+            1080,
+            1060,
+            1048
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "7ec6cc1aff",
+          "medians": {
+            "lcp": 1098,
+            "menu": 1382,
+            "layout": 336.5
+          }
+        },
+        "onlybrand": {
+          "lcp": [
+            1084,
+            1188,
+            1176,
+            1192,
+            1092,
+            1168
+          ],
+          "menu": [
+            1423,
+            1440,
+            1418,
+            1430,
+            1385,
+            1435
+          ],
+          "layout": [
+            302,
+            405,
+            365,
+            396,
+            344,
+            394
+          ],
+          "fcp": [
+            1052,
+            1156,
+            1144,
+            1160,
+            1060,
+            1136
+          ],
+          "cls": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "firstScreen": "7ec6cc1aff",
+          "medians": {
+            "lcp": 1172,
+            "menu": 1426.5,
+            "layout": 379.5
+          }
+        }
+      }
+    }
+  },
+  "lighthouseLab": {
+    "version": "12.8.2",
+    "rows": [
+      {
+        "name": "normal",
+        "run": 1,
+        "score": 96,
+        "lcp": 2648,
+        "fcp": 1410,
+        "cls": 0,
+        "tbt": 13,
+        "js": 91464,
+        "css": 20466,
+        "bytes": 372524,
+        "image": 253445,
+        "localLCP": 334,
+        "dcl": 0,
+        "layout": 666
+      },
+      {
+        "name": "cards",
+        "run": 1,
+        "score": 94,
+        "lcp": 2821,
+        "fcp": 1482,
+        "cls": 0,
+        "tbt": 125,
+        "js": 91464,
+        "css": 20493,
+        "bytes": 372549,
+        "image": 253445,
+        "localLCP": 372,
+        "dcl": 130,
+        "layout": 913
+      },
+      {
+        "name": "inline",
+        "run": 1,
+        "score": 91,
+        "lcp": 2822,
+        "fcp": 1200,
+        "cls": 0,
+        "tbt": 247,
+        "js": 91464,
+        "css": 0,
+        "bytes": 372646,
+        "image": 253445,
+        "localLCP": 453,
+        "dcl": 85,
+        "layout": 1062
+      },
+      {
+        "name": "cards",
+        "run": 2,
+        "score": 99,
+        "lcp": 2004,
+        "fcp": 1350,
+        "cls": 0,
+        "tbt": 14,
+        "js": 91464,
+        "css": 20493,
+        "bytes": 372549,
+        "image": 253445,
+        "localLCP": 336,
+        "dcl": 278,
+        "layout": 964
+      },
+      {
+        "name": "inline",
+        "run": 2,
+        "score": 97,
+        "lcp": 2585,
+        "fcp": 1200,
+        "cls": 0,
+        "tbt": 10,
+        "js": 91464,
+        "css": 0,
+        "bytes": 372646,
+        "image": 253445,
+        "localLCP": 359,
+        "dcl": 293,
+        "layout": 831
+      },
+      {
+        "name": "normal",
+        "run": 2,
+        "score": 92,
+        "lcp": 2872,
+        "fcp": 1469,
+        "cls": 0,
+        "tbt": 182,
+        "js": 91464,
+        "css": 20466,
+        "bytes": 372524,
+        "image": 253445,
+        "localLCP": 426,
+        "dcl": 126,
+        "layout": 1180
+      },
+      {
+        "name": "inline",
+        "run": 3,
+        "score": 97,
+        "lcp": 2594,
+        "fcp": 1200,
+        "cls": 0,
+        "tbt": 19,
+        "js": 91464,
+        "css": 0,
+        "bytes": 372646,
+        "image": 253445,
+        "localLCP": 340,
+        "dcl": 268,
+        "layout": 883
+      },
+      {
+        "name": "normal",
+        "run": 3,
+        "score": 97,
+        "lcp": 2585,
+        "fcp": 1350,
+        "cls": 0,
+        "tbt": 10,
+        "js": 91464,
+        "css": 20466,
+        "bytes": 372524,
+        "image": 253445,
+        "localLCP": 398,
+        "dcl": 334,
+        "layout": 1130
+      },
+      {
+        "name": "cards",
+        "run": 3,
+        "score": 96,
+        "lcp": 2680,
+        "fcp": 1350,
+        "cls": 0,
+        "tbt": 16,
+        "js": 91464,
+        "css": 20493,
+        "bytes": 372549,
+        "image": 253445,
+        "localLCP": 287,
+        "dcl": 215,
+        "layout": 598
+      }
+    ]
+  }
+}
