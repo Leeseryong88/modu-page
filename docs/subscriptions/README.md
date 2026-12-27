@@ -48,6 +48,8 @@
 
 Firestore의 `tossTestRuns`와 `tossTestSystem/cron`은 서버 전용이다. API는 관리자별 결과와 주문번호만 전달하며, 카드번호·인증번호를 받지 않는다. 비밀값이나 일회용 인증 링크를 로그, 이슈, 스크린샷에 넣지 않는다. 기존 Firestore의 기본 차단 규칙을 사용하며 새 복합 색인은 필요 없다.
 
+토스 테스트 키의 대한민국 접근 정책을 유지하기 위해 결제 테스트와 Cron 함수를 Vercel 서울 리전(`icn1`)에 지정한다. `API_KEY_ACCESS_DENIED`가 발생하면 해당 배포의 함수 실행 리전과 상점의 API 키 접근 정책을 확인한다.
+
 [토스 테스트 결제창 안내](https://docs.tosspayments.com/guides/v2/billing/integration) · [Vercel Cron 관리](https://vercel.com/docs/cron-jobs/manage-cron-jobs)
 
 ## 토스페이먼츠 실결제 연결 전에 할 일

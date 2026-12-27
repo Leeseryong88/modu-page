@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "src/app/api/admin/toss-test/route.ts": { "regions": ["icn1"] },
+    "src/app/api/admin/toss-test/return/route.ts": { "regions": ["icn1"] },
+    "src/app/api/cron/toss-test/route.ts": { "regions": ["icn1"] }
+  },
   "crons": [
     { "path": "/api/cron/toss-test", "schedule": "*/5 * * * *" }
   ]
