@@ -49,8 +49,10 @@ try {
   assert.match(await page.title(), /이즈마이페이지 .*코딩 없이 만드는 나만의 홈페이지/);
   assert.equal(
     (await page.locator("h1").first().innerText()).replace(/\s/g, ""),
-    "코딩없이만드는나만의홈페이지",
+    "내이름이브랜드가되는곳",
   );
+  assert.match(await page.locator(".mp-intro p").first().innerText(), /가입 전에 내 사진으로 먼저 확인해 보세요/);
+  assert.match(await page.locator('meta[property="og:image"]').getAttribute("content"), /\/images\/ismypage-share-v1\.jpg$/);
   await page.locator(".modu-header .modu-logo svg use").waitFor({ state: "attached" });
   await page.waitForFunction(
     () => document.querySelector(".modu-header .modu-logo svg use")?.getBBox().width > 40,
