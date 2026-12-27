@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { TestAction, TestStage, TestView } from "@/lib/toss-test";
 import { admin, AppError } from "./firebase";
 import { isOperator } from "./subscriptions";
+import { POLICY } from "@/lib/subscription";
 import {
   issueTestKey,
   removeTestKey,
@@ -20,26 +21,42 @@ type Run = Omit<TestView, "registered" | "cronAt"> & {
   paymentKey?: string;
   pendingUntil?: number;
 };
-const runRef = (uid: string) => admin().db.collection("tossTestRuns").doc(uid);
+// The operator console only passes a UID. The member endpoint always binds
+// the verified session UID to its own collection, even for an operator.
+type Subject = string | { member: string };
+const runRef = (subject: Subject) =>
+  typeof subject === "string"
+    ? admin().db.collection("tossTestRuns").doc(subject)
+    : admin().db.collection("memberTestCheckouts").doc(subject.member);
 const heartbeat = () => admin().db.doc("tossTestSystem/cron");
 const empty: Run = { stage: "empty", version: 0, updated: null, due: null, orderId: null, error: null };
 function conflict(): never {
   throw new AppError(409, "처리 상태가 바뀌었어요. 새로고침 후 다시 확인해 주세요.");
 }
 
-async function update(uid: string, change: (s: Run) => Run) {
-  if (!isOperator(uid)) throw new AppError(403, "운영 관리자만 이용할 수 있어요.");
+async function update(uid: Subject, change: (s: Run) => Run, requireActive = false) {
+  if (typeof uid === "string" && !isOperator(uid)) throw new AppError(403, "운영 관리자만 이용할 수 있어요.");
   const ref = runRef(uid);
   return admin().db.runTransaction(async (tx) => {
     const before = ((await tx.get(ref)).data() as Run | undefined) ?? empty;
+    if (typeof uid !== "string" && requireActive) {
+      const db = admin().db;
+      const [sub, agreement] = await tx.getAll(
+        db.doc("subscriptions/" + uid.member),
+        db.doc("agreements/" + uid.member),
+      );
+      if (sub.get("suspended") || agreement.get("version") !== POLICY)
+        throw new AppError(403, "구독 상태와 약관 동의를 확인해 주세요.");
+    }
     const next = { ...change(before), version: before.version + 1, updated: Date.now() };
     tx.set(ref, next);
     return next;
   });
 }
 
-export async function readTest(uid: string): Promise<TestView> {
-  const [snap, cron] = await admin().db.getAll(runRef(uid), heartbeat());
+export async function readTest(uid: Subject): Promise<TestView> {
+  const [snap, cron] =
+    typeof uid === "string" ? await admin().db.getAll(runRef(uid), heartbeat()) : [await runRef(uid).get()];
   const s = (snap.data() as Run | undefined) ?? empty;
   const { version, orderId, updated, due, error } = s;
   let stage = s.stage;
@@ -56,31 +73,41 @@ export async function readTest(uid: string): Promise<TestView> {
     due,
     error,
     registered: !!s.billingKey,
-    cronAt: cron.data()?.at ?? null,
+    cronAt: cron?.data()?.at ?? null,
   };
 }
 
-export async function beginTest(uid: string, version: number) {
+export async function beginTest(uid: Subject, version: number) {
   const { clientKey } = testConfig();
   const customerKey = randomUUID();
-  await update(uid, (s) => {
-    if (s.billingKey || s.version !== version) conflict();
-    return { ...empty, stage: "registering", customerKey, pendingUntil: Date.now() + 15 * 60000 };
-  });
+  await update(
+    uid,
+    (s) => {
+      if (s.billingKey || s.version !== version) conflict();
+      if (typeof uid !== "string" && s.stage === "registering" && s.updated && Date.now() - s.updated < 5000)
+        throw new AppError(429, "잠시 후 다시 시도해 주세요.");
+      return { ...empty, stage: "registering", customerKey, pendingUntil: Date.now() + 15 * 60000 };
+    },
+    true,
+  );
   return { clientKey, customerKey };
 }
 
-export async function finishTest(uid: string, customerKey: string, authKey: string) {
-  const pending = await update(uid, (s) => {
-    if (
-      s.stage !== "registering" ||
-      s.customerKey !== customerKey ||
-      !s.pendingUntil ||
-      s.pendingUntil < Date.now()
-    )
-      throw new AppError(409, "등록 요청이 만료됐어요. 다시 등록해 주세요.");
-    return { ...s, pendingUntil: 0 };
-  });
+export async function finishTest(uid: Subject, customerKey: string, authKey: string) {
+  const pending = await update(
+    uid,
+    (s) => {
+      if (
+        s.stage !== "registering" ||
+        s.customerKey !== customerKey ||
+        !s.pendingUntil ||
+        s.pendingUntil < Date.now()
+      )
+        throw new AppError(409, "등록 요청이 만료됐어요. 다시 등록해 주세요.");
+      return { ...s, pendingUntil: 0 };
+    },
+    true,
+  );
   let billingKey: string;
   try {
     billingKey = await issueTestKey(customerKey, authKey);
@@ -134,10 +161,28 @@ function transition(s: Run, action: Action, version: number): Run {
   return conflict();
 }
 
-export async function actOnTest(uid: string, action: Action, version: number) {
+export async function actOnTest(uid: Subject, action: Action, version: number) {
   testConfig();
+  if (typeof uid !== "string" && action === "schedule") conflict();
   // Claim before external I/O. Manual actions, duplicate callbacks and cron all compete on this version.
-  const job = await update(uid, (s) => transition(s, action, version));
+  const job = await update(
+    uid,
+    (s) => {
+      if (
+        typeof uid !== "string" &&
+        action === "charge" &&
+        s.updated &&
+        ["failed", "refunded"].includes(s.stage) &&
+        Date.now() - s.updated < 30000
+      )
+        throw new AppError(429, "다시 결제하려면 30초 후에 시도해 주세요.");
+      if (typeof uid !== "string" && action === "charge" && s.stage === "scheduled") {
+        return transition({ ...s, stage: "ready", due: null }, action, version);
+      }
+      return transition(s, action, version);
+    },
+    action === "charge" || action === "cron",
+  );
   if (action === "schedule" || action === "stop") return;
   const commit = (result: Run) => update(uid, (s) => (job.version === s.version ? result : conflict()));
   let next: Run;
@@ -205,7 +250,32 @@ export async function runTestCron() {
       }
     }),
   );
-  const result = { at, due: due.size, failed: outcomes.filter((r) => r.status === "rejected").length };
+  const members = await admin()
+    .db.collection("memberTestCheckouts")
+    .where("due", ">", 0)
+    .where("due", "<=", at)
+    .limit(8)
+    .get();
+  const results = await Promise.allSettled(
+    members.docs.map(async (doc) => {
+      const subject = { member: doc.id };
+      const version = doc.get("version");
+      try {
+        if (!doc.get("consentAt") || doc.get("policy") !== POLICY || at - doc.get("due") > 86400000)
+          return await actOnTest(subject, "stop", version);
+        await actOnTest(subject, "cron", version);
+      } catch (e) {
+        if (e instanceof AppError && e.status === 409) return;
+        if (e instanceof AppError && e.status === 403) return await actOnTest(subject, "stop", version);
+        throw e;
+      }
+    }),
+  );
+  const result = {
+    at,
+    due: due.size + members.size,
+    failed: [...outcomes, ...results].filter((r) => r.status === "rejected").length,
+  };
   await heartbeat().set(result);
   return result;
 }

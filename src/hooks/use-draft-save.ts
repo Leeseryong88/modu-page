@@ -100,8 +100,8 @@ export function useDraftSave(
   }, []);
 
   const save = useCallback(
-    async (publish = false, trial?:string) => {
-      if (lock.current || recovery || failure?.conflict || (!publish && !dirty)) return false;
+    async (publish = false, trial?:string, beforeCheckout=false) => {
+      if (lock.current || recovery || failure?.conflict || (!publish && !dirty && !beforeCheckout)) return false;
       const parsed = contentSchema.safeParse(content);
       if (!parsed.success) {
         setFailure({

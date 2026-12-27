@@ -20,6 +20,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 export function Pricing() {
+  const sandbox = process.env.MODU_TOSS_MODE === "test";
   const monthly = PRICE.toLocaleString("ko-KR") + "원";
   return (
     <Shell>
@@ -27,10 +28,9 @@ export function Pricing() {
         <span className="mp-kicker">요금제</span>
         <h1>
           제작은 언제나 무료,
-          <br />
-          첫 공개도 한 달간 무료예요.
+          <br />첫 공개도 한 달간 무료예요.
         </h1>
-        <p>카드 등록 없이 시작하세요. 무료 한 달은 처음 공개한 날부터 계산해요.</p>
+        <p>카드 없이 만들고 저장하세요. 무료 한 달은 처음 공개한 날부터 계산해요.</p>
       </header>
       <section className="mp-price" aria-label="요금 비교">
         <article>
@@ -71,16 +71,28 @@ export function Pricing() {
               </li>
             ))}
           </ul>
-          <Link className="mp-primary" href="/dashboard/editor?step=5">
-            첫 공개 준비하기 <ArrowUpRight />
+          <Link
+            className="mp-primary"
+            href={sandbox ? "/dashboard/subscription/checkout" : "/dashboard/editor?step=5"}
+          >
+            {sandbox ? "구독 및 결제 확인하기" : "첫 공개 준비하기"} <ArrowUpRight />
           </Link>
         </article>
       </section>
       <aside className="mp-info">
-        <strong>지금은 한 달이 지나도 자동 결제되지 않아요.</strong>
-        <p>
-          유료 결제는 준비 중이에요. 체험이 끝나면 홈페이지는 비공개로 바뀌고 작성한 글과 사진은 그대로 남아요.
-        </p>
+        <strong>
+          {sandbox
+            ? "지금은 테스트 모드예요. 실제 요금은 청구되지 않아요."
+            : "지금은 한 달이 지나도 자동 결제되지 않아요."}
+        </strong>
+        {sandbox && (
+          <p>
+            토스페이먼츠에서 테스트 카드를 등록하고 첫 공개를 완료하면 한 달 뒤 19,800원 테스트 승인을 한 번
+            요청해요. 카드 없이 무료 기간만 이용할 수도 있어요.
+          </p>
+        )}
+        <p>무료 기간이 끝나면 홈페이지는 비공개로 바뀌고 작성한 글과 사진은 그대로 남아요.</p>
+        {sandbox&&<Link href="/dashboard/subscription/checkout?preview=1" style={{display:"inline-flex",alignItems:"center",minHeight:44,fontWeight:650,textDecoration:"underline",textUnderlineOffset:4}}>한 달 뒤 19,800원 결제 미리 체험하기</Link>}
       </aside>
       <section className="mp-copy">
         <h2>언제부터 요금을 내나요?</h2>
@@ -171,7 +183,7 @@ const policies = {
       ],
       [
         "구독과 고객 지원",
-        "구독과 공개 권한 관리, 민원 처리를 위해 시작·종료·해지 시각, 처리 이력 및 고객이 보낸 상담 내용을 사용합니다. 결제 연결 전에는 카드번호나 결제 비밀번호를 수집하지 않습니다. 실제 결제 도입 전 처리 항목과 결제업체를 추가 안내합니다.",
+        "구독과 공개 권한 관리, 민원 처리를 위해 시작·종료·해지 시각, 처리 이력 및 고객이 보낸 상담 내용을 사용합니다. 테스트 결제수단은 토스페이먼츠 등록창에서 처리합니다. 모두페이지는 카드번호나 결제 비밀번호를 직접 받지 않으며, 테스트 고객 식별자와 결제수단 연결 정보, 주문번호 및 처리 결과를 관리합니다. 등록을 해제하면 연결 정보를 삭제합니다.",
       ],
       [
         "보유 기간 및 파기",

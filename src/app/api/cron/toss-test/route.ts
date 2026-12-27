@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { noStore, errorResponse } from "@/lib/server/http";
 import { runTestCron } from "@/lib/server/toss-test";
 
-export const maxDuration = 120;
+export const maxDuration = 180;
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   const expected = Buffer.from("Bearer " + secret);

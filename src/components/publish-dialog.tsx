@@ -28,6 +28,7 @@ export function PublishDialog({
   share,
   preview,
   submit,
+  checkout,
   feedback,
   focusField,
   samples,
@@ -52,6 +53,7 @@ export function PublishDialog({
   share: () => void;
   preview: () => void;
   submit: (trial?: string) => void;
+  checkout: () => void;
   feedback: ReactNode;
   focusField: (path: string) => void;
 }) {
@@ -59,6 +61,8 @@ export function PublishDialog({
   const [problem, setProblem] = useState("");
   const [retry, setRetry] = useState(0);
   const [trial, setTrial] = useState(false);
+  const [noCard, setNoCard] = useState(false);
+  const useCheckout = info?.canStart && info.checkout && !noCard;
   useEffect(() => {
     let live = true;
     api<Summary>("/api/subscription")
@@ -76,7 +80,8 @@ export function PublishDialog({
     };
   }, [retry]);
   const allowed =
-    info && (info.canStart ? trial : ["paid", "trial", "legacy", "support"].includes(info.state));
+    info &&
+    (info.canStart ? useCheckout || trial : ["paid", "trial", "legacy", "support"].includes(info.state));
   const [reviewed, setReviewed] = useState(false);
   const moving = useRef(false);
   function follow(visit: () => void) {
@@ -267,7 +272,14 @@ export function PublishDialog({
                   공개에 성공한 날부터 계정당 한 번 이용해요. 체험 중 해지하면 즉시 비공개가 돼요. 이후 요금은
                   월 19,800원(부가세 포함)입니다.
                 </p>
-                <p>지금은 결제 준비 중이에요. 자동 청구 없이 한 달 뒤 비공개로 바뀌며 초안은 남아요.</p>
+                {useCheckout ? (
+                  <p>
+                    초안을 저장하고 토스페이먼츠에서 테스트 카드를 등록해요. 다음 화면에서 최종 확인하면
+                    공개돼요. 실제 청구는 없어요.
+                  </p>
+                ) : (
+                  <p>자동 청구 없이 한 달 뒤 비공개로 바뀌며 초안은 남아요.</p>
+                )}
                 <a href="/service/pricing" target="_blank" rel="noopener">
                   요금제
                 </a>{" "}
@@ -275,10 +287,25 @@ export function PublishDialog({
                 <a href="/service/refunds" target="_blank" rel="noopener">
                   해지·환불 규정
                 </a>
-                <label>
-                  <input type="checkbox" checked={trial} onChange={(e) => setTrial(e.target.checked)} />
-                  무료 구독 조건을 확인하고 시작합니다.
-                </label>
+                {info.checkout && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={noCard}
+                      onChange={(e) => {
+                        setNoCard(e.target.checked);
+                        setTrial(false);
+                      }}
+                    />
+                    카드 등록 없이 무료 기간만 이용할게요.
+                  </label>
+                )}
+                {!useCheckout && (
+                  <label>
+                    <input type="checkbox" checked={trial} onChange={(e) => setTrial(e.target.checked)} />
+                    무료 구독 조건을 확인하고 시작합니다.
+                  </label>
+                )}
               </>
             ) : (
               <>
@@ -299,8 +326,16 @@ export function PublishDialog({
           {feedback}
           <Button
             className="full-width"
-            onClick={() => submit(info?.canStart ? POLICY : undefined)}
-            disabled={!allowed || busy || saving || (requiresReview && !reviewed)}
+            onClick={() => (useCheckout ? checkout() : submit(info?.canStart ? POLICY : undefined))}
+            disabled={
+              !allowed ||
+              busy ||
+              saving ||
+              (requiresReview && !reviewed) ||
+              (!!useCheckout &&
+                !site.slug &&
+                (checking || (slugResult?.value === slug && !slugResult.available)))
+            }
           >
             {busy
               ? "공개 중…"
@@ -309,7 +344,9 @@ export function PublishDialog({
                 : !info
                   ? "구독 확인 중…"
                   : info.canStart
-                    ? "무료 구독 시작하고 공개"
+                    ? useCheckout
+                      ? "구독 및 결제 확인으로 이동"
+                      : "무료 구독 시작하고 공개"
                     : !allowed
                       ? "구독 확인 필요"
                       : site.status === "published"

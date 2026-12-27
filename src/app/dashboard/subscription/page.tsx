@@ -5,6 +5,7 @@ import { api } from "@/lib/api-client";
 import { dateK, labels, type Summary } from "@/lib/subscription";
 import { DashboardNav } from "@/components/dashboard-nav";
 import { SiteHeader } from "@/components/site-header";
+import { PaymentMethod } from "./payment-method";
 
 export default function SubscriptionPage() {
   const [data, setData] = useState<Summary>(),
@@ -83,14 +84,14 @@ export default function SubscriptionPage() {
                     : data.state === "suspended"
                       ? "고객센터에 문의해 주세요."
                       : data.state === "trial"
-                        ? "카드를 등록하지 않았어요. 무료 기간이 끝나면 청구 없이 비공개로 바뀌어요."
+                        ? "무료 기간 동안 공개할 수 있어요. 기간이 끝나면 실제 청구 없이 비공개로 바뀌어요."
                         : data.state === "paid"
                           ? data.renew
                             ? "다음 결제 예정 금액은 19,800원이에요."
                             : "다음 결제는 없어요. 결제한 기간이 끝나면 비공개로 바뀌어요."
                           : data.state === "support"
                             ? "지원 기간 동안 별도 결제 없이 공개할 수 있어요."
-                            : "미리보기와 초안 편집은 무료예요. 현재 신규 유료 결제는 준비 중입니다."}
+                            : "미리보기와 초안 편집은 무료예요. 실결제는 아직 시작하지 않았어요."}
               </p>
               {data.start && data.end && (
                 <dl>
@@ -98,7 +99,7 @@ export default function SubscriptionPage() {
                   <dd>{dateK(data.start)}</dd>
                   <dt>{data.renew ? "다음 결제" : "이용 종료"}</dt>
                   <dd>{dateK(data.end)}</dd>
-                  <dt>자동 결제</dt>
+                  <dt>실제 자동결제</dt>
                   <dd>{data.renew ? "매월 19,800원" : "없음"}</dd>
                 </dl>
               )}
@@ -169,6 +170,7 @@ export default function SubscriptionPage() {
                 </section>
               )}
             </section>
+            {data.checkout && <PaymentMethod key={data.version} canStart={data.canStart} />}
             {data.refund && (
               <section className="mp-card">
                 <h2>

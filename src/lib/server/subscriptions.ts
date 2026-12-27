@@ -13,6 +13,7 @@ import {
 } from "@/lib/subscription";
 import type { SiteRecord } from "@/lib/schema";
 import { admin, AppError } from "./firebase";
+import { testConfig } from "./toss-test-api";
 
 export const isOperator = (uid: string) =>
   !!uid &&
@@ -56,10 +57,18 @@ export function record(
   });
 }
 // Called only after validation and all other reads, in the publish transaction.
-export async function publishAccess(tx: Transaction, uid: string, site: SiteRecord, trial?: string) {
+export async function publishAccess(
+  tx: Transaction,
+  uid: string,
+  site: SiteRecord,
+  trial?: string,
+  checkoutVersion?: number,
+) {
   const s = ((await tx.get(ref(uid))).data() as Subscription) ?? empty;
   const now = Date.now(),
     state = access(s, site, now);
+  if (checkoutVersion !== undefined && !["free", "cancelled", "expired"].includes(state))
+    throw new AppError(409, "구독 상태가 바뀌었어요. 구독 관리에서 확인해 주세요.");
   if (state === "legacy") return;
   if (state === "suspended") throw new AppError(403, "공개가 제한된 계정이에요. 고객센터에 문의해 주세요.");
   if (state === "paid" || state === "trial" || state === "support") return s.end!;
@@ -69,6 +78,30 @@ export async function publishAccess(tx: Transaction, uid: string, site: SiteReco
       "공개하려면 구독이 필요해요. 구독 관리에서 확인해 주세요. 초안은 계속 만들 수 있어요.",
     );
   const end = monthAfter(now);
+  if (checkoutVersion !== undefined) {
+    testConfig();
+    const checkout = admin().db.collection("memberTestCheckouts").doc(uid);
+    const card = await tx.get(checkout);
+    if (
+      !card.get("billingKey") ||
+      !card.get("customerKey") ||
+      card.get("version") !== checkoutVersion ||
+      !["ready", "refunded", "failed"].includes(card.get("stage"))
+    )
+      throw new AppError(409, "카드 등록 상태를 다시 확인해 주세요.");
+    // This schedules one sandbox approval only. Never write a paid receipt
+    // or production billing consent from test data.
+    tx.update(checkout, {
+      stage: "scheduled",
+      orderId: null,
+      error: null,
+      due: end,
+      policy: POLICY,
+      consentAt: now,
+      version: checkoutVersion + 1,
+      updated: now,
+    });
+  }
   record(
     tx,
     uid,
@@ -76,7 +109,15 @@ export async function publishAccess(tx: Transaction, uid: string, site: SiteReco
     uid,
     "무료 구독 시작",
     "",
-    { policy: POLICY, start: now, end, price: PRICE, charge: 0, recurringConsent: false },
+    {
+      policy: POLICY,
+      start: now,
+      end,
+      price: PRICE,
+      charge: 0,
+      recurringConsent: false,
+      testCheckout: checkoutVersion !== undefined,
+    },
   );
   return end;
 }
@@ -140,6 +181,7 @@ export async function summary(uid: string) {
 // The account view only needs the member-facing fields, including after a mutation.
 export async function memberSummary(uid: string): Promise<Summary> {
   const { uid: owner, refund, ...data } = await summary(uid);
+  if (process.env.MODU_TOSS_MODE === "test") data.checkout = true;
   if (owner !== uid) throw new AppError(403, "회원 정보를 확인해 주세요.");
   if (!refund) return data;
   const { status, amount, requested, answer } = refund;
@@ -174,6 +216,13 @@ export async function change(uid: string, actor: string, input: Change) {
     if (s.version !== version) throw new AppError(409, "상태가 바뀌었어요. 새로고침 후 다시 확인해 주세요.");
     const state = access({ ...s, suspended: false }, site, now);
     const conflict = () => new AppError(409, "현재 상태에서는 처리할 수 없어요. 최신 상태를 확인해 주세요.");
+    if (action === "cancel" || action === "suspend" || action === "grant") {
+      const checkout = db.collection("memberTestCheckouts").doc(uid);
+      const test = await tx.get(checkout);
+      if (test.get("stage") === "scheduled") {
+        tx.update(checkout, { stage: "ready", due: null, version: test.get("version") + 1, updated: now });
+      }
+    }
     const hide = () => {
       if (site?.status === "published" && site.slug) {
         tx.delete(db.doc("publicSites/" + site.slug));

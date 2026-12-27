@@ -1,3 +1,18 @@
+declare global {
+  interface Window {
+    TossPayments?: (key: string) => {
+      payment(options: { customerKey: string }): {
+        requestBillingAuth(options: {
+          method: "CARD";
+          successUrl: string;
+          failUrl: string;
+          windowTarget: "self";
+        }): Promise<void>;
+      };
+    };
+  }
+}
+
 export type TestStage =
   | "empty"
   | "registering"

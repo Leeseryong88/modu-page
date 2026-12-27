@@ -2,6 +2,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { admin } from "@/lib/server/firebase";
 import { actOnTest, beginTest, finishTest, readTest, runTestCron } from "@/lib/server/toss-test";
 import { GET } from "@/app/api/cron/toss-test/route";
+import { agree, change, memberSummary } from "@/lib/server/subscriptions";
+import { saveSite } from "@/lib/server/sites";
+import { POLICY, monthAfter } from "@/lib/subscription";
+import { EMPTY_CONTENT } from "@/lib/schema";
 
 let uid: string;
 const mock = vi.fn();
@@ -51,6 +55,88 @@ async function register() {
   expect(JSON.stringify(info)).not.toMatch(/billingKey|paymentKey|customerKey|private-mock-key/);
   return info;
 }
+
+async function checkoutFixture() {
+  const buyer = crypto.randomUUID();
+  const subject = { member: buyer };
+  const db = admin().db;
+  await agree(buyer);
+  const hero = { id: crypto.randomUUID(), width: 400, height: 600 };
+  await db.doc("sites/" + buyer + "/media/" + hero.id).set({ state: "ready", image: hero });
+  const content = {
+    ...EMPTY_CONTENT,
+    name: "스튜디오",
+    tagline: "사진 촬영",
+    industry: "기타" as const,
+    hero,
+  };
+  const slug = "mp-" + buyer.slice(0, 10);
+  const draft = await saveSite(buyer, content, 0, undefined, slug);
+  const start = await beginTest(subject, 0);
+  mock.mockResolvedValueOnce(
+    Response.json({ customerKey: start.customerKey, billingKey: "member-test-only" }),
+  );
+  await finishTest(subject, start.customerKey, "test-auth");
+  const card = await readTest(subject);
+  const publish = (version: number) =>
+    saveSite(buyer, content, draft.revision, slug, undefined, undefined, false, undefined, POLICY, version);
+  return { buyer, subject, db, card, publish, slug, ref: db.doc("memberTestCheckouts/" + buyer) };
+}
+
+it("회원 결제는 등록과 공개를 분리하고, 예약은 처음 공개할 때만 생성되며 해지와 동시에 취소된다", async () => {
+  const { buyer, subject, db, card, publish, slug } = await checkoutFixture();
+  expect((await memberSummary(buyer)).state).toBe("free");
+  expect(card.due).toBeNull();
+  expect((await db.doc("tossTestRuns/" + buyer).get()).exists).toBe(false);
+  await expect(publish(card.version - 1)).rejects.toMatchObject({ status: 409 });
+  expect((await db.doc("publicSites/" + slug).get()).exists).toBe(false);
+  const saved = await publish(card.version);
+  const trial = await memberSummary(buyer);
+  expect(trial.state).toBe("trial");
+  expect(trial.renew).toBe(false);
+  expect(saved.accessUntil).toBe(monthAfter(trial.start!));
+  const booked = await readTest(subject);
+  expect(booked.due).toBe(saved.accessUntil);
+  await change(buyer, buyer, { action: "cancel", version: trial.version, note: "" });
+  expect((await readTest(subject)).due).toBeNull();
+  expect((await db.doc("sites/" + buyer).get()).get("status")).toBe("private");
+  expect((await db.doc("publicSites/" + slug).get()).exists).toBe(false);
+  await expect(actOnTest(subject, "cron", booked.version)).rejects.toMatchObject({ status: 409 });
+  expect(mock).toHaveBeenCalledTimes(1);
+});
+
+it("회원 첫 달 만료 시 예약을 한 번만 처리하고 테스트 승인을 실제 결제 기록에 반영하지 않는다", async () => {
+  const { buyer, subject, card, publish, db, ref } = await checkoutFixture();
+  await publish(card.version);
+  await ref.update({ due: Date.now() - 5 });
+  mock.mockImplementationOnce(async (_url, init) => Response.json(payment(JSON.parse(init.body).orderId)));
+  expect((await runTestCron()).failed).toBe(0);
+  await runTestCron();
+  expect(mock).toHaveBeenCalledTimes(2);
+  const result = await readTest(subject);
+  expect(result.stage).toBe("paid");
+  expect(result.due).toBeNull();
+  expect((await memberSummary(buyer)).plan).toBe("trial");
+  expect((await db.doc("billingOrders/" + result.orderId).get()).exists).toBe(false);
+  expect(JSON.stringify(result)).not.toContain("member-test-only");
+});
+
+it("미리 결제와 만료 예약을 중복 처리하지 않으며 승인 취소가 공개 기간을 바꾸지 않는다", async () => {
+  const { buyer, subject, card, publish } = await checkoutFixture();
+  const saved = await publish(card.version);
+  const booked = await readTest(subject);
+  mock.mockImplementationOnce(async (_url, init) => Response.json(payment(JSON.parse(init.body).orderId)));
+  await actOnTest(subject, "charge", booked.version);
+  await expect(actOnTest(subject, "charge", booked.version)).rejects.toMatchObject({ status: 409 });
+  const result = await readTest(subject);
+  expect(result.due).toBeNull();
+  mock.mockResolvedValueOnce(
+    Response.json({ ...payment(result.orderId!), status: "CANCELED", balanceAmount: 0 }),
+  );
+  await actOnTest(subject, "refund", result.version);
+  expect((await readTest(subject)).stage).toBe("refunded");
+  expect((await memberSummary(buyer)).end).toBe(saved.accessUntil);
+});
 
 it("관리자 등록과 예약 취소, Cron 중복 실행, 전액 취소 및 등록 해제는 실제 구독과 독립", async () => {
   await expect(beginTest("non-admin", 0)).rejects.toMatchObject({ status: 403 });

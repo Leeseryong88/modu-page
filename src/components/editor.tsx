@@ -5,6 +5,7 @@ import { StudioGuide } from "./studio-guide";
 import { remainingExamples } from "@/lib/sample-review";
 import type { ReviewRequest } from "./studio-review";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Undo2,
   Redo2,
@@ -184,6 +185,7 @@ function EditorWorkspace({
   const lastChange = useRef({ key: "", time: 0 });
   const inputTime = useRef(0);
   const fileDrop = useRef<((files: File[]) => void) | null>(null);
+  const router = useRouter();
   const confirmedLeave = useRef(false);
   const returnFocus = useRef<HTMLElement | null>(null);
   const canvas = useRef<HTMLDivElement>(null);
@@ -557,7 +559,7 @@ function EditorWorkspace({
     if (!slug && !site.slug) setSlug(suggestedAddress(content.name, crypto.randomUUID()));
     setPublishOpen(true);
   }
-  async function publish(trial?:string) {
+  async function publish(trial?:string, checkout=false) {
     const found = [...inputIssues(content), ...publishIssues(content)];
     const message = slugError(slug);
     if (message) found.push({ path: "slug", message, step: 4 });
@@ -565,6 +567,17 @@ function EditorWorkspace({
     setError("");
     if (found.length) {
       setError("공개 전에 입력 내용을 확인해 주세요.");
+      return;
+    }
+    if (checkout) {
+      if (uploads || draft.recovery || failure?.conflict || saving || offline) {
+        setError("사진 업로드와 초안 저장 상태를 확인해 주세요.");
+        return;
+      }
+      // A suggested address may have been filled in without marking the draft dirty.
+      if (!(await draft.save(false,undefined,true))) return;
+      draft.discardBackup();
+      router.push("/dashboard/subscription/checkout?revision=" + (site.revision + 1));
       return;
     }
     if (await draft.save(true,trial)) {
@@ -1167,6 +1180,7 @@ function EditorWorkspace({
             requestAnimationFrame(() => canvas.current?.scrollTo({ top: 0 }));
           }}
           submit={(trial) => void publish(trial)}
+          checkout={() => void publish(undefined,true)}
           feedback={feedback}
           focusField={focusField}
           samples={samples}

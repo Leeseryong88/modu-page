@@ -15,7 +15,7 @@ export async function getSite(uid: string): Promise<SiteRecord> {
   const snapshot = await admin().db.doc(`sites/${uid}`).get();
   return snapshot.exists ? effective(snapshot.data() as SiteRecord) : freshSite(uid);
 }
-export async function saveSite(uid: string, content: SiteContent, revision: number, publishSlug?: string, draftSlug?: string, sample?:string | null, personalized=false, restore?: SavedVersion, trial?:string): Promise<SiteRecord> {
+export async function saveSite(uid: string, content: SiteContent, revision: number, publishSlug?: string, draftSlug?: string, sample?:string | null, personalized=false, restore?: SavedVersion, trial?:string,checkoutVersion?:number): Promise<SiteRecord> {
   const { db } = admin();
   if(restore && publishSlug!==undefined) throw new AppError(400,"이전 버전은 초안으로만 복원할 수 있어요.");
   if (publishSlug !== undefined) {
@@ -48,7 +48,7 @@ export async function saveSite(uid: string, content: SiteContent, revision: numb
     for (const doc of retainedDocs) {
       if (required.has(doc.id) && doc.data()?.state !== "ready") throw new AppError(400, "사진 등록이 완료되지 않았어요. 사진을 다시 등록해주세요.");
     }
-    const until = publishSlug!==undefined ? await publishAccess(tx,uid,site,trial) : undefined;
+    const until = publishSlug!==undefined ? await publishAccess(tx,uid,site,trial,checkoutVersion) : undefined;
     const now = new Date().toISOString();
     const updated: SiteRecord = { ...site, ownerId: uid, draft: content, draftSlug: publishSlug ?? site.slug ?? draftSlug ?? site.draftSlug ?? "", revision: site.revision + 1, savedAt: now };
     if (sample) {

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { GET as cron } from "@/app/api/cron/toss-test/route";
+import { GET as memberReturn } from "@/app/api/subscription/checkout/return/route";
+import { POST as memberAction } from "@/app/api/subscription/checkout/route";
 import { GET as callback } from "@/app/api/admin/toss-test/return/route";
 import { POST } from "@/app/api/admin/toss-test/route";
 import {
@@ -12,6 +14,26 @@ import {
 } from "@/lib/server/toss-test-api";
 
 const url = "http://localhost:3000/api/admin/toss-test";
+it("회원 결제 복귀 주소와 인증 코드는 관리자 영역과 분리하고 공개 처리를 자동 실행하지 않는다", async () => {
+  const r = await memberReturn(
+    new NextRequest(
+      url +
+        "/return?authKey=one-time&customerKey=" +
+        crypto.randomUUID() +
+        "&revision=9&redirect=https://example.org",
+    ),
+  );
+  expect(r.headers.get("location")).toMatch(/\/dashboard\/subscription\/checkout\?revision=9&result=finish$/);
+  expect(r.headers.get("set-cookie")).toContain("Path=/api/subscription/checkout");
+  expect(r.headers.get("set-cookie")).toContain("HttpOnly");
+  expect(
+    (
+      await memberAction(
+        new NextRequest(url, { method: "POST", headers: { origin: "http://localhost:3000" } }),
+      )
+    ).status,
+  ).toBe(401);
+});
 const mock = vi.fn();
 const valid = {
   orderId: "mp_test_123",

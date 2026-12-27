@@ -11,20 +11,6 @@ import { PRICE } from "@/lib/subscription";
 import type { TestStage, TestAction, TestView, Registration } from "@/lib/toss-test";
 import "./billing.css";
 
-declare global {
-  interface Window {
-    TossPayments?: (key: string) => {
-      payment(options: { customerKey: string }): {
-        requestBillingAuth(options: {
-          method: "CARD";
-          successUrl: string;
-          failUrl: string;
-          windowTarget: "self";
-        }): Promise<void>;
-      };
-    };
-  }
-}
 const labels: Record<TestStage, string> = {
   empty: "카드를 등록해 주세요",
   registering: "카드 등록 대기",

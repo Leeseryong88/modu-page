@@ -63,6 +63,7 @@ export type Refund = {
   answer?: string;
 };
 export type Summary = {
+  checkout?: boolean;
   state: Access;
   version: number;
   end?: number;
