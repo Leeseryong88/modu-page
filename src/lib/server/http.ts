@@ -1,4 +1,5 @@
 import "server-only";
+import { POLICY } from "@/lib/subscription";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { SITE_ORIGIN } from "@/lib/brand";
@@ -9,11 +10,17 @@ export function assertOrigin(req: NextRequest) {
   if (!process.env.VERCEL) { allowed.add("http://localhost:3000"); allowed.add("http://127.0.0.1:3000"); }
   if (!origin || !allowed.has(origin)) throw new AppError(403, "허용되지 않은 요청이에요. 페이지를 새로고침해주세요.");
 }
-export async function requireUser(req: NextRequest) {
+export async function authenticate(req: NextRequest) {
   const token = req.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
   if (!token) throw new AppError(401, "로그인이 필요해요.");
   try { return await admin().auth.verifyIdToken(token, true); }
   catch (e) { if (e instanceof AppError) throw e; throw new AppError(401, "로그인 시간이 만료됐어요. 다시 로그인해주세요."); }
+}
+export async function requireUser(req:NextRequest) {
+  const user=await authenticate(req);
+  if((await admin().db.doc("agreements/"+user.uid).get()).data()?.version!==POLICY)
+    throw new AppError(403,"서비스 이용 동의가 필요해요. 새로고침 후 동의해 주세요.");
+  return user;
 }
 export async function jsonBody(req: NextRequest) {
   const body = await req.text();

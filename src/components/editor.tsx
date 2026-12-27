@@ -557,7 +557,7 @@ function EditorWorkspace({
     if (!slug && !site.slug) setSlug(suggestedAddress(content.name, crypto.randomUUID()));
     setPublishOpen(true);
   }
-  async function publish() {
+  async function publish(trial?:string) {
     const found = [...inputIssues(content), ...publishIssues(content)];
     const message = slugError(slug);
     if (message) found.push({ path: "slug", message, step: 4 });
@@ -567,7 +567,7 @@ function EditorWorkspace({
       setError("공개 전에 입력 내용을 확인해 주세요.");
       return;
     }
-    if (await draft.save(true)) {
+    if (await draft.save(true,trial)) {
       setPublishOpen(false);
       setSuccess(site.status === "published" ? "updated" : "published");
     }
@@ -618,7 +618,7 @@ function EditorWorkspace({
         <button
           onClick={() => {
             draft.clearFailure();
-            if (publishOpen && failure.publish) void publish();
+            if (publishOpen && failure.publish) setError("공개 조건을 확인한 뒤 아래 공개 버튼을 다시 눌러주세요.");
             else void draft.save();
           }}
         >
@@ -1166,7 +1166,7 @@ function EditorWorkspace({
             setSidebarOpen(false);
             requestAnimationFrame(() => canvas.current?.scrollTo({ top: 0 }));
           }}
-          submit={() => void publish()}
+          submit={(trial) => void publish(trial)}
           feedback={feedback}
           focusField={focusField}
           samples={samples}

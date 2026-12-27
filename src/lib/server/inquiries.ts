@@ -1,4 +1,5 @@
 import "server-only";
+import { inPeriod } from "@/lib/subscription";
 import { createHmac } from "node:crypto";
 import { FieldPath, type Query } from "firebase-admin/firestore";
 import { EMPTY_INQUIRY_STATS, type Inquiry, type InquiryInput, type InquiryStats, type InquiryStatus } from "@/lib/inquiries";
@@ -26,7 +27,7 @@ export async function submitInquiry(slug: string, input: InquiryInput) {
   const { db } = admin();
   return db.runTransaction(async tx => {
     const publicDoc = await tx.get(db.doc(`publicSites/${slug}`));
-    if (!publicDoc.exists) throw new AppError(404, "지금은 문의를 접수할 수 없는 홈페이지예요.");
+    if (!publicDoc.exists || !inPeriod(publicDoc.data() as PublicSite)) throw new AppError(404, "지금은 문의를 접수할 수 없는 홈페이지예요.");
     const site = publicDoc.data() as PublicSite;
     if (site.content.inquiryEnabled === false) throw new AppError(403, "온라인 문의 접수를 사용하지 않는 홈페이지예요. 등록된 연락처로 문의해주세요.");
     const inbox = db.doc(`inboxes/${site.ownerId}`);

@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState, useRef, type ReactNode } from "react";
 import { Eye, Pencil } from "lucide-react";
+import { POLICY, labels, dateK, type Summary } from "@/lib/subscription";
+import "./plans.css";
 import { SITE_ORIGIN } from "@/lib/brand";
 import { api } from "@/lib/api-client";
 import { imageIds, publishIssues, slugError, type SiteContent, type SiteRecord } from "@/lib/schema";
@@ -49,10 +51,32 @@ export function PublishDialog({
   restoreFocus: () => void;
   share: () => void;
   preview: () => void;
-  submit: () => void;
+  submit: (trial?: string) => void;
   feedback: ReactNode;
   focusField: (path: string) => void;
 }) {
+  const [info, setInfo] = useState<Summary>();
+  const [problem, setProblem] = useState("");
+  const [retry, setRetry] = useState(0);
+  const [trial, setTrial] = useState(false);
+  useEffect(() => {
+    let live = true;
+    api<Summary>("/api/subscription")
+      .then((data) => {
+        if (live) {
+          setInfo(data);
+          setProblem("");
+        }
+      })
+      .catch((e) => {
+        if (live) setProblem(e.message);
+      });
+    return () => {
+      live = false;
+    };
+  }, [retry]);
+  const allowed =
+    info && (info.canStart ? trial : ["paid", "trial", "legacy", "support"].includes(info.state));
   const [reviewed, setReviewed] = useState(false);
   const moving = useRef(false);
   function follow(visit: () => void) {
@@ -224,22 +248,75 @@ export function PublishDialog({
               예시 사진과 문구, 경력·후기·일정을 확인했고 공개해도 좋은 내용만 남겼어요.
             </label>
           )}
-          <p className="notice">지금 보이는 초안을 이 주소로 누구나 볼 수 있게 공개해요.</p>
+          <div className="mp-publish">
+            {!info ? (
+              problem ? (
+                <p role="alert">
+                  {problem}{" "}
+                  <button type="button" onClick={() => setRetry((v) => v + 1)}>
+                    다시 확인
+                  </button>
+                </p>
+              ) : (
+                "공개 이용 기간 확인 중…"
+              )
+            ) : info.canStart ? (
+              <>
+                <strong>오늘 0원 · 첫 한 달 무료</strong>
+                <p>
+                  공개에 성공한 날부터 계정당 한 번 이용해요. 체험 중 해지하면 즉시 비공개가 돼요. 이후 요금은
+                  월 19,800원(부가세 포함)입니다.
+                </p>
+                <p>지금은 결제 준비 중이에요. 자동 청구 없이 한 달 뒤 비공개로 바뀌며 초안은 남아요.</p>
+                <a href="/service/pricing" target="_blank" rel="noopener">
+                  요금제
+                </a>{" "}
+                ·{" "}
+                <a href="/service/refunds" target="_blank" rel="noopener">
+                  해지·환불 규정
+                </a>
+                <label>
+                  <input type="checkbox" checked={trial} onChange={(e) => setTrial(e.target.checked)} />
+                  무료 구독 조건을 확인하고 시작합니다.
+                </label>
+              </>
+            ) : (
+              <>
+                <strong>{labels[info.state]}</strong>
+                <p>
+                  {allowed
+                    ? info.end
+                      ? dateK(info.end) + "까지 공개할 수 있어요."
+                      : "기존에 공개한 주소는 그대로 유지해요."
+                    : "공개하려면 유효한 구독이 필요해요. 제작과 저장은 계속 무료예요."}
+                </p>
+                <a href="/dashboard/subscription" target="_blank" rel="noopener">
+                  구독 관리
+                </a>
+              </>
+            )}
+          </div>
           {feedback}
           <Button
             className="full-width"
-            onClick={submit}
-            disabled={busy || saving || (requiresReview && !reviewed)}
+            onClick={() => submit(info?.canStart ? POLICY : undefined)}
+            disabled={!allowed || busy || saving || (requiresReview && !reviewed)}
           >
             {busy
               ? "공개 중…"
               : saving
                 ? "초안 저장 중…"
-                : site.status === "published"
-                  ? "공개 내용 업데이트"
-                  : site.status === "private"
-                    ? "현재 초안으로 다시 공개"
-                    : "홈페이지 공개"}
+                : !info
+                  ? "구독 확인 중…"
+                  : info.canStart
+                    ? "무료 구독 시작하고 공개"
+                    : !allowed
+                      ? "구독 확인 필요"
+                      : site.status === "published"
+                        ? "공개 내용 업데이트"
+                        : site.status === "private"
+                          ? "현재 초안으로 다시 공개"
+                          : "홈페이지 공개"}
           </Button>
         </fieldset>
       </DialogContent>

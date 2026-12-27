@@ -1,0 +1,170 @@
+import { applyVerifiedPeriod, duePeriod } from "@/lib/server/billing-cycle";
+import { beforeAll, it, expect } from "vitest";
+import { admin } from "@/lib/server/firebase";
+import { saveSite, getSite, getPublicSite, unpublishSite, listPublicSites } from "@/lib/server/sites";
+import { change, summary, agree, agreement } from "@/lib/server/subscriptions";
+import { POLICY, monthAfter } from "@/lib/subscription";
+import { EMPTY_CONTENT } from "@/lib/schema";
+import { recordVisit } from "@/lib/server/visit-stats";
+import { submitInquiry } from "@/lib/server/inquiries";
+const operator = "ops-test";
+beforeAll(() => {
+  if (
+    process.env.FIRESTORE_EMULATOR_HOST !== "127.0.0.1:8080" ||
+    process.env.FIREBASE_AUTH_EMULATOR_HOST !== "127.0.0.1:9099" ||
+    process.env.FIREBASE_PROJECT_ID !== "demo-woori"
+  )
+    throw Error("Emulator only");
+  process.env.MODU_ADMIN_UIDS = operator;
+});
+async function fixture() {
+  const { db, auth } = admin();
+  const uid = crypto.randomUUID(),
+    slug = "sub-" + uid.slice(0, 8);
+  await auth.createUser({ uid });
+  const hero = { id: crypto.randomUUID(), width: 800, height: 600 };
+  await db.doc("sites/" + uid + "/media/" + hero.id).set({ state: "ready", image: hero });
+  const content = { ...EMPTY_CONTENT, name: "달빛", tagline: "상담", industry: "기타" as const, hero };
+  const publish = (v: number, trial?: string) =>
+    saveSite(uid, content, v, slug, undefined, undefined, false, undefined, trial);
+  return {
+    uid,
+    slug,
+    db,
+    content,
+    publish,
+    sub: db.doc("subscriptions/" + uid),
+    owner: db.doc("sites/" + uid),
+    pub: db.doc("publicSites/" + slug),
+  };
+}
+it("동의는 버전별 한 번만 보존하며 동의만으로 구독을 시작하지 않는다", async () => {
+  const { uid } = await fixture();
+  await Promise.all([agree(uid), agree(uid)]);
+  expect((await agreement(uid).collection("versions").get()).size).toBe(1);
+  expect((await summary(uid)).state).toBe("free");
+});
+it("제작 무료, 최초 공개 성공 때만 시작, 취소 시 즉시 비공개와 초안 보존, 중복 체험 차단", async () => {
+  const { uid, content, publish, slug, sub } = await fixture();
+  await saveSite(uid, content, 0);
+  await expect(publish(1)).rejects.toMatchObject({ status: 402 });
+  await expect(publish(0, POLICY)).rejects.toMatchObject({ status: 409 });
+  expect((await sub.get()).exists).toBe(false);
+  await publish(1, POLICY);
+  const started = await summary(uid);
+  expect(started.end).toBe(monthAfter(started.trialAt!));
+  await publish(2);
+  await expect(change(uid, "another", { action: "cancel", version: 1, note: "" })).rejects.toMatchObject({
+    status: 403,
+  });
+  await change(uid, uid, { action: "cancel", version: 1, note: "" });
+  expect(await getPublicSite(slug)).toBeNull();
+  expect((await getSite(uid)).draft.name).toBe("달빛");
+  await expect(publish(3, POLICY)).rejects.toMatchObject({ status: 402 });
+  await expect(
+    change(uid, uid, { action: "grant", version: 2, days: 1, note: "본인" }),
+  ).rejects.toMatchObject({ status: 403 });
+  await change(uid, operator, { action: "grant", version: 2, days: 1, note: "장애 지원" });
+  expect(await getPublicSite(slug)).toBeNull();
+  await publish(3);
+  await change(uid, operator, { action: "suspend", version: 3, note: "제한 확인" });
+  expect(await getPublicSite(slug)).toBeNull();
+  await expect(publish(4)).rejects.toMatchObject({ status: 403 });
+  await change(uid, operator, { action: "restore", version: 4, note: "확인 완료" });
+  expect(await getPublicSite(slug)).toBeNull();
+  await publish(4);
+}, 20000);
+it("만료 직후 예약 작업 없이 홈·목록·통계·문의 차단", async () => {
+  const { uid, publish, slug, pub, owner, sub } = await fixture();
+  await publish(0, POLICY);
+  const end = Date.now() - 1;
+  await Promise.all([
+    sub.update({ end }),
+    pub.update({ accessUntil: end, statsEnabled: true }),
+    owner.update({ accessUntil: end }),
+  ]);
+  expect(await getPublicSite(slug)).toBeNull();
+  expect((await getSite(uid)).status).toBe("private");
+  expect((await listPublicSites()).items.some((s) => s.slug === slug)).toBe(false);
+  expect(await recordVisit(slug, { view: true, first: true, parts: [], phone: false })).toBe(false);
+  await expect(
+    submitInquiry(slug, {
+      name: "방문자",
+      phone: "01012345678",
+      kind: "기타 문의",
+      region: "",
+      message: "상담 희망",
+      requestId: crypto.randomUUID(),
+      consent: true,
+      website: "",
+    } as Parameters<typeof submitInquiry>[1]),
+  ).rejects.toMatchObject({ status: 404 });
+  await expect(publish(1, POLICY)).rejects.toMatchObject({ status: 402 });
+});
+it("기존 공개본 보호, 비공개 후 재공개에는 구독 필요", async () => {
+  const { uid, slug, owner, publish, content } = await fixture();
+  await saveSite(uid, content, 0);
+  await owner.update({ status: "published", slug, published: content });
+  await publish(1);
+  expect((await summary(uid)).state).toBe("legacy");
+  await unpublishSite(uid, 2);
+  await expect(publish(3)).rejects.toMatchObject({ status: 402 });
+});
+it("서버의 별도 동의와 승인 기록이 있는 경우에만 기간을 연장하고 재처리·해지 뒤 재청구를 막는다", async () => {
+  const { uid, slug, publish, sub, pub, owner, db } = await fixture();
+  await publish(0, POLICY);
+  const start = Date.now() - 32 * 86400000,
+    end = monthAfter(start);
+  const trial = { plan: "trial" as const, version: 1, start, trialAt: start, end, renew: true };
+  const consent = {
+    uid,
+    acceptedAt: end - 86400000,
+    firstChargeAt: end,
+    methodRef: "emulator",
+    monthlyKRW: 19800,
+    policy: POLICY,
+    revoked: false,
+  };
+  expect(duePeriod(uid, trial, consent, end - 1)).toBeNull();
+  expect(duePeriod(uid, trial, { ...consent, acceptedAt: end - 31 * 86400000 }, end)).toBeNull();
+  expect(duePeriod(uid, trial, { ...consent, revoked: true }, end)).toBeNull();
+  await Promise.all([sub.set(trial), pub.update({ accessUntil: end }), owner.update({ accessUntil: end })]);
+  const receipt = { orderId: crypto.randomUUID(), amount: 19800, start: end, version: 1 };
+  await expect(applyVerifiedPeriod(uid, receipt)).rejects.toMatchObject({ status: 409 });
+  await db.doc("billingConsents/" + uid).set(consent);
+  await applyVerifiedPeriod(uid, receipt);
+  await applyVerifiedPeriod(uid, receipt);
+  expect((await summary(uid)).version).toBe(2);
+  expect(await getPublicSite(slug)).not.toBeNull();
+  await change(uid, uid, { action: "cancel", version: 2, note: "" });
+  expect(duePeriod(uid, (await sub.get()).data() as typeof trial, consent, monthAfter(end))).toBeNull();
+  expect(await getPublicSite(slug)).not.toBeNull();
+});
+it("유료 해지·중복 요청·환불 신청·지급 기록을 구분한다", async () => {
+  const { uid, slug, sub, publish } = await fixture();
+  await sub.set({
+    version: 1,
+    plan: "paid",
+    renew: true,
+    paymentId: "example-receipt",
+    start: Date.now() - 86400000,
+    end: Date.now() + 28 * 86400000,
+  });
+  await publish(0);
+  await change(uid, uid, { action: "cancel", version: 1, note: "" });
+  expect((await summary(uid)).renew).toBe(false);
+  expect(await getPublicSite(slug)).not.toBeNull();
+  await expect(change(uid, uid, { action: "cancel", version: 1, note: "" })).rejects.toMatchObject({
+    status: 409,
+  });
+  await change(uid, uid, { action: "refund", version: 2, note: "환불 요청" });
+  const requestId = (await summary(uid)).refund!.id;
+  await expect(
+    change(uid, operator, { action: "approve", version: 3, requestId, amount: 1, note: "과소 지급" }),
+  ).rejects.toMatchObject({ status: 409 });
+  await change(uid, operator, { action: "approve", version: 3, requestId, amount: 19800, note: "전액 승인" });
+  expect((await summary(uid)).refund?.status).toBe("approved");
+  expect(await getPublicSite(slug)).toBeNull();
+  await change(uid, operator, { action: "settle", version: 4, requestId, note: "시험용 지급 확인" });
+  expect((await summary(uid)).refund?.status).toBe("settled");
+});

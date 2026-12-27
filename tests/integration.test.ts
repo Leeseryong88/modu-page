@@ -8,7 +8,8 @@ import { VERSION_LIMIT } from "@/lib/schema";
 import { projectBefore } from "@/lib/experience";
 import { admin } from "@/lib/server/firebase";
 import { blankEvent, scheduleRows } from "@/lib/schedule";
-import { changeSchedule, deleteSite, getSite, getPublicSite, listPublicSites, saveSite, unpublishSite } from "@/lib/server/sites";
+import { changeSchedule, deleteSite, getSite, getPublicSite, listPublicSites, unpublishSite } from "@/lib/server/sites";
+import {saveSite} from "./with-trial";
 beforeAll(() => {
   if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error("이 검증은 Firebase Emulator에서만 실행할 수 있습니다. npm run test:firebase를 실행하세요.");
   process.env.FIREBASE_PROJECT_ID = "demo-woori"; process.env.FIREBASE_STORAGE_BUCKET = "demo-woori.appspot.com"; process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS = "true";

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Copy, ExternalLink, Eye, ImageIcon, Pencil, Plus, Check, Trash2 } from "lucide-react";
+import { dateK } from "@/lib/subscription";
 import { SITE_ORIGIN } from "@/lib/brand";
 import { formatDate } from "@/lib/utils";
 import { api } from "@/lib/api-client";
@@ -80,7 +81,7 @@ export function Dashboard() {
           <div>
             <p className="eyebrow">나만의 온라인 공간</p>
             <h1>내 홈페이지 관리</h1>
-            <p>작성한 내용을 확인하고, 원하는 때에 공개하세요.</p>
+            <p>{site?.status==="published"?(site.accessUntil?"공개 이용 기한 · "+dateK(site.accessUntil):"기존 공개 상태를 유지하고 있어요."):"만들기와 저장은 무료예요. 공개할 때 구독을 확인해요."}</p>
           </div>
           <div className="account-menu">
             <span>{user?.email}</span>
@@ -331,7 +332,7 @@ export function Dashboard() {
         <DialogContent>
           <DialogTitle>홈페이지를 비공개로 전환할까요?</DialogTitle>
           <DialogDescription>
-            홈페이지 주소로 접속할 수 없게 됩니다. 입력 내용과 주소는 보관돼요.
+            홈페이지 주소로 접속할 수 없게 됩니다. 입력 내용과 주소는 보관돼요. {site?.accessUntil?"비공개로 바꿔도 구독은 유지돼요. 해지는 구독 관리에서 해주세요.":"기존 무료 공개가 종료되며 다시 공개하려면 구독이 필요해요."}
           </DialogDescription>
           <div className="dialog-actions">
             <Button variant="outline" onClick={() => setConfirm(false)} disabled={busy}>
@@ -358,7 +359,7 @@ export function Dashboard() {
           <DialogTitle>정말 홈페이지를 삭제할까요?</DialogTitle>
           <DialogDescription>
             작성한 글과 사진이 모두 지워지고, 공개 중이라면 방문자도 더 이상 볼 수 없어요. 삭제한 뒤에는
-            되돌릴 수 없어요.
+            되돌릴 수 없어요. 구독은 별도로 해지해 주세요.
           </DialogDescription>
           <div className="dialog-actions">
             <Button variant="outline" onClick={() => setConfirmDelete(false)} disabled={busy}>

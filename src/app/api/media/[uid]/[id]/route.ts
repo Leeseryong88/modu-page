@@ -1,3 +1,4 @@
+import { inPeriod } from "@/lib/subscription";
 import { NextRequest, NextResponse } from "next/server";
 import { placedImages, slugError, type PublicSite, type SiteRecord } from "@/lib/schema";
 import { imageSizes, type ImageSize } from "@/lib/media";
@@ -84,7 +85,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ uid:
       if (site?.status === "published") slug = site.slug;
     }
     const pub = slug && !slugError(slug) ? await readPublic(slug) : undefined;
-    const shared = pub?.ownerId === uid ? placedImages(pub.content).find((image) => image.id === id) : undefined;
+    const shared = pub?.ownerId === uid && inPeriod(pub) ? placedImages(pub.content).find((image) => image.id === id) : undefined;
     if (!shared) {
       const cookie = req.cookies.get("__session")?.value;
       if (

@@ -17,6 +17,13 @@ describe("Firestore·Storage 보안 규칙", () => {
       for (const path of ["inboxes/owner", "inboxes/owner/messages/private", "inquiryLimits/private", "siteStats/owner"]) { await assertFails(getDoc(doc(context.firestore(), path))); await assertFails(setDoc(doc(context.firestore(), path), { forged: true })); }
     }
   });
+  it("만료된 공개본·결제·동의·권한 기록은 직접 열거나 수정할 수 없다",async()=>{
+    await env.withSecurityRulesDisabled(async ctx=>{await setDoc(doc(ctx.firestore(),"publicSites/expired-test"),{accessUntil:1})});
+    const db=env.authenticatedContext("owner").firestore();
+    for(const key of ["publicSites/expired-test","subscriptions/owner","agreements/owner","refundRequests/owner","subscriptions/owner/events/e"]){
+      await assertFails(getDoc(doc(db,key)));await assertFails(setDoc(doc(db,key),{plan:"paid"}));
+    }
+  });
   it("이전 버전은 전용 서버 경로로만 확인하고 수정한다",async()=>{
     for(const ctx of [env.unauthenticatedContext(),env.authenticatedContext("owner"),env.authenticatedContext("other")]){
       const ref=doc(ctx.firestore(),"sites/owner/versions/test");

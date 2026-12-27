@@ -1,3 +1,4 @@
+import { inPeriod } from "@/lib/subscription";
 import { getFirestore } from "firebase-admin/firestore";
 import { slugError, type PublicSite } from "@/lib/schema";
 import { adminApp } from "./admin-app";
@@ -6,5 +7,6 @@ import { adminApp } from "./admin-app";
 export async function getPublicSite(slug: string): Promise<PublicSite | null> {
   if (slugError(slug)) return null;
   const doc = await getFirestore(adminApp()).doc(`publicSites/${slug}`).get();
-  return doc.exists ? (doc.data() as PublicSite) : null;
+  const site = doc.data() as PublicSite | undefined;
+  return site && inPeriod(site) ? site : null;
 }

@@ -1,16 +1,21 @@
 import "server-only";
+import { inPeriod } from "@/lib/subscription";
+import { publishAccess } from "./subscriptions";
 import { MAX_EVENTS, onlyVisible, type SiteEvent } from "@/lib/site-structure";
 import { scheduleHidden, type ScheduleChange } from "@/lib/schedule";
 import { FieldPath } from "firebase-admin/firestore";
 import { EMPTY_CONTENT, imageIds, publishIssues, slugError, type SiteContent, type SiteRecord, type PublicSite } from "@/lib/schema";
 import { admin, AppError } from "./firebase";
 import { archive, type SavedVersion } from "./versions";
+function effective(site: SiteRecord): SiteRecord {
+  return site.status === "published" && !inPeriod(site) ? {...site, status:"private"} : site;
+}
 export function freshSite(ownerId: string): SiteRecord { return { ownerId, draft: { ...EMPTY_CONTENT }, draftSlug: "", published: null, slug: null, status: "draft", revision: 0, savedAt: null, firstPublishedAt: null, publishedAt: null }; }
 export async function getSite(uid: string): Promise<SiteRecord> {
   const snapshot = await admin().db.doc(`sites/${uid}`).get();
-  return snapshot.exists ? snapshot.data() as SiteRecord : freshSite(uid);
+  return snapshot.exists ? effective(snapshot.data() as SiteRecord) : freshSite(uid);
 }
-export async function saveSite(uid: string, content: SiteContent, revision: number, publishSlug?: string, draftSlug?: string, sample?:string | null, personalized=false, restore?: SavedVersion): Promise<SiteRecord> {
+export async function saveSite(uid: string, content: SiteContent, revision: number, publishSlug?: string, draftSlug?: string, sample?:string | null, personalized=false, restore?: SavedVersion, trial?:string): Promise<SiteRecord> {
   const { db } = admin();
   if(restore && publishSlug!==undefined) throw new AppError(400,"이전 버전은 초안으로만 복원할 수 있어요.");
   if (publishSlug !== undefined) {
@@ -22,7 +27,7 @@ export async function saveSite(uid: string, content: SiteContent, revision: numb
   return db.runTransaction(async tx => {
     const siteRef = db.doc(`sites/${uid}`);
     const snapshot = await tx.get(siteRef);
-    const site = snapshot.exists ? snapshot.data() as SiteRecord : freshSite(uid);
+    const site = snapshot.exists ? effective(snapshot.data() as SiteRecord) : freshSite(uid);
     if (revision !== site.revision) throw new AppError(409, "다른 창에서 내용이 변경됐어요. 현재 내용을 복사해 보관한 뒤 새로고침해주세요.");
     if (restore && (restore.ownerId!==uid || !site.versions?.some(v=>v.id===restore.id)))
       throw new AppError(409,"저장 목록이 변경됐어요. 최신 목록을 다시 확인해 주세요.");
@@ -43,6 +48,7 @@ export async function saveSite(uid: string, content: SiteContent, revision: numb
     for (const doc of retainedDocs) {
       if (required.has(doc.id) && doc.data()?.state !== "ready") throw new AppError(400, "사진 등록이 완료되지 않았어요. 사진을 다시 등록해주세요.");
     }
+    const until = publishSlug!==undefined ? await publishAccess(tx,uid,site,trial) : undefined;
     const now = new Date().toISOString();
     const updated: SiteRecord = { ...site, ownerId: uid, draft: content, draftSlug: publishSlug ?? site.slug ?? draftSlug ?? site.draftSlug ?? "", revision: site.revision + 1, savedAt: now };
     if (sample) {
@@ -79,7 +85,8 @@ export async function saveSite(uid: string, content: SiteContent, revision: numb
       updated.versions=archive(tx,uid,updated.versions,updated,"published",now);
       updated.slug = publishSlug; updated.status = "published"; updated.published = onlyVisible(content);
       updated.firstPublishedAt ||= now; updated.publishedAt = now;
-      const publicSite: PublicSite = { ...(site.statsEnabled && { statsEnabled:true }), ownerId: uid, slug: publishSlug, content: updated.published, firstPublishedAt: updated.firstPublishedAt, publishedAt: now };
+      if(until)updated.accessUntil=until;
+      const publicSite: PublicSite = { ...(until && {accessUntil:until}), ...(site.statsEnabled && { statsEnabled:true }), ownerId: uid, slug: publishSlug, content: updated.published, firstPublishedAt: updated.firstPublishedAt, publishedAt: now };
       tx.set(db.doc(`slugs/${publishSlug}`), { ownerId: uid });
       tx.set(db.doc(`publicSites/${publishSlug}`), publicSite);
     }
@@ -102,7 +109,7 @@ export async function changeSchedule(uid:string, change:ScheduleChange):Promise<
     const ref=db.doc(`sites/${uid}`);
     const snap=await tx.get(ref);
     if (!snap.exists) throw new AppError(404,"홈페이지를 먼저 만들어 주세요.");
-    const site=snap.data() as SiteRecord;
+    const site=effective(snap.data() as SiteRecord);
     if (site.revision!==change.revision) throw new AppError(409,"다른 창에서 변경했어요. 최신 일정을 불러온 후 다시 시도해 주세요.");
     const live=site.status==="published" && site.published && site.slug;
     const onSite=!!live && site.published?.schedule?.some(e=>e.id===id);
@@ -116,7 +123,7 @@ export async function changeSchedule(uid:string, change:ScheduleChange):Promise<
       if (change.action==="save" && scheduleHidden(site)) throw new AppError(400,"편집기에서 일정 메뉴를 표시하고 홈페이지를 업데이트해 주세요.");
       const publicRef=db.doc(`publicSites/${site.slug}`);
       const current=await tx.get(publicRef);
-      if (current.data()?.ownerId!==uid) throw new AppError(409,"공개 상태가 바뀌었어요. 최신 일정을 불러와 주세요.");
+      if (current.data()?.ownerId!==uid || !inPeriod(current.data() as PublicSite)) throw new AppError(409,"공개 상태가 바뀌었어요. 최신 일정을 불러와 주세요.");
       const schedule=update(site.published.schedule);
       next.published={...site.published,schedule};
       next.publishedAt=now;
@@ -170,7 +177,8 @@ export async function listPublicSites(cursor?: string | null) {
     } catch { throw new AppError(400, "목록을 다시 불러와주세요."); }
   }
   const docs = (await query.get()).docs;
-  const items = docs.slice(0, 12).map(doc => doc.data() as PublicSite);
-  const last = items.at(-1);
+  const page = docs.slice(0, 12).map(doc => doc.data() as PublicSite);
+  const items=page.filter(site=>inPeriod(site));
+  const last = page.at(-1);
   return { items, cursor: docs.length > 12 && last ? Buffer.from(JSON.stringify([last.firstPublishedAt, last.slug])).toString("base64url") : null };
 }

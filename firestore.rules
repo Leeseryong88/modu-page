@@ -9,7 +9,10 @@ service cloud.firestore {
       // Previous drafts are available through the owner-only version API.
       match /versions/{id} { allow read, write: if false; }
     }
-    match /publicSites/{slug} { allow read: if true; allow write: if false; }
+    match /publicSites/{slug} {
+      allow get: if !('accessUntil' in resource.data) || (resource.data.accessUntil is int && request.time.toMillis() < resource.data.accessUntil);
+      allow list, write: if false;
+    }
     match /slugs/{slug} { allow read, write: if false; }
     // Private inquiries and aggregate counts are served only through owner-authenticated APIs.
     match /inboxes/{uid} { allow read, write: if false; match /messages/{id} { allow read, write: if false; } }

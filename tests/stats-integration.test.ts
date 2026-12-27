@@ -1,11 +1,12 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { admin } from "@/lib/server/firebase";
 import { startSite } from "@/lib/server/start-site";
-import { getPublicSite, getSite, saveSite, unpublishSite, deleteSite } from "@/lib/server/sites";
+import { getPublicSite, getSite, unpublishSite, deleteSite } from "@/lib/server/sites";
 import { recordVisit, setVisitStats, visitSummary } from "@/lib/server/visit-stats";
 import { EMPTY_CONTENT, imageIds, type SiteImage } from "@/lib/schema";
 import { remainingExamples } from "@/lib/sample-review";
 
+import {saveSite} from "./with-trial";
 beforeAll(() => {
   if (
     !process.env.FIRESTORE_EMULATOR_HOST?.startsWith("127.0.0.1:") ||

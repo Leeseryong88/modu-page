@@ -75,6 +75,15 @@ export async function login(p, where = "/dashboard/editor", name = "") {
   }
   try {
     await p.waitForURL("**/dashboard/editor**");
+    if(process.env.MODU_UX_QA==="1"){
+      await p.locator(".mp-consent, .start-looks, .starter-preview-action, .work-canvas, .start-page, .editor-page").first().waitFor();
+      const form=p.locator(".mp-consent");
+      if(await form.count()){
+        for(const item of await form.locator("input").all())await item.check();
+        await form.locator(".mp-primary").click();
+        await form.waitFor({state:"detached"});
+      }
+    }
   } catch (error) {
     const popup = g.isClosed() ? "closed" : new URL(g.url()).pathname;
     const message = await p.locator(".auth-card .field-error").allTextContents();

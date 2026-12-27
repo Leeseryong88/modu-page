@@ -42,6 +42,9 @@ export async function publish(p, id, shot) {
     assert.ok(await dialog.locator("button.full-width").isDisabled());
     await check.check();
   }
+  await dialog.locator(".mp-publish strong").waitFor();
+  const trial=dialog.locator(".mp-publish input");
+  if(await trial.count())await trial.check();
   if (shot) await screen(p, shot);
   const result = p.waitForResponse((r) => r.url().endsWith("/api/site/publish"));
   await dialog.locator("button.full-width").click();

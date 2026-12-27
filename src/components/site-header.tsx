@@ -20,7 +20,7 @@ export function BrandLogo() {
 
 export function SiteHeader({ onStart }: { onStart?: () => void }) {
   const { user } = useAuth();
-  const managementPage = ["/dashboard", "/dashboard/schedule", "/dashboard/inquiries"].includes(
+  const managementPage = ["/dashboard", "/dashboard/schedule", "/dashboard/inquiries","/dashboard/subscription","/dashboard/admin"].includes(
     usePathname() ?? "",
   );
   const [open, setOpen] = useState(false);
@@ -49,9 +49,10 @@ export function SiteHeader({ onStart }: { onStart?: () => void }) {
           {[
             ["examples", "사이트 예시"],
             ["how-it-works", "만드는 방법"],
+            ["pricing", "요금제"],
             ["faq", "자주 묻는 질문"],
           ].map(([id, title]) => (
-            <Link key={id} href={id === "examples" ? "/examples" : `/#${id}`} onClick={() => setOpen(false)}>
+            <Link key={id} href={id === "pricing" ? "/service/pricing" : id === "examples" ? "/examples" : `/#${id}`} onClick={() => setOpen(false)}>
               {title}
             </Link>
           ))}

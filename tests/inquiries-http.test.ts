@@ -1,3 +1,4 @@
+import {agree} from "@/lib/server/subscriptions";
 import { beforeAll, describe, expect, it } from "vitest";
 import { admin } from "@/lib/server/firebase";
 const base = process.env.NEXT_PUBLIC_SITE_URL || "http://127.0.0.1:3000";
@@ -8,7 +9,7 @@ function request(path: string, method = "GET", body?: unknown, user?: Account, o
 beforeAll(async () => {
   if (process.env.FIREBASE_PROJECT_ID !== "demo-woori") throw new Error("Emulator only");
   const account = async () => { const r = await fetch("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: `inq-${crypto.randomUUID()}@example.test`, password: "LocalTesting123!", returnSecureToken: true }) }); expect(r.status).toBe(200); return r.json(); };
-  [a, b] = await Promise.all([account(), account()]); slug = `inq-http-${crypto.randomUUID().slice(0, 8)}`; await admin().db.doc(`publicSites/${slug}`).set({ ownerId: a.localId, slug, content: { name: "온결인테리어" } });
+  [a, b] = await Promise.all([account(), account()]); await Promise.all([agree(a.localId),agree(b.localId)]); slug = `inq-http-${crypto.randomUUID().slice(0, 8)}`; await admin().db.doc(`publicSites/${slug}`).set({ ownerId: a.localId, slug, content: { name: "온결인테리어" } });
 });
 describe("공개 문의와 비공개 문의함 HTTP", () => {
   it("비로그인 접수, 재전송, 소유자별 조회, 상태·메모, 삭제까지 연결된다", async () => {

@@ -512,6 +512,7 @@ export type SiteRecord = {
   draftSlug: string;
   published: SiteContent | null;
   slug: string | null;
+  accessUntil?: number;
   status: "draft" | "published" | "private";
   revision: number;
   savedAt: string | null;
@@ -519,6 +520,7 @@ export type SiteRecord = {
   publishedAt: string | null;
 };
 export type PublicSite = {
+  accessUntil?: number;
   statsEnabled?: boolean;
   ownerId: string;
   slug: string;

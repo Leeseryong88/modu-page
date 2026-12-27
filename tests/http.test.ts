@@ -1,3 +1,4 @@
+import {POLICY} from "@/lib/subscription";
 import { beforeAll, describe, expect, it } from "vitest";
 import sharp from "sharp";
 import { EMPTY_CONTENT, type SiteImage, type SiteRecord } from "@/lib/schema";
@@ -9,10 +10,10 @@ async function account(): Promise<Account> {
   const email = `http-${crypto.randomUUID()}@example.test`;
   const res = await fetch("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password: "LocalTesting123!", returnSecureToken: true }) });
   expect(res.status).toBe(200); const user = await res.json();
-  const session = await fetch(`${base}/api/session`, { method: "POST", headers: { Origin: base, Authorization: `Bearer ${user.idToken}` } });
+  const session = await fetch(`${base}/api/session`, { method: "POST", body:JSON.stringify({version:POLICY,terms:true,privacy:true,age14:true}), headers: { Origin: base, Authorization: `Bearer ${user.idToken}` } });
   expect(session.status).toBe(200); return { ...user, email, cookie: session.headers.get("set-cookie")!.split(";")[0] };
 }
-function request(user: Account, path: string, method = "GET", body?: unknown) { return fetch(base + path, { method, headers: { Origin: base, Authorization: `Bearer ${user.idToken}`, "Content-Type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }); }
+function request(user: Account, path: string, method = "GET", body?: unknown) { return fetch(base + path, { method, headers: { Origin: base, Authorization: `Bearer ${user.idToken}`, "Content-Type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(path==="/api/site/publish"?{trial:POLICY,...body as object}:body) }) }); }
 async function upload(user: Account, color = "#526449", dimensions = { width: 450, height: 900 }): Promise<SiteImage> {
   const data = await sharp({ create: { ...dimensions, channels: 3, background: color } }).png().toBuffer();
   const response = await fetch(`${base}/api/media/upload`, { method: "POST", headers: { Origin: base, Authorization: `Bearer ${user.idToken}`, "Content-Type": "image/png", "X-Image-Id": crypto.randomUUID() }, body: new Uint8Array(data) });
@@ -23,6 +24,29 @@ beforeAll(async () => {
   [a, b] = await Promise.all([account(), account()]);
 });
 describe("브라우저가 사용하는 실제 HTTP 흐름", () => {
+  it("동의 전에는 회원 API를 차단하고 동의가 구독·관리 권한을 부여하지 않는다",async()=>{
+    const res=await fetch("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:"consent-"+crypto.randomUUID()+"@example.test",password:"LocalTesting123!",returnSecureToken:true})});
+    const u=await res.json() as Account;
+    expect((await request(u,"/api/site")).status).toBe(403);
+    expect((await request(u,"/api/session","POST",{terms:true,privacy:false,age14:true,version:POLICY})).status).toBe(400);
+    expect((await request(u,"/api/session","POST",{terms:true,privacy:true,age14:true,version:POLICY})).status).toBe(200);
+    expect((await request(u,"/api/admin","POST",{action:"list"})).status).toBe(403);
+    expect((await request(u,"/api/subscription","POST",{action:"grant",version:0,days:30})).status).toBe(400);
+    expect((await (await request(u,"/api/subscription")).json()).state).toBe("free");
+    const hero=await upload(u);
+    const slug="check-"+crypto.randomUUID().slice(0,8);
+    const content={...EMPTY_CONTENT,name:"체험 검증",industry:"기타",tagline:"첫 공개",hero};
+    const pub=async (revision:number,trial?:string)=>fetch(base+"/api/site/publish",{method:"POST",headers:{Origin:base,Authorization:"Bearer "+u.idToken,"Content-Type":"application/json"},body:JSON.stringify({revision,slug,content,trial})});
+    expect((await pub(0)).status).toBe(402);
+    expect((await pub(0,POLICY)).status).toBe(200);
+    const photo=base+"/api/media/"+u.localId+"/"+hero.id+"?site="+slug;
+    expect((await fetch(photo)).status).toBe(200);
+    expect((await request(u,"/api/subscription","POST",{action:"cancel",version:1})).status).toBe(200);
+    expect((await fetch(photo)).status).toBe(404);
+    expect((await fetch(base+"/"+slug)).status).toBe(404);
+    expect((await pub(1,POLICY)).status).toBe(402);
+    expect((await (await request(u,"/api/site")).json()).draft.name).toBe(content.name);
+  },30000);
   it("버전 조회와 복원이 계정별로 분리되고 현재 수정과 충돌하면 초안이 보존된다", async () => {
     const owner = await account();
     const path = "/api/site/versions";

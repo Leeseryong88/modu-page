@@ -1,4 +1,5 @@
 import "server-only";
+import {inPeriod} from "@/lib/subscription";
 import type { Transaction } from "firebase-admin/firestore";
 import { randomUUID } from "node:crypto";
 import {
@@ -59,6 +60,7 @@ export async function checkpoint(uid: string, revision: number): Promise<SiteRec
     if (!site || !site.revision) throw new AppError(400, "초안을 먼저 저장해 주세요.");
     if (site.revision !== revision)
       throw new AppError(409, "다른 창에서 수정했어요. 새로고침 후 다시 시도해 주세요.");
+    if(site.status==="published"&&!inPeriod(site))site.status="private";
     if (site.versions?.[0]?.reason === "manual" && site.versions[0].revision === revision) return site;
     const versions = archive(tx, uid, site.versions, site, "manual", new Date().toISOString());
     tx.update(ref, { versions });

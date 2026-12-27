@@ -100,7 +100,7 @@ export function useDraftSave(
   }, []);
 
   const save = useCallback(
-    async (publish = false) => {
+    async (publish = false, trial?:string) => {
       if (lock.current || recovery || failure?.conflict || (!publish && !dirty)) return false;
       const parsed = contentSchema.safeParse(content);
       if (!parsed.success) {
@@ -128,7 +128,7 @@ export function useDraftSave(
           body: JSON.stringify({
             content: parsed.data,
             revision: site.revision,
-            ...(publish ? { slug } : { draftSlug: slug }),
+            ...(publish ? { slug, trial } : { draftSlug: slug }),
           }),
         });
         setSite(next);
