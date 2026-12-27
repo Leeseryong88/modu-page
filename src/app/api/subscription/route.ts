@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { assertOrigin, requireUser, errorResponse, noStore, jsonBody } from "@/lib/server/http";
-import { change, summary } from "@/lib/server/subscriptions";
+import { change, memberSummary } from "@/lib/server/subscriptions";
 
 export async function GET(req: NextRequest) {
   try {
     const { uid } = await requireUser(req);
-    return NextResponse.json(await summary(uid), { headers: noStore });
+    return NextResponse.json(await memberSummary(uid), { headers: noStore });
   } catch (e) {
     return errorResponse(e);
   }
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
       .strict()
       .parse(await jsonBody(req));
     await change(uid, uid, body);
-    return NextResponse.json(await summary(uid), { headers: noStore });
+    return NextResponse.json(await memberSummary(uid), { headers: noStore });
   } catch (e) {
     return errorResponse(e);
   }

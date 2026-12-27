@@ -7,6 +7,7 @@ import type { SiteContent } from "@/lib/schema";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "./ui/dialog";
 import { Button } from "./ui/button";
 import "./share-actions.css";
+import { ShareCacheHint } from "./share-cache-hint";
 
 export function ShareActions({
   slug,
@@ -99,6 +100,7 @@ export function ShareActions({
           {notice}
         </p>
       )}
+      <ShareCacheHint />
       <Dialog
         open={open}
         onOpenChange={(v) => {

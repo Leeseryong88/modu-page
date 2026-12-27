@@ -33,7 +33,7 @@ export async function start(p, id, i, shot, href = "/dashboard/editor") {
   await pageReady(p);
   assert.equal(await p.locator(".fo-page").getAttribute("data-tabs"), "false");
 }
-export async function publish(p, id, shot) {
+export async function publish(p, id, shot, checkResult) {
   await p.locator(".studio-publish").click();
   const dialog = p.locator(".publish-dialog");
   if (!(await dialog.locator("#field-slug").isDisabled())) await dialog.locator("#field-slug").fill(id);
@@ -55,6 +55,7 @@ export async function publish(p, id, shot) {
   assert.equal(site.slug, id);
   assert.equal(site.status, "published");
   assert.equal(await p.locator(".publication-result footer a").getAttribute("href"), base + "/" + id);
+  if (checkResult) await checkResult(p.locator(".publication-result"));
   if (shot) {
     await screen(p, shot + "-result");
     const download = p.waitForEvent("download");

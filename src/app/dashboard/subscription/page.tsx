@@ -192,7 +192,6 @@ export default function SubscriptionPage() {
               <Link href="/service/pricing">요금제</Link> ·{" "}
               <Link href="/service/refunds">해지·환불 규정</Link> ·{" "}
               <a href="mailto:airiska2025@gmail.com">환불·계정 문의</a>
-              <p>회원 UID · {data.uid}</p>
               {data.agreedAt && <p>회원 약관 동의 · {dateK(data.agreedAt)}</p>}
             </aside>
           </>

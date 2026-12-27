@@ -2,9 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { assertOrigin, requireUser, errorResponse, noStore, jsonBody } from "@/lib/server/http";
 import { AppError } from "@/lib/server/firebase";
-import { isOperator, change, directory } from "@/lib/server/subscriptions";
-import { PRICE } from "@/lib/subscription";
+import { isOperator, change } from "@/lib/server/subscriptions";
+import { addNote, directory, overview } from "@/lib/server/operator";
+import { PRICE, memberFilters, type MemberFilter } from "@/lib/subscription";
+const target = z.string().regex(/^[\w-]{1,128}$/);
+const reason = z.string().trim().min(2).max(300);
 const command = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("overview") }).strict(),
+  z.object({ action: z.literal("note"), uid: target, note: reason, requestId: z.string().uuid() }).strict(),
   z
     .object({
       action: z.literal("list"),
@@ -14,16 +19,18 @@ const command = z.discriminatedUnion("action", [
         .max(254)
         .refine((v) => !v.includes("/") || /^\/[a-z0-9-]{3,30}$/.test(v)),
       cursor: z.string().max(2048).optional(),
+      filter: z.enum(Object.keys(memberFilters) as [MemberFilter, ...MemberFilter[]]).default("all"),
     })
     .strict(),
   z
     .object({
       action: z.enum(["cancel", "grant", "suspend", "restore", "approve", "reject", "settle"]),
-      uid: z.string().regex(/^[\w-]{1,128}$/),
+      uid: target,
       version: z.number().int().nonnegative(),
-      note: z.string().trim().min(2).max(300),
+      note: reason,
       days: z.number().int().min(1).max(365).optional(),
       amount: z.number().int().positive().max(PRICE).optional(),
+      payoutConfirmed: z.literal(true).optional(),
       requestId: z.string().uuid().optional(),
     })
     .strict(),
@@ -34,10 +41,14 @@ export async function POST(req: NextRequest) {
     const { uid } = await requireUser(req);
     if (!isOperator(uid)) throw new AppError(403, "관리자만 이용할 수 있어요.");
     const body = command.parse(await jsonBody(req));
+    if (body.action === "overview") return NextResponse.json(await overview(), { headers: noStore });
     if (body.action === "list")
-      return NextResponse.json(await directory(body.search, body.cursor), { headers: noStore });
+      return NextResponse.json(await directory(body.search, body.cursor, body.filter), { headers: noStore });
     if (isOperator(body.uid)) throw new AppError(403, "관리자 계정은 변경할 수 없어요.");
-    await change(body.uid, uid, body);
+    if (body.action === "settle" && !body.payoutConfirmed)
+      throw new AppError(400, "실제 환급이 완료됐는지 확인해 주세요.");
+    if (body.action === "note") await addNote(body.uid, uid, body.note, body.requestId);
+    else await change(body.uid, uid, body);
     return NextResponse.json({ ok: true }, { headers: noStore });
   } catch (e) {
     return errorResponse(e);

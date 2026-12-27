@@ -10,6 +10,7 @@ import type { SiteContent } from "@/lib/schema";
 import type { ChangeSite } from "./site-builder";
 import type { MediaTools } from "./content-panel";
 import "./sharing.css";
+import { ShareCacheHint } from "./share-cache-hint";
 
 type Props = { content: SiteContent; ownerId: string };
 type Settings = NonNullable<SiteContent["sharing"]>;
@@ -57,7 +58,8 @@ export function SharingSettings({ content, ownerId, change, disabled, media }: P
     </div>;
   }
   return <fieldset className="share-form" disabled={disabled}>
-    <p>공유할 때와 검색 결과에 표시할 정보를 정하세요. 비워 둔 항목은 홈페이지에서 자동으로 가져옵니다.</p>
+    <p>비워 둔 항목은 홈페이지에서 가져와요. 수정한 내용은 공개하거나 업데이트해야 반영돼요.</p>
+    <ShareCacheHint />
     <div>
       <div className="share-label"><strong>공유 이미지</strong>
         {custom?.image ? <button onClick={()=>update({image:null})}>대표 사진으로 복원</button> : <small>자동</small>}
@@ -117,7 +119,9 @@ export function SharingPreview({ content, ownerId, slug }: Props & { slug: strin
         <span>{platform==="search" ? "검색 서비스가 검색어에 따라 제목과 설명을 다르게 표시할 수 있어요." : "예상 화면입니다. 앱과 기기에 따라 이미지 비율과 글자 수가 달라질 수 있어요."}</span>
       </div>
       <div className="share-help">
-        <Check size={16}/> 공개 후 반영됩니다. 이전 미리보기가 잠시 남아 있을 수 있어요.
+        <Check size={16}/><span>{platform === "search"
+          ? "검색 서비스가 사이트를 다시 방문하면 변경 내용이 반영돼요."
+          : "공개 후에도 앱이 저장해 둔 이전 미리보기가 잠시 보일 수 있어요."}</span>
       </div>
     </div>
   </section>;

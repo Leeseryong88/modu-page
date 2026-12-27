@@ -1,355 +1,391 @@
 "use client";
-import { useState, useEffect } from "react";
+
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarClock,
+  ChevronRight,
+  CircleDollarSign,
+  Clock3,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  Ticket,
+  Users,
+} from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { SiteHeader } from "@/components/site-header";
 import { DashboardNav } from "@/components/dashboard-nav";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { api } from "@/lib/api-client";
-import { dateK, labels, PRICE, type Directory, type Member } from "@/lib/subscription";
+import {
+  labels,
+  memberFilters,
+  type Directory,
+  type Member,
+  type MemberFilter,
+  type Overview,
+} from "@/lib/subscription";
+import { MemberDetail } from "./member-detail";
+import "./operations.css";
 
-const actions = {
-  grant: "지원 이용권 지급",
-  cancel: "구독 해지",
-  suspend: "공개 제한",
-  restore: "제한 해제",
-  approve: "환불 승인",
-  reject: "환불 반려",
-  settle: "환불 지급 확인",
-};
-type Action = keyof typeof actions;
-const query = (search = "", cursor?: string) =>
-  api<Directory>("/api/admin", { method: "POST", body: JSON.stringify({ action: "list", search, cursor }) });
-function Detail({ user, refresh }: { user: Member; refresh: () => Promise<void> }) {
-  const [action, choose] = useState<Action>(),
-    [note, setNote] = useState(""),
-    [days, setDays] = useState(30),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
-  const refund = user.refund;
-  const [amount, setAmount] = useState(refund?.amount ?? 0);
-  const paid = user.state === "paid";
-  const choices: Action[] = [];
-  if (!user.admin) {
-    choices.push(user.state === "suspended" ? "restore" : "suspend");
-    if (user.renew || ["trial", "support"].includes(user.state)) choices.push("cancel");
-    if (refund?.status !== "pending" && !["suspended", "paid", "legacy", "trial"].includes(user.state))
-      choices.push("grant");
-    if (refund?.status === "pending") choices.push("approve", "reject");
-    if (refund?.status === "approved") choices.push("settle");
-  }
-  async function run() {
-    if (!action || busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      await api("/api/admin", {
-        method: "POST",
-        body: JSON.stringify({
-          uid: user.uid,
-          version: user.version,
-          action,
-          note,
-          ...(action === "grant" ? { days } : {}),
-          ...(action === "approve" ? { amount } : {}),
-          requestId: refund?.id,
-        }),
-      });
-      choose(undefined);
-      setNote("");
-      await refresh();
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
+const metrics = [
+  ["members", Users],
+  ["trials", Ticket],
+  ["ending", CalendarClock],
+  ["restricted", ShieldAlert],
+  ["pending", Clock3],
+  ["approved", CircleDollarSign],
+] as const;
+const refunds = { pending: "환불 검토", approved: "지급 대기", settled: "지급 확인", rejected: "환불 반려" };
+const shortDate = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+const fmt = (n: number) => n.toLocaleString("ko-KR");
+const request = <T,>(payload: object) =>
+  api<T>("/api/admin", { method: "POST", body: JSON.stringify(payload) });
+const list = (filter: MemberFilter, cursor?: string, search = "") =>
+  request<Directory>({ action: "list", filter, cursor, search });
+const readStats = () => request<Overview>({ action: "overview" }).catch(() => null);
+
+function MemberRow({ member: m, filter, open }: { member: Member; filter: MemberFilter; open: () => void }) {
+  const refund = m.refund;
+  const showRefund =
+    refund && (refund.status === "pending" || refund.status === "approved" || filter === refund.status);
   return (
-    <article className="mp-card">
-      <h2>{user.email || user.uid}</h2>
-      <dl>
-        <dt>회원 UID</dt>
-        <dd>{user.uid}</dd>
-        <dt>계정</dt>
-        <dd>{user.admin ? "관리자" : user.disabled ? "사용 중지" : "일반"}</dd>
-        <dt>인증 계정 생성</dt>
-        <dd>{dateK(Date.parse(user.created))}</dd>
-        <dt>마지막 로그인</dt>
-        <dd>{user.lastLogin ? dateK(Date.parse(user.lastLogin)) : "기록 없음"}</dd>
-        <dt>약관 동의</dt>
-        <dd>{user.agreedAt ? dateK(user.agreedAt) : "미완료"}</dd>
-        <dt>홈페이지</dt>
-        <dd>
-          {user.slug ? "/" + user.slug : "주소 없음"} · {user.live ? "공개 중" : "비공개"}
-        </dd>
-        <dt>구독</dt>
-        <dd>
-          {labels[user.state]} · {user.renew ? "정기결제 예정" : "갱신 없음"}
-        </dd>
-        {user.trialAt && (
+    <button className="ops-row" onClick={open}>
+      <span className="ops-account">
+        <strong>{m.email || m.uid}</strong>
+        <small>
+          {m.admin ? "관리자 · " : ""}
+          {m.slug ? "/" + m.slug : "주소 없음"} · {m.live ? "공개 중" : "비공개"}
+        </small>
+      </span>
+      <span>
+        <span className="ops-chip" data-state={m.state}>
+          {labels[m.state]}
+        </span>
+      </span>
+      <span className="ops-time">
+        {showRefund ? (
           <>
-            <dt>무료 체험 시작</dt>
-            <dd>{dateK(user.trialAt)}</dd>
+            <strong>
+              {refunds[refund.status]} · {fmt(refund.amount)}원
+            </strong>
+            <small>{shortDate.format(refund.requested)} 신청</small>
           </>
+        ) : filter === "members" && m.agreedAt ? (
+          shortDate.format(m.agreedAt) + " 동의"
+        ) : filter === "trials" && m.trialAt ? (
+          shortDate.format(m.trialAt) + " 체험 시작"
+        ) : m.end ? (
+          shortDate.format(m.end) + (m.renew ? " 갱신 예정" : " 이용 기한")
+        ) : m.agreedAt ? (
+          shortDate.format(m.agreedAt) + " 동의"
+        ) : (
+          "약관 동의 전"
         )}
-        {user.end && (
-          <>
-            <dt>이용 기한</dt>
-            <dd>{dateK(user.end)}</dd>
-          </>
-        )}
-      </dl>
-      {refund && (
-        <div className="mp-info">
-          <strong>
-            환불{" "}
-            {{ pending: "접수", approved: "승인", rejected: "반려", settled: "지급 확인" }[refund.status]} ·{" "}
-            {refund.amount.toLocaleString()}원
-          </strong>
-          <p>
-            {dateK(refund.requested)} · {refund.paymentId}
-          </p>
-          <p>{refund.reason}</p>
-          <p>{refund.answer}</p>
-        </div>
-      )}
-      {user.admin && <p>관리자 계정은 이 화면에서 변경할 수 없습니다.</p>}
-      <div className="mp-actions">
-        {choices.map((k) => (
-          <button
-            key={k}
-            disabled={busy}
-            aria-pressed={action === k}
-            className="mp-quiet"
-            onClick={() => {
-              choose(k);
-              setNote("");
-              setError("");
-            }}
-          >
-            {actions[k]}
-          </button>
-        ))}
-      </div>
-      {action && (
-        <form
-          className="mp-info"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void run();
-          }}
-        >
-          <h3>
-            {actions[action]} · {user.email}
-          </h3>
-          <p>
-            {
-              {
-                suspend: "공개를 즉시 중단하고 다음 결제를 취소합니다. 결제 내역은 유지됩니다.",
-                restore: "제한만 해제합니다. 자동 재공개나 결제는 없습니다.",
-                grant: "결제 내역 없이 지원 기간을 부여합니다. 기존 비공개 사이트는 회원이 직접 공개합니다.",
-                cancel: paid ? "다음 결제만 취소합니다." : "즉시 비공개로 바뀌고 무료 이용이 끝납니다.",
-                approve: "해당 이용권의 공개를 종료합니다. 지급은 별도로 처리해 주세요.",
-                reject: "반려 이유를 회원에게 알립니다. 갱신은 재개하지 않습니다.",
-                settle: "실제 환급이 완료된 경우에만 기록하세요. 이 작업은 돈을 이체하지 않습니다.",
-              }[action]
-            }
-          </p>
-          {action === "grant" && (
-            <label>
-              일수 (1~365)
-              <input
-                type="number"
-                required
-                min={1}
-                max={365}
-                value={days || ""}
-                onChange={(e) => setDays(+e.target.value)}
-              />
-            </label>
-          )}
-          {action === "approve" && (
-            <label>
-              승인 금액 (원)
-              <input
-                type="number"
-                required
-                min={refund?.amount}
-                max={PRICE}
-                value={amount || ""}
-                onChange={(e) => setAmount(+e.target.value)}
-              />
-            </label>
-          )}
-          <label>
-            {["approve", "reject", "settle"].includes(action)
-              ? "회원에게 표시할 처리 내용"
-              : "관리 기록용 사유"}
-            <textarea
-              maxLength={300}
-              required
-              minLength={2}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </label>
-          <div className="mp-actions">
-            <button disabled={busy || note.trim().length < 2} className="mp-primary">
-              {actions[action]} 확정
-            </button>
-            <button type="button" disabled={busy} className="mp-quiet" onClick={() => choose(undefined)}>
-              취소
-            </button>
-          </div>
-        </form>
-      )}
-      {error && <p role="alert">{error}</p>}
-      <h3>최근 처리 기록</h3>
-      {user.history?.map((h, i) => (
-        <div key={i} className="mp-log">
-          <strong>{h.action}</strong> · {dateK(h.at)}
-          <p>{h.note}</p>
-          <small>처리 UID · {h.actor}</small>
-        </div>
-      ))}
-      {!user.history?.length && <p>아직 처리한 내역이 없습니다.</p>}
-    </article>
+      </span>
+      <ChevronRight size={17} aria-hidden />
+    </button>
   );
 }
 
-export default function AdminPage() {
-  const { admin } = useAuth();
-  const [data, setData] = useState<Directory>(),
-    [search, setSearch] = useState(""),
-    [selected, setSelected] = useState(false),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
-    [notice, setNotice] = useState("");
+function Workspace() {
+  const [stats, setStats] = useState<Overview | null>();
+  const [data, setData] = useState<Directory>();
+  const [text, setText] = useState("");
+  const [filter, setFilter] = useState<MemberFilter>("all");
+  const [pages, setPages] = useState<string[]>([]);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+  const [member, setMember] = useState<Member>();
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [detailError, setDetailError] = useState("");
+  const lastFocus = useRef<HTMLElement | null>(null);
+  const results = useRef<HTMLHeadingElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!admin) return;
     let active = true;
-    query()
-      .then((d) => {
-        if (active) setData(d);
+    Promise.all([readStats(), list("all")])
+      .then(([counts, items]) => {
+        if (active) {
+          setStats(counts);
+          setData(items);
+        }
       })
       .catch((e) => {
         if (active) setError(e.message);
+      })
+      .finally(() => {
+        if (active) setBusy(false);
       });
     return () => {
       active = false;
     };
-  }, [admin]);
-  async function load(value: string, cursor?: string, updated = false) {
+  }, []);
+  async function load(next: MemberFilter, stack: string[] = [], refresh = false, focus = false) {
     setBusy(true);
     setError("");
-    setNotice("");
-    setSearch(value);
     try {
-      const d = await query(value.trim(), cursor);
-      setSelected(!!value.trim());
-      setData(d);
-      if (updated) setNotice("변경 사항을 저장했습니다.");
+      const [items, counts] = await Promise.all([
+        list(next, stack.at(-1)),
+        refresh || !stats ? readStats() : undefined,
+      ]);
+      if (counts !== undefined) setStats(counts);
+      setFilter(next);
+      setData(items);
+      setPages(stack);
+      setText("");
+      if (focus) results.current?.focus();
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
     }
   }
+  async function find(value: string) {
+    if (busy || !value.trim()) return;
+    lastFocus.current = document.activeElement as HTMLElement;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    setDetailError("");
+    try {
+      const hit = (await list("all", undefined, value.trim())).items[0];
+      if (hit) setMember(hit);
+      else setError("일치하는 계정이 없어요. 이메일 전체, UID 또는 /사이트주소를 확인해 주세요.");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function reloadMember(message: string) {
+    if (!member) return;
+    setNotice(message);
+    setDetailError("");
+    panel.current?.scrollTo({ top: 0 });
+    setSaving(true);
+    try {
+      const [hit] = await Promise.all([list("all", undefined, member.uid), load(filter, pages, true)]);
+      if (!hit.items[0]) throw Error("회원 정보가 없습니다.");
+      setMember(hit.items[0]);
+    } catch {
+      setDetailError("최신 정보를 가져오지 못했어요. 다시 조회해 주세요.");
+    } finally {
+      setSaving(false);
+    }
+  }
+  const isRefund = Object.hasOwn(refunds, filter);
+  const info = isRefund
+    ? "회원별 최근 신청을 접수 시각이 이른 순서로 표시해요."
+    : filter === "all"
+      ? "약관 동의 전 계정도 포함해요."
+      : filter === "members" || filter === "trials"
+        ? "최근 기록부터 표시해요."
+        : filter === "restricted"
+          ? "제한을 해제해도 자동으로 공개되지 않아요."
+          : "기한이 가까운 순서예요. 공개가 제한된 계정과 갱신 예정 계정도 포함해요.";
+  return (
+    <>
+      <header className="ops-head">
+        <h1>운영 관리</h1>
+        <button className="mp-quiet" disabled={busy} onClick={() => load(filter, pages, true)}>
+          <RefreshCw size={15} aria-hidden /> 새로고침
+        </button>
+      </header>
+      <p className="ops-sub">결제 연동 준비 중 · 이 화면에서 실제 청구나 송금은 이루어지지 않아요.</p>
+      {stats === null && (
+        <p role="alert">
+          현황 집계를 불러오지 못했어요. 회원 조회는 계속 이용할 수 있어요. 위의 새로고침으로 다시 확인하세요.
+        </p>
+      )}
+      {stats && (
+        <section aria-label="운영 현황" className="ops-stats">
+          {metrics.map(([key, Icon]) => {
+            const money =
+              key === "pending" ? stats.pendingAmount : key === "approved" ? stats.approvedAmount : null;
+            return (
+              <button
+                key={key}
+                aria-pressed={key === filter}
+                disabled={busy}
+                className={money !== null && stats[key] ? "ops-priority" : ""}
+                onClick={() => load(key, [], true)}
+              >
+                <span>
+                  <Icon size={16} aria-hidden />
+                  {memberFilters[key]} <ChevronRight size={14} aria-hidden />
+                </span>
+                <b>
+                  {fmt(stats[key])}
+                  <small>{money === null ? "명" : "건"}</small>
+                </b>
+                {money !== null && <small>{fmt(money)}원</small>}
+              </button>
+            );
+          })}
+        </section>
+      )}
+      <form
+        className="ops-search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void find(text);
+        }}
+      >
+        <input
+          type="search"
+          aria-label="회원 검색"
+          autoComplete="off"
+          maxLength={254}
+          placeholder="이메일 전체, UID 또는 /사이트주소"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <button disabled={busy || !text.trim()} className="mp-primary">
+          <Search size={17} aria-hidden />
+          조회
+        </button>
+      </form>
+      {error && (
+        <p role="alert">
+          {error}{" "}
+          <button disabled={busy} className="mp-quiet" onClick={() => load(filter, pages, true)}>
+            목록 다시 읽기
+          </button>
+        </p>
+      )}
+      <section aria-busy={busy} className="ops-list" aria-label="회원 목록">
+        <div className="ops-head">
+          <h2 tabIndex={-1} ref={results}>
+            {memberFilters[filter]}
+          </h2>
+          <div className="ops-filters">
+            {filter !== "all" && (
+              <button disabled={busy} onClick={() => load("all")}>
+                전체 목록
+              </button>
+            )}
+            <select
+              aria-label="회원 분류"
+              value={filter}
+              disabled={busy}
+              onChange={(e) => load(e.target.value as MemberFilter)}
+            >
+              {Object.entries(memberFilters).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <p className="ops-sub">{info}</p>
+        {busy && (
+          <span role="status" className={data ? "sr-only" : undefined}>
+            불러오는 중…
+          </span>
+        )}
+        <fieldset disabled={busy}>
+          {data?.items.map((m) => (
+            <MemberRow key={m.uid} member={m} filter={filter} open={() => find(m.uid)} />
+          ))}
+        </fieldset>
+        {!busy && !data?.items.length && !error && (
+          <p className="ops-empty">{isRefund ? "해당하는 환불 건이 없어요." : "해당하는 회원이 없어요."}</p>
+        )}
+        {data && (
+          <footer>
+            <small>{stats && shortDate.format(stats.at) + " 현황 기준 · 한국 시간"}</small>
+            {!!(pages.length || data.next) && (
+              <div>
+                <button
+                  disabled={busy || !pages.length}
+                  onClick={() => load(filter, pages.slice(0, -1), false, true)}
+                >
+                  <ArrowLeft size={15} />
+                  이전
+                </button>
+                <span>{pages.length + 1}쪽</span>
+                <button
+                  disabled={busy || !data.next}
+                  onClick={() => data.next && load(filter, [...pages, data.next], false, true)}
+                >
+                  다음
+                  <ArrowRight size={15} />
+                </button>
+              </div>
+            )}
+          </footer>
+        )}
+      </section>
+      {member && (
+        <Dialog
+          open
+          onOpenChange={(v) => {
+            if (!v && !saving) setMember(undefined);
+          }}
+        >
+          <DialogContent
+            ref={panel}
+            className="mp-plan mp-manage ops-panel"
+            onInteractOutside={(e) => e.preventDefault()}
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              if (lastFocus.current?.isConnected) lastFocus.current.focus();
+              else results.current?.focus();
+            }}
+          >
+            <DialogTitle className="selectable">{member.email || member.uid}</DialogTitle>
+            <DialogDescription>
+              회원 상세 · {labels[member.state]} · {member.live ? "공개 중" : "비공개"}
+            </DialogDescription>
+            {notice && (
+              <p className="ops-saved" role="status">
+                {notice}
+              </p>
+            )}
+            {detailError ? (
+              <p role="alert">
+                {detailError}{" "}
+                <button className="mp-quiet" onClick={() => reloadMember(notice)}>
+                  다시 조회
+                </button>
+              </p>
+            ) : (
+              <MemberDetail
+                key={member.uid + ":" + member.version}
+                user={member}
+                refresh={reloadMember}
+                busy={saving}
+                setBusy={setSaving}
+                clearNotice={() => setNotice("")}
+              />
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+export default function AdminPage() {
+  const { admin, user } = useAuth();
   return (
     <>
       <SiteHeader />
-      <main className="mp-plan mp-manage" id="main">
+      <main className="mp-plan mp-manage ops" id="main">
         <DashboardNav />
-        <h1>운영 관리</h1>
-        {!admin ? (
-          <p role="alert">관리자로 등록된 계정만 이용할 수 있어요.</p>
-        ) : (
-          <>
-            <p>회원과 공개 권한을 관리합니다. 결제 서비스 연결 전에는 실제 청구·환급이 실행되지 않습니다.</p>
-            {error && (
-              <p role="alert">
-                {error} <button onClick={() => load("")}>다시 시도</button>
-              </p>
-            )}
-            {notice && <p role="status">{notice}</p>}
-            {data ? (
-              <>
-                <div className="mp-summary">
-                  <div>
-                    약관 동의 회원<b>{data.counts.members}</b>
-                  </div>
-                  <div>
-                    누적 체험 회원<b>{data.counts.trials}</b>
-                  </div>
-                  <div>
-                    공개 제한 회원<b>{data.counts.restricted}</b>
-                  </div>
-                </div>
-                <div className="mp-info">
-                  <strong>
-                    환불 처리 대기 {data.queue.length}
-                    {data.queue.length === 50 ? "+" : ""}건
-                  </strong>
-                  {data.queue.map((r) => (
-                    <button key={r.id} className="mp-row" disabled={busy} onClick={() => load(r.uid)}>
-                      {r.status === "pending" ? "검토" : "지급 대기"} · {dateK(r.requested)} ·{" "}
-                      {r.amount.toLocaleString()}원
-                    </button>
-                  ))}
-                </div>
-                <form
-                  className="mp-actions"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void load(search);
-                  }}
-                >
-                  <input
-                    type="search"
-                    aria-label="회원 검색"
-                    placeholder="이메일 전체, UID 또는 /사이트주소"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                  />
-                  <button disabled={busy} className="mp-primary">
-                    조회
-                  </button>
-                  <button type="button" disabled={busy} className="mp-quiet" onClick={() => load("")}>
-                    전체 목록
-                  </button>
-                </form>
-                <fieldset disabled={busy}>
-                  {!data.items.length ? (
-                    <p>일치하는 회원이 없습니다.</p>
-                  ) : selected ? (
-                    <Detail
-                      key={data.items[0].uid + ":" + data.items[0].version}
-                      user={data.items[0]}
-                      refresh={() => load(data.items[0].uid, undefined, true)}
-                    />
-                  ) : (
-                    <>
-                      {data.items.map((u) => (
-                        <button className="mp-row" key={u.uid} onClick={() => load(u.uid)}>
-                          <strong>{u.email || u.uid}</strong>
-                          <span>
-                            {u.slug ? "/" + u.slug : "주소 없음"} · {u.live ? "공개" : "비공개"}
-                          </span>
-                          <span>{labels[u.state]} ›</span>
-                        </button>
-                      ))}
-                      {data.next && (
-                        <button className="mp-quiet" onClick={() => load("", data.next)}>
-                          다음 회원 보기
-                        </button>
-                      )}
-                    </>
-                  )}
-                </fieldset>
-              </>
-            ) : (
-              !error && <p role="status">회원 정보를 불러오고 있어요…</p>
-            )}
-          </>
-        )}
+        {admin ? <Workspace key={user?.uid} /> : <p role="alert">관리자로 등록된 계정만 이용할 수 있어요.</p>}
       </main>
     </>
   );

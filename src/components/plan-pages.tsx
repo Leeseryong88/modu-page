@@ -3,6 +3,7 @@ import { SiteHeader } from "./site-header";
 import { CompanyFooter } from "./company-footer";
 import { AuthProvider } from "./auth-provider";
 import { Check, ArrowUpRight } from "lucide-react";
+import { PRICE } from "@/lib/subscription";
 import "@/app/management.css";
 import "@fontsource-variable/noto-sans-kr";
 import "./plans.css";
@@ -19,22 +20,24 @@ function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 export function Pricing() {
+  const monthly = PRICE.toLocaleString("ko-KR") + "원";
   return (
     <Shell>
       <header className="mp-lead">
         <span className="mp-kicker">요금제</span>
         <h1>
-          만드는 동안은 무료.
+          제작은 언제나 무료,
           <br />
-          공개할 때 구독하세요.
+          첫 공개도 한 달간 무료예요.
         </h1>
-        <p>디자인부터 마지막 미리보기까지, 카드 없이 천천히 준비하세요.</p>
+        <p>카드 등록 없이 시작하세요. 무료 한 달은 처음 공개한 날부터 계산해요.</p>
       </header>
       <section className="mp-price" aria-label="요금 비교">
         <article>
           <h2>무료 제작</h2>
-          <div>
-            <b>0원</b> 기간 제한 없이
+          <div className="mp-offer">
+            <b>0원</b>
+            <small>기간 제한 없이 만들고 저장하세요.</small>
           </div>
           <ul>
             {["모든 디자인과 섹션 편집", "사진 등록과 초안 저장", "PC·태블릿·휴대전화 미리보기"].map((t) => (
@@ -49,16 +52,17 @@ export function Pricing() {
           </Link>
         </article>
         <article>
-          <h2>
-            전체 기능 <span>첫 달 무료</span>
-          </h2>
-          <div>
-            <b>월 19,800원</b> 부가세 포함
+          <h2>전체 기능</h2>
+          <div className="mp-offer">
+            <s aria-label={`월 이용료 ${monthly}`}>{monthly}</s>
+            <b>0원</b>
+            <strong>(첫 달 무료)</strong>
+            <small>유료 전환 시 월 {monthly} · 부가세 포함</small>
           </div>
           <ul>
             {[
               "무료 제작의 모든 기능",
-              "홈페이지 1개 공개와 링크·QR 공유",
+              "홈페이지 1개 공개 · 링크와 QR 공유",
               "문의함, 일정 관리, 방문 통계",
             ].map((t) => (
               <li key={t}>
@@ -68,22 +72,21 @@ export function Pricing() {
             ))}
           </ul>
           <Link className="mp-primary" href="/dashboard/editor?step=5">
-            편집기에서 공개 준비 <ArrowUpRight />
+            첫 공개 준비하기 <ArrowUpRight />
           </Link>
         </article>
       </section>
       <aside className="mp-info">
-        <strong>지금은 첫 달만 무료로 이용할 수 있어요.</strong>
+        <strong>지금은 한 달이 지나도 자동 결제되지 않아요.</strong>
         <p>
-          결제 서비스 준비 중에는 카드 등록이나 자동 청구가 없습니다. 첫 공개 때 무료 구독을 시작하면 한 달 뒤
-          비공개로 바뀌고 초안은 남습니다. 이후 자동으로 과금되지 않습니다.
+          유료 결제는 준비 중이에요. 체험이 끝나면 홈페이지는 비공개로 바뀌고 작성한 글과 사진은 그대로 남아요.
         </p>
       </aside>
       <section className="mp-copy">
         <h2>언제부터 요금을 내나요?</h2>
         <p>
           정식 결제 도입 후 첫 구독은 한 달간 0원입니다. 결제수단을 등록하고 유료 전환에 별도로 동의한
-          경우에만 한 달이 지난 시점부터 매월 19,800원이 자동 결제됩니다. 무료 혜택은 계정당 한 번입니다.
+          경우에만 한 달이 지난 시점부터 매월 {monthly}이 자동 결제됩니다. 무료 혜택은 계정당 한 번입니다.
         </p>
         <h2>해지하면 홈페이지는 어떻게 되나요?</h2>
         <p>

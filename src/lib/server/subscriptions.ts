@@ -1,6 +1,5 @@
 import "server-only";
 import type { Transaction } from "firebase-admin/firestore";
-import type { UserRecord } from "firebase-admin/auth";
 import {
   access,
   inPeriod,
@@ -8,8 +7,6 @@ import {
   POLICY,
   PRICE,
   refundAmount,
-  type Directory,
-  type Member,
   type Refund,
   type Subscription,
   type Summary,
@@ -90,7 +87,7 @@ function summarize(
   site?: SiteRecord,
   refund?: Refund,
   agreedAt?: number,
-): Summary {
+): Summary & { uid: string; refund?: Refund } {
   const state = access(s, site);
   const paid = s.plan === "paid" && !!s.paymentId && !!s.start && !!s.end;
   return {
@@ -118,7 +115,7 @@ function summarize(
         : undefined,
   };
 }
-async function summaries(ids: string[]) {
+export async function summaries(ids: string[]) {
   if (!ids.length) return [];
   const { db } = admin();
   const [subs, sites, refunds, agreements] = await Promise.all([
@@ -140,51 +137,13 @@ async function summaries(ids: string[]) {
 export async function summary(uid: string) {
   return (await summaries([uid]))[0];
 }
-export async function directory(search: string, cursor?: string): Promise<Directory> {
-  const { auth, db } = admin();
-  let users: UserRecord[], next: string | undefined;
-  if (search) {
-    try {
-      const slug = search.startsWith("/")
-        ? (await db.doc("slugs/" + search.slice(1)).get()).data()?.ownerId
-        : "";
-      users = [search.includes("@") ? await auth.getUserByEmail(search) : await auth.getUser(slug || search)];
-    } catch (e) {
-      if ((e as { code: string }).code !== "auth/user-not-found") throw e;
-      users = [];
-    }
-  } else {
-    const page = await auth.listUsers(25, cursor);
-    users = page.users;
-    next = page.pageToken;
-  }
-  const items = await summaries(users.map((u) => u.uid));
-  const [queue, total, trials, restricted] = await Promise.all([
-    db.collection("refundRequests").where("status", "in", ["pending", "approved"]).limit(50).get(),
-    db.collection("agreements").count().get(),
-    db.collection("subscriptions").where("trialAt", ">", 0).count().get(),
-    db.collection("subscriptions").where("suspended", "==", true).count().get(),
-  ]);
-  const members: Member[] = users.map((u, i) => ({
-    ...items[i],
-    email: u.email ?? "",
-    disabled: u.disabled,
-    created: u.metadata.creationTime,
-    lastLogin: u.metadata.lastSignInTime || "",
-  }));
-  if (search && members[0]) {
-    const logs = await ref(users[0].uid).collection("events").orderBy("version", "desc").limit(30).get();
-    members[0].history = logs.docs.map((d) => {
-      const { actor, action, at, note } = d.data();
-      return { actor, action, at, note };
-    });
-  }
-  return {
-    items: members,
-    next,
-    queue: queue.docs.map((d) => d.data() as Refund).sort((a, b) => a.requested - b.requested),
-    counts: { members: total.data().count, trials: trials.data().count, restricted: restricted.data().count },
-  };
+// The account view only needs the member-facing fields, including after a mutation.
+export async function memberSummary(uid: string): Promise<Summary> {
+  const { uid: owner, refund, ...data } = await summary(uid);
+  if (owner !== uid) throw new AppError(403, "회원 정보를 확인해 주세요.");
+  if (!refund) return data;
+  const { status, amount, requested, answer } = refund;
+  return { ...data, refund: { status, amount, requested, answer } };
 }
 export type Change = {
   action: "cancel" | "refund" | "suspend" | "restore" | "grant" | "approve" | "reject" | "settle";

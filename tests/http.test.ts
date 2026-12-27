@@ -31,6 +31,9 @@ describe("브라우저가 사용하는 실제 HTTP 흐름", () => {
     expect((await request(u,"/api/session","POST",{terms:true,privacy:false,age14:true,version:POLICY})).status).toBe(400);
     expect((await request(u,"/api/session","POST",{terms:true,privacy:true,age14:true,version:POLICY})).status).toBe(200);
     expect((await request(u,"/api/admin","POST",{action:"list"})).status).toBe(403);
+    expect((await request(u,"/api/admin","POST",{action:"overview"})).status).toBe(403);
+    expect((await request(u,"/api/admin","POST",{action:"note",uid:a.localId,note:"메모",requestId:crypto.randomUUID()})).status).toBe(403);
+    expect(await (await request(u,"/api/subscription")).json()).not.toHaveProperty("uid");
     expect((await request(u,"/api/subscription","POST",{action:"grant",version:0,days:30})).status).toBe(400);
     expect((await (await request(u,"/api/subscription")).json()).state).toBe("free");
     const hero=await upload(u);

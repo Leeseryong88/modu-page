@@ -2,7 +2,8 @@ import { applyVerifiedPeriod, duePeriod } from "@/lib/server/billing-cycle";
 import { beforeAll, it, expect } from "vitest";
 import { admin } from "@/lib/server/firebase";
 import { saveSite, getSite, getPublicSite, unpublishSite, listPublicSites } from "@/lib/server/sites";
-import { change, summary, agree, agreement } from "@/lib/server/subscriptions";
+import { change, summary, agree, agreement, memberSummary } from "@/lib/server/subscriptions";
+import { addNote, directory, overview } from "@/lib/server/operator";
 import { POLICY, monthAfter } from "@/lib/subscription";
 import { EMPTY_CONTENT } from "@/lib/schema";
 import { recordVisit } from "@/lib/server/visit-stats";
@@ -159,6 +160,10 @@ it("유료 해지·중복 요청·환불 신청·지급 기록을 구분한다",
   });
   await change(uid, uid, { action: "refund", version: 2, note: "환불 요청" });
   const requestId = (await summary(uid)).refund!.id;
+  const view = await memberSummary(uid);
+  expect(view.refund).toMatchObject({ status: "pending", amount: 19800 });
+  expect(JSON.stringify(view)).not.toContain(uid);
+  expect(view.refund).not.toHaveProperty("paymentId");
   await expect(
     change(uid, operator, { action: "approve", version: 3, requestId, amount: 1, note: "과소 지급" }),
   ).rejects.toMatchObject({ status: 409 });
@@ -167,4 +172,80 @@ it("유료 해지·중복 요청·환불 신청·지급 기록을 구분한다",
   expect(await getPublicSite(slug)).toBeNull();
   await change(uid, operator, { action: "settle", version: 4, requestId, note: "시험용 지급 확인" });
   expect((await summary(uid)).refund?.status).toBe("settled");
+});
+
+it("운영 메모는 회원의 이용권 버전과 공개 상태를 변경하지 않고 재시도에도 한 번만 저장된다", async () => {
+  const { uid, slug, publish } = await fixture();
+  await publish(0, POLICY);
+  const before = await memberSummary(uid);
+  const id = crypto.randomUUID();
+  await expect(addNote(uid, uid, "권한 없음", id)).rejects.toMatchObject({ status: 403 });
+  await expect(addNote(operator, operator, "자기 계정", id)).rejects.toMatchObject({ status: 403 });
+  await Promise.all([1, 2].map(() => addNote(uid, operator, "상담 완료", id)));
+  await expect(addNote(uid, operator, "다른 내용", id)).rejects.toMatchObject({ status: 409 });
+  expect(await memberSummary(uid)).toEqual(before);
+  const member = (await directory("/" + slug)).items[0];
+  expect(member.uid).toBe(uid);
+  expect(member.history?.filter((h) => h.action === "내부 메모")).toEqual([
+    expect.objectContaining({ actor: operator, note: "상담 완료" }),
+  ]);
+  expect((await directory("/no-such-account")).items).toEqual([]);
+});
+
+it("운영 현황은 기간 경계를 지키고 전체 회원에서 조회한다", async () => {
+  const { uid, sub } = await fixture();
+  const now = Date.now();
+  const before = await overview(now);
+  await agree(uid);
+  await sub.set({ plan: "support", version: 1, start: now, end: now + 7 * 86400000 });
+  const current = await overview(now);
+  expect(current.ending).toBe(before.ending + 1);
+  expect(current.members).toBe(before.members + 1);
+  for (const filter of ["support", "ending", "members"] as const)
+    expect((await directory("", undefined, filter)).items.some((m) => m.uid === uid)).toBe(true);
+  await sub.update({ end: now, suspended: true });
+  expect((await overview(now)).ending).toBe(before.ending);
+  expect((await directory("", undefined, "restricted")).items.some((m) => m.uid === uid)).toBe(true);
+});
+
+it("환불 순서와 합계는 전체 신청 기준이며 같은 시각의 요청도 빠짐없이 다음 쪽에서 조회한다", async () => {
+  const { db, auth } = admin();
+  const prefix = "refund-" + crypto.randomUUID();
+  const before = await overview();
+  const ids = Array.from({ length: 27 }, (_, i) => prefix + "-" + String(i).padStart(2, "0"));
+  const batch = db.batch();
+  await Promise.all(
+    ids.map(async (uid, i) => {
+      await auth.createUser({ uid });
+      batch.set(db.doc("refundRequests/" + uid), {
+        uid,
+        paymentId: "example",
+        amount: 500,
+        id: crypto.randomUUID(),
+        reason: "test",
+        requested: i === 26 ? 1 : 2,
+        status: i === 0 ? "approved" : "pending",
+      });
+    }),
+  );
+  await batch.commit();
+  try {
+    const stats = await overview();
+    expect(stats.pending).toBe(before.pending + 26);
+    expect(stats.pendingAmount).toBe(before.pendingAmount + 26 * 500);
+    expect(stats.approvedAmount).toBe(before.approvedAmount + 500);
+    const first = await directory("", undefined, "pending");
+    expect(first.items).toHaveLength(25);
+    expect(first.items[0].uid).toBe(ids[26]);
+    expect(first.next).toBeTruthy();
+    await db.doc("refundRequests/" + first.items[24].uid).update({ status: "approved" });
+    const second = await directory("", first.next, "pending");
+    expect(second.items[0].uid).toBe(ids[25]);
+    await expect(directory("", first.next, "approved")).rejects.toMatchObject({ status: 400 });
+  } finally {
+    const cleanup = db.batch();
+    for (const id of ids) cleanup.delete(db.doc("refundRequests/" + id));
+    await cleanup.commit();
+    await auth.deleteUsers(ids);
+  }
 });

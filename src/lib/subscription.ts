@@ -63,13 +63,12 @@ export type Refund = {
   answer?: string;
 };
 export type Summary = {
-  uid: string;
   state: Access;
   version: number;
   end?: number;
   renew: boolean;
   canStart: boolean;
-  refund?: Refund;
+  refund?: Pick<Refund, "status" | "requested" | "amount" | "answer">;
   estimate?: number;
   agreedAt?: number;
   admin: boolean;
@@ -80,15 +79,41 @@ export type Summary = {
   trialAt?: number;
 };
 export type Member = Summary & {
+  uid: string;
+  refund?: Refund;
   email: string;
   disabled: boolean;
   created: string;
   lastLogin: string;
   history?: { at: number; action: string; actor: string; note: string }[];
 };
+export const memberFilters = {
+  all: "전체 계정",
+  members: "약관 동의 회원",
+  trials: "누적 체험 회원",
+  ending: "7일 내 이용 기한",
+  restricted: "공개 제한",
+  pending: "환불 검토",
+  approved: "지급 대기",
+  trial: "무료 체험 기간 중",
+  paid: "유료 구독 기간 중",
+  support: "지원 이용 기간 중",
+  rejected: "환불 반려",
+  settled: "지급 확인",
+};
+export type MemberFilter = keyof typeof memberFilters;
+export type Overview = {
+  at: number;
+  members: number;
+  trials: number;
+  restricted: number;
+  ending: number;
+  pending: number;
+  approved: number;
+  pendingAmount: number;
+  approvedAmount: number;
+};
 export type Directory = {
   items: Member[];
   next?: string;
-  queue: Refund[];
-  counts: { members: number; trials: number; restricted: number };
 };
