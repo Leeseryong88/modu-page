@@ -18,10 +18,17 @@ const assets: Assets | undefined = process.env.NEXT_PUBLIC_VISITOR_ASSETS
   : undefined;
 
 type Props = { site: PublicSite; analytics: boolean; visits: string | null };
-export const getServerSideProps: GetServerSideProps<Props, { slug: string }> = async ({ params, res }) => {
+export const getServerSideProps: GetServerSideProps<Props, { slug: string }> = async ({ params, res, resolvedUrl }) => {
   res.setHeader("Cache-Control", "private, no-store, max-age=0");
   const site = await getPublicSite(params?.slug ?? "");
   if (!site) return { notFound: true };
+  if (site.slug !== params?.slug) {
+    const url = new URL(publicSiteUrl(site.slug));
+    url.search = new URL(resolvedUrl, url).search;
+    url.searchParams.delete("slug");
+    url.searchParams.delete("file");
+    return { redirect: { destination: url.toString(), permanent: false } };
+  }
   return {
     props: {
       site,

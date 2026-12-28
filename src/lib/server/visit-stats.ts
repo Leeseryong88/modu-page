@@ -11,7 +11,8 @@ import {
   type VisitDay,
 } from "@/lib/visit-stats";
 import { kindFor, sectionsFor } from "@/lib/page-model";
-import type { PublicSite, SiteRecord } from "@/lib/schema";
+import type { SiteRecord } from "@/lib/schema";
+import { getPublicSite } from "./public-site";
 
 export async function setVisitStats(uid: string, slug: string, enabled: boolean) {
   const { db } = admin();
@@ -62,8 +63,8 @@ export async function visitSummary(uid: string): Promise<VisitSummary> {
 export async function recordVisit(slug: string, event: VisitEvent) {
   const { db } = admin();
   return db.runTransaction(async (tx) => {
-    const live = (await tx.get(db.doc("publicSites/" + slug))).data() as PublicSite | undefined;
-    if (!live?.statsEnabled || !inPeriod(live) || live.slug !== slug) return false;
+    const live = await getPublicSite(slug, tx);
+    if (!live?.statsEnabled) return false;
     const allowed = new Set([
       "hero",
       ...sectionsFor(live.content, false).map((id) => kindFor(live.content, id)),

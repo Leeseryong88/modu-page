@@ -1,5 +1,6 @@
 "use client";
 import { publicSiteUrl } from "@/lib/brand";
+import { ChangeAddress } from "@/components/change-address";
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { api, ApiError } from "@/lib/api-client";
@@ -199,6 +200,14 @@ export function MemberDetail({
       {user.admin && <p>관리자 계정은 이 화면에서 변경할 수 없습니다.</p>}
       {!user.admin && blocked && <p>{blocked}</p>}
       <div className="mp-actions">
+        {!user.admin && user.slug && (
+          <ChangeAddress slug={user.slug} uid={user.uid} disabled={busy || conflict}
+            onChanged={({ slug }) => {
+              choose(undefined);
+              setError("");
+              void refresh("홈페이지 주소 변경 완료 · " + publicSiteUrl(slug));
+            }} />
+        )}
         {choices.map((k) => (
           <button
             key={k}

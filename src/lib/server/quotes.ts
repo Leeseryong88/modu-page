@@ -5,6 +5,7 @@ import { admin, AppError } from "./firebase";
 import { inquiryHash } from "./inquiries";
 import { reportTypes, reportConsent } from "@/lib/content-policy";
 import { inspectPublication } from "./publication";
+import { getForwardedSite, getPublicSite } from "./public-site";
 import { slugError, type PublicSite } from "@/lib/schema";
 import { inPeriod } from "@/lib/subscription";
 import {
@@ -112,8 +113,8 @@ export async function submitQuote(data: z.infer<typeof quoteInput> | z.infer<typ
     if (all >= 300) throw new AppError(429, "오늘 접수가 많아요. 고객센터로 문의해 주세요.");
     let classification: Quote["report"];
     if (report) {
-      const site = (await tx.get(db.doc("publicSites/" + report.slug))).data() as PublicSite | undefined;
-      if (!site || !inPeriod(site))
+      const site = await getPublicSite(report.slug, tx);
+      if (!site)
         throw new AppError(
           404,
           "현재 공개 중인 홈페이지를 찾지 못했어요. 증빙은 고객센터 이메일로 보내 주세요.",
@@ -127,7 +128,7 @@ export async function submitQuote(data: z.infer<typeof quoteInput> | z.infer<typ
             ? "권리 확인"
             : "일반 신고";
       classification = {
-        slug: report.slug,
+        slug: site.slug,
         publishedAt: site.publishedAt || "",
         priority,
         ...(signal ? { signal } : {}),
@@ -177,6 +178,10 @@ export async function listQuotes({ stage, cursor, reports }: z.infer<typeof quot
         })
       : [];
     const live = new Map(sites.map((s) => [s.id, s.data() as PublicSite | undefined]));
+    await Promise.all(sites.filter((s) => !s.exists).map(async ({ id }) => {
+      const forwarded = await getForwardedSite(id);
+      if (forwarded) live.set(id, forwarded);
+    }));
     for (const { report } of items) {
       if (!report) continue;
       const site = live.get(report.slug);

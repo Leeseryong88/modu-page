@@ -37,6 +37,13 @@ export function slugError(value: string): string | null {
 }
 
 export const rootDomain = "ismypage.com";
+export const addressChangeInterval = 30 * 24 * 60 * 60 * 1000;
+export type AddressUpdate = {
+  slug: string;
+  draftSlug: string;
+  revision: number;
+  addressChangedAt: number;
+};
 export const serviceOrigin = "https://www." + rootDomain;
 export const legacyOrigin = "https://modu-page.vercel.app";
 export const isServiceOrigin = (origin: string) =>

@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { AddressUpdate } from "@/lib/domains";
 import { api, ApiError } from "@/lib/api-client";
 import { CONTENT_POLICY } from "@/lib/content-policy";
 import {
@@ -215,6 +216,11 @@ export function useDraftSave(
   }
   return {
     site,
+    acceptAddress(change: AddressUpdate) {
+      setSite((previous) => ({ ...previous, ...change }));
+      // The address transaction never saves pending edits.
+      if (!dirty) setSaved(JSON.stringify([content, change.slug]));
+    },
     dirty,
     saving,
     mode,

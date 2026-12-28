@@ -196,6 +196,23 @@ try {
   const manage=await page.getByRole("link",{name:"게시자 연락·공개 관리"}).getAttribute("href");
   await page.goto(manage);
   await page.locator(".ops-panel").getByText("회원에게 메일 쓰기").waitFor();
+  const memberPanel = page.locator(".ops-panel");
+  for (const to of [reviewSlug + "-new", reviewSlug]) {
+    await button("주소 변경", memberPanel).click();
+    const dialog = page.locator(".address-dialog");
+    await dialog.getByLabel("새 주소", {exact:true}).fill(to);
+    await dialog.getByText("사용할 수 있는 주소예요.").waitFor();
+    assert(await button("새 주소로 변경", dialog).isDisabled());
+    await dialog.getByLabel("변경 사유").fill("회원 요청으로 주소 수정");
+    await shot("change-address", 390);
+    await button("새 주소로 변경", dialog).click();
+    await dialog.waitFor({ state: "detached" });
+    await memberPanel.locator(".ops-saved").filter({ hasText: "홈페이지 주소 변경 완료" }).waitFor();
+    await memberPanel.locator('a[href="' + base + "/" + to + '"]').waitFor();
+    assert.equal((await db.doc("sites/" + key).get()).get("slug"), to);
+  }
+  assert.equal(await memberPanel.locator(".mp-log").filter({hasText:"회원 요청으로 주소 수정"}).count(), 2);
+  console.log("PASS operator address switch, immediate restore and audit history");
   await button("닫기",page.locator(".ops-panel")).click();
   await page.goto("/dashboard/admin");
   await page.locator(".ops-stats").waitFor();

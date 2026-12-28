@@ -1,0 +1,70 @@
+.address-dialog {
+  overflow-wrap: anywhere;
+}
+.address-dialog .address-current {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #f4f5f5;
+  color: #575c60;
+  font-size: 14px;
+  margin-bottom: 20px;
+}
+.address-current strong,
+.address-next {
+  display: block;
+  color: #1d2421;
+  font-size: 15px;
+  margin-top: 5px;
+}
+.address-dialog label {
+  display: block;
+  font-size: 15px;
+  font-weight: 650;
+}
+.address-input {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+  border: 1px solid #abb0ae;
+  padding: 0 12px;
+  margin: 8px 0;
+}
+.address-input:focus-within { outline: 3px solid #629f82; outline-offset: 2px; }
+.address-input input {
+  min-width: 0;
+  width: 0;
+  flex: 1;
+  height: 48px;
+  font-size: 16px;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+.address-input input:focus { outline: none; }
+.address-input:has(span) input { text-align: right; }
+.address-input span { color: #4c514e; font-size: 15px; }
+.address-dialog [role="status"] { margin: 8px 0 16px; font-size: 14px; }
+.address-dialog textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  border: 1px solid #abb0ae;
+  border-radius: 8px;
+  font-weight: 400;
+  padding: 10px;
+  font-size: 16px;
+}
+.address-wait { margin-block: 16px; color: #555b56; font-size: 14px; line-height: 1.65; word-break: keep-all; }
+.address-dialog .dialog-actions .button { min-height: 44px; white-space: nowrap; }
+.dashboard-address > div:last-child { flex-wrap: wrap; }
+@media (max-width: 480px) {
+  .dialog-content.address-dialog { padding: 28px 18px 20px; }
+  .address-dialog .dialog-actions { display: flex; gap: 8px; flex-direction: row; }
+  .address-dialog .dialog-actions button { padding-inline: 12px; width: auto; }
+  .address-dialog .dialog-actions button:last-child { flex: 1; }
+  .address-input span { font-size: 14px; }
+}
+@media (max-width: 390px) {
+  .address-input span { display: none; }
+  .address-input:has(span) input { text-align: left; }
+}

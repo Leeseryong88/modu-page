@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { placedImages, slugError, type PublicSite, type SiteRecord } from "@/lib/schema";
 import { imageSizes, type ImageSize } from "@/lib/media";
 import { admin, AppError } from "@/lib/server/firebase";
+import { getPublicSite } from "@/lib/server/public-site";
 import { errorResponse, noStore } from "@/lib/server/http";
 
 export const runtime = "nodejs";
@@ -13,10 +14,8 @@ const active = new Map<string, Promise<PublicSite | undefined>>();
 function readPublic(slug: string) {
   const pending = active.get(slug);
   if (pending) return pending;
-  const read = admin()
-    .db.doc("publicSites/" + slug)
-    .get()
-    .then((s) => s.data() as PublicSite | undefined)
+  const read = getPublicSite(slug)
+    .then((site) => site ?? undefined)
     .finally(() => active.delete(slug));
   active.set(slug, read);
   return read;

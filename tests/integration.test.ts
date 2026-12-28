@@ -296,10 +296,12 @@ describe("실제 Firestore 트랜잭션", () => {
     await expect(saveSite(b, ca, 0)).rejects.toThrow("사진 등록");
     await saveSite(a, ca, 0); await expect(saveSite(a, ca, 0)).rejects.toThrow("다른 창");
   });
-  it("최초 공개 후 주소 변경 불가, 비공개 주소도 재사용 불가", async () => {
+  it("일반 발행 요청으로 주소 변경을 우회하거나 다른 회원의 비공개 주소를 쓸 수 없다", async () => {
     const a = uid(), b = uid(), ca = await validContent(a), cb = await validContent(b); const slug = `fixed-${crypto.randomUUID().slice(0, 8)}`;
     const site = await saveSite(a, ca, 0, slug);
-    await expect(saveSite(a, ca, site.revision, `${slug}-new`)).rejects.toThrow("변경");
+    await expect(saveSite(a, ca, site.revision, `${slug}-new`)).rejects.toMatchObject({ status: 409 });
+    expect((await getSite(a)).slug).toBe(slug);
+    expect(await getPublicSite(`${slug}-new`)).toBeNull();
     await unpublishSite(a, site.revision); await expect(saveSite(b, cb, 0, slug)).rejects.toThrow("사용 중");
   });
   it("홈페이지 삭제는 공개본·초안·사진을 지우고 주소는 같은 계정만 다시 쓸 수 있다", async () => {

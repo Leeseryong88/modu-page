@@ -18,6 +18,7 @@ import { unpublishedChanges } from "@/lib/section-edit";
 import { VisitStats } from "./visit-stats";
 import { ShareActions } from "./share-actions";
 import { SiteQr } from "./site-qr";
+import { ChangeAddress } from "./change-address";
 export function Dashboard() {
   const { site, setSite, loading, error, reload } = useSite();
   const { user, logout } = useAuth();
@@ -224,6 +225,12 @@ export function Dashboard() {
                     )}
                   </div>
                   <div>
+                    <ChangeAddress slug={site.slug} revision={site.revision} addressChangedAt={site.addressChangedAt}
+                      disabled={busy} onChanged={(change) => {
+                        setSite((current) => current && { ...current, ...change });
+                        setActionError("");
+                        setNotice("홈페이지 주소를 변경했어요. 기존 링크와 QR 코드도 계속 사용할 수 있어요.");
+                      }} />
                     <Button variant="outline" size="sm" onClick={() => void copy()}>
                       <Copy size={16} />
                       주소 복사

@@ -1274,6 +1274,10 @@ function EditorWorkspace({
           site={site}
           content={content}
           slug={slug}
+          onAddressChange={(change) => {
+            draft.acceptAddress(change);
+            setSlug(change.slug);
+          }}
           setSlug={(v) => {
             setSlug(v);
             changed();

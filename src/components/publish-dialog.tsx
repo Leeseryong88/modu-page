@@ -4,7 +4,8 @@ import { Eye, Pencil } from "lucide-react";
 import { POLICY, labels, dateK, type Summary } from "@/lib/subscription";
 import "./plans.css";
 import { publicSiteUrl, SITE_ORIGIN, siteSuffix } from "@/lib/brand";
-import { newSlugError } from "@/lib/domains";
+import { newSlugError, type AddressUpdate } from "@/lib/domains";
+import { ChangeAddress } from "./change-address";
 import { api } from "@/lib/api-client";
 import { imageIds, publishIssues, type SiteContent, type SiteRecord } from "@/lib/schema";
 import { SampleReview } from "./studio-guide";
@@ -21,6 +22,7 @@ export function PublishDialog({
   content,
   slug,
   setSlug,
+  onAddressChange,
   busy,
   saving,
   close,
@@ -41,6 +43,7 @@ export function PublishDialog({
   content: SiteContent;
   slug: string;
   setSlug: (value: string) => void;
+  onAddressChange: (change: AddressUpdate) => void;
   busy: boolean;
   saving: boolean;
   close: () => void;
@@ -88,6 +91,7 @@ export function PublishDialog({
     null,
   );
   const [checking, setChecking] = useState(false);
+  const [renamed, setRenamed] = useState(false);
   const suffix = site.slug && newSlugError(site.slug) ? "" : siteSuffix;
   const nameError = !site.slug && slug && newSlugError(slug);
   const pending = publishIssues(content);
@@ -174,8 +178,16 @@ export function PublishDialog({
             </div>
             <p className="field-hint" id="slug-help">
               {suffix && !nameError && <strong className="slug-preview">{publicSiteUrl(slug || "my-page")}</strong>}
-              영문 소문자·숫자·하이픈 3~30자. 처음과 끝은 영문 또는 숫자. 공개 후에는 주소를 바꿀 수 없어요.
+              {!site.slug && "영문 소문자·숫자·하이픈 3~30자. 처음과 끝은 영문 또는 숫자로 입력해 주세요."}
             </p>
+            {site.slug && (
+              <ChangeAddress slug={site.slug} revision={site.revision} addressChangedAt={site.addressChangedAt}
+                disabled={busy || saving} onChanged={(change) => {
+                  onAddressChange(change);
+                  setRenamed(true);
+                }} />
+            )}
+            {renamed && <p role="status" className="field-success">주소를 변경했어요. 초안은 그대로예요.</p>}
             {nameError && <p className="field-error" role="status">{nameError}</p>}
             {!site.slug && !nameError && checking && <p role="status">주소 확인 중…</p>}
             {slugResult?.value === slug && (

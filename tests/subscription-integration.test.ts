@@ -1,4 +1,7 @@
 import { applyVerifiedPeriod, duePeriod } from "@/lib/server/billing-cycle";
+import { addressRequest, changeAddress } from "@/lib/server/site-address";
+import { deleteSite } from "@/lib/server/sites";
+import { addressChangeInterval } from "@/lib/domains";
 import { beforeAll, it, expect } from "vitest";
 import { admin } from "@/lib/server/firebase";
 import { saveSite, getSite, getPublicSite, unpublishSite, listPublicSites } from "@/lib/server/sites";
@@ -43,6 +46,75 @@ async function fixture() {
     pub: db.doc("publicSites/" + slug),
   };
 }
+it("주소 변경은 공개본만 옮기고 기존 QR, 초안, 통계와 구독을 유지한다", async () => {
+  const { uid, slug, db, owner, publish, content, sub, pub } = await fixture();
+  const site = await publish(0, POLICY);
+  const edited = await saveSite(uid, { ...content, name: "공개 전 초안" }, site.revision);
+  const before = (await sub.get()).data();
+  await pub.update({ statsEnabled: true });
+  const next = slug + "-new";
+  const change = { from: slug, slug: next, revision: edited.revision };
+  await expect(changeAddress(uid, { ...change, slug: "www" })).rejects.toMatchObject({ status: 400 });
+  await expect(changeAddress(uid, { ...change, revision: 0 })).rejects.toMatchObject({ status: 409 });
+  const result = await changeAddress(uid, change);
+  expect((await pub.get()).exists).toBe(false);
+  expect((await owner.get()).get("draft.name")).toBe("공개 전 초안");
+  const live = await getPublicSite(next);
+  expect(live).toMatchObject({ slug: next, content: { name: content.name }, statsEnabled: true,
+    publishedAt: site.publishedAt, accessUntil: site.accessUntil });
+  expect(await getPublicSite(slug)).toEqual(live);
+  expect((await sub.get()).data()).toEqual(before);
+  expect((await directory("/" + slug)).items[0].history?.[0].action).toBe("홈페이지 주소 변경");
+  const second = { from: next, slug: next + "-two", revision: result.revision };
+  await expect(changeAddress(uid, second)).rejects.toMatchObject({ status: 429 });
+  await owner.update({ addressChangedAt: Date.now() - addressChangeInterval });
+  await changeAddress(uid, second);
+  expect((await getPublicSite(slug))?.slug).toBe(second.slug);
+  expect((await getPublicSite(next))?.slug).toBe(second.slug);
+  await changeAddress(operator, { uid, from: second.slug, slug, reason: "회원 요청 변경" });
+  expect((await getPublicSite(second.slug))?.slug).toBe(slug);
+  expect((await getPublicSite(next))?.slug).toBe(slug);
+  await db.doc("publicSites/" + slug).update({ accessUntil: Date.now() - 1 });
+  expect(await getPublicSite(next)).toBeNull();
+});
+
+it("다른 회원의 주소와 이전 주소는 가져올 수 없고 비공개·삭제 상태는 모든 링크에서 유지된다", async () => {
+  const a = await fixture(), b = await fixture();
+  const first = await a.publish(0, POLICY);
+  const other = await b.publish(0, POLICY);
+  const target = a.slug + "-move";
+  const request = { uid: a.uid, from: a.slug, slug: target, reason: "고객 요청" };
+  expect(addressRequest.safeParse({ ...request, revision: 1 }).success).toBe(false);
+  await expect(changeAddress(b.uid, request)).rejects.toMatchObject({ status: 403 });
+  await expect(changeAddress(operator, { ...request, slug: b.slug })).rejects.toMatchObject({ status: 409 });
+  await unpublishSite(a.uid, first.revision);
+  const moved = await changeAddress(operator, request);
+  expect(await getPublicSite(a.slug)).toBeNull();
+  expect(await getPublicSite(target)).toBeNull();
+  await expect(changeAddress(b.uid, { from: b.slug, slug: a.slug, revision: other.revision }))
+    .rejects.toMatchObject({ status: 409 });
+  const reactivated = await saveSite(a.uid, a.content, moved.revision, target);
+  expect((await getPublicSite(a.slug))?.slug).toBe(target);
+  await deleteSite(a.uid, reactivated.revision);
+  expect(await getPublicSite(a.slug)).toBeNull();
+  expect(await getPublicSite(target)).toBeNull();
+  expect((await a.db.doc("slugs/" + a.slug).get()).get("ownerId")).toBe(a.uid);
+});
+
+it("두 회원이 동시에 같은 이름으로 바꾸면 한 명만 성공한다", async () => {
+  const a = await fixture(), b = await fixture();
+  const target = a.slug + "-same";
+  const attempts = await Promise.all([a, b].map(async (f) => {
+    const site = await f.publish(0, POLICY);
+    return { uid: f.uid, from: f.slug, revision: site.revision, slug: target };
+  }));
+  const results = await Promise.allSettled(attempts.map(({ uid, ...request }) => changeAddress(uid, request)));
+  expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+  expect((await getPublicSite(a.slug))?.ownerId).toBe(a.uid);
+  expect((await getPublicSite(b.slug))?.ownerId).toBe(b.uid);
+  expect((await getPublicSite(target))?.ownerId).toBe(attempts[results.findIndex((r) => r.status === "fulfilled")].uid);
+});
+
 const future = (days: number) => Math.floor((Date.now() + days * 86400000) / 60000) * 60000;
 const setEnd = (version: number, end: number, confirmShorten = false) =>
   ({ action: "setEnd", version, end, confirmShorten, note: "운영 기간 조정" }) as const;

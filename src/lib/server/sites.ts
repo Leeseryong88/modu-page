@@ -34,7 +34,8 @@ export async function saveSite(uid: string, content: SiteContent, revision: numb
     if (revision !== site.revision) throw new AppError(409, "다른 창에서 내용이 변경됐어요. 현재 내용을 복사해 보관한 뒤 새로고침해주세요.");
     if (restore && (restore.ownerId!==uid || !site.versions?.some(v=>v.id===restore.id)))
       throw new AppError(409,"저장 목록이 변경됐어요. 최신 목록을 다시 확인해 주세요.");
-    if (publishSlug !== undefined && site.slug && site.slug !== publishSlug) throw new AppError(400, "최초 공개한 주소는 변경할 수 없어요.");
+    if (publishSlug !== undefined && site.slug && site.slug !== publishSlug)
+      throw new AppError(409, "홈페이지 주소가 달라졌어요. 새로고침 후 다시 확인해 주세요.");
     if (publishSlug !== undefined) {
       const error = !site.slug && newSlugError(publishSlug);
       if (error) throw new AppError(400, error, [{ path: "slug", message: error, step: 4 }]);
@@ -167,6 +168,7 @@ export async function deleteSite(uid: string, revision: number) {
     const site = snap.data() as SiteRecord;
     if (site.revision !== revision) throw new AppError(409, "다른 창에서 변경됐어요. 새로고침 후 다시 시도해주세요.");
     // The slug reservation stays so old links and QR codes never lead to another owner's site.
+    if (site.addressId) tx.delete(db.doc("addressTargets/" + site.addressId));
     if (site.slug) tx.delete(db.doc(`publicSites/${site.slug}`));
     tx.delete(db.doc(`siteStats/${uid}`));
     for(const version of site.versions ?? []) tx.delete(ref.collection("versions").doc(version.id));

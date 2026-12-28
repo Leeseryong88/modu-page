@@ -1,9 +1,9 @@
 import "server-only";
-import { inPeriod } from "@/lib/subscription";
+import { getPublicSite } from "./public-site";
 import { createHmac } from "node:crypto";
 import { FieldPath, type Query } from "firebase-admin/firestore";
 import { EMPTY_INQUIRY_STATS, type Inquiry, type InquiryInput, type InquiryStats, type InquiryStatus } from "@/lib/inquiries";
-import { slugError, type PublicSite } from "@/lib/schema";
+import { slugError } from "@/lib/schema";
 import { admin, AppError } from "./firebase";
 
 type StoredInquiry = Inquiry & { submissionHash: string; consentVersion: string; consentAt: string };
@@ -26,14 +26,13 @@ export async function submitInquiry(slug: string, input: InquiryInput) {
   const submissionHash = inquiryHash(JSON.stringify([slug, input.name, phone, input.kind, input.region, input.message]));
   const { db } = admin();
   return db.runTransaction(async tx => {
-    const publicDoc = await tx.get(db.doc(`publicSites/${slug}`));
-    if (!publicDoc.exists || !inPeriod(publicDoc.data() as PublicSite)) throw new AppError(404, "지금은 문의를 접수할 수 없는 홈페이지예요.");
-    const site = publicDoc.data() as PublicSite;
+    const site = await getPublicSite(slug, tx);
+    if (!site) throw new AppError(404, "지금은 문의를 접수할 수 없는 홈페이지예요.");
     if (site.content.inquiryEnabled === false) throw new AppError(403, "온라인 문의 접수를 사용하지 않는 홈페이지예요. 등록된 연락처로 문의해주세요.");
     const inbox = db.doc(`inboxes/${site.ownerId}`);
     const ref = inbox.collection("messages").doc(input.requestId);
-    const senderRef = db.doc(`inquiryLimits/sender-${inquiryHash(`${slug}:${phone}`)}`);
-    const siteLimitRef = db.doc(`inquiryLimits/site-${inquiryHash(slug)}`);
+    const senderRef = db.doc(`inquiryLimits/sender-${inquiryHash(`${site.slug}:${phone}`)}`);
+    const siteLimitRef = db.doc(`inquiryLimits/site-${inquiryHash(site.slug)}`);
     const [existing, statsDoc, senderDoc, limitDoc] = await tx.getAll(ref, inbox, senderRef, siteLimitRef);
     if (existing.exists) {
       if (existing.data()?.submissionHash !== submissionHash) throw new AppError(409, "문의 내용이 변경됐어요. 다시 접수해주세요.");
@@ -47,7 +46,7 @@ export async function submitInquiry(slug: string, input: InquiryInput) {
     if (siteCount >= 200) throw new AppError(429, "오늘 문의 접수가 많아요. 전화나 카카오톡으로 문의해주세요.");
     const record: StoredInquiry = {
       id: input.requestId, name: input.name, phone: input.phone, kind: input.kind, region: input.region, message: input.message,
-      slug, siteName: site.content.name, createdAt: iso, updatedAt: iso, status: "new", note: "", revision: 1,
+      slug: site.slug, siteName: site.content.name, createdAt: iso, updatedAt: iso, status: "new", note: "", revision: 1,
       submissionHash, consentVersion: "inquiry-v1", consentAt: iso,
     };
     const stats = { ...EMPTY_INQUIRY_STATS, ...statsDoc.data() } as InquiryStats;
