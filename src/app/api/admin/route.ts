@@ -13,6 +13,14 @@ const command = z.discriminatedUnion("action", [
   quoteChange,
   z.object({ action: z.literal("overview") }).strict(),
   z.object({ action: z.literal("note"), uid: target, note: reason, requestId: z.string().uuid() }).strict(),
+  z.object({
+    action: z.literal("setEnd"),
+    uid: target,
+    version: z.number().int().nonnegative(),
+    note: reason,
+    end: z.number().int().positive(),
+    confirmShorten: z.boolean(),
+  }).strict(),
   z
     .object({
       action: z.literal("list"),

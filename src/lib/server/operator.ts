@@ -182,8 +182,8 @@ export async function directory(
   }));
   if (logs)
     items[0].history = logs.docs.map((d) => {
-      const { actor, action, at, note } = d.data();
-      return { actor, action, at, note };
+      const { actor, action, at, note, period } = d.data();
+      return { actor, action, at, note, period };
     });
   return { items, next };
 }

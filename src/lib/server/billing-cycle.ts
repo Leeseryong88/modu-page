@@ -82,7 +82,7 @@ export async function applyVerifiedPeriod(
     record(
       tx,
       uid,
-      { ...s, plan: "paid", start: due.start, end: due.end, paymentId: receipt.orderId },
+      { ...s, plan: "paid", start: due.start, end: due.end, paidUntil: due.end, paymentId: receipt.orderId },
       "billing",
       "월 구독 승인",
       "",

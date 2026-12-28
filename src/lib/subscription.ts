@@ -10,6 +10,8 @@ export type Subscription = {
   suspended?: boolean;
   cancelledAt?: number;
   paymentId?: string;
+  /** End of the purchased cycle, excluding any additional time granted by support. */
+  paidUntil?: number;
   version: number;
 };
 export type Entitlement = { accessUntil?: number };
@@ -71,6 +73,7 @@ export type Summary = {
   version: number;
   end?: number;
   renew: boolean;
+  paidUntil?: number;
   canStart: boolean;
   refund?: Pick<Refund, "status" | "requested" | "amount" | "answer">;
   estimate?: number;
@@ -89,7 +92,10 @@ export type Member = Summary & {
   disabled: boolean;
   created: string;
   lastLogin: string;
-  history?: { at: number; action: string; actor: string; note: string }[];
+  history?: {
+    at: number; action: string; actor: string; note: string;
+    period?: { before: number | null; after: number };
+  }[];
 };
 export const memberFilters = {
   all: "전체 계정",

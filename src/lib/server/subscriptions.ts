@@ -1,5 +1,6 @@
 import "server-only";
 import type { Transaction } from "firebase-admin/firestore";
+import { periodBlocked, periodIssue } from "@/lib/access-period";
 import {
   access,
   inPeriod,
@@ -130,12 +131,13 @@ function summarize(
   agreedAt?: number,
 ): Summary & { uid: string; refund?: Refund } {
   const state = access(s, site);
-  const paid = s.plan === "paid" && !!s.paymentId && !!s.start && !!s.end;
+  const paidUntil = state === "paid" ? (s.paidUntil ?? s.end) : undefined;
   return {
     uid,
     state,
     version: s.version,
     end: s.end,
+    paidUntil,
     start: s.start,
     plan: s.plan,
     trialAt: s.trialAt,
@@ -154,8 +156,8 @@ function summarize(
     publicationCheck:site?.publicationCheck,
     refund,
     estimate:
-      paid && s.end! > Date.now() && refund?.paymentId !== s.paymentId
-        ? refundAmount(s.start!, s.end!, Date.now())
+      paidUntil && s.paymentId && s.start && paidUntil > Date.now() && refund?.paymentId !== s.paymentId
+        ? refundAmount(s.start, paidUntil, Date.now())
         : undefined,
   };
 }
@@ -191,10 +193,12 @@ export async function memberSummary(uid: string): Promise<Summary> {
   return { ...data, refund: { status, amount, requested, answer } };
 }
 export type Change = {
-  action: "cancel" | "refund" | "suspend" | "restore" | "grant" | "approve" | "reject" | "settle";
+  action: "cancel" | "refund" | "suspend" | "restore" | "grant" | "approve" | "reject" | "settle" | "setEnd";
   version: number;
   note: string;
   days?: number;
+  end?: number;
+  confirmShorten?: boolean;
   amount?: number;
   requestId?: string;
 };
@@ -233,6 +237,54 @@ export async function change(uid: string, actor: string, input: Change) {
       }
     };
     switch (action) {
+      case "setEnd": {
+        const blocked = periodBlocked(s.suspended ? "suspended" : state, refund?.status);
+        if (blocked) throw new AppError(409, blocked);
+        const end = input.end;
+        if (!end) throw new AppError(400, "종료 날짜와 시각을 입력해 주세요.");
+        const paidUntil = state === "paid" ? (s.paidUntil ?? s.end) : undefined;
+        const problem = periodIssue({ end: s.end, renew: s.renew, paidUntil }, end, now);
+        if (problem) throw new AppError(400, problem);
+        if (s.end && end < s.end && !input.confirmShorten)
+          throw new AppError(400, "이용 기간 단축을 확인해 주세요.");
+        // A real first charge requires separate consent to its exact date.
+        if (s.renew && state !== "paid")
+          throw new AppError(409, "기존 자동결제 예약을 먼저 확인해 주세요.");
+        const active = state === "trial" || state === "support" || state === "paid";
+        const checkout = db.doc("memberTestCheckouts/" + uid);
+        const test = await tx.get(checkout);
+        if (["charging", "refunding", "unknown"].includes(test.get("stage")))
+          throw new AppError(409, "결제 처리 결과를 확인한 뒤 다시 시도해 주세요.");
+        if (site?.status === "published" && site.slug) {
+          const publicRef = db.doc("publicSites/" + site.slug);
+          const live = await tx.get(publicRef);
+          if (live.exists && live.get("ownerId") !== uid) throw conflict();
+          if (active && inPeriod(site, now)) {
+            if (!live.exists || live.get("accessUntil") !== site.accessUntil) throw conflict();
+            tx.update(publicRef, { accessUntil: end });
+            tx.update(owner, { accessUntil: end });
+          } else {
+            // A lapsed snapshot must not become public again without its owner.
+            hide();
+          }
+        }
+        if (test.get("stage") === "scheduled") {
+          const keep = state === "trial" && test.get("due") === s.end;
+          tx.update(checkout, {
+            stage: keep ? "scheduled" : "ready",
+            due: keep ? end : null,
+            version: test.get("version") + 1,
+            updated: now,
+          });
+        }
+        const updated: Subscription = active
+          ? { ...s, end, ...(paidUntil && { paidUntil }) }
+          : { plan: "support", start: now, end, renew: false, version, ...(s.trialAt && { trialAt: s.trialAt }) };
+        record(tx, uid, updated, actor, "이용 기간 수정", note, {
+          period: { before: s.end ?? null, after: end },
+        });
+        return;
+      }
       case "cancel": {
         if (state === "paid" && s.renew) {
           record(tx, uid, { ...s, renew: false, cancelledAt: now }, actor, "다음 결제 해지", note);
@@ -297,6 +349,7 @@ export async function change(uid: string, actor: string, input: Change) {
           !s.paymentId ||
           !s.start ||
           !s.end ||
+          (s.paidUntil ?? s.end) <= now ||
           !note.trim() ||
           refund?.paymentId === s.paymentId ||
           refund?.status === "pending" ||
@@ -308,7 +361,7 @@ export async function change(uid: string, actor: string, input: Change) {
           uid,
           paymentId: s.paymentId,
           status: "pending",
-          amount: refundAmount(s.start, s.end, now),
+          amount: refundAmount(s.start, s.paidUntil ?? s.end, now),
           reason: note,
           requested: now,
         };

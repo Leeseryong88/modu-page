@@ -1,5 +1,24 @@
 import { it, expect } from "vitest";
 import { access, monthAfter, refundAmount, PRICE } from "@/lib/subscription";
+import { periodInput, periodIssue, periodTime } from "@/lib/access-period";
+
+it("운영자의 시간대와 무관하게 입력한 한국 날짜·시각을 저장하고 잘못된 날짜를 거부한다", () => {
+  const utc = Date.parse("2028-02-28T15:05:00Z");
+  expect(periodInput(utc)).toBe("2028-02-29T00:05");
+  expect(periodTime("2028-02-29T00:05")).toBe(utc);
+  for (const value of ["", "2027-02-29T10:00", "2028-01-10T24:00", "2028-01-10T01:60"])
+    expect(periodTime(value)).toBeNaN();
+});
+
+it("기한은 분 단위로 지정하고 지난 시각, 변동 없는 입력, 결제일 앞당기기를 거부한다", () => {
+  const now = periodTime("2028-01-02T00:00");
+  const end = now + 3 * 86400000;
+  for (const value of [now, now - 60000, NaN, Infinity, end + 1, end])
+    expect(periodIssue({ end: end + 35000 }, value, now)).toBeTruthy();
+  expect(periodIssue({ end }, end - 60000, now)).toBe("");
+  expect(periodIssue({ end, paidUntil: end }, end - 60000, now)).toContain("결제한 기간");
+  expect(periodIssue({ end, renew: true }, end - 60000, now)).toContain("자동결제");
+});
 it("한국 시간 월말과 윤년, 다음 달 복귀 기준일", () => {
   const jan = Date.parse("2028-01-31T01:00:00+09:00");
   const feb = monthAfter(jan);

@@ -43,6 +43,80 @@ async function fixture() {
     pub: db.doc("publicSites/" + slug),
   };
 }
+const future = (days: number) => Math.floor((Date.now() + days * 86400000) / 60000) * 60000;
+const setEnd = (version: number, end: number, confirmShorten = false) =>
+  ({ action: "setEnd", version, end, confirmShorten, note: "운영 기간 조정" }) as const;
+
+it("체험 기한과 공개본·테스트 예약을 함께 변경하고 중복 요청과 잘못된 단축을 막는다", async () => {
+  const { uid, db, slug, publish, owner, sub } = await fixture();
+  await publish(0, POLICY);
+  const initial = await summary(uid);
+  const test = db.doc("memberTestCheckouts/" + uid);
+  await test.set({ stage: "scheduled", due: initial.end, version: 7 });
+  const end = future(60);
+  await expect(change(uid, uid, setEnd(1, end))).rejects.toMatchObject({ status: 403 });
+  await expect(change(uid, operator, setEnd(1, future(-1)))).rejects.toMatchObject({ status: 400 });
+  await change(uid, operator, setEnd(1, end));
+  await expect(change(uid, operator, setEnd(1, end))).rejects.toMatchObject({ status: 409 });
+  expect(await memberSummary(uid)).toMatchObject({ end, start: initial.start, trialAt: initial.trialAt, state: "trial" });
+  expect((await owner.get()).get("accessUntil")).toBe(end);
+  expect(await getPublicSite(slug)).toMatchObject({ accessUntil: end });
+  expect((await test.get()).data()).toMatchObject({ due: end, stage: "scheduled", version: 8 });
+  const earlier = future(7);
+  await expect(change(uid, operator, setEnd(2, earlier))).rejects.toMatchObject({ status: 400 });
+  expect((await sub.get()).get("version")).toBe(2);
+  await change(uid, operator, setEnd(2, earlier, true));
+  expect((await test.get()).get("due")).toBe(earlier);
+  expect(await getPublicSite(slug)).toMatchObject({ accessUntil: earlier });
+  const history = (await directory(uid)).items[0].history;
+  expect(history).toContainEqual(expect.objectContaining({
+    action: "이용 기간 수정", actor: operator, note: "운영 기간 조정", period: { before: end, after: earlier },
+  }));
+});
+
+it("이용 기한을 지정해도 만료된 사이트와 비공개 초안은 회원이 다시 공개할 때까지 보이지 않는다", async () => {
+  const { uid, slug, owner, pub, publish, sub } = await fixture();
+  const end = future(10);
+  await change(uid, operator, setEnd(0, end));
+  expect(await summary(uid)).toMatchObject({ state: "support", end, live: false, renew: false });
+  await publish(0);
+  const before = await getSite(uid);
+  const old = future(-1);
+  await Promise.all([owner.update({ accessUntil: old }), pub.update({ accessUntil: old }), sub.update({ end: old })]);
+  await change(uid, operator, setEnd(1, end));
+  expect(await getPublicSite(slug)).toBeNull();
+  expect(await getSite(uid)).toMatchObject({ status: "private", draft: before.draft });
+  await publish(before.revision);
+  expect(await getPublicSite(slug)).toMatchObject({ accessUntil: end });
+});
+
+it("결제한 기간은 단축하지 않고 추가 지원 기간을 환불액 계산에서 제외한다", async () => {
+  const { uid, sub, publish } = await fixture();
+  const start = future(-10), paidUntil = future(20);
+  await sub.set({ plan: "paid", version: 1, start, end: paidUntil, paymentId: "paid-demo", renew: false });
+  await publish(0);
+  const initial = await memberSummary(uid);
+  await expect(change(uid, operator, setEnd(1, future(8), true))).rejects.toMatchObject({ status: 400 });
+  await change(uid, operator, setEnd(1, future(55)));
+  expect(await memberSummary(uid)).toMatchObject({ state: "paid", paidUntil, estimate: initial.estimate, start });
+  await change(uid, operator, setEnd(2, future(25), true));
+  await change(uid, uid, { action: "refund", version: 3, note: "환불 신청" });
+  expect((await summary(uid)).refund?.amount).toBe(initial.estimate);
+  await expect(change(uid, operator, setEnd(4, future(46)))).rejects.toMatchObject({ status: 409 });
+});
+
+it("공개 제한과 다른 소유자의 공개본은 기한 변경으로 덮어쓰지 않는다", async () => {
+  const { uid, pub, publish, sub } = await fixture();
+  await publish(0, POLICY);
+  const changeDate = () => change(uid, operator, setEnd(1, future(40)));
+  await sub.update({ suspended: true });
+  await expect(changeDate()).rejects.toMatchObject({ status: 409 });
+  await sub.update({ suspended: false });
+  await pub.update({ ownerId: "someone-else" });
+  await expect(changeDate()).rejects.toMatchObject({ status: 409 });
+  expect((await sub.get()).get("version")).toBe(1);
+});
+
 it("동의는 버전별 한 번만 보존하며 동의만으로 구독을 시작하지 않는다", async () => {
   const { uid } = await fixture();
   await Promise.all([agree(uid), agree(uid)]);
