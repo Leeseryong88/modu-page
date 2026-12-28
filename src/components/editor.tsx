@@ -1,4 +1,5 @@
 "use client";
+import { newSlugError } from "@/lib/domains";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { StudioGuide } from "./studio-guide";
@@ -610,7 +611,7 @@ function EditorWorkspace({
   }
   async function publish(trial?:string, checkout=false) {
     const found = [...inputIssues(content), ...publishIssues(content)];
-    const message = slugError(slug);
+    const message = site.slug ? slugError(slug) : newSlugError(slug);
     if (message) found.push({ path: "slug", message, step: 4 });
     setIssues(found);
     setError("");

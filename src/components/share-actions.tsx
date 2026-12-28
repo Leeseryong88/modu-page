@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Share2, Download, ImageIcon, Link2 } from "lucide-react";
-import { SITE_ORIGIN } from "@/lib/brand";
+import { publicSiteUrl } from "@/lib/brand";
 import { shareInfo } from "@/lib/sharing";
 import type { SiteContent } from "@/lib/schema";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "./ui/dialog";
@@ -26,7 +26,7 @@ export function ShareActions({
   const native = typeof navigator !== "undefined" && typeof navigator.share === "function";
   const trigger = useRef<HTMLButtonElement>(null);
   const active = useRef(0);
-  const url = SITE_ORIGIN + "/" + slug;
+  const url = publicSiteUrl(slug);
   const { title, description } = shareInfo(published);
   useEffect(() => {
     return () => {

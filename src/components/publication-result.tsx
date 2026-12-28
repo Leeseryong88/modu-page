@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Check, Copy } from "lucide-react";
-import { SITE_ORIGIN } from "@/lib/brand";
+import { publicSiteUrl } from "@/lib/brand";
 import type { SiteContent } from "@/lib/schema";
 import { ShareActions } from "./share-actions";
 import { SiteQr } from "./site-qr";
@@ -20,7 +20,7 @@ type ResultProps = {
 };
 
 export function PublicationResult({ slug, published, ownerId, updated, onClose, restoreFocus }: ResultProps) {
-  const url = `${SITE_ORIGIN}/${slug}`;
+  const url = publicSiteUrl(slug);
   const title = useRef<HTMLHeadingElement>(null);
   const address = useRef<HTMLSpanElement>(null);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
@@ -72,8 +72,7 @@ export function PublicationResult({ slug, published, ownerId, updated, onClose, 
 
         <div className="publication-link">
           <span className="selectable" ref={address}>
-            {SITE_ORIGIN}/<wbr />
-            {slug}
+            {url}
           </span>
           <button type="button" onClick={copyAddress} aria-label="주소 복사" data-copied={copied}>
             {copied ? <Check size={16} /> : <Copy size={16} />}

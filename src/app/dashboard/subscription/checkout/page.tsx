@@ -8,7 +8,7 @@ import { ContentCheck } from "@/components/content-check";
 import { CONTENT_POLICY } from "@/lib/content-policy";
 import { api } from "@/lib/api-client";
 import { checkout, checkoutApi } from "@/lib/checkout";
-import { SITE_ORIGIN } from "@/lib/brand";
+import { publicSiteUrl } from "@/lib/brand";
 import { PRICE, POLICY, dateK, monthAfter, type Summary } from "@/lib/subscription";
 import type { Registration, TestView } from "@/lib/toss-test";
 import type { SiteRecord } from "@/lib/schema";
@@ -148,7 +148,7 @@ export default function CheckoutPage() {
               <>
                 <p>오늘 결제 금액은 0원이에요. {dateK(published.end)}까지 무료로 이용할 수 있어요.</p>
                 <p>무료 기간이 끝나면 {amount} 테스트 승인을 한 번 요청해요. 실제 청구는 없어요.</p>
-                <a className="mp-primary" href={"/" + published.slug}>
+                <a className="mp-primary" href={publicSiteUrl(published.slug)}>
                   내 홈페이지 보기
                 </a>
               </>
@@ -193,7 +193,7 @@ export default function CheckoutPage() {
                       <p className="co-address">
                         <strong>{site.draft.name}</strong>
                         <br />
-                        {new URL(SITE_ORIGIN).host}/{slug}
+                        {publicSiteUrl(slug)}
                       </p>
                     )}
                     <ul>

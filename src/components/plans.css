@@ -251,6 +251,26 @@
   font-size: 22px;
   margin: 32px 0 12px;
 }
+.publish-dialog .slug-input:focus-within {
+  outline: 3px solid #629f82;
+  outline-offset: 2px;
+}
+.publish-dialog .slug-input input:focus { outline: none; }
+.publish-dialog .slug-input:has(.slug-suffix) input {
+  flex: 1;
+  width: 0;
+  padding-inline: 8px 2px;
+  text-align: right;
+  font-size: 16px;
+}
+.publish-dialog .slug-input .slug-suffix {
+  padding: 0 10px 0 0;
+  max-width: none;
+  color: #3b4048;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.slug-preview { display: block; color: #242628; overflow-wrap: anywhere; margin: 5px 0; }
 .mp-policy {
   margin-top: 0;
 }

@@ -3,12 +3,26 @@ import { POLICY } from "@/lib/subscription";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { SITE_ORIGIN } from "@/lib/brand";
+import { isServiceOrigin, tenantSlug, visitorOriginMatches } from "@/lib/domains";
 import { admin, AppError } from "./firebase";
 export function assertOrigin(req: NextRequest) {
   const origin = req.headers.get("origin");
+  const host = req.headers.get("host");
+  const denied = () => new AppError(403, "허용되지 않은 요청이에요. 페이지를 새로고침해주세요.");
+  if (tenantSlug(host)) throw denied();
+  if (isServiceOrigin(SITE_ORIGIN)) {
+    if (!origin || !isServiceOrigin(origin) || new URL(origin).host !== host) throw denied();
+    return;
+  }
   const allowed = new Set([SITE_ORIGIN]);
   if (!process.env.VERCEL) { allowed.add("http://localhost:3000"); allowed.add("http://127.0.0.1:3000"); }
-  if (!origin || !allowed.has(origin)) throw new AppError(403, "허용되지 않은 요청이에요. 페이지를 새로고침해주세요.");
+  if (!origin || !allowed.has(origin)) throw denied();
+}
+
+// Only the public forms and visit counter accept tenant requests.
+export function assertVisitorOrigin(req: NextRequest, slug: string) {
+  if (visitorOriginMatches(req.headers.get("origin"), req.headers.get("host"), slug)) return;
+  assertOrigin(req);
 }
 export async function authenticate(req: NextRequest) {
   const token = req.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];

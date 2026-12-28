@@ -17,6 +17,22 @@ npm run emulators
 
 이 창을 열어 둔다. demo-woori의 Auth 9099, Firestore 8080, Storage 9199를 사용한다. 포트가 이미 사용 중이라면 본인의 동일한 데모 에뮬레이터인지 먼저 확인한다. 운영 환경을 가리키는 앱 서버는 이 검사에 사용하지 않는다.
 
+## 사용자별 도메인 검증
+
+데모 에뮬레이터를 실행하고 별도 터미널에서 아래 명령을 사용한다. 운영 주소 형식으로 빌드하되 서버와 Firebase는 로컬에서만 실행한다. 회원 로그인은 로컬 팝업으로 처리하고, 편집기 API와 방문자 브라우저의 요청은 원래 호스트를 지정해 로컬 서버로 전달한다.
+
+```powershell
+$env:LOCAL_APP_PORT = "3758"
+$env:NEXT_DIST_DIR = ".next-domain-check"
+node scripts/studio-qa/serve.mjs build --domains
+node scripts/studio-qa/serve.mjs start --domains
+# 서버 실행 후 다른 터미널에서
+$env:LOCAL_APP_PORT = "3758"
+node scripts/studio-qa/serve.mjs domains
+```
+
+사진 업로드, 공개 주소 미리보기와 복사, QR 저장, 이전 링크, 공유 이미지, 조회 통계, 문의함, 다른 사이트와의 분리, 이용 기간 만료를 검사한다. 화면은 `.local/modu-qa/regression/domain-*.jpg`에 저장한다.
+
 ## 변경 전 기준과 새 빌드
 
 변경 전 비교와 F 시나리오에는 기준 커밋 `0dae128`의 별도 소스 사본이 필요하다. 새 작업 트리의 `scripts/studio-qa`를 그 사본에도 복사한다. 의존성 디렉터리는 복사하지 않고 각 사본에 위 설치 과정을 적용한다. Next 빌드는 각 사본에서 한 번씩 실행한다. 에뮬레이터는 두 서버가 공유하며 초기 데이터 생성부터 모든 비교가 끝날 때까지 계속 켜 둔다.

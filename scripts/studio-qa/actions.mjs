@@ -33,10 +33,16 @@ export async function start(p, id, i, shot, href = "/dashboard/editor") {
   await pageReady(p);
   assert.equal(await p.locator(".fo-page").getAttribute("data-tabs"), "false");
 }
-export async function publish(p, id, shot, checkResult) {
+export async function publish(p, id, shot, checkResult, expectedUrl = base + "/" + id) {
   await p.locator(".studio-publish").click();
   const dialog = p.locator(".publish-dialog");
   if (!(await dialog.locator("#field-slug").isDisabled())) await dialog.locator("#field-slug").fill(id);
+  if (expectedUrl !== base + "/" + id) {
+    assert.equal(await dialog.locator(".slug-preview").textContent(), expectedUrl);
+    assert.equal(await dialog.locator(".slug-suffix").textContent(), ".ismypage.com");
+    assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+    if (shot) await screen(p, shot + "-address");
+  }
   const check = dialog.locator(".review-sample input");
   if (await check.count()) {
     assert.ok(await dialog.locator("button.full-width").isDisabled());
@@ -56,17 +62,17 @@ export async function publish(p, id, shot, checkResult) {
   const site = await res.json();
   assert.equal(site.slug, id);
   assert.equal(site.status, "published");
-  assert.equal(await p.locator(".publication-result footer a").getAttribute("href"), base + "/" + id);
+  assert.equal(await p.locator(".publication-result footer a").getAttribute("href"), expectedUrl);
   if (checkResult) await checkResult(p.locator(".publication-result"));
   if (shot) {
     await screen(p, shot + "-result");
     const download = p.waitForEvent("download");
     await button(p, "QR 코드 저장").click();
     assert.equal((await download).suggestedFilename(), id + "-qr.png");
-    await p.context().grantPermissions(["clipboard-write", "clipboard-read"], { origin: base });
+    await p.context().grantPermissions(["clipboard-write", "clipboard-read"], { origin: new URL(p.url()).origin });
     await button(p, "주소 복사").click();
     await p.locator(".publication-link [data-copied=true]").waitFor();
-    assert.equal(await p.evaluate(() => navigator.clipboard.readText()), base + "/" + id);
+    assert.equal(await p.evaluate(() => navigator.clipboard.readText()), expectedUrl);
   }
   await button(p, "계속 편집하기").click();
   return site;

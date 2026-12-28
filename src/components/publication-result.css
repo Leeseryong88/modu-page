@@ -59,6 +59,7 @@
 }
 
 .publication-link > span {
+  overflow-wrap: anywhere;
   flex: 1;
   min-width: 0;
   font-size: 14px;

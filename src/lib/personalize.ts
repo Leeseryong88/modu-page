@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { slugError, type SiteContent } from "./schema";
+import type { SiteContent } from "./schema";
+import { newSlugError } from "./domains";
 
 export const identitySchema = z
   .object({
@@ -50,7 +51,7 @@ export function suggestedAddress(name: string, fallback: string) {
     .replace(/[^a-z0-9]+/g, "-")
     .slice(0, 30)
     .replace(/^-|-$/g, "");
-  if (!slugError(slug)) return slug;
+  if (!newSlugError(slug)) return slug;
   const suffix = fallback
     .replace(/[^a-z0-9]/gi, "")
     .slice(-6)

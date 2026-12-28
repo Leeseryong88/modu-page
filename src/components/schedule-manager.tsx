@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, CalendarDays, Check, Copy, Link2, MapPin, Pencil, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
 import { useSite } from "@/hooks/use-site";
 import { api, ApiError } from "@/lib/api-client";
-import { SITE_ORIGIN } from "@/lib/brand";
+import { publicSiteUrl } from "@/lib/brand";
 import { blankEvent, copyEvent, dateLabel, dayInKorea, includesDate, scheduleHidden, scheduleRows, statuses, type ScheduleChange } from "@/lib/schedule";
 import { CONTENT_POLICY } from "@/lib/content-policy";
 import type { SiteRecord } from "@/lib/schema";
@@ -56,7 +56,7 @@ function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)
   const hidden=scheduleHidden(site);
   const isLive=site.status==="published";
   const canPublish=isLive && !hidden;
-  const publicLink=isLive && site.slug && site.published?.schedule?.length ? SITE_ORIGIN+"/"+site.slug+"#schedule" : "";
+  const publicLink=isLive && site.slug && site.published?.schedule?.length ? publicSiteUrl(site.slug)+"#schedule" : "";
   const query=search.trim().toLowerCase();
   const matches=rows.filter(({entry})=>!query || [entry.title,entry.place,entry.detail].some(t=>t.toLowerCase().includes(query)));
   let shown=matches.filter(({entry})=>{

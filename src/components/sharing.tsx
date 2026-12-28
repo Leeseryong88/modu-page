@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowUpRight, Check, Crop, Globe2, ImagePlus, Link2, MessageCircle, RotateCcw, Search } from "lucide-react";
-import { SITE_ORIGIN } from "@/lib/brand";
+import { publicSiteUrl } from "@/lib/brand";
 import { mediaUrl } from "@/lib/media";
 import { imageStyle } from "@/lib/image-layout";
 import { SHARE_DESCRIPTION_LIMIT, SHARE_TITLE_LIMIT, shareInfo } from "@/lib/sharing";
@@ -89,8 +89,8 @@ export function SharingPreview({ content, ownerId, slug }: Props & { slug: strin
   const info = shareInfo(content);
   const title = info.title || "홈페이지 이름";
   const description = info.description || "한 줄 소개";
-  const domain = new URL(SITE_ORIGIN).host;
-  const address = SITE_ORIGIN + "/" + (slug || "my-page");
+  const address = publicSiteUrl(slug || "my-page");
+  const domain = new URL(address).host;
   const selected = platforms.find(p=>p[0]===platform)![1];
   const image = <Photo content={content} ownerId={ownerId}/>;
   return <section className="share-preview" aria-label="공유 및 검색 미리보기">

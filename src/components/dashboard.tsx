@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Copy, ExternalLink, Eye, ImageIcon, Pencil, Plus, Check, Trash2 } from "lucide-react";
 import { dateK } from "@/lib/subscription";
-import { SITE_ORIGIN } from "@/lib/brand";
+import { publicSiteUrl } from "@/lib/brand";
 import { formatDate } from "@/lib/utils";
 import { api } from "@/lib/api-client";
 import type { SiteRecord } from "@/lib/schema";
@@ -66,7 +66,8 @@ export function Dashboard() {
   }
   async function copy() {
     try {
-      await navigator.clipboard.writeText(`${SITE_ORIGIN}/${site?.slug}`);
+      if (!site?.slug) return;
+      await navigator.clipboard.writeText(publicSiteUrl(site.slug));
       setNotice("주소를 복사했어요.");
     } catch {
       setActionError("복사하지 못했어요. 표시된 주소를 직접 복사해주세요.");
@@ -214,7 +215,7 @@ export function Dashboard() {
                   <div>
                     <span className="eyebrow">나만의 홈페이지 주소</span>
                     <p className="selectable">
-                      {SITE_ORIGIN}/{site.slug}
+                      {publicSiteUrl(site.slug)}
                     </p>
                     {site.status === "private" && (
                       <p className="notice compact">
@@ -229,7 +230,7 @@ export function Dashboard() {
                     </Button>
                     {site.status === "published" && (
                       <Button asChild variant="outline" size="sm">
-                        <a href={`/${site.slug}`} target="_blank" rel="noopener noreferrer">
+                        <a href={publicSiteUrl(site.slug)} target="_blank" rel="noopener noreferrer">
                           <ExternalLink size={16} />
                           홈페이지 열기
                         </a>
@@ -249,7 +250,7 @@ export function Dashboard() {
                     )}{" "}
                   </div>
                   <SiteQr
-                    url={`${SITE_ORIGIN}/${site.slug}`}
+                    url={publicSiteUrl(site.slug)}
                     label={`${site.published?.name || "홈페이지"}로 이동하는 QR 코드`}
                     fileName={`${site.slug}-qr.png`}
                   />

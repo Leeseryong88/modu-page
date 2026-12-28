@@ -1,4 +1,5 @@
 "use client";
+import { publicSiteUrl } from "@/lib/brand";
 
 import Link from "next/link";
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -104,7 +105,7 @@ function Entry({
         </span>
         <b>
           {report && report.priority + " · "}
-          {item.name}
+          {report ? publicSiteUrl(report.slug) : item.name}
         </b>
         <span>{item.services.join(" · ")}{report?.current && " · " + publicationStatus[report.current]}</span>
         <time dateTime={new Date(item.createdAt).toISOString()}>{timestamp.format(item.createdAt)}</time>
@@ -115,7 +116,7 @@ function Entry({
             <>
               <div className="qm-actions">
                 {report.current !== "unavailable" && (
-                  <a className="mp-quiet" href={"/" + report.slug} target="_blank" rel="noopener noreferrer">
+                  <a className="mp-quiet" href={publicSiteUrl(report.slug)} target="_blank" rel="noopener noreferrer">
                     공개본 보기
                   </a>
                 )}

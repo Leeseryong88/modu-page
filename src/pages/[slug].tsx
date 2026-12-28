@@ -5,7 +5,7 @@ import type { GetServerSideProps } from "next";
 import { BusinessTemplate } from "@/components/business-template";
 import { CARD_WIDTH, CARD_HEIGHT, shareInfo, shareImageFile } from "@/lib/sharing";
 import { coverSizes, coverSource, mediaUrl } from "@/lib/media";
-import { SITE_ORIGIN } from "@/lib/brand";
+import { publicSiteUrl } from "@/lib/brand";
 import { getPublicSite } from "@/lib/server/public-site";
 import type { PublicSite } from "@/lib/schema";
 
@@ -48,7 +48,7 @@ export default function PublicPage({ site, analytics, visits }: Props) {
       cleanup?.();
     };
   }, [visits, slug]);
-  const url = SITE_ORIGIN + "/" + slug;
+  const url = publicSiteUrl(slug);
   const { title, description, image } = shareInfo(content);
   const srcSet = coverSource(ownerId, content, slug);
   const photo = image ? url + "/share/" + shareImageFile(site) : undefined;

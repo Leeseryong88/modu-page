@@ -1,5 +1,5 @@
 import { toCanvas } from "qrcode";
-import { COLORS, SITE_ORIGIN } from "./brand";
+import { COLORS, publicSiteUrl } from "./brand";
 import { mediaUrl } from "./media";
 import { shareInfo } from "./sharing";
 import type { SiteContent } from "./schema";
@@ -42,7 +42,7 @@ export async function makeShareCard(content: SiteContent, ownerId: string, slug:
   const ctx = page.getContext("2d");
   if (!ctx) throw new Error("현재 브라우저에서는 이미지를 만들 수 없어요.");
   const info = shareInfo(content);
-  const url = SITE_ORIGIN + "/" + slug;
+  const url = publicSiteUrl(slug);
   const palette = COLORS[content.color];
   const font = '"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
   ctx.fillStyle = palette.soft;
@@ -94,7 +94,7 @@ export async function makeShareCard(content: SiteContent, ownerId: string, slug:
   ctx.font = "600 33px " + font;
   ctx.fillText("홈페이지 바로가기 ↗", 70, 1190);
   ctx.font = "500 29px " + font;
-  ctx.fillText(new URL(url).host + "/" + slug, 70, 1252, 700);
+  ctx.fillText(url.replace(/^https?:\/\//, ""), 70, 1252, 700);
   return new Promise<Blob>((resolve, reject) =>
     page.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error("이미지를 만들지 못했어요. 다시 시도해 주세요."))),

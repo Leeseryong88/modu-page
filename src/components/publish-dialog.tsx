@@ -3,9 +3,10 @@ import { useEffect, useState, useRef, type ReactNode } from "react";
 import { Eye, Pencil } from "lucide-react";
 import { POLICY, labels, dateK, type Summary } from "@/lib/subscription";
 import "./plans.css";
-import { SITE_ORIGIN } from "@/lib/brand";
+import { publicSiteUrl, SITE_ORIGIN, siteSuffix } from "@/lib/brand";
+import { newSlugError } from "@/lib/domains";
 import { api } from "@/lib/api-client";
-import { imageIds, publishIssues, slugError, type SiteContent, type SiteRecord } from "@/lib/schema";
+import { imageIds, publishIssues, type SiteContent, type SiteRecord } from "@/lib/schema";
 import { SampleReview } from "./studio-guide";
 import { qualityCheck } from "@/lib/quality-check";
 import { polishDesign } from "@/lib/design-assist";
@@ -96,6 +97,8 @@ export function PublishDialog({
     null,
   );
   const [checking, setChecking] = useState(false);
+  const suffix = site.slug && newSlugError(site.slug) ? "" : siteSuffix;
+  const nameError = !site.slug && slug && newSlugError(slug);
   const pending = publishIssues(content);
   const [today] = useState(() => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10));
   const suggestions = qualityCheck(content, today);
@@ -106,7 +109,7 @@ export function PublishDialog({
     (!!samples.length && (!!site.sample || !site.published)) ||
     samples.some((item) => item.image && !publishedIds.has(item.image.id));
   async function checkSlug(value: string) {
-    const invalid = slugError(value);
+    const invalid = newSlugError(value);
     if (invalid) {
       setSlugResult({ value, message: invalid, available: false });
       return;
@@ -129,7 +132,7 @@ export function PublishDialog({
   }
 
   useEffect(() => {
-    if (site.slug || !slug || slugError(slug)) return;
+    if (site.slug || !slug || newSlugError(slug)) return;
     const timer = setTimeout(() => void checkSlug(slug), 450);
     return () => clearTimeout(timer);
   }, [site.slug, slug]);
@@ -162,7 +165,7 @@ export function PublishDialog({
               홈페이지 주소<span className="required">필수</span>
             </label>
             <div className="slug-input">
-              <span>{new URL(SITE_ORIGIN).host}/</span>
+              {!suffix && <span>{new URL(SITE_ORIGIN).host}/</span>}
               <input
                 id={"field-slug"}
                 value={slug}
@@ -177,12 +180,16 @@ export function PublishDialog({
                 autoCorrect="off"
                 spellCheck={false}
                 aria-describedby="slug-help"
+                aria-invalid={!!nameError}
               />
+              {suffix && <span className="slug-suffix">{suffix}</span>}
             </div>
             <p className="field-hint" id="slug-help">
-              영문 소문자·숫자·하이픈 3~30자. 처음과 끝은 영문 또는 숫자. 공개 후 주소는 고정됩니다.
+              {suffix && !nameError && <strong className="slug-preview">{publicSiteUrl(slug || "my-page")}</strong>}
+              영문 소문자·숫자·하이픈 3~30자. 처음과 끝은 영문 또는 숫자. 공개 후에는 주소를 바꿀 수 없어요.
             </p>
-            {!site.slug && checking && <p role="status">주소 확인 중…</p>}
+            {nameError && <p className="field-error" role="status">{nameError}</p>}
+            {!site.slug && !nameError && checking && <p role="status">주소 확인 중…</p>}
             {slugResult?.value === slug && (
               <p className={slugResult.available ? "field-success" : "field-error"} role="status">
                 {slugResult.message}
@@ -356,7 +363,7 @@ export function PublishDialog({
               (requiresReview && !reviewed) ||
               (!!useCheckout &&
                 !site.slug &&
-                (checking || (slugResult?.value === slug && !slugResult.available)))
+                (!!nameError || checking || (slugResult?.value === slug && !slugResult.available)))
             }
           >
             {busy

@@ -184,7 +184,7 @@ try {
   await button("회원 홈페이지 보기").click();
   const publishedLink=page.getByRole("link",{name:/테스트 꽃집 홈페이지 보기/});
   await publishedLink.waitFor();
-  assert.equal(await publishedLink.getAttribute("href"),"/"+reviewSlug);
+  assert.equal(await publishedLink.getAttribute("href"),base+"/"+reviewSlug);
   assert.doesNotMatch(await page.locator("main").innerText(),/비밀 초안/);
   await page.getByRole("link",{name:/게시물 신고/}).click();
   await button("우선 확인").click();
@@ -192,7 +192,7 @@ try {
   await page.getByText(/신고 당시와 같은 공개본/).first().waitFor();
   await page.locator(".qm-entry").filter({hasText:reviewSlug}).locator("summary").click();
   await page.getByText(/긴급 확인/).first().waitFor();
-  assert.equal(await page.getByRole("link",{name:"공개본 보기"}).getAttribute("href"),"/"+reviewSlug);
+  assert.equal(await page.getByRole("link",{name:"공개본 보기"}).getAttribute("href"),base+"/"+reviewSlug);
   const manage=await page.getByRole("link",{name:"게시자 연락·공개 관리"}).getAttribute("href");
   await page.goto(manage);
   await page.locator(".ops-panel").getByText("회원에게 메일 쓰기").waitFor();

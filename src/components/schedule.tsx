@@ -94,7 +94,8 @@ export function Schedule({
   const [demo, setDemo] = useState(false);
   const [share, setShare] = useState("");
   async function shareCalendar() {
-    const address = location.origin + location.pathname + "#" + anchor;
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href;
+    const address = (canonical || location.origin + location.pathname) + "#" + anchor;
     try {
       await navigator.clipboard.writeText(address);
       setShare("일정 링크를 복사했어요.");

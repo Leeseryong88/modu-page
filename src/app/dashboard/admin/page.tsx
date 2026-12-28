@@ -1,4 +1,5 @@
 "use client";
+import { publicSiteUrl } from "@/lib/brand";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -68,7 +69,7 @@ function MemberRow({ member: m, filter, open }: { member: Member; filter: Member
           <small>
             {m.admin ? "관리자 · " : ""}
             {m.publicName && m.publicName + " · "}
-            {m.slug ? "/" + m.slug : "주소 없음"} · {m.live ? "공개 중" : "비공개"}
+            {m.slug ? publicSiteUrl(m.slug).replace(/^https?:\/\//, "") : "주소 없음"} · {m.live ? "공개 중" : "비공개"}
           </small>
         </span>
         <span>
@@ -102,7 +103,7 @@ function MemberRow({ member: m, filter, open }: { member: Member; filter: Member
       </button>
       {m.live && m.slug && (
         <a
-          href={"/" + m.slug}
+          href={publicSiteUrl(m.slug)}
           className="ops-view"
           target="_blank"
           rel="noopener noreferrer"

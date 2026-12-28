@@ -1,4 +1,5 @@
 "use client";
+import { publicSiteUrl } from "@/lib/brand";
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { api, ApiError } from "@/lib/api-client";
@@ -99,12 +100,12 @@ export function MemberDetail({
         <dt>홈페이지</dt>
         <dd>
           {user.live && user.slug ? (
-            <a className="ops-link" href={"/" + user.slug} target="_blank" rel="noreferrer">
-              {user.publicName} /{user.slug} · 홈페이지 보기 <ExternalLink size={14} />{" "}
+            <a className="ops-link" href={publicSiteUrl(user.slug)} target="_blank" rel="noreferrer">
+              {user.publicName} · {publicSiteUrl(user.slug)} · 홈페이지 보기 <ExternalLink size={14} />{" "}
               <span className="sr-only">새 창</span>
             </a>
           ) : user.slug ? (
-            "/" + user.slug
+            publicSiteUrl(user.slug)
           ) : (
             "주소 없음"
           )}

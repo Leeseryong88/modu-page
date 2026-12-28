@@ -1,3 +1,5 @@
+import { isServiceOrigin, publishedUrl, rootDomain, serviceOrigin } from "./domains";
+
 export const BRAND = {
   name: "이즈마이페이지",
   logoText: "IsMyPage",
@@ -6,7 +8,13 @@ export const BRAND = {
   description: "코딩 없이 만드는 나만의 홈페이지. 원하는 디자인을 고르고 사진과 글만 바꿔 보세요. 완성된 홈페이지를 링크 하나로 공유할 수 있어요.",
   templateName: "퍼스널 브랜딩",
 };
-export const SITE_ORIGIN = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+const configuredOrigin = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+// Canonicalize the original project URL as well, so old deployments' links
+// and the www dashboard create identical public addresses.
+export const SITE_ORIGIN = isServiceOrigin(configuredOrigin) ? serviceOrigin : configuredOrigin;
+export const siteSuffix = SITE_ORIGIN === serviceOrigin ? "." + rootDomain : "";
+export const publicSiteUrl = (slug: string) => publishedUrl(SITE_ORIGIN, slug);
+
 export const COLORS = {
   navy: { name: "딥 네이비", value: "#233c52", soft: "#eef2f5" },
   green: { name: "포레스트 그린", value: "#285343", soft: "#eff4f1" },

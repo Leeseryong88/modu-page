@@ -3,6 +3,7 @@ import { applyDesign, designs, eventSchema, illustrationFor, scheduleSchema, app
 import { identitySchema, personalize, suggestedAddress } from "@/lib/personalize";
 import { describe, expect, it } from "vitest";
 import { COLORS } from "@/lib/brand";
+import { dashboardOrigin, legacyOrigin, newSlugError, publishedUrl, serviceOrigin, tenantSlug, visitorOriginMatches } from "@/lib/domains";
 import { authReturnPath, exampleEditorHref } from "@/lib/start-path";
 import { EXAMPLES, SIGNATURES } from "@/lib/examples";
 import { getExampleStory } from "@/lib/example-stories";
@@ -14,6 +15,46 @@ import { defaultCrop, dragCrop, imageStyle, placeImage } from "@/lib/image-layou
 import { shareInfo } from "@/lib/sharing";
 import { renderShareImage } from "@/lib/server/share-image";
 import sharp from "sharp";
+
+describe("개별 홈페이지 주소", () => {
+  it("구독 확인은 같은 서비스 주소로만 돌아간다", () => {
+    expect(dashboardOrigin(serviceOrigin, "modu-page.vercel.app")).toBe(legacyOrigin);
+    expect(dashboardOrigin(legacyOrigin, "www.ismypage.com")).toBe(serviceOrigin);
+    expect(dashboardOrigin(serviceOrigin, "blue-cafe.ismypage.com")).toBe(serviceOrigin);
+    expect(dashboardOrigin(serviceOrigin, "example.com")).toBe(serviceOrigin);
+    expect(dashboardOrigin("http://localhost:3000", "www.ismypage.com")).toBe("http://localhost:3000");
+  });
+
+  it("운영 주소는 도메인으로 통일하고 로컬 경로와 이전 특수 이름은 보존한다", () => {
+    for (const origin of [serviceOrigin, "https://ismypage.com", legacyOrigin]) {
+      expect(publishedUrl(origin, "blue-cafe")).toBe("https://blue-cafe.ismypage.com");
+    }
+    expect(publishedUrl("http://localhost:3000", "blue-cafe")).toBe("http://localhost:3000/blue-cafe");
+    expect(publishedUrl(serviceOrigin, "xn--old")).toBe(serviceOrigin + "/xn--old");
+    expect(slugError("xn--old")).toBeNull();
+    expect(newSlugError("xn--old")).toBeTruthy();
+  });
+
+  it("사용 가능한 한 단계 주소만 구분하고 서비스 주소를 제외한다", () => {
+    expect(tenantSlug("Blue-Cafe.ismypage.com:443")).toBe("blue-cafe");
+    expect(tenantSlug("a".repeat(30) + ".ismypage.com")).toBe("a".repeat(30));
+    for (const label of ["www", "admin", "api", "404", "500", "xn--test", "a.b", "ab", "abc-", "-abc", "a".repeat(31)]) {
+      expect(tenantSlug(label + ".ismypage.com")).toBeNull();
+    }
+    for (const host of [null, "ismypage.com", "abc.ismypage.com.example", "abc.example.com"]) {
+      expect(tenantSlug(host)).toBeNull();
+    }
+  });
+
+  it("문의와 통계는 현재 홈페이지의 주소와 이름이 일치해야 한다", () => {
+    const host = "blue-cafe.ismypage.com";
+    expect(visitorOriginMatches("https://" + host, host, "blue-cafe")).toBe(true);
+    expect(visitorOriginMatches("https://" + host, host, "other")).toBe(false);
+    expect(visitorOriginMatches("https://other.ismypage.com", host, "blue-cafe")).toBe(false);
+    expect(visitorOriginMatches(serviceOrigin, host, "blue-cafe")).toBe(false);
+    expect(visitorOriginMatches(null, host, "blue-cafe")).toBe(false);
+  });
+});
 
 describe("공유 및 검색", () => {
   const original = SIGNATURES[0].content;

@@ -347,43 +347,7 @@ export const EMPTY_CONTENT: SiteContent = {
   services: [],
   projects: [],
 };
-export const RESERVED_SLUGS = new Set([
-  "api",
-  "dashboard",
-  "login",
-  "signup",
-  "logout",
-  "reset-password",
-  "admin",
-  "www",
-  "mail",
-  "support",
-  "help",
-  "about",
-  "contact",
-  "terms",
-  "privacy",
-  "robots",
-  "sitemap",
-  "favicon",
-  "assets",
-  "images",
-  "static",
-  "auth",
-  "account",
-  "settings",
-  "preview",
-  "examples",
-  "use-cases",
-  "null",
-  "undefined",
-]);
-export function slugError(value: string): string | null {
-  if (!/^[a-z0-9](?:[a-z0-9-]{1,28})[a-z0-9]$/.test(value))
-    return "영문 소문자·숫자·하이픈으로 3~30자, 처음과 끝은 영문 또는 숫자로 입력해주세요.";
-  if (RESERVED_SLUGS.has(value)) return "서비스에서 사용 중인 주소예요. 다른 주소를 입력해주세요.";
-  return null;
-}
+export { RESERVED_SLUGS, slugError } from "./domains";
 export type ValidationIssue = { path: string; message: string; step: number };
 export function fieldStep(path: string) {
   return /^(hero|logo|services|projects)/.test(path)

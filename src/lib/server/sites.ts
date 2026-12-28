@@ -1,4 +1,5 @@
 import "server-only";
+import { newSlugError } from "@/lib/domains";
 import { inPeriod } from "@/lib/subscription";
 import { publishAccess } from "./subscriptions";
 import { screenPublication } from "./publication";
@@ -35,6 +36,8 @@ export async function saveSite(uid: string, content: SiteContent, revision: numb
       throw new AppError(409,"저장 목록이 변경됐어요. 최신 목록을 다시 확인해 주세요.");
     if (publishSlug !== undefined && site.slug && site.slug !== publishSlug) throw new AppError(400, "최초 공개한 주소는 변경할 수 없어요.");
     if (publishSlug !== undefined) {
+      const error = !site.slug && newSlugError(publishSlug);
+      if (error) throw new AppError(400, error, [{ path: "slug", message: error, step: 4 }]);
       const slugDoc = await tx.get(db.doc(`slugs/${publishSlug}`));
       if (slugDoc.exists && slugDoc.data()?.ownerId !== uid) throw new AppError(409, "이미 사용 중인 주소예요. 다른 주소를 입력해주세요.", [{ path: "slug", message: "이미 사용 중인 주소예요.", step: 4 }]);
     }
