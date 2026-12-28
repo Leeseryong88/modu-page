@@ -294,8 +294,7 @@ export function MemberDetail({
               {["free", "expired", "cancelled"].includes(user.state) && (
                 <p>지금부터 새 기한까지 결제 없이 지원 이용권을 지급해요.</p>
               )}
-              {user.state === "trial" && <p>예약된 테스트 결제가 있다면 새 종료 시각으로 옮겨져요.</p>}
-              {user.renew && <p>다음 자동결제도 새 종료 시각으로 미뤄져요.</p>}
+              {user.renew && <p>이용 기간을 수정하려면 정기결제를 먼저 해지해 주세요.</p>}
               {user.paidUntil && <p>결제한 기간은 {dateK(user.paidUntil)}까지 보장돼요. 환불 계산 기준은 유지돼요.</p>}
               {!problem && shortening && (
                 <label className="ops-confirm">

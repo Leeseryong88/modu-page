@@ -6,6 +6,7 @@ import { dateK, labels, type Summary } from "@/lib/subscription";
 import { DashboardNav } from "@/components/dashboard-nav";
 import { SiteHeader } from "@/components/site-header";
 import { PaymentMethod } from "./payment-method";
+import { LivePayment } from "./live-payment";
 
 export default function SubscriptionPage() {
   const [data, setData] = useState<Summary>(),
@@ -84,14 +85,15 @@ export default function SubscriptionPage() {
                     : data.state === "suspended"
                       ? "고객센터에 문의해 주세요."
                       : data.state === "trial"
-                        ? "무료 기간 동안 공개할 수 있어요. 기간이 끝나면 실제 청구 없이 비공개로 바뀌어요."
+                        ? data.renew ? "무료 기간이 끝나면 등록 카드로 매월 19,800원을 결제해요." :
+                          "유료 전환에 동의하지 않으면 무료 기간 만료 시 청구 없이 비공개로 바뀌어요."
                         : data.state === "paid"
                           ? data.renew
                             ? "다음 결제 예정 금액은 19,800원이에요."
                             : "다음 결제는 없어요. 결제한 기간이 끝나면 비공개로 바뀌어요."
                           : data.state === "support"
                             ? "지원 기간 동안 별도 결제 없이 공개할 수 있어요."
-                            : "미리보기와 초안 편집은 무료예요. 실결제는 아직 시작하지 않았어요."}
+                            : "미리보기와 초안 편집은 무료예요. 다시 공개하려면 구독해 주세요."}
               </p>
               {data.start && data.end && (
                 <dl>
@@ -99,7 +101,7 @@ export default function SubscriptionPage() {
                   <dd>{dateK(data.start)}</dd>
                   <dt>{data.renew ? "다음 결제" : "이용 종료"}</dt>
                   <dd>{dateK(data.end)}</dd>
-                  <dt>실제 자동결제</dt>
+                  <dt>정기결제</dt>
                   <dd>{data.renew ? "매월 19,800원" : "없음"}</dd>
                 </dl>
               )}
@@ -170,6 +172,7 @@ export default function SubscriptionPage() {
                 </section>
               )}
             </section>
+            {data.liveBilling && <LivePayment info={data} key={data.version} />}
             {data.checkout && <PaymentMethod key={data.version} canStart={data.canStart} />}
             {data.refund && (
               <section className="mp-card">

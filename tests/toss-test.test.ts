@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { GET as cron } from "@/app/api/cron/toss-test/route";
+import { GET as cron } from "@/app/api/cron/billing/route";
 import { GET as memberReturn } from "@/app/api/subscription/checkout/return/route";
 import { POST as memberAction } from "@/app/api/subscription/checkout/route";
 import { GET as callback } from "@/app/api/admin/toss-test/return/route";
 import { POST } from "@/app/api/admin/toss-test/route";
+import { authorizedPayment, issueCard, liveConfig, probeLive } from "@/lib/server/toss-live-api";
 import {
   probeTestConnection,
   testCharge,
@@ -35,6 +36,52 @@ it("회원 결제 복귀 주소와 인증 코드는 관리자 영역과 분리�
   ).toBe(401);
 });
 const mock = vi.fn();
+function prepareLiveMock() {
+  vi.stubEnv("MODU_TOSS_MODE", "live");
+  vi.stubEnv("VERCEL_ENV", "production");
+  vi.stubEnv("NEXT_PUBLIC_USE_FIREBASE_EMULATORS", "false");
+  vi.stubEnv("FIREBASE_AUTH_EMULATOR_HOST", undefined);
+  vi.stubEnv("FIRESTORE_EMULATOR_HOST", undefined);
+  vi.stubEnv("TOSS_LIVE_MID", "bill_ismyp5b85");
+  vi.stubEnv("TOSS_LIVE_CLIENT_KEY", "live_ck_" + "c".repeat(28));
+  vi.stubEnv("TOSS_LIVE_SECRET_KEY", "live_sk_" + "s".repeat(28));
+}
+it.each([
+  ["VERCEL_ENV", "preview"], ["TOSS_LIVE_MID", "other"], ["TOSS_LIVE_SECRET_KEY", "test_sk_mock"],
+  ["TOSS_LIVE_CLIENT_KEY", "test_ck_mock"], ["MODU_TOSS_MODE", "test"], ["FIRESTORE_EMULATOR_HOST", "localhost"],
+])("운영 설정이 불일치하면 요청하지 않는다 %s", async (key, value) => {
+  prepareLiveMock();
+  vi.stubEnv(key, value);
+  expect(liveConfig).toThrow();
+  await expect(authorizedPayment("mp_live_mock")).rejects.toMatchObject({ status: 503 });
+  expect(mock).not.toHaveBeenCalled();
+});
+it("운영 카드 등록은 회원 구독으로 복귀하고 인증 코드는 쿠키에만 보관한다", async () => {
+  prepareLiveMock();
+  const r = await memberReturn(new NextRequest(url + "/return?authKey=one-time&customerKey=" + crypto.randomUUID()));
+  expect(r.headers.get("location")).toMatch(/\/dashboard\/subscription\?result=finish$/);
+  expect(r.headers.get("set-cookie")).toContain("mp-live-auth=");
+  expect(r.headers.get("set-cookie")).toContain("HttpOnly");
+});
+it("운영 주문과 상점, 통화, 잔액이 모두 일치해야 승인한다", async () => {
+  prepareLiveMock();
+  const orderId = "mp_live_mock", mId = "bill_ismyp5b85";
+  const card = { billingKey: "mock-card", customerKey: "mock-customer" };
+  mock.mockResolvedValueOnce(Response.json({ ...card, mId }));
+  expect(await issueCard(card.customerKey, "mock-code")).toBe(card.billingKey);
+  const receipt = { ...valid, orderId, mId };
+  mock.mockResolvedValueOnce(Response.json(receipt));
+  expect(await authorizedPayment(orderId, card)).toBe(valid.paymentKey);
+  expect(mock.mock.calls[1][1].headers["Idempotency-Key"]).toBe("pay-" + orderId);
+  for (const mismatch of [{ mId: "other" }, { totalAmount: 0 }, { orderId: "other" }, { currency: "USD" },
+    { balanceAmount: 0 }, { status: "IN_PROGRESS" }]) {
+    mock.mockResolvedValueOnce(Response.json({ ...receipt, ...mismatch }));
+    await expect(authorizedPayment(orderId)).rejects.toThrow();
+  }
+  mock.mockResolvedValueOnce(Response.json({ code: "NOT_FOUND_PAYMENT" }, { status: 404 }));
+  await probeLive();
+  expect(mock.mock.calls.at(-1)?.[1].method).toBe("GET");
+});
 const valid = {
   orderId: "mp_test_123",
   paymentKey: "test-payment",

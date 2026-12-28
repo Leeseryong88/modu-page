@@ -141,7 +141,7 @@ function summarize(
     start: s.start,
     plan: s.plan,
     trialAt: s.trialAt,
-    renew: state === "paid" && !!s.renew,
+    renew: !!s.renew,
     agreedAt,
     admin: isOperator(uid),
     canStart:
@@ -187,6 +187,7 @@ export async function summary(uid: string) {
 export async function memberSummary(uid: string): Promise<Summary> {
   const { uid: owner, refund, ...data } = await summary(uid);
   if (process.env.MODU_TOSS_MODE === "test") data.checkout = true;
+  if (process.env.MODU_TOSS_MODE === "live") data.liveBilling = true;
   if (owner !== uid) throw new AppError(403, "회원 정보를 확인해 주세요.");
   if (!refund) return data;
   const { status, amount, requested, answer } = refund;
@@ -223,6 +224,10 @@ export async function change(uid: string, actor: string, input: Change) {
     if (s.version !== version) throw new AppError(409, "상태가 바뀌었어요. 새로고침 후 다시 확인해 주세요.");
     const state = access({ ...s, suspended: false }, site, now);
     const conflict = () => new AppError(409, "현재 상태에서는 처리할 수 없어요. 최신 상태를 확인해 주세요.");
+    const consent = await tx.get(db.doc("billingConsents/" + uid));
+    if (consent.get("pending")) throw new AppError(409, "결제 결과를 확인 중이에요. 확인 후 다시 시도해 주세요.");
+    if (s.renew && action === "setEnd" && consent.get("mode") === "live")
+      throw new AppError(409, "정기결제를 먼저 해지해 주세요.");
     if (action === "cancel" || action === "suspend" || action === "grant") {
       const checkout = db.collection("memberTestCheckouts").doc(uid);
       const test = await tx.get(checkout);
@@ -230,6 +235,8 @@ export async function change(uid: string, actor: string, input: Change) {
         tx.update(checkout, { stage: "ready", due: null, version: test.get("version") + 1, updated: now });
       }
     }
+    if (consent.get("mode") === "live" && ["cancel", "suspend", "grant", "refund", "approve"].includes(action))
+      tx.update(consent.ref, { revoked: true, revokedAt: now, due: null, checkAt: null });
     const hide = () => {
       if (site?.status === "published" && site.slug) {
         tx.delete(db.doc("publicSites/" + site.slug));
@@ -286,7 +293,7 @@ export async function change(uid: string, actor: string, input: Change) {
         return;
       }
       case "cancel": {
-        if (state === "paid" && s.renew) {
+        if ((state === "paid" || state === "expired") && s.renew) {
           record(tx, uid, { ...s, renew: false, cancelledAt: now }, actor, "다음 결제 해지", note);
           return;
         }

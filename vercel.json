@@ -8,10 +8,11 @@
     "src/app/api/subscription/checkout/return/route.ts": { "regions": ["icn1"] },
     "src/app/api/admin/toss-test/route.ts": { "regions": ["icn1"] },
     "src/app/api/admin/toss-test/return/route.ts": { "regions": ["icn1"] },
-    "src/app/api/cron/toss-test/route.ts": { "regions": ["icn1"] }
+    "src/app/api/admin/billing/route.ts": { "regions": ["icn1"] },
+    "src/app/api/cron/billing/route.ts": { "regions": ["icn1"] }
   },
   "crons": [
     { "path": "/api/cron/quotes", "schedule": "20 18 * * *" },
-    { "path": "/api/cron/toss-test", "schedule": "*/5 * * * *" }
+    { "path": "/api/cron/billing", "schedule": "*/5 * * * *" }
   ]
 }

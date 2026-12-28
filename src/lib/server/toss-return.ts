@@ -7,11 +7,12 @@ import { noStore } from "./http";
 // Never render a page or run analytics with the provider's one-time code in the URL.
 export function tossReturn(req: NextRequest, member: boolean) {
   const query = req.nextUrl.searchParams;
+  const live = member && process.env.MODU_TOSS_MODE === "live";
   const origin = dashboardOrigin(SITE_ORIGIN, req.headers.get("host"));
-  const url = new URL(member ? "/dashboard/subscription/checkout" : "/dashboard/admin/billing", origin);
+  const url = new URL(live ? "/dashboard/subscription" : member ? "/dashboard/subscription/checkout" : "/dashboard/admin/billing", origin);
   const revision = query.get("revision");
-  if (member && revision && /^[1-9]\d{0,10}$/.test(revision)) url.searchParams.set("revision", revision);
-  else if (member && query.get("preview") === "1") url.searchParams.set("preview", "1");
+  if (!live && member && revision && /^[1-9]\d{0,10}$/.test(revision)) url.searchParams.set("revision", revision);
+  else if (!live && member && query.get("preview") === "1") url.searchParams.set("preview", "1");
   const auth = query.get("authKey");
   const customer = query.get("customerKey");
   const ok = !!(auth && auth.length <= 300 && customer && /^[a-f0-9-]{36}$/.test(customer));
@@ -28,8 +29,9 @@ export function tossReturn(req: NextRequest, member: boolean) {
       path: member ? "/api/subscription/checkout" : "/api/admin/toss-test",
       maxAge: 180,
     };
-    res.cookies.set("mp-test-customer", customer, settings);
-    res.cookies.set("mp-test-auth", auth, settings);
+    const prefix = live ? "mp-live-" : "mp-test-";
+    res.cookies.set(prefix + "customer", customer, settings);
+    res.cookies.set(prefix + "auth", auth, settings);
   }
   return res;
 }

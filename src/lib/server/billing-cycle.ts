@@ -3,8 +3,7 @@ import { admin, AppError } from "./firebase";
 import { POLICY, PRICE, monthAfter, type Subscription } from "@/lib/subscription";
 import { record } from "./subscriptions";
 
-// Server-side handoff for a future provider. No browser route accepts receipts
-// or card information. Consent must be loaded from a separate trusted record.
+// Only server-confirmed payment receipts can extend access.
 export type BillingConsent = {
   uid: string;
   acceptedAt: number;
@@ -13,6 +12,7 @@ export type BillingConsent = {
   monthlyKRW: number;
   policy: string;
   revoked: boolean;
+  restart?: boolean;
 };
 export function duePeriod(uid: string, s: Subscription, consent: BillingConsent, now: number) {
   const first = s.plan === "trial";
@@ -28,16 +28,16 @@ export function duePeriod(uid: string, s: Subscription, consent: BillingConsent,
     consent.policy !== POLICY ||
     !consent.methodRef ||
     consent.monthlyKRW !== PRICE ||
-    consent.firstChargeAt !== monthAfter(s.trialAt) ||
+    (!consent.restart && consent.firstChargeAt !== monthAfter(s.trialAt)) ||
     !Number.isSafeInteger(consent.acceptedAt) ||
     consent.acceptedAt < s.trialAt ||
     consent.acceptedAt < consent.firstChargeAt - 30 * 86400000 ||
-    consent.acceptedAt >= consent.firstChargeAt ||
+    (consent.restart ? consent.acceptedAt !== consent.firstChargeAt : consent.acceptedAt >= consent.firstChargeAt) ||
     now < s.end ||
     (first && s.end !== consent.firstChargeAt)
   )
     return null;
-  const anchor = new Date(s.trialAt + 9 * 3600000).getUTCDate();
+  const anchor = new Date((consent.restart ? consent.firstChargeAt : s.trialAt) + 9 * 3600000).getUTCDate();
   const end = monthAfter(s.end, anchor);
   if (now >= end) return null;
   return { start: s.end, end, amount: PRICE, version: s.version };
@@ -48,6 +48,7 @@ export function duePeriod(uid: string, s: Subscription, consent: BillingConsent,
 export async function applyVerifiedPeriod(
   uid: string,
   receipt: { orderId: string; amount: number; version: number; start: number },
+  paymentKey?: string,
 ) {
   if (!/^[A-Za-z0-9_-]{6,64}$/.test(receipt.orderId) || receipt.amount !== PRICE)
     throw new AppError(400, "결제 정보를 확인해 주세요.");
@@ -68,21 +69,37 @@ export async function applyVerifiedPeriod(
     }
     if (!sub.exists || !permission.exists) throw conflict();
     const s = sub.data() as Subscription;
-    const due = duePeriod(uid, s, permission.data() as BillingConsent, Date.now());
+    const consent = permission.data() as BillingConsent;
+    const restart = consent.restart && receipt.start === consent.firstChargeAt && s.end && s.end <= receipt.start;
+    const due = restart && !s.suspended && !s.renew && !consent.revoked &&
+      consent.uid === uid && consent.policy === POLICY && consent.monthlyKRW === PRICE &&
+      consent.acceptedAt === receipt.start && receipt.start <= Date.now() && Date.now() < monthAfter(receipt.start)
+      ? { start: receipt.start, end: monthAfter(receipt.start), version: s.version }
+      : duePeriod(uid, s, consent, Date.now());
     if (!due || receipt.version !== due.version || receipt.start !== due.start) throw conflict();
+    const operational = permission.get("mode") === "live";
+    if (operational || paymentKey || consent.restart) {
+      if (!paymentKey || permission.get("mode") !== "live" || permission.get("pending") !== receipt.orderId ||
+        permission.get("due") !== due.start || permission.get("subVersion") !== s.version) throw conflict();
+    }
     const live = site.data();
-    if (live?.status === "published" && live.slug && live.accessUntil === due.start) {
+    if (!restart && live?.status === "published" && live.slug && live.accessUntil === due.start) {
       const snapshot = db.doc("publicSites/" + live.slug);
       const before = (await tx.get(snapshot)).data();
       if (before?.ownerId !== uid || before.accessUntil !== due.start) throw conflict();
       tx.update(snapshot, { accessUntil: due.end });
       tx.update(owner, { accessUntil: due.end });
     }
-    tx.create(order, { uid, ...receipt, end: due.end, recordedAt: Date.now() });
+    if (operational)
+      tx.update(permission.ref, { pending: null, due: due.end, checkAt: due.end, lastOrder: receipt.orderId, error: null });
+    tx.create(order, { uid, ...receipt, end: due.end, recordedAt: Date.now(), ...(paymentKey && { paymentKey }) });
+    const renewed = { ...s, plan: "paid" as const, start: due.start, end: due.end, paidUntil: due.end,
+      paymentId: receipt.orderId, renew: true };
+    delete renewed.cancelledAt;
     record(
       tx,
       uid,
-      { ...s, plan: "paid", start: due.start, end: due.end, paidUntil: due.end, paymentId: receipt.orderId },
+      renewed,
       "billing",
       "월 구독 승인",
       "",

@@ -247,9 +247,9 @@ function Workspace() {
         </Link>
       </div>
       <p className="ops-sub">
-        실제 청구나 송금은 이루어지지 않아요.{" "}
+        환불 승인 후 카드 취소와 지급 확인은 별도로 처리해 주세요.{" "}
         <Link href="/dashboard/admin/billing" style={{ textDecoration: "underline", fontWeight: 600 }}>
-          토스 결제 테스트
+          토스 결제 관리
         </Link>
       </p>
       {stats === null && (

@@ -256,7 +256,8 @@ export function PublishDialog({
                     공개돼요. 실제 청구는 없어요.
                   </p>
                 ) : (
-                  <p>자동 청구 없이 한 달 뒤 비공개로 바뀌며 초안은 남아요.</p>
+                  <p>{info.liveBilling && "계속 공개하려면 첫 공개 후 구독 관리에서 결제카드를 등록하고 유료 전환을 예약해 주세요. "}
+                    구독을 연장하지 않으면 무료 기간 종료 후 비공개로 바뀌며 초안은 남아요.</p>
                 )}
                 <a href="/service/pricing" target="_blank" rel="noopener">
                   요금제

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { admin } from "@/lib/server/firebase";
 import { actOnTest, beginTest, finishTest, readTest, runTestCron } from "@/lib/server/toss-test";
-import { GET } from "@/app/api/cron/toss-test/route";
+import { GET } from "@/app/api/cron/billing/route";
 import { agree, change, memberSummary } from "@/lib/server/subscriptions";
 import { saveSite } from "@/lib/server/sites";
 import { POLICY, monthAfter } from "@/lib/subscription";
@@ -151,7 +151,7 @@ it("관리자 등록과 예약 취소, Cron 중복 실행, 전액 취소 및 등
   mock.mockImplementationOnce(async (_url, init) => Response.json(payment(JSON.parse(init.body).orderId)));
   const cron = () =>
     GET(
-      new Request("https://localhost/api/cron/toss-test", {
+      new Request("https://localhost/api/cron/billing", {
         headers: { authorization: "Bearer " + "s".repeat(40) },
       }),
     );

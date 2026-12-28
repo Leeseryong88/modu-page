@@ -1,6 +1,6 @@
 # 모두페이지 구독 및 운영자 안내
 
-2026년 12월 27일 적용본 · [요금제](https://modu-page.vercel.app/service/pricing) · [회원 구독 관리](https://modu-page.vercel.app/dashboard/subscription) · [운영 관리](https://modu-page.vercel.app/dashboard/admin)
+2026년 12월 28일 적용본 · [요금제](https://www.ismypage.com/service/pricing) · [회원 구독 관리](https://www.ismypage.com/dashboard/subscription) · [운영 관리](https://www.ismypage.com/dashboard/admin)
 
 ## 관리자를 처음 등록할 때
 
@@ -8,7 +8,7 @@
 2. [Firebase Authentication의 Users](https://console.firebase.google.com/project/modu-page/authentication/users)에서 해당 이메일을 찾아 UID를 복사한다. 관리자 추가 시에는 기존 관리자가 **운영 관리 → 회원 검색**에서도 확인할 수 있다. 일반 구독 화면에는 UID가 표시되지 않는다.
 3. [Vercel 대시보드](https://vercel.com/dashboard)에서 모두페이지 프로젝트의 **Settings → Environment Variables**를 연다. 이름은 `MODU_ADMIN_UIDS`, 값은 위 UID 문자열로 설정한다. 실제 운영에는 Production을 선택한다. 두 명 이상이면 쉼표로 구분한다. 따옴표, 이메일, Google 이름, 서비스 계정 키는 넣지 않는다.
 4. 저장하고 **Deployments → 최신 운영 배포 → Redeploy**를 실행한다. 환경 변수는 [새 배포부터 적용](https://vercel.com/docs/environment-variables/managing-environment-variables)된다.
-5. 같은 계정으로 다시 로그인한다. [운영 관리](https://modu-page.vercel.app/dashboard/admin)에서 약관 동의 회원 수와 회원 목록이 보이는지 확인한다. 일반 회원은 관리 메뉴가 보이지 않으며 서버에서 관리자 API도 거절한다. 권한을 회수할 때는 목록에서 해당 UID를 제거한 뒤 다시 배포한다. 예전 배포 주소에 접근 가능한 경우 이전 버전도 보호한다.
+5. 같은 계정으로 다시 로그인한다. [운영 관리](https://www.ismypage.com/dashboard/admin)에서 약관 동의 회원 수와 회원 목록이 보이는지 확인한다. 일반 회원은 관리 메뉴가 보이지 않으며 서버에서 관리자 API도 거절한다. 권한을 회수할 때는 목록에서 해당 UID를 제거한 뒤 다시 배포한다. 예전 배포 주소에 접근 가능한 경우 이전 버전도 보호한다.
 
 서버 변수 미설정 시 관리자는 0명이다. 프로젝트 소유자나 첫 가입자도 자동 승격되지 않는다. 운영 코드에는 관리자 이메일이나 UID를 넣지 않는다. 로컬 개발은 `.env.local`에 별도로 설정하고 서버를 재시작한다. Firebase 콘솔의 관리 권한은 이 설정과 별개다.
 
@@ -47,24 +47,24 @@
 - `subscriptions/{uid}`와 하위 `events`에 이용 기간과 변경 내역을 기록한다. 사이트 삭제로 체험을 재설정하지 않는다. `refundRequests/{uid}`는 최근 신청이며 이전 처리 내역은 이벤트에 남긴다. 서버에서만 변경 가능하다.
 - 사이트와 공개본에 기한만 복사한다. 만료 시 정리 작업을 기다리지 않고 방문자 페이지, 목록, 공유 사진, 미디어, 문의 접수와 방문 집계를 차단한다. 만료된 공개 스냅숏은 저장소에 남을 수 있다. 사용자가 이미 내려받은 사본은 회수할 수 없다. 공개본을 직접 조회하는 외부 클라이언트가 있다면 목록은 `/api/sites`를 사용한다.
 
-## 회원 구독 결제 체험
+## 개발용 결제 체험 (test 전용)
 
-Vercel에서 `MODU_TOSS_MODE=test`를 설정한 경우 [요금제](https://modu-page.vercel.app/service/pricing), 첫 공개 창, [구독 관리](https://modu-page.vercel.app/dashboard/subscription)에서 [회원 결제](https://modu-page.vercel.app/dashboard/subscription/checkout)를 이용한다. 관리자의 별도 시험 내역은 여기에 표시하지 않는다.
+Vercel에서 `MODU_TOSS_MODE=test`를 설정한 경우 [요금제](https://www.ismypage.com/service/pricing), 첫 공개 창, [구독 관리](https://www.ismypage.com/dashboard/subscription)에서 [회원 결제](https://www.ismypage.com/dashboard/subscription/checkout)를 이용한다. 관리자의 별도 시험 내역은 여기에 표시하지 않는다.
 
 1. 첫 공개 창에서 주소와 내용을 확인한다. 결제 화면으로 이동하기 전에 초안과 주소를 서버에 저장한다. 카드 없이 무료 구독만 선택하는 기존 경로도 유지한다.
 2. 토스 테스트 창에서 등록한 뒤 돌아와도 자동으로 공개되지 않는다. 저장한 초안 버전과 주소를 확인하고 최종 동의 뒤에만 공개한다. 등록 취소, 다른 창의 수정, 주소 중복 시 기존 초안은 그대로 남는다.
 3. 등록한 카드로 최초 공개하면 첫 한 달은 0원이다. 같은 트랜잭션에서 무료 이용 종료 시점에 19,800원 테스트 승인 1건을 예약한다. 해지하거나 공개 제한을 적용할 때 미실행 예약을 취소한다. 예약만 취소하면 남은 무료 기간은 유지된다.
-4. [한 달 뒤 결제 미리 체험](https://modu-page.vercel.app/dashboard/subscription/checkout?preview=1)은 사용자 동의 후 테스트 승인 1건을 즉시 요청한다. 기존 예약은 소진한다. 구독 관리에서 주문 조회, 테스트 승인 전액 취소, 카드 해제를 할 수 있다.
+4. [한 달 뒤 결제 미리 체험](https://www.ismypage.com/dashboard/subscription/checkout?preview=1)은 사용자 동의 후 테스트 승인 1건을 즉시 요청한다. 기존 예약은 소진한다. 구독 관리에서 주문 조회, 테스트 승인 전액 취소, 카드 해제를 할 수 있다.
 5. 회원 테스트는 서버 전용 `memberTestCheckouts/{uid}`에만 저장한다. 운영 매출·환불·유료 이용권과 분리한다. 테스트 성공으로 공개 기간이 연장되지 않으며 회원 구독을 실결제로 자동 이전하지 않는다. 운영 키를 사용할 수 없다.
 
 ## 관리자 전용 토스페이먼츠 테스트
 
-[운영 관리 → 토스 결제 테스트](https://modu-page.vercel.app/dashboard/admin/billing)에서 별도의 관리자 점검을 진행한다. 관리자 화면의 테스트는 실제 공개·회원 구독·정산과 분리된다.
+[운영 관리 → 토스 결제 테스트](https://www.ismypage.com/dashboard/admin/billing)에서 별도의 관리자 점검을 진행한다. 관리자 화면의 테스트는 실제 공개·회원 구독·정산과 분리된다.
 
-1. Vercel Production에 `MODU_TOSS_MODE=test`, 빌링 MID에 속한 API 개별 연동 키 `TOSS_TEST_CLIENT_KEY`와 `TOSS_TEST_SECRET_KEY`, 독립적으로 생성한 32자 이상 `CRON_SECRET`을 설정하고 배포한다. 서버는 라이브 키 또는 누락된 설정이면 실행을 중단한다. Config 값은 환경변수 열람 권한자에게 보인다. 운영 결제용 키를 이 변수에 넣지 않는다.
+1. 별도 시험 환경에 `MODU_TOSS_MODE=test`, 빌링 MID에 속한 API 개별 연동 키 `TOSS_TEST_CLIENT_KEY`와 `TOSS_TEST_SECRET_KEY`, 독립적으로 생성한 32자 이상 `CRON_SECRET`을 설정하고 배포한다. 서버는 라이브 키 또는 누락된 설정이면 실행을 중단한다. Config 값은 환경변수 열람 권한자에게 보인다. 운영 결제용 키를 이 변수에 넣지 않는다.
 2. ‘토스 API 연결 확인’은 임의의 새 주문번호로 조회 API 인증을 검사한다. 미생성 주문에 대한 토스의 `NOT_FOUND_PAYMENT` 응답이 정상이다. 실제 승인 여부는 별도로 확인한다.
 3. ‘테스트 카드 등록’으로 토스의 테스트 등록창을 열고 완료한다. 일반 회원의 결제수단을 사용하지 않는다. 등록만으로 승인은 발생하지 않는다. 한 관리자당 한 번에 한 건만 테스트할 수 있다.
-4. ‘지금 19,800원 테스트 승인’ 또는 ‘다음 실행에 1회 예약’을 선택한다. `vercel.json`의 `/api/cron/toss-test`는 5분마다 실행되며, 이미 예약된 건에 한해 한 번만 처리한다. 실행 전 ‘예약 취소’가 가능하다. 상태의 마지막 실행 시각은 한국 시간이다. 배포 직후 첫 실행 전에는 비어 있다.
+4. ‘지금 19,800원 테스트 승인’ 또는 ‘다음 실행에 1회 예약’을 선택한다. `vercel.json`의 `/api/cron/billing`는 5분마다 실행되며, 이미 예약된 건에 한해 한 번만 처리한다. 실행 전 ‘예약 취소’가 가능하다. 상태의 마지막 실행 시각은 한국 시간이다. 배포 직후 첫 실행 전에는 비어 있다.
 5. 주문번호를 토스 개발자센터의 테스트 결제내역과 대조한다. 승인 응답이 불명확할 경우 ‘토스 주문 조회’로 확인한다. 테스트 승인 전액 취소 후 ‘카드 등록 해제’를 눌러 테스트 빌링키를 폐기할 수 있다.
 
 Firestore의 `tossTestRuns`와 `tossTestSystem/cron`은 서버 전용이다. API는 관리자별 결과와 주문번호만 전달하며, 카드번호·인증번호를 받지 않는다. 비밀값이나 일회용 인증 링크를 로그, 이슈, 스크린샷에 넣지 않는다. 기존 Firestore의 기본 차단 규칙을 사용하며 새 복합 색인은 필요 없다.
@@ -73,15 +73,15 @@ Firestore의 `tossTestRuns`와 `tossTestSystem/cron`은 서버 전용이다. API
 
 [토스 테스트 결제창 안내](https://docs.tosspayments.com/guides/v2/billing/integration) · [Vercel Cron 관리](https://vercel.com/docs/cron-jobs/manage-cron-jobs)
 
-## 토스페이먼츠 실결제 연결 전에 할 일
+## 토스페이먼츠 운영 결제
 
-1. [토스페이먼츠 자동결제 계약 및 테스트 환경](https://docs.tosspayments.com/guides/v2/billing/integration)을 준비한다. 회원과 별도 결제 고객 식별자를 연결한다. 빌링키는 서버의 보호된 저장소에 두고 브라우저, 공개 문서와 일반 로그에 남기지 않는다.
-2. 무료 → 유료 전환 시점·가격·결제방법과 해지 효과를 별도 안내하고 해당 전환 전 30일 이내의 명시적 동의 기록을 남긴다. 31일짜리 무료 기간의 첫날 가입만으로는 충분하지 않다. [전자상거래법 제13조](https://www.law.go.kr/lsLawLinkInfo.do?chrClsCd=010202&lsJoLnkSeq=1027063817)와 [시행령 제20조의2](https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1034118783)를 확인한다.
-3. 현재 운영에서는 결제 동의를 받지 않으며 무료 구독은 갱신 없이 끝난다. 과거 회원을 소급 청구하지 않는다. 추후 구매 화면에서 새 동의와 결제수단을 확인한 뒤에만 서버에서 갱신을 허용한다.
-4. [서버 월 결제 계산과 승인 반영 함수](../../src/lib/server/billing-cycle.ts)는 추후 검증된 실결제 처리기에서만 호출한다. 현재 회원에게 청구하는 API와 예약 작업은 없다. 결제 동의 저장 및 철회, 청구 직전 해지 재확인, 회차별 고유 주문번호와 멱등 처리, 실제 승인 조회, 실패 안내·재시도, 불일치 승인 취소, 웹훅 검증, 영수증·환불 대사, 만료 후 재가입 흐름을 연결한다. 이미 종료된 기간은 자동 청구하지 않는다.
+1. Vercel Production에 `MODU_TOSS_MODE=live`, `TOSS_LIVE_MID=bill_ismyp5b85`, 해당 MID의 [개별 연동 키](https://docs.tosspayments.com/guides/v2/billing/integration)인 `TOSS_LIVE_CLIENT_KEY`와 `TOSS_LIVE_SECRET_KEY`, 독립적인 32자 이상 `CRON_SECRET`을 지정하고 배포한다. Config 값은 권한자에게 보인다. [토스 결제 관리](https://www.ismypage.com/dashboard/admin/billing)에서 주문 조회 인증과 최근 실행 기록을 확인한다. 배포 후 `HEAD /api/subscription/checkout`은 임의의 미생성 주문 조회가 정상일 때 204를 돌려준다. 실제 카드 승인 여부는 별도로 확인한다.
+2. 최초 공개는 한 달 무료다. 구독 관리에서 결제카드를 등록하고 무료 이용 종료 전 30일 이내에 전환 시각과 월 19,800원 정기결제에 별도로 동의한 회원만 청구한다. 만료 후 재구독은 회원이 즉시 결제를 명시적으로 선택할 때 시작한다. 기존 체험 결제 내역으로 청구하지 않는다.
+3. 서버 전용 `liveBillingMethods`에 빌링키, `billingConsents`에 동의 및 예약, `billingOrders`에 검증된 주문을 저장한다. 5분 간격의 `/api/cron/billing`은 진행 중인 주문의 승인을 반복하지 않고 조회만 한다. 확인이 지연되면 운영 화면의 주문번호를 토스 상점관리자와 대조한다. 30분이 지나도 연속 세 번 이상 조회되지 않는 주문은 승인을 다시 요청하지 않고 중단한다. 승인 금액이나 상태가 다르면 임의로 이용권을 부여하지 말고 거래 상태를 먼저 확인한다.
+4. 해지와 환불 신청은 다음 청구를 중단한다. 환불 승인은 서비스 내부 기록이다. 토스 상점관리자에서 회원 상세의 주문번호와 환급액을 대조해 취소하고 실제 환급 확인 후 지급 완료로 기록한다. 외부 취소나 웹훅으로 자동 동기화하지 않는다.
 5. 사업자 정보, 만 14세 이상 가입, 월 19,800원 부가세 포함 표기, 결제·환불 및 장애 보상, 실제 수탁자와 국외이전 국가·연락처·보유기간, 민원·파기 절차를 사업자가 최종 확인한다. 약관은 법률 검토 전 작성안이다. [청약철회](https://www.law.go.kr/LSW/lsLawLinkInfo.do?chrClsCd=010202&lsJoLnkSeq=900618564), [환급](https://www.law.go.kr/LSW/lsLawLinkInfo.do?chrClsCd=010202&lsJoLnkSeq=1000527285), [거래 기록](https://www.law.go.kr/LSW/lsLinkCommonInfo.do?lsJoLnkSeq=1018638379), [국외 이전](https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1029334953), [Firebase 처리 방침](https://firebase.google.com/support/privacy), [Vercel 처리 방침](https://vercel.com/legal/privacy-notice)을 참고했다.
 
-## 검증 범위
+## 이전 버전 검증 범위
 
 로컬 프로덕션 빌드, 타입·린트 검사, 단위 273건, 통합 53건, 규칙 7건과 HTTP 18건을 확인했다. 변경을 수반하는 테스트는 에뮬레이터의 가상 계정으로만 수행했다.
 

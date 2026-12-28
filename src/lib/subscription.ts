@@ -69,6 +69,7 @@ export type Summary = {
   publishedAt?: string;
   publicationCheck?: {policy:string; at:string; revision:number};
   checkout?: boolean;
+  liveBilling?: boolean;
   state: Access;
   version: number;
   end?: number;
