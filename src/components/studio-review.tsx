@@ -12,7 +12,7 @@ import "./studio-review.css";
 
 export type ReviewRequest =
   | { mode: "arrange"; selection: SiteImage[] }
-  | { mode: "polish"; returnToPublish?: boolean }
+  | { mode: "polish" }
   | { mode: "compare"; returnToPublish?: boolean };
 
 // Start on the portion that actually changed. Compare visible section data
@@ -290,7 +290,7 @@ export function StudioReview({
         </div>
         <footer>
           <Button variant="outline" onClick={close}>
-            {request.mode !== "arrange" && request.returnToPublish
+            {request.mode === "compare" && request.returnToPublish
               ? "공개 설정으로 돌아가기"
               : live
                 ? "편집으로 돌아가기"

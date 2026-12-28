@@ -1199,12 +1199,11 @@ function EditorWorkspace({
           site={site}
           content={content}
           close={() => {
-            if (review.mode !== "arrange" && review.returnToPublish) setPublishOpen(true);
+            if (review.mode === "compare" && review.returnToPublish) setPublishOpen(true);
             setReview(undefined);
           }}
           apply={(value, message) => {
             setReview(undefined);
-            if (review.mode === "polish" && review.returnToPublish) setPublishOpen(true);
             setArranging(false);
             setSidebarOpen(false);
             setContent(() => value);
@@ -1284,29 +1283,12 @@ function EditorWorkspace({
           close={() => setPublishOpen(false)}
           restoreFocus={() => returnFocus.current?.focus({ preventScroll: true })}
           share={openSharing}
-          preview={() => {
-            setPublishOpen(false);
-            setPreview(true);
-            setSidebarOpen(false);
-            requestAnimationFrame(() => canvas.current?.scrollTo({ top: 0 }));
-          }}
           submit={(trial) => void publish(trial)}
           checkout={() => void publish(undefined,true)}
           feedback={feedback}
           focusField={focusField}
           samples={samples}
           editSample={openItem}
-          polish={() => {
-            setPublishOpen(false);
-            setReview({ mode: "polish", returnToPublish: true });
-          }}
-          previewPhone={() => {
-            setPublishOpen(false);
-            setDevice("mobile");
-            setPreview(true);
-            setSidebarOpen(false);
-            requestAnimationFrame(() => canvas.current?.scrollTo({ top: 0 }));
-          }}
           compareLive={
             hasLive
               ? () => {

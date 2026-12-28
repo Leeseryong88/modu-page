@@ -68,7 +68,7 @@ try {
   await closePanel();
   await stored(p);
   await p.locator(".studio-publish").click();
-  await p.locator("details.quality-check summary").click();
+  await p.locator(".publish-dialog .publish-checklist").waitFor();
   await screenshot("publish-check");
   const review = p.locator(".publish-dialog .sample-review");
   await review.locator(":scope > summary").click();
@@ -78,16 +78,12 @@ try {
   await review.getByRole("button", { name: /^글 \d+$/ }).click();
   assert.equal(await review.locator(".sample-scroll img").count(), 0);
   await review.locator(":scope > summary").click();
-  await button(p.locator(".quality-check"), "디자인 다듬기").click();
-  await p.locator(".studio-review").waitFor();
-  await button(p, "공개 설정으로 돌아가기").click();
-  await p.locator(".publish-dialog").waitFor();
   await p.locator(".publish-dialog .dialog-close").click();
   await stored(p);
   const published = await publish(p, id);
   assert.equal(published.versions[0].reason, "published");
   assert.equal(published.published.name, "공개한 꽃가게");
-  steps.push("publish review and compare");
+  steps.push("review sample photos and text before publishing");
   await p.reload();
   await p.locator(full).waitFor();
   await pageReady(p);

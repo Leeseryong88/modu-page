@@ -36,6 +36,8 @@ export async function start(p, id, i, shot, href = "/dashboard/editor") {
 export async function publish(p, id, shot, checkResult, expectedUrl = base + "/" + id) {
   await p.locator(".studio-publish").click();
   const dialog = p.locator(".publish-dialog");
+  await dialog.waitFor();
+  assert.doesNotMatch(await dialog.textContent(), /한 번 더 다듬기|방문자 화면 전체 확인/);
   if (!(await dialog.locator("#field-slug").isDisabled())) await dialog.locator("#field-slug").fill(id);
   if (expectedUrl !== base + "/" + id) {
     assert.equal(await dialog.locator(".slug-preview").textContent(), expectedUrl);

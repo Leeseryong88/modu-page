@@ -139,6 +139,15 @@ try {
   stage = "공개";
   const site = await publish(p, id, prefix + "publish");
   checks.push("최종 확인, 예시 체크, 주소·QR 코드 저장, 주소 복사");
+  await p.locator(".studio-publish").click();
+  const update = p.locator(".publish-dialog");
+  await update.waitFor();
+  assert.doesNotMatch(await update.textContent(), /한 번 더 다듬기|방문자 화면 전체 확인/);
+  await button(update, "현재 공개본과 비교").click();
+  await button(p.locator(".studio-review"), "공개 설정으로 돌아가기").click();
+  await update.locator(".dialog-close").click();
+  await update.waitFor({ state: "detached" });
+  checks.push("간소화된 업데이트 창에서 공개본 비교 후 돌아오기");
   assert(!site.sample);
   assert.equal(site.draft.name, name);
   assert.equal(site.published.actions[0].url, previewHref);

@@ -8,9 +8,6 @@ import { newSlugError } from "@/lib/domains";
 import { api } from "@/lib/api-client";
 import { imageIds, publishIssues, type SiteContent, type SiteRecord } from "@/lib/schema";
 import { SampleReview } from "./studio-guide";
-import { qualityCheck } from "@/lib/quality-check";
-import { polishDesign } from "@/lib/design-assist";
-import "./quality-check.css";
 import type { SampleItem } from "@/lib/sample-review";
 import type { SitePart } from "@/lib/page-model";
 import { PublishSharing } from "./sharing";
@@ -29,7 +26,6 @@ export function PublishDialog({
   close,
   restoreFocus,
   share,
-  preview,
   submit,
   checkout,
   feedback,
@@ -37,11 +33,7 @@ export function PublishDialog({
   samples,
   editSample,
   compareLive,
-  polish,
-  previewPhone,
 }: {
-  polish: () => void;
-  previewPhone: () => void;
   samples: SampleItem[];
   editSample: (part: SitePart, path: string) => void;
   compareLive?: () => void;
@@ -54,7 +46,6 @@ export function PublishDialog({
   close: () => void;
   restoreFocus: () => void;
   share: () => void;
-  preview: () => void;
   submit: (trial?: string) => void;
   checkout: () => void;
   feedback: ReactNode;
@@ -100,9 +91,6 @@ export function PublishDialog({
   const suffix = site.slug && newSlugError(site.slug) ? "" : siteSuffix;
   const nameError = !site.slug && slug && newSlugError(slug);
   const pending = publishIssues(content);
-  const [today] = useState(() => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10));
-  const suggestions = qualityCheck(content, today);
-  const hasPolish = polishDesign(content).notes.length > 0;
   const publishedIds = new Set(site.published ? imageIds(site.published) : []);
   const requiresReview =
     (!!site.sample && !site.exampleOrigin) ||
@@ -197,10 +185,6 @@ export function PublishDialog({
             )}
           </div>
           <PublishSharing content={content} ownerId={site.ownerId} open={() => follow(share)} />
-          <button className="preview-link" onClick={() => follow(preview)}>
-            <Eye size={18} />
-            방문자 화면 전체 확인
-          </button>
           {compareLive && (
             <button className="preview-link" onClick={() => follow(compareLive)}>
               <Eye size={18} />
@@ -223,35 +207,6 @@ export function PublishDialog({
               </button>
             ))}
           </div>
-          {!!(suggestions.length || hasPolish) && (
-            <details className="quality-check">
-              <summary>
-                한 번 더 다듬기{suggestions.length ? " · " + suggestions.length + "곳" : ""}
-                <span>선택</span>
-              </summary>
-              <p>의도한 구성이라면 그대로 공개해도 돼요.</p>
-              {suggestions.map((s, i) => (
-                <button
-                  type="button"
-                  key={s.part + "." + s.path + i}
-                  onClick={() => follow(() => editSample(s.part, s.path))}
-                >
-                  <span>{s.message}</span>
-                  <b>확인</b>
-                </button>
-              ))}
-              <div>
-                <button type="button" onClick={() => follow(previewPhone)}>
-                  휴대전화로 보기
-                </button>
-                {hasPolish && (
-                  <button type="button" onClick={() => follow(polish)}>
-                    디자인 다듬기
-                  </button>
-                )}
-              </div>
-            </details>
-          )}
           <SampleReview
             content={content}
             items={samples}
