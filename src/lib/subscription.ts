@@ -1,5 +1,8 @@
 export const POLICY = "2026-12-27.1";
 export const PRICE = 19800;
+export const FREE_PERIOD = 30 * 86400000;
+export const firstChargeDay = (start: number) =>
+  new Date(start + FREE_PERIOD + 9 * 3600000).toISOString().slice(0, 10);
 export type Plan = "trial" | "paid" | "support";
 export type Subscription = {
   plan?: Plan;

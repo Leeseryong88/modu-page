@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { access, monthAfter, POLICY, PRICE, type Subscription } from "@/lib/subscription";
+import { access, firstChargeDay, FREE_PERIOD, monthAfter, POLICY, PRICE, type Subscription } from "@/lib/subscription";
 import { admin, AppError } from "./firebase";
 import { record } from "./subscriptions";
 import { applyVerifiedPeriod, duePeriod, type BillingConsent } from "./billing-cycle";
@@ -28,47 +28,109 @@ export async function billingView(uid: string) {
   };
 }
 
-export async function beginRegistration(uid: string, version: number) {
+type Enrollment = {
+  version: number;
+  subVersion: number;
+  // New trial: quoted KST date. Existing trial: exact expiry. Resubscription: immediate.
+  firstChargeAt: string | number | null;
+  recurring: true;
+  monthlyKRW: number;
+  accept: string;
+};
+
+async function validateEnrollment(tx: FirebaseFirestore.Transaction, uid: string, input: Enrollment) {
+  const { db } = admin();
+  const [sub, consent, refund, agreement, site] = await tx.getAll(subRef(uid), consentRef(uid),
+    db.doc("refundRequests/" + uid), db.doc("agreements/" + uid), db.doc("sites/" + uid));
+  const s = (sub.data() as Subscription | undefined) ?? { version: 0 };
+  const now = Date.now();
+  const state = access(s, site.exists ? { status: site.get("status"), accessUntil: site.get("accessUntil") } : undefined, now);
+  if (!input || input.recurring !== true || input.accept !== POLICY || input.monthlyKRW !== PRICE ||
+      s.suspended || s.renew || s.version !== input.subVersion || consent.get("pending") ||
+      agreement.get("version") !== POLICY || ["pending", "approved"].includes(refund.get("status"))) throw conflict();
+
+  const registrationTrial = typeof input.firstChargeAt === "string";
+  const restart = input.firstChargeAt === null;
+  if (registrationTrial) {
+    if (s.trialAt || s.plan === "paid" || !["free", "expired", "cancelled"].includes(state) ||
+        input.firstChargeAt !== firstChargeDay(now)) throw conflict();
+  } else if (restart) {
+    if (!s.trialAt || !s.end || s.end > now || !["expired", "cancelled"].includes(state)) throw conflict();
+  } else if (state !== "trial" || !s.trialAt || !s.end || s.end !== input.firstChargeAt ||
+      s.end !== monthAfter(s.trialAt) || s.end - now > FREE_PERIOD || s.cancelledAt) throw conflict();
+  const due = registrationTrial ? now + FREE_PERIOD : restart ? now : s.end!;
+  return { s, now, due, registrationTrial, restart };
+}
+
+export async function beginRegistration(uid: string, input: Enrollment) {
   const { clientKey, mid } = liveConfig();
   const customerKey = randomUUID();
   await admin().db.runTransaction(async tx => {
-    const [card, sub, consent] = await tx.getAll(cardRef(uid), subRef(uid), consentRef(uid));
-    if (card.get("billingKey") || (card.get("version") ?? 0) !== version || sub.get("suspended") ||
-      sub.get("renew") || consent.get("pending") || card.get("issuingUntil") > Date.now()) throw conflict();
-    tx.set(card.ref, { mid, version: version + 1, customerKey, expires: Date.now() + 900000 });
+    const card = await tx.get(cardRef(uid));
+    const { now } = await validateEnrollment(tx, uid, input);
+    if (card.get("billingKey") || (card.get("version") ?? 0) !== input.version ||
+        card.get("issuingUntil") > now) throw conflict();
+    tx.set(card.ref, { mid, version: input.version + 1, customerKey, expires: now + 900000,
+      enrollment: input, requestedAt: now });
   });
   return { clientKey, customerKey };
 }
 
+// The card, consent and subscription become effective together after successful authentication.
+async function activate(tx: FirebaseFirestore.Transaction, uid: string, card: Card,
+  input: Enrollment, requestedAt?: number): Promise<Job | null> {
+  const { s, now, due, registrationTrial, restart } = await validateEnrollment(tx, uid, input);
+  const orderId = restart ? "mp_live_" + randomUUID() : null;
+  const terms: BillingConsent = {
+    uid, acceptedAt: now, firstChargeAt: due, methodRef: card.customerKey,
+    monthlyKRW: PRICE, policy: POLICY, revoked: false, restart, registrationTrial,
+  };
+  tx.set(consentRef(uid), { ...terms, mode: "live", due, pending: orderId, subVersion: s.version + 1,
+    claimedAt: restart ? now : null, checkAt: restart ? now + 120000 : due });
+  const next: Subscription = registrationTrial
+    ? { plan: "trial", trialAt: now, start: now, end: due, renew: true, version: s.version }
+    : { ...s, renew: !restart };
+  record(tx, uid, next, uid, registrationTrial ? "정기구독 시작 · 첫 30일 무료" : "월 자동결제 동의", "", {
+    method: "CARD", requestedAt: requestedAt ?? now, acceptedAt: now, firstChargeAt: due,
+    policy: POLICY, price: PRICE, restart, registrationTrial,
+  });
+  return orderId ? { uid, orderId, version: s.version + 1, start: now, card } : null;
+}
+
 export async function finishRegistration(uid: string, customerKey: string, authKey: string) {
   const { mid } = liveConfig();
+  const { db } = admin();
   const ref = cardRef(uid);
-  const version = await admin().db.runTransaction(async tx => {
+  const version = await db.runTransaction(async tx => {
     const card = await tx.get(ref);
     if (card.get("mid") !== mid || card.get("customerKey") !== customerKey || !card.get("expires") ||
-        card.get("expires") < Date.now() || card.get("billingKey")) throw conflict();
+        card.get("expires") < Date.now() || card.get("billingKey") || !card.get("enrollment")) throw conflict();
+    await validateEnrollment(tx, uid, card.get("enrollment"));
     tx.update(ref, { expires: 0, issuingUntil: Date.now() + 120000 });
     return card.get("version") as number;
   });
-  let billingKey;
+  let billingKey: string;
   try {
     billingKey = await issueCard(customerKey, authKey);
   } catch {
-    await admin().db.runTransaction(async tx => {
+    await db.runTransaction(async tx => {
       if ((await tx.get(ref)).get("version") === version) tx.update(ref, { issuingUntil: 0 });
     });
-    throw new AppError(502, "토스페이먼츠 카드 등록에 실패했어요. 결제는 진행되지 않았어요.");
+    throw new AppError(502, "결제카드를 등록하지 못했어요. 구독이나 결제가 시작되지 않았어요.");
   }
-  const saved = await admin().db.runTransaction(async tx => {
+  const job = await db.runTransaction(async tx => {
     const card = await tx.get(ref);
-    if (card.get("version") !== version || card.get("customerKey") !== customerKey) return false;
+    if (card.get("version") !== version || card.get("customerKey") !== customerKey ||
+        card.get("billingKey") || card.get("issuingUntil") < Date.now()) throw conflict();
+    const result = await activate(tx, uid, { billingKey, customerKey }, card.get("enrollment"), card.get("requestedAt"));
     tx.set(ref, { mid, billingKey, customerKey, version: version + 1 });
-    return true;
+    return result;
+  }).catch(async e => {
+    // Only revoke an unused provider key on a known rejection, never on an ambiguous commit.
+    if (e instanceof AppError && e.status === 409) await deleteCard(billingKey);
+    throw e;
   });
-  if (!saved) {
-    await deleteCard(billingKey);
-    throw conflict();
-  }
+  if (job) await settle(job);
 }
 
 export async function unregister(uid: string, version: number) {
@@ -92,36 +154,12 @@ function cardData(card: FirebaseFirestore.DocumentSnapshot): Card {
   return { customerKey: card.get("customerKey"), billingKey: card.get("billingKey") };
 }
 
-export async function subscribe(uid: string, input: {
-  version: number; subVersion: number; firstChargeAt: number | null;
-}) {
-  const { db } = admin();
-  const job = await db.runTransaction(async tx => {
-    const [method, sub, consent, refund, agreement] = await tx.getAll(cardRef(uid), subRef(uid),
-      consentRef(uid), db.doc("refundRequests/" + uid), db.doc("agreements/" + uid));
-    const card = cardData(method);
-    const s = sub.data() as Subscription | undefined;
-    if (!s || !s.end || !s.trialAt || s.suspended || s.renew || s.version !== input.subVersion ||
-        method.get("version") !== input.version || consent.get("pending") || agreement.get("version") !== POLICY ||
-        ["pending", "approved"].includes(refund.get("status"))) throw conflict();
-    const now = Date.now();
-    const restart = input.firstChargeAt === null;
-    if (restart) {
-      if (s.end > now || !["expired", "cancelled"].includes(access(s))) throw conflict();
-    } else if (access(s) !== "trial" || s.end !== input.firstChargeAt ||
-        s.end !== monthAfter(s.trialAt) || s.end - now > 30 * day || s.cancelledAt) throw conflict();
-    const due = restart ? now : s.end;
-    const orderId = restart ? "mp_live_" + randomUUID() : null;
-    const terms: BillingConsent = {
-      uid, acceptedAt: now, firstChargeAt: due, methodRef: card.customerKey,
-      monthlyKRW: PRICE, policy: POLICY, revoked: false, restart,
-    };
-    tx.set(consent.ref, { ...terms, mode: "live", due, pending: orderId, subVersion: s.version + 1,
-      claimedAt: restart ? now : null, checkAt: restart ? now + 120000 : due });
-    record(tx, uid, { ...s, renew: !restart }, uid, "월 자동결제 동의", "", {
-      method: "CARD", acceptedAt: now, firstChargeAt: due, policy: POLICY, price: PRICE, restart,
-    });
-    return orderId ? { uid, orderId, version: s.version + 1, start: now, card } : null;
+// Members with a card from before the migration must opt in explicitly.
+export async function subscribe(uid: string, input: Enrollment) {
+  const job = await admin().db.runTransaction(async tx => {
+    const method = await tx.get(cardRef(uid));
+    if (method.get("version") !== input.version) throw conflict();
+    return activate(tx, uid, cardData(method), input);
   });
   if (job) await settle(job);
 }

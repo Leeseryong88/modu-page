@@ -1,6 +1,6 @@
 import "server-only";
 import { admin, AppError } from "./firebase";
-import { POLICY, PRICE, monthAfter, type Subscription } from "@/lib/subscription";
+import { FREE_PERIOD, POLICY, PRICE, monthAfter, type Subscription } from "@/lib/subscription";
 import { record } from "./subscriptions";
 
 // Only server-confirmed payment receipts can extend access.
@@ -13,6 +13,7 @@ export type BillingConsent = {
   policy: string;
   revoked: boolean;
   restart?: boolean;
+  registrationTrial?: boolean;
 };
 export function duePeriod(uid: string, s: Subscription, consent: BillingConsent, now: number) {
   const first = s.plan === "trial";
@@ -28,16 +29,17 @@ export function duePeriod(uid: string, s: Subscription, consent: BillingConsent,
     consent.policy !== POLICY ||
     !consent.methodRef ||
     consent.monthlyKRW !== PRICE ||
-    (!consent.restart && consent.firstChargeAt !== monthAfter(s.trialAt)) ||
+    (!consent.restart && consent.firstChargeAt !==
+      (consent.registrationTrial ? s.trialAt + FREE_PERIOD : monthAfter(s.trialAt))) ||
     !Number.isSafeInteger(consent.acceptedAt) ||
     consent.acceptedAt < s.trialAt ||
-    consent.acceptedAt < consent.firstChargeAt - 30 * 86400000 ||
+    consent.acceptedAt < consent.firstChargeAt - FREE_PERIOD ||
     (consent.restart ? consent.acceptedAt !== consent.firstChargeAt : consent.acceptedAt >= consent.firstChargeAt) ||
     now < s.end ||
     (first && s.end !== consent.firstChargeAt)
   )
     return null;
-  const anchor = new Date((consent.restart ? consent.firstChargeAt : s.trialAt) + 9 * 3600000).getUTCDate();
+  const anchor = new Date((consent.restart || consent.registrationTrial ? consent.firstChargeAt : s.trialAt) + 9 * 3600000).getUTCDate();
   const end = monthAfter(s.end, anchor);
   if (now >= end) return null;
   return { start: s.end, end, amount: PRICE, version: s.version };

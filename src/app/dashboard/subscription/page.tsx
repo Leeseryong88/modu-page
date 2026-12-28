@@ -43,8 +43,8 @@ export default function SubscriptionPage() {
         action === "refund"
           ? "환불을 신청했어요. 다음 결제는 중단됐어요."
           : paid
-            ? "다음 결제를 취소했어요. 남은 기간에는 계속 이용할 수 있어요."
-            : "무료 이용이 종료되어 홈페이지가 비공개로 전환됐어요.",
+            ? "다음 정기결제를 취소했어요. " + (data.end ? dateK(data.end) + "까지 이용할 수 있어요." : "")
+            : "해지가 접수되어 무료 이용과 홈페이지 공개가 즉시 중단됐어요. 자동결제도 취소됐어요.",
       );
       setAction(null);
     } catch (e) {
@@ -79,18 +79,20 @@ export default function SubscriptionPage() {
               </div>
               <p>
                 {data.canStart
-                  ? "편집기에서 첫 공개를 완료하면 한 달 무료 구독이 시작돼요."
+                  ? data.liveBilling
+                    ? "홈페이지를 공개하려면 구독이 필요해요. 정기결제에 동의하고 결제카드를 등록하면 바로 구독이 시작돼요. 첫 30일은 무료예요."
+                    : "편집기에서 첫 공개를 완료하면 한 달 무료 구독이 시작돼요."
                   : data.state === "legacy"
                     ? "기존 공개는 유지돼요. 비공개 전환 후 다시 공개하려면 구독이 필요해요."
                     : data.state === "suspended"
                       ? "고객센터에 문의해 주세요."
                       : data.state === "trial"
-                        ? data.renew ? "무료 기간이 끝나면 등록 카드로 매월 19,800원을 결제해요." :
+                        ? data.renew ? "무료 기간이 끝나면 공개 여부와 관계없이 등록 카드로 매월 19,800원을 결제해요." :
                           "유료 전환에 동의하지 않으면 무료 기간 만료 시 청구 없이 비공개로 바뀌어요."
                         : data.state === "paid"
                           ? data.renew
                             ? "다음 결제 예정 금액은 19,800원이에요."
-                            : "다음 결제는 없어요. 결제한 기간이 끝나면 비공개로 바뀌어요."
+                            : "정기결제가 취소됐어요. 결제한 기간까지 공개할 수 있고, 이용 종료 시 비공개로 바뀌어요."
                           : data.state === "support"
                             ? "지원 기간 동안 별도 결제 없이 공개할 수 있어요."
                             : "미리보기와 초안 편집은 무료예요. 다시 공개하려면 구독해 주세요."}
@@ -108,11 +110,11 @@ export default function SubscriptionPage() {
               {paid && data.start && <p>해당 회차 결제액 · 19,800원 (부가세 포함)</p>}
               <div className="mp-actions">
                 <Link className="mp-primary" href="/dashboard/editor">
-                  편집기 열기
+                  {data.renew && !data.live && data.state === "trial" ? "편집기에서 홈페이지 공개하기" : "편집기 열기"}
                 </Link>
                 {!action && (data.renew || data.state === "trial" || data.state === "support") && (
                   <button className="mp-quiet" onClick={() => setAction("cancel")}>
-                    구독 해지
+                    {data.renew ? "정기결제 취소" : "구독 해지"}
                   </button>
                 )}
                 {!action && data.estimate !== undefined && (
@@ -127,8 +129,8 @@ export default function SubscriptionPage() {
                     {action === "refund"
                       ? "환불을 신청할까요?"
                       : paid
-                        ? "다음 결제를 취소할까요?"
-                        : "지금 공개를 중단할까요?"}
+                        ? "다음 정기결제를 취소할까요?"
+                        : "무료 이용을 종료하고 즉시 비공개로 바꿀까요?"}
                   </h3>
                   {action === "refund" ? (
                     <>
@@ -147,8 +149,8 @@ export default function SubscriptionPage() {
                   ) : (
                     <p>
                       {paid
-                        ? "결제한 기간까지 홈페이지가 유지돼요. 환불은 별도로 신청해 주세요."
-                        : "해지 즉시 비공개로 전환되며 남은 무료 기간은 사라져요. 글과 사진은 유지돼요."}
+                        ? (data.end ? dateK(data.end) + "까지 " : "결제한 기간까지 ") + "홈페이지를 공개할 수 있어요. 다음 결제는 진행되지 않으며, 이미 결제한 금액의 환불은 별도로 신청할 수 있어요."
+                        : "취소를 접수하면 즉시 홈페이지 공개와 무료 이용이 종료돼요. 요금은 청구되지 않고 글과 사진은 초안으로 남아요. 남은 무료 기간은 다시 받을 수 없어요."}
                     </p>
                   )}
                   <div className="mp-actions">
@@ -162,7 +164,7 @@ export default function SubscriptionPage() {
                         : action === "refund"
                           ? "환불 신청 확정"
                           : paid
-                            ? "다음 결제 취소"
+                            ? "다음 정기결제 취소 확정"
                             : "즉시 해지하고 비공개"}
                     </button>
                     <button className="mp-quiet" disabled={pending} onClick={() => setAction(null)}>

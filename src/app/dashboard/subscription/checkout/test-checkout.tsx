@@ -305,7 +305,7 @@ export default function TestCheckout() {
                           {pending
                             ? "처리 중…"
                             : registering
-                              ? "토스페이먼츠로 카드 등록"
+                              ? "결제카드 등록"
                               : trial
                                 ? "0원으로 구독하고 공개하기"
                                 : amount + " 테스트 결제하기"}

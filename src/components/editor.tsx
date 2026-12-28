@@ -609,7 +609,7 @@ function EditorWorkspace({
     if (!slug && !site.slug) setSlug(suggestedAddress(content.name, crypto.randomUUID()));
     setPublishOpen(true);
   }
-  async function publish(trial?:string, checkout=false) {
+  async function publish(trial?:string, checkout?: "live" | "test") {
     const found = [...inputIssues(content), ...publishIssues(content)];
     const message = site.slug ? slugError(slug) : newSlugError(slug);
     if (message) found.push({ path: "slug", message, step: 4 });
@@ -627,7 +627,7 @@ function EditorWorkspace({
       // A suggested address may have been filled in without marking the draft dirty.
       if (!(await draft.save(false,undefined,true))) return;
       draft.discardBackup();
-      router.push("/dashboard/subscription/checkout?revision=" + (site.revision + 1));
+      router.push(checkout === "live" ? "/dashboard/subscription" : "/dashboard/subscription/checkout?revision=" + (site.revision + 1));
       return;
     }
     if (await draft.save(true,trial)) {
@@ -1288,7 +1288,7 @@ function EditorWorkspace({
           restoreFocus={() => returnFocus.current?.focus({ preventScroll: true })}
           share={openSharing}
           submit={(trial) => void publish(trial)}
-          checkout={() => void publish(undefined,true)}
+          checkout={(live) => void publish(undefined, live ? "live" : "test")}
           feedback={feedback}
           focusField={focusField}
           samples={samples}

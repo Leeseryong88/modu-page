@@ -50,7 +50,7 @@ export function PublishDialog({
   restoreFocus: () => void;
   share: () => void;
   submit: (trial?: string) => void;
-  checkout: () => void;
+  checkout: (live: boolean) => void;
   feedback: ReactNode;
   focusField: (path: string) => void;
 }) {
@@ -61,7 +61,9 @@ export function PublishDialog({
   const [rights, setRights] = useState(false);
   const confirmed = site.publicationCheck?.policy === CONTENT_POLICY;
   const [noCard, setNoCard] = useState(false);
-  const useCheckout = info?.canStart && info.checkout && !noCard;
+  const needsSubscription = info?.liveBilling &&
+    (info.canStart || (!info.renew && ["expired", "cancelled"].includes(info.state)));
+  const useCheckout = needsSubscription || (info?.canStart && info.checkout && !noCard);
   useEffect(() => {
     let live = true;
     api<Summary>("/api/subscription")
@@ -80,7 +82,7 @@ export function PublishDialog({
   }, [retry]);
   const allowed =
     info &&
-    (info.canStart ? useCheckout || trial : ["paid", "trial", "legacy", "support"].includes(info.state));
+    (useCheckout || (info.canStart ? trial : ["paid", "trial", "legacy", "support"].includes(info.state)));
   const [reviewed, setReviewed] = useState(false);
   const moving = useRef(false);
   function follow(visit: () => void) {
@@ -243,6 +245,16 @@ export function PublishDialog({
               ) : (
                 "공개 이용 기간 확인 중…"
               )
+            ) : needsSubscription ? (
+              <>
+                <strong>홈페이지를 공개하려면 구독이 필요해요</strong>
+                <p>{info.canStart
+                  ? "정기결제에 동의하고 결제카드를 등록하면 구독이 시작돼요. 첫 1개월(30일)은 무료이고 이후 매월 19,800원(부가세 포함)이 자동 결제돼요."
+                  : "무료 이용이 종료됐어요. 월 19,800원(부가세 포함)에 다시 구독할 수 있어요."}</p>
+                <p>초안을 저장하고 구독 관리로 이동해요. 구독 후 편집기에서 직접 공개해 주세요.</p>
+                <a href="/service/pricing" target="_blank" rel="noopener">요금제</a> ·{" "}
+                <a href="/service/refunds" target="_blank" rel="noopener">해지·환불 규정</a>
+              </>
             ) : info.canStart ? (
               <>
                 <strong>오늘 0원 · 첫 한 달 무료</strong>
@@ -256,8 +268,7 @@ export function PublishDialog({
                     공개돼요. 실제 청구는 없어요.
                   </p>
                 ) : (
-                  <p>{info.liveBilling && "계속 공개하려면 첫 공개 후 구독 관리에서 결제카드를 등록하고 유료 전환을 예약해 주세요. "}
-                    구독을 연장하지 않으면 무료 기간 종료 후 비공개로 바뀌며 초안은 남아요.</p>
+                  <p>구독을 연장하지 않으면 무료 기간 종료 후 비공개로 바뀌며 초안은 남아요.</p>
                 )}
                 <a href="/service/pricing" target="_blank" rel="noopener">
                   요금제
@@ -322,7 +333,7 @@ export function PublishDialog({
           {feedback}
           <Button
             className="full-width"
-            onClick={() => (useCheckout ? checkout() : submit(info?.canStart ? POLICY : undefined))}
+            onClick={() => (useCheckout ? checkout(!!needsSubscription) : submit(info?.canStart ? POLICY : undefined))}
             disabled={
               !allowed ||
               (!useCheckout && !confirmed && !rights) ||
@@ -340,6 +351,8 @@ export function PublishDialog({
                 ? "초안 저장 중…"
                 : !info
                   ? "구독 확인 중…"
+                  : needsSubscription
+                    ? "초안 저장하고 구독하러 가기"
                   : info.canStart
                     ? useCheckout
                       ? "구독 및 결제 확인으로 이동"

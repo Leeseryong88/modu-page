@@ -24,9 +24,10 @@ export async function HEAD() {
 const version = z.number().int().nonnegative();
 const liveCommand = z.union([
   z.object({ mode: z.literal("live"), action: z.enum(["status", "finish"]) }).strict(),
-  z.object({ mode: z.literal("live"), action: z.enum(["start", "remove"]), version }).strict(),
-  z.object({ mode: z.literal("live"), action: z.literal("subscribe"), version, subVersion: version,
-    firstChargeAt: z.number().int().positive().nullable(), accept: z.literal(POLICY),
+  z.object({ mode: z.literal("live"), action: z.literal("remove"), version }).strict(),
+  z.object({ mode: z.literal("live"), action: z.enum(["start", "subscribe"]), version, subVersion: version,
+    firstChargeAt: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.number().int().positive(), z.null()]),
+    accept: z.literal(POLICY),
     monthlyKRW: z.literal(PRICE), recurring: z.literal(true) }).strict(),
 ]);
 const command = z.union([
@@ -54,7 +55,7 @@ export async function POST(req: NextRequest) {
       liveConfig();
       const cmd = liveCommand.parse(await jsonBody(req));
       if (cmd.action === "start")
-        return NextResponse.json(await beginRegistration(uid, cmd.version), { headers: noStore });
+        return NextResponse.json(await beginRegistration(uid, cmd), { headers: noStore });
       if (cmd.action === "finish") {
         clear = true;
         const customer = req.cookies.get("mp-live-customer")?.value;
