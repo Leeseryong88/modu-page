@@ -68,11 +68,11 @@ export function insertSection(
     });
   }
   // Row identities must be independent, even though immutable media may be shared.
-  const newIds = new Map<string,string>();
+  const newIds = new Map<string, string>();
   for (const item of data.projects ?? data.services ?? []) {
     const old = item.id;
     item.id = crypto.randomUUID();
-    newIds.set(old,item.id);
+    newIds.set(old, item.id);
   }
   for (const item of data.projects ?? []) {
     if (!item.beforeId) continue;
@@ -110,6 +110,24 @@ export function moveSection(c: SiteContent, id: SectionId, to: number): SiteCont
   return { ...c, navigation: { ...navigationFor(c), order } };
 }
 
+// A page owns one or more sections. Detaching a section or removing its
+// parent never discards a child's content, ID, CTA, or media.
+export function assignPage(c: SiteContent, id: SectionId, parent?: SectionId): SiteContent {
+  const nav = navigationFor(c);
+  const groups = { ...nav.groups };
+  if (!parent || id === parent) delete groups[id];
+  else {
+    if (groups[parent] || !sectionOrder(c).includes(parent)) return c;
+    for (const key of Object.keys(groups) as SectionId[]) {
+      if (groups[key] === id) groups[key] = parent;
+    }
+    groups[id] = parent;
+  }
+  const next = { ...c, navigation: { ...nav, groups } };
+  next.navigation.order = sectionOrder(next);
+  return next;
+}
+
 export function toggleSection(c: SiteContent, id: SectionId): SiteContent {
   const nav = navigationFor(c);
   const hidden = nav.hidden.includes(id) ? nav.hidden.filter((k) => k !== id) : [...nav.hidden, id];
@@ -122,7 +140,16 @@ export function removeSection(c: SiteContent, id: SectionId): SiteContent {
   const next = onlyVisible({ ...c, navigation: { ...nav, hidden: [id] } });
   const hidden = nav.hidden.filter((k) => k !== id);
   if (!isBlock(id)) hidden.push(id);
-  return { ...next, navigation: { ...next.navigation!, hidden } };
+  const cleaned = { ...next.navigation!, hidden };
+  for (const key of ["pageHidden", "menuHidden", "included"] as const) {
+    if (cleaned[key]) cleaned[key] = cleaned[key].filter((k) => k !== id);
+  }
+  if (cleaned.groups) {
+    for (const child of Object.keys(cleaned.groups) as SectionId[]) {
+      if (child === id || cleaned.groups[child] === id) delete cleaned.groups[child];
+    }
+  }
+  return { ...next, navigation: cleaned };
 }
 
 export function galleryTarget(c: SiteContent, part: SitePart) {

@@ -6,11 +6,13 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(url: string, init?: RequestInit): Promise<T> {
+export async function api<T>(url: string, init?: RequestInit, expectedOwner?: string): Promise<T> {
   const auth = firebaseClient().auth;
   const user = auth.currentUser;
   const expired = () => new ApiError("로그인이 만료됐어요. 작성한 내용을 보관하고 다시 로그인해 주세요.", 401);
-  if (!user) throw expired();
+  // A scheduled edit may fire after a different account signed in. Don't
+  // start such a request, even when both drafts happen to have the same revision.
+  if (!user || (expectedOwner !== undefined && user.uid !== expectedOwner)) throw expired();
 
   async function send(refresh: boolean) {
     if (!user || auth.currentUser !== user) throw expired();

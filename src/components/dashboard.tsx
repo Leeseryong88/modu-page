@@ -1,4 +1,5 @@
 "use client";
+import { clearEditorData } from "@/lib/editor-recovery";
 import Link from "next/link";
 import { useState } from "react";
 import { Copy, ExternalLink, Eye, ImageIcon, Pencil, Plus, Check, Trash2 } from "lucide-react";
@@ -56,6 +57,7 @@ export function Dashboard() {
         method: "POST",
         body: JSON.stringify({ revision: site.revision }),
       });
+      clearEditorData(site.ownerId);
       setSite(result);
       setConfirmDelete(false);
       setNotice(result.mediaCleanupPending
@@ -123,8 +125,7 @@ export function Dashboard() {
                   </div>
                   <h2>나만의 첫 홈페이지를 만들어볼까요?</h2>
                   <p>
-                    이름과 업종을 적으면 어울리는 표지를 추천해요.
-              사진과 글은 나중에 바꿀 수 있어요.
+                    마음에 드는 예시나 업종을 골라보세요. 완성된 홈페이지에서 사진과 글을 하나씩 바꿀 수 있어요.
                   </p>
                   <Button asChild>
                     <Link href="/dashboard/editor">
@@ -133,7 +134,7 @@ export function Dashboard() {
                     </Link>
                   </Button>
                   <div className="welcome-steps">
-                    {["디자인 고르기", "글과 사진 바꾸기", "미리보기", "공개와 공유"].map((s, i) => (
+                    {["예시 고르기", "이름과 메뉴", "글과 사진 바꾸기", "저장 또는 공개"].map((s, i) => (
                       <span key={s}>
                         <b>{i + 1}</b>
                         {s}

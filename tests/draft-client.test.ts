@@ -5,7 +5,7 @@ const { auth, tokenFor, request } = vi.hoisted(() => {
   const tokenFor = vi.fn<(refresh?: boolean) => Promise<string>>().mockResolvedValue("");
   return {
     tokenFor, request: vi.fn(),
-    auth: { currentUser: { getIdToken: tokenFor } as { getIdToken: typeof tokenFor } | null },
+    auth: { currentUser: { getIdToken: tokenFor } as { uid?: string; getIdToken: typeof tokenFor } | null },
   };
 });
 vi.mock("@/lib/firebase-client", () => ({ firebaseClient: () => ({ auth }) }));
@@ -20,6 +20,12 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("초안 저장 중 인증 만료", () => {
+  it("다른 계정으로 로그인한 후 이전 편집기의 예약 저장은 전송하지 않는다", async () => {
+    auth.currentUser = { uid: "second", getIdToken: tokenFor };
+    await expect(api("/api/site", save, "first")).rejects.toMatchObject({ status: 401 });
+    expect(request).not.toHaveBeenCalled();
+    expect(tokenFor).not.toHaveBeenCalled();
+  });
   it("처음 401이면 동일 계정에서 새 인증을 확인하고 같은 버전을 한 번만 보낸다", async () => {
     request.mockResolvedValueOnce(response(401)).mockResolvedValueOnce(response(200));
     expect(await api("/api/site", save)).toEqual({ saved: true });

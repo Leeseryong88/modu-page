@@ -11,6 +11,7 @@ import {
   onlyVisible,
 } from "./site-structure";
 import { z } from "zod";
+import type { GuideState } from "./editor-guide";
 import { experienceKeys } from "./experience";
 import { coverArtKeys } from "./cover-art";
 import { SHARE_TITLE_LIMIT, SHARE_DESCRIPTION_LIMIT } from "./sharing";
@@ -138,6 +139,10 @@ const fields = z
       .max(10)
       .optional(),
     name: text(30),
+    heroTitle: text(60).optional(),
+    subtitle: text(100).optional(),
+    heroAlign: z.enum(["left", "center", "right"]).optional(),
+    heroShade: z.number().int().min(0).max(80).optional(),
     industry: z.union([z.enum(INDUSTRIES), z.literal("")]),
     region: text(50),
     tagline: text(80),
@@ -152,6 +157,8 @@ const fields = z
       "https://로 시작하는 카카오톡 채널 또는 채팅 주소를 입력해주세요.",
     ),
     address: text(200),
+    email: text(254).refine((v) => !v || z.email().safeParse(v).success, "이메일 주소를 확인해주세요.").optional(),
+    businessInfo: text(400).optional(),
     hours: text(100),
     inquiryEnabled: z.boolean().default(true),
     links: z.array(z.object({ id: z.string().uuid(), label: text(40), url }).strict()).max(3),
@@ -294,6 +301,10 @@ export const contentSchema = fields
       ...(c.navigation?.order ?? []),
       ...(c.navigation?.hidden ?? []),
       ...(c.navigation?.menuHidden ?? []),
+      ...(c.navigation?.pageHidden ?? []),
+      ...(c.navigation?.included ?? []),
+      ...Object.keys(c.navigation?.groups ?? {}),
+      ...Object.values(c.navigation?.groups ?? {}),
       ...Object.keys(c.navigation?.names ?? {}),
       ...Object.keys(c.surfaces ?? {}),
       ...(c.actions?.map((a) => a.target) ?? []),
@@ -301,7 +312,8 @@ export const contentSchema = fields
     if (
       ids.size !== (c.blocks?.length ?? 0) ||
       c.blocks?.some((b) => !c.navigation?.order.includes(b.id)) ||
-      refs.some((id) => id.startsWith("block-") && !ids.has(id as `block-${string}`))
+      Object.values(c.navigation?.groups ?? {}).some((id) => id && c.navigation?.groups?.[id]) ||
+      refs.some((id) => id?.startsWith("block-") && !ids.has(id as `block-${string}`))
     ) {
       ctx.addIssue({ code: "custom", path: ["navigation"], message: "영역 순서와 연결된 버튼을 확인해 주세요." });
     }
@@ -316,6 +328,7 @@ export const contentSchema = fields
 // A half-typed phone number or URL must survive a reload in the same tab.
 // Only these editable strings are relaxed. The API still uses contentSchema.
 export const recoveryContentSchema = contentSchema.safeExtend({
+  email: text(254).optional(),
   phone: text(24),
   kakao: text(2000),
   links: z.array(fields.shape.links.element.extend({ url: text(2000) })).max(3),
@@ -475,7 +488,15 @@ export type SiteRecord = {
   statsEnabled?: boolean;
   sample?: string;
   // Only on the private record. Public documents contain no example or work-in-progress metadata.
-  exampleOrigin?: { slug?: string; images: string[]; personalized: boolean };
+  exampleOrigin?: {
+    slug?: string;
+    images: string[];
+    personalized: boolean;
+    baseline?: SiteContent;
+    industry?: string;
+  };
+  guide?: GuideState;
+  lastDraftWrite?: string;
   ownerId: string;
   draft: SiteContent;
   draftSlug: string;

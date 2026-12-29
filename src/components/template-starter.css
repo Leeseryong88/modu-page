@@ -1,0 +1,156 @@
+.ts-start {
+  max-width: 1210px;
+  margin: auto;
+  padding: 24px clamp(16px, 4vw, 48px) 80px;
+  color: #1b2020;
+  font-family: var(--font-sans), sans-serif;
+  letter-spacing: -0.035em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.ts-start > header,
+.ts-start > section,
+.ts-existing,
+.ts-decision,
+.ts-confirm > div,
+.ts-working {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.ts-start > header > a:last-child {
+  font-size: 14px;
+  color: #515957;
+}
+.ts-start > section {
+  margin: 60px 0 28px;
+}
+.ts-start h1 {
+  font-size: clamp(24px, 3vw, 36px);
+  letter-spacing: -0.055em;
+  font-weight: 700;
+}
+.ts-start p,
+.ts-existing {
+  font-size: 15px;
+  line-height: 1.7;
+  color: #636668;
+}
+.ts-start p {
+  margin: 8px 0;
+}
+.ts-existing {
+  background: #f6f8f7;
+  padding: 16px 22px;
+  border-radius: 16px;
+}
+.ts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+  gap: 32px 22px;
+  margin-top: 24px;
+}
+.ts-grid img {
+  display: block;
+  width: 100%;
+  border-radius: 14px;
+  aspect-ratio: 1.7;
+  height: auto;
+  object-fit: cover;
+}
+.ts-grid button {
+  text-align: left;
+}
+.ts-grid button:hover img {
+  outline: 3px solid #266858;
+  outline-offset: 3px;
+}
+.ts-grid span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 3px 0;
+  font-size: 13px;
+  color: #636668;
+}
+.ts-grid b {
+  color: #171a1b;
+  font-size: 17px;
+  font-weight: 650;
+}
+.ts-grid svg {
+  margin-left: auto;
+}
+.ts-decision {
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.ts-decision > p {
+  margin-right: auto;
+  font-size: 14px;
+  color: #575e5e;
+}
+.ts-decision [role="alert"],
+.ts-confirm [role="alert"] {
+  color: #ad3326;
+}
+.ts-working {
+  flex: 1;
+  justify-content: center;
+  min-height: 48px;
+  font-size: 14px;
+  color: #315c4b;
+}
+.ts-confirm,
+.ts-confirm form {
+  display: grid;
+  gap: 18px;
+  word-break: keep-all;
+}
+.ts-confirm h2 {
+  font-size: 20px;
+  font-weight: 650;
+  margin-right: 30px;
+}
+.ts-confirm p {
+  font-size: 15px;
+  line-height: 1.75;
+}
+.ts-confirm input {
+  padding: 12px;
+  border: 1px solid #bbc7c2;
+  border-radius: 9px;
+  width: 100%;
+  min-width: 0;
+}
+.ts-confirm[aria-busy="true"] .dialog-close {
+  display: none;
+}
+@media (max-width: 640px) {
+  .ts-start > section {
+    margin: 42px 0 24px;
+  }
+  .ts-decision {
+    justify-content: center;
+    gap: 5px;
+  }
+  .ts-decision > p {
+    flex: 1 0 100%;
+    font-size: 12px;
+    text-align: center;
+  }
+  .ts-decision .button {
+    min-height: 44px;
+    padding-inline: 8px;
+    font-size: 13px;
+    flex: 1 0 auto;
+  }
+  .ts-confirm > div .button {
+    flex: 1 1 auto;
+    white-space: normal;
+  }
+}

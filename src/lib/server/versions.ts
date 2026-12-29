@@ -12,7 +12,7 @@ import {
 } from "@/lib/schema";
 import { admin, AppError } from "./firebase";
 
-export type SavedVersion = Pick<SiteRecord, "ownerId" | "sample" | "exampleOrigin"> & {
+export type SavedVersion = Pick<SiteRecord, "ownerId" | "sample" | "exampleOrigin" | "guide"> & {
   id: string;
   draft: SiteContent;
 };
@@ -45,6 +45,7 @@ export function archive(
     ownerId: uid,
     draft: source.draft,
     ...(source.sample && { sample: source.sample }),
+    ...(source.guide && { guide: source.guide }),
     ...(source.exampleOrigin && { exampleOrigin: source.exampleOrigin }),
   };
   tx.set(records.doc(id), entry);

@@ -6,6 +6,8 @@ import { type BusinessExample } from "@/lib/examples";
 import { collection } from "@/lib/showcase-catalog";
 import { type Experience } from "@/lib/experience";
 import { starters } from "@/lib/starter";
+import { EXAMPLES } from "@/lib/examples";
+import { ExampleThumbnail } from "./example-thumbnail";
 import { SiteHeader } from "./site-header";
 import { CompanyFooter } from "./company-footer";
 import { ProfileCover } from "./profile-cover";
@@ -13,7 +15,7 @@ import { GuideButton } from "./guide-button";
 import { ExamplePreviewDialog } from "./example-preview-dialog";
 import "./showcase-gallery.css";
 
-const order: Experience[] = [
+const featured: Experience[] = [
   "chef",
   "florist",
   "diver",
@@ -23,17 +25,21 @@ const order: Experience[] = [
   "photographer",
   "interior",
 ];
-const choices = order.map((key) => ({
-  key,
-  index: starters.findIndex((item) => item.example.slug === key),
-  mood: collection[key].mood,
-  task: collection[key].primary[0],
-}));
-const goals: Record<string, Experience[]> = {
-  "예약·주문": ["chef", "florist", "cafe"],
-  "강습·일정": ["diver", "trainer"],
-  "작업 소개": ["director", "photographer", "interior"],
-  "상담·견적": ["interior", "photographer", "trainer", "director"],
+const choices = [
+  ...featured.map(key => {
+    const { example, design } = starters.find(item => item.example.slug === key)!;
+    return { key, example, design: design.name, mood: collection[key].mood, task: collection[key].primary[0] };
+  }),
+  ...EXAMPLES.filter(example => !featured.includes(example.slug as Experience)).map(example => ({
+    key: example.slug, example, design: "구성", mood: "단정한", task: example.purpose,
+  })),
+];
+const order = choices.map(row => row.key);
+const goals: Record<string, string[]> = {
+  "예약·주문": ["chef", "florist", "cafe", "workshop"],
+  "강습·일정": ["diver", "trainer", "bookclub", "workshop"],
+  "작업 소개": ["director", "photographer", "interior", "portfolio"],
+  "상담·견적": ["interior", "photographer", "trainer", "director", "lawyer", "professional", "moving"],
 };
 const moods = [...new Set(choices.map((c) => c.mood))];
 const storageKey = "modupage.saved-examples.v1";
@@ -55,7 +61,7 @@ function subscribe(change: () => void) {
     window.removeEventListener(changeEvent, change);
   };
 }
-function toggleSave(key: Experience) {
+function toggleSave(key: string) {
   const saved = order.filter((k) => savedValue().split(",").includes(k));
   const next = (saved.includes(key) ? saved.filter((item) => item !== key) : [...saved, key]).join(",");
   try {
@@ -70,7 +76,7 @@ function toggleSave(key: Experience) {
 export function ExampleGallery() {
   const saved = useSyncExternalStore(subscribe, savedValue, () => "")
     .split(",")
-    .filter((k) => order.includes(k as Experience));
+    .filter((k) => order.includes(k));
   const [onlySaved, filterSaved] = useState(false);
   const [goal, setGoal] = useState("");
   const [industry, setIndustry] = useState("");
@@ -101,7 +107,8 @@ export function ExampleGallery() {
       <main id="main" className="gx">
         <section className="gx-header">
           <h1>어떤 사이트를 만들고 싶으세요?</h1>
-          <p>마음에 드는 예시를 골라 보세요. 선택한 디자인을 그대로 쓰거나 내 업종에 맞춰 바꿀 수 있어요.</p>
+          <p>마음에 드는 예시를 고르고 사진과 글을 바꿔 보세요.</p>
+          <GuideButton source="cafe" mode="industry" className="gx-industry" />
         </section>
         <div className="gx-filter" aria-label="예시 필터" role="group">
           <div className="gx-goals">
@@ -120,9 +127,9 @@ export function ExampleGallery() {
             <label>
               <select value={industry} onChange={(e) => setIndustry(e.target.value)} aria-label="업종">
                 <option value="">업종 전체</option>
-                {choices.map(({ key, index }) => (
+                {choices.map(({ key, example }) => (
                   <option key={key} value={key}>
-                    {starters[index].example.category}
+                    {example.category}
                   </option>
                 ))}
               </select>
@@ -160,23 +167,24 @@ export function ExampleGallery() {
         </div>
         {filtered.length ? (
           <section className="gx-grid" aria-label="홈페이지 예시">
-            {filtered.map(({ key, index, mood, task }, i) => {
-              const { example, design } = starters[index];
+            {filtered.map(({ key, example, design, mood, task }, i) => {
               const savedHere = saved.includes(key);
               return (
                 <article key={key} data-example={key}>
                   <div className="gx-picture">
+                    <div className="gx-sample" aria-hidden="true" inert>
+                      {example.content.experience ? <ProfileCover
+                        src={example.hero}
+                        content={example.content}
+                        priority={i === 0}
+                        lazy={i > 1}
+                      /> : <ExampleThumbnail example={example} />}
+                    </div>
                     <button
                       className="gx-cover"
                       aria-label={example.category + " 사이트 전체 보기"}
                       onClick={(e) => show(example, e.currentTarget)}
                     >
-                      <ProfileCover
-                        src={example.hero}
-                        content={example.content}
-                        priority={i === 0}
-                        lazy={i > 1}
-                      />
                       <span className="gx-open">
                         <Maximize2 size={15} />
                         전체 보기
@@ -202,10 +210,10 @@ export function ExampleGallery() {
                         <span>{example.content.name}</span>
                       </h2>
                       <p>
-                        {mood} {design.name} · {task}
+                        {mood} {design} · {task}
                       </p>
                     </div>
-                    <GuideButton source={example.slug} mode="industry" label={example.category + " 예시에서 내 업종으로 시작하기"} />
+                    <GuideButton source={example.slug} mode="example" label={"이 예시로 시작하기 · " + example.category} />
                   </div>
                 </article>
               );

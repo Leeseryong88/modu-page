@@ -1,0 +1,107 @@
+import { beforeAll, describe, it, expect } from "vitest";
+import { startSite } from "@/lib/server/start-site";
+import { readVersion } from "@/lib/server/versions";
+import { commitSite, deleteSite, getPublicSite, getSite } from "@/lib/server/sites";
+import { confirmExamples, pendingExamples, remainingExamples } from "@/lib/sample-review";
+import { visitStep } from "@/lib/editor-guide";
+import { imageIds } from "@/lib/schema";
+import { resolveTemplate } from "@/lib/template-catalog";
+import { POLICY } from "@/lib/subscription";
+
+beforeAll(() => {
+  if (
+    !/^127\.0\.0\.1:8(0|1)80$/.test(process.env.FIRESTORE_EMULATOR_HOST ?? "") ||
+    process.env.FIREBASE_STORAGE_EMULATOR_HOST !== "127.0.0.1:9199"
+  )
+    throw new Error("이 테스트는 로컬 Firebase Emulator에서만 실행합니다.");
+  process.env.FIREBASE_PROJECT_ID = "demo-woori";
+  process.env.FIREBASE_STORAGE_BUCKET = "demo-woori.appspot.com";
+  process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS = "true";
+});
+
+describe("안내 편집기의 비공개 문서", () => {
+  it("편집 중 다른 필드·사진을 유지하고, 교체 전 버전과 공개본을 보호", async () => {
+    const uid = "owner-" + crypto.randomUUID();
+    const slug = "studio-" + crypto.randomUUID().slice(0, 6);
+    const template = { kind: "industry", title: "영어학원", specialty: "영어 강사" } as const;
+    const source = resolveTemplate(template)!;
+    const start = await startSite(uid, null, 0, false, undefined, false, [], template);
+    expect(start.draft.navigation).toEqual(source.content.navigation);
+    expect(start.draft.layout).toEqual(source.content.layout);
+    expect(start.draft.about).toBe(source.content.about);
+    expect(start.exampleOrigin?.baseline).toEqual(start.draft);
+    expect(start.draft.schedule![0].id).not.toBe(source.content.schedule![0].id);
+    expect(start.guide?.current).toBe("overview");
+    expect(imageIds(start.draft)).toHaveLength(imageIds(source.content).length);
+    expect(imageIds(start.draft).some((id) => imageIds(source.content).includes(id))).toBe(false);
+    const guide = visitStep(start.guide!, "menu", "done");
+    const draft = { ...start.draft, name: "라온 영어" };
+    const writeId = crypto.randomUUID();
+    const next = await commitSite(uid, draft, start.revision, { guide, writeId });
+    const loaded = await getSite(uid);
+    expect(loaded.draft).toEqual(draft);
+    expect(loaded.guide).toEqual(guide);
+    expect(loaded.lastDraftWrite).toBe(writeId);
+    await expect(commitSite(uid, draft, start.revision, { writeId })).rejects.toMatchObject({ status: 409 });
+    expect(loaded.exampleOrigin?.baseline?.name).toBe(start.draft.name);
+    await expect(commitSite(uid, draft, start.revision, {})).rejects.toMatchObject({ status: 409 });
+    await expect(commitSite(crypto.randomUUID(), draft, 0, {})).rejects.toMatchObject({ status: 400 });
+    await expect(commitSite(uid, draft, next.revision, { publishSlug: slug, trial: POLICY })).rejects.toThrow(
+      "예시 정보",
+    );
+    const kept = confirmExamples([], remainingExamples(draft, next), true);
+    const published = await commitSite(uid, draft, next.revision, {
+      publishSlug: slug,
+      trial: POLICY,
+      guide: { ...guide, kept },
+    });
+    const live = await getPublicSite(slug);
+    expect(live?.content).toEqual(draft);
+    expect(live).not.toHaveProperty("guide");
+    expect(live).not.toHaveProperty("lastDraftWrite");
+    expect(published).not.toHaveProperty("lastDraftWrite");
+    expect(live).not.toHaveProperty("exampleOrigin");
+    const choice = { kind: "example", slug: "moving" } as const;
+    await expect(
+      startSite(uid, null, published.revision, false, undefined, false, [], choice),
+    ).rejects.toMatchObject({ status: 409 });
+    const replaced = await startSite(uid, null, published.revision, true, undefined, false, [], choice);
+    expect(replaced.guide?.kept).toEqual([]);
+    expect(replaced.published).toEqual(draft);
+    const old = await readVersion(uid, replaced.versions![0].id);
+    expect(old.guide).toEqual(published.guide);
+    expect(old.exampleOrigin).toEqual(published.exampleOrigin);
+    expect(old.draft).toEqual(published.draft);
+    const entries = remainingExamples(replaced.draft, replaced);
+    const attempted = confirmExamples([], entries, true);
+    expect(pendingExamples(entries, attempted).map((item) => item.path)).toEqual(["phone", "kakao"]);
+    await expect(
+      commitSite(uid, replaced.draft, replaced.revision, {
+        publishSlug: slug,
+        guide: { ...replaced.guide!, kept: attempted },
+      }),
+    ).rejects.toThrow("예시 정보");
+    expect((await getPublicSite(slug))?.content).toEqual(draft);
+    const restored = await commitSite(uid, old.draft, replaced.revision, { restore: old });
+    expect(restored.draft).toEqual(draft);
+    expect(restored.exampleOrigin).toEqual(published.exampleOrigin);
+    expect(restored.guide).toEqual(published.guide);
+    // A downloaded file or pasted field from the previous template must
+    // not carry its demo contact into this otherwise approved draft.
+    for (const fromFile of [
+      { phone: replaced.draft.phone },
+      { kakao: replaced.draft.kakao },
+      { reviews: resolveTemplate({ kind: "example", slug: "trainer" })!.content.reviews },
+    ]) {
+      await expect(
+        commitSite(uid, { ...restored.draft, ...fromFile }, restored.revision, {
+          publishSlug: slug,
+          guide: restored.guide,
+        }),
+      ).rejects.toThrow("예시 정보");
+      expect(await getSite(uid)).toEqual(restored);
+      expect((await getPublicSite(slug))?.content).toEqual(draft);
+    }
+    await deleteSite(uid, restored.revision);
+  }, 60000);
+});

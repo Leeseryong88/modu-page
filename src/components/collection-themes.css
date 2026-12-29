@@ -1569,3 +1569,28 @@ html:has(.public-site) {
   }
   .pc-live.pc-noir[data-art] .pc-copy .pc-more { margin-top: 5cqw; }
 }
+
+/* Reserve the menu's touch target and allow a long business name to wrap.
+   Avoid cropping tall Korean glyphs in the header's short line box. */
+.business-site.folio .fo-header .fo-brand[data-long-name] {
+  min-width: 0;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  text-wrap: balance;
+  font-size: clamp(16px, 1.75cqw, 28px);
+  line-height: 1.32;
+  max-height: none;
+}
+.business-site.folio .fo-header:has(.fo-brand[data-long-name]) {
+  height: auto;
+  min-height: var(--bar);
+  padding-block: 5px;
+}
+.business-site.folio .fo-header .fo-toggle { flex-shrink: 0; }
+@container business (max-width: 620px) {
+  .business-site.folio .fo-header .fo-brand[data-long-name] {
+    font-size: clamp(14px, 4.25cqw, 19px);
+  }
+}

@@ -6,13 +6,11 @@ import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, Plus } 
 import type { BusinessExample } from "@/lib/examples";
 import { starters } from "@/lib/starter";
 import { studioDesigns as designs } from "@/lib/site-structure";
-import { useDraftAccess } from "@/hooks/use-draft-access";
 import { GuideButton } from "./guide-button";
 import { SiteHeader } from "./site-header";
 import { ExamplePreviewDialog, type ExampleItem } from "./example-preview-dialog";
 import { CompanyFooter } from "./company-footer";
 import { ProfileCover } from "./profile-cover";
-import { QuickStart } from "./quick-start";
 import { MobileExample } from "./mobile-example";
 import "./modu.css";
 import "./showcase-home.css";
@@ -20,7 +18,7 @@ import "./showcase-home.css";
 const faq = [
   [
     "웹사이트를 만들어 본 적이 없어도 되나요?",
-    "네. 예시는 누구나 볼 수 있어요. ‘이 예시로 시작하기’나 ‘내 업종으로 시작하기’를 누르고 로그인하면 이름부터 차근차근 작성할 수 있어요.",
+    "네. 예시는 누구나 볼 수 있어요. ‘이 예시로 시작하기’나 ‘내 업종으로 시작하기’를 누르고 로그인하면 완성된 홈페이지를 보면서 한 곳씩 바꿀 수 있어요.",
   ],
   [
     "어떤 내용을 담을 수 있나요?",
@@ -62,11 +60,11 @@ const faq = [
 const steps = [
   [
     "예시나 내 업종으로 시작하기",
-    "예시를 고르고 로그인하세요. 질문에 답할 때마다 내 정보가 담긴 사이트로 바뀌어요.",
+    "예시나 업종을 고르면 사진과 글을 갖춘 홈페이지가 편집기에 열려요.",
   ],
   [
     "바꾸고 싶은 곳 누르기",
-    "보이는 글과 사진을 눌러 바꾸세요. ‘제작 안내’에서 남은 예시를 찾고 페이지 전체를 볼 수 있어요.",
+    "이름과 메뉴부터 시작해요. 위에서부터 사진과 글을 누르고 바꾸고 싶은 곳만 수정하세요.",
   ],
   [
     "내 주소로 공개하고 공유하기",
@@ -79,8 +77,6 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 export function Landing() {
   const [index, setIndex] = useState(0);
-  const { owner, requireAccess } = useDraftAccess();
-  const [quickOwner, setQuickOwner] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ site: BusinessExample; item?: ExampleItem } | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const drag = useRef<number | null>(null);
@@ -117,12 +113,6 @@ export function Landing() {
     opener.current = trigger ?? (document.activeElement as HTMLElement);
     setPreview({ site, item });
   }
-  function start() {
-    const account = requireAccess(active.slug, "quick");
-    if (!account) return;
-    setPreview(null);
-    setQuickOwner(account);
-  }
   return (
     <div className="mp">
       <SiteHeader />
@@ -146,9 +136,9 @@ export function Landing() {
             <br className="mp-mobile" /> 사진과 글을 바꾸면 내 홈페이지가 돼요.
           </p>
           <div className="mp-entry">
-            <button className="mp-cta" onClick={start}>
-              {owner ? "내 사진으로 미리보기" : "로그인하고 시작하기"} <ArrowRight />
-            </button>
+            <GuideButton source={active.slug} mode="industry" className="mp-cta">
+              내 업종으로 시작하기 <ArrowRight />
+            </GuideButton>
             <Link href="/examples">
               완성된 사이트 둘러보기 <ArrowUpRight size={17} />
             </Link>
@@ -276,9 +266,9 @@ export function Landing() {
                   </li>
                 ))}
               </ol>
-              <button className="mp-cta" onClick={start}>
-                {owner ? "내 사진으로 미리보기" : "로그인하고 시작하기"} <ArrowRight />
-              </button>
+              <GuideButton source={active.slug} mode="industry" className="mp-cta">
+                내 업종으로 시작하기 <ArrowRight />
+              </GuideButton>
             </div>
             <div className="mp-print">
               <ProfileCover content={collection[2].content} src={collection[2].hero} />
@@ -314,9 +304,9 @@ export function Landing() {
         </section>
         <section className="mp-end">
           <h2>내 이름을 건 첫 사이트</h2>
-          <button className="mp-cta" onClick={start}>
+          <GuideButton source={active.slug} mode="industry" className="mp-cta">
             지금 시작하기 <ArrowUpRight />
-          </button>
+          </GuideButton>
         </section>
       </main>
       <CompanyFooter />
@@ -326,7 +316,6 @@ export function Landing() {
         onClose={() => setPreview(null)}
         opener={opener}
       />
-      {owner && quickOwner === owner && <QuickStart initial={index} close={() => setQuickOwner(null)} />}
     </div>
   );
 }

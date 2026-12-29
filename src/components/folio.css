@@ -21,7 +21,7 @@ html:has(.business-site.folio:not(.is-preview)){scroll-padding-top:0;scroll-beha
 .fo-header nav a:last-child:is([aria-current],:hover){background:var(--nav-ink);color:var(--nav-bg)}
 .fo-toggle{display:none}
 .fo-block,.folio .inquiry-section{scroll-margin-top:var(--bar);position:relative;outline:none}
-.fo-section-hero .pc-live .pc-frame{padding-top:5cqw;min-height:clamp(410px,46cqw,84cqh)}
+.fo-section-hero .pc-live .pc-frame{padding-top:5cqw;min-height:clamp(410px,46cqw,var(--fo-cover-limit,84cqh))}
 .fo-section-hero .pc-live.pc-studio .pc-frame>.pc-visual{top:5%;height:88%}
 .fo-section-hero .pc-live.pc-studio .pc-frame{padding-block:6cqw}
 .fo-block:not(.fo-section-hero){padding:var(--space) max(var(--pad),calc((100% - 1380px)/2));border-top:1px solid var(--rule)}
@@ -205,3 +205,15 @@ html:has(.business-site.folio:not(.is-preview)){scroll-padding-top:0;scroll-beha
 .fo-highlights dd{font-size:clamp(17px,5.4cqw,26px)}
 .fo-highlights dt{font-size:clamp(12px,3.3cqw,15px)}
 }
+
+/* Optional per-cover controls leave the typography of earlier sites intact. */
+.folio[data-align] :is(.pc-copy, .pc-role, .pc-name, .pc-tagline, .business-hero-copy, .business-hero-copy > *) {
+  text-align: var(--hero-align);
+}
+.folio[data-align="left"] .pc-more { justify-content: flex-start; }
+.folio[data-align="center"] .pc-more { justify-content: center; }
+.folio[data-align="right"] .pc-more { justify-content: flex-end; }
+.folio[data-dim] :is(.business-hero-image img, .pc-visual .pc-image) { filter: brightness(var(--hero-light)); }
+.folio .pc-subtitle { display: block; margin-bottom: .6em; font-size: .85em; font-weight: 500; }
+.folio [data-path="businessInfo"] { white-space: pre-line; overflow-wrap: anywhere; }
+.folio .fo-details .fo-link { overflow-wrap:anywhere; white-space:normal; }

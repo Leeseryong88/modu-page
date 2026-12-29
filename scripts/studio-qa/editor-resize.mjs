@@ -1,0 +1,86 @@
+// Also check both sides of the editor's responsive breakpoints. All
+// measurements use the same draft as its name, menu and step change.
+import assert from "node:assert/strict";
+import { begin, catalog, cleanup, closeQA, contextAt, identity } from "./editor-fixtures.mjs";
+import { capture, field, go, saved } from "./editor-actions.mjs";
+import { layoutIssues } from "./editor-layout.mjs";
+
+const widths = [
+  320, 344, 359, 360, 375, 390, 412, 430, 470, 471, 480, 539, 540, 600, 699, 700, 701, 744, 768, 820, 899,
+  900, 901, 960, 1023, 1024, 1149, 1150, 1180, 1280, 1366, 1440, 1920,
+];
+const context = await contextAt([390, 844]);
+const p = await context.newPage();
+const label = process.env.QA_RUN || "resize";
+assert.match(label, /^[a-z0-9-]{1,40}$/);
+const user = identity();
+let count = 0;
+const failures = new Set();
+const errors = [];
+p.on("pageerror", (e) => errors.push(e.name));
+try {
+  const model = await begin(p, { kind: "example", slug: "diver" }, user);
+  for (const stage of catalog.editorSteps(model.draft)) {
+    if (stage !== "overview") await go(p, stage);
+    if (stage === "menu") {
+      await field(p, "name", "해녀와 함께하는 제주 프리다이빙 교육센터");
+      await field(p, "menu.services", "처음 시작하는 강습");
+      await field(p, "menu.projects", "수중 촬영 여행기");
+    }
+    for (const width of widths) {
+      const height = width < 375 ? 568 : width < 700 ? 740 : width < 1024 ? 900 : width < 1400 ? 720 : 900;
+      await p.setViewportSize({ width, height });
+      await p.waitForFunction((w) => window.innerWidth === w, width);
+      await p.evaluate(
+        () =>
+          new Promise((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))),
+          ),
+      );
+      const issues = await p.evaluate(layoutIssues);
+      if (stage === "overview" || stage === "review") {
+        const hitTargets = await p.locator(".go-frame:not(.go-map) .go-board").evaluate((board) => {
+          const menu = board.querySelector('[data-region="menu"]');
+          const cover = board.querySelector('[data-region="hero"]');
+          const a = menu.getBoundingClientRect();
+          const b = cover.getBoundingClientRect();
+          const topHit = (box) =>
+            document.elementFromPoint(box.left + 8, box.top + 8)?.closest("[data-region]");
+          return a.height >= 39.9 && a.bottom <= b.top + 0.1 && topHit(a) === menu && topHit(b) === cover;
+        });
+        if (!hitTargets) issues.push("menu or cover hit test");
+      }
+      count++;
+      if (issues.length) {
+        const key = stage + "/" + issues.join();
+        if (!failures.has(key) && failures.size < 8) await capture(p, label + "-" + stage + "-" + width);
+        failures.add(key);
+        console.error("clip", stage, width, issues.join(", "));
+      }
+    }
+    await saved(p, model.ownerId, stage);
+    console.log("checked", stage, widths.length);
+  }
+  assert.deepEqual(errors, []);
+  assert.equal(failures.size, 0);
+  console.log("PASS", count, "responsive layouts");
+} catch (e) {
+  process.exitCode = 1;
+  console.error(
+    "FAIL resize",
+    e.name,
+    e.message.split("\n")[0].slice(0, 130),
+    e.stack
+      .split("\n")
+      .filter((l) => l.includes("editor-resize"))
+      .map((s) => s.split("mjs:")[1]?.split(")")[0]),
+  );
+  await capture(p, label + "-failure").catch(() => {});
+} finally {
+  await context.close();
+  try {
+    await cleanup(user);
+  } finally {
+    await closeQA();
+  }
+}

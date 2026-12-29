@@ -39,14 +39,48 @@ export function navigationFor(c: SiteContent): Navigation {
     names: {},
     hidden: [],
     order:
-      c.layout?.middle === "gallery" ? ["projects", ...paneKeys.filter((k) => k !== "projects")] : [...paneKeys],
+      c.layout?.middle === "gallery"
+        ? ["projects", ...paneKeys.filter((k) => k !== "projects")]
+        : [...paneKeys],
   };
 }
 
 export function sectionOrder(c: SiteContent): SectionId[] {
-  const order = [...navigationFor(c).order];
+  const nav = navigationFor(c);
+  const order = [...nav.order];
   if (!order.includes("contact")) order.push("contact");
+  if (nav.mode === "tabs" && nav.groups) {
+    return order
+      .filter((id) => !nav.groups?.[id])
+      .flatMap((root) => [root, ...order.filter((id) => nav.groups?.[id] === root)]);
+  }
   return order;
+}
+
+// Should a page heading be hidden or empty, its children remain reachable.
+export function pageFor(
+  c: SiteContent,
+  id: SectionId,
+  visible: SectionId[] = sectionsFor(c, false),
+): SectionId {
+  const parent = c.navigation?.mode === "tabs" && c.navigation.groups?.[id];
+  return parent && visible.includes(parent) ? parent : id;
+}
+
+// Page controls move a whole page. A child only moves among other
+// children of its own page, keeping the entry point of the page stable.
+export function sectionPeers(c: SiteContent, id: SectionId, order: SectionId[], visible = order) {
+  if (c.navigation?.mode !== "tabs" || !c.navigation.groups) return order;
+  const root = pageFor(c, id, visible);
+  return root === id
+    ? order.filter((key) => pageFor(c, key, visible) === key)
+    : order.filter((key) => c.navigation?.groups?.[key] === root);
+}
+
+export function menuSections(c: SiteContent, visible: SectionId[] = sectionsFor(c, false)) {
+  const nav = navigationFor(c);
+  const hidden = nav.mode === "tabs" ? nav.pageHidden : nav.menuHidden;
+  return visible.filter((id) => !hidden?.includes(id) && pageFor(c, id, visible) === id);
 }
 
 export function kindFor(c: SiteContent, id: SitePart): PageSection | "hero" {
@@ -88,6 +122,8 @@ export function hasContent(c: SiteContent, id: SectionId) {
       !!(
         view.phone ||
         view.kakao ||
+        view.email ||
+        view.businessInfo ||
         view.address ||
         view.hours ||
         view.region ||
@@ -118,6 +154,8 @@ export function onlyVisible(content: SiteContent): SiteContent {
     if (isBlock(id)) continue;
     if (id === "contact") {
       result.phone = result.address = result.kakao = result.hours = "";
+      delete result.email;
+      delete result.businessInfo;
       result.links = [];
       result.inquiryEnabled = false;
       for (const key of Object.keys(headings) as (keyof typeof headings)[]) {
@@ -146,6 +184,15 @@ export function onlyVisible(content: SiteContent): SiteContent {
       order: nav.order.filter(keep),
       hidden: nav.hidden.filter(keep),
       ...(nav.menuHidden && { menuHidden: nav.menuHidden.filter(keep) }),
+      ...(nav.pageHidden && { pageHidden: nav.pageHidden.filter(keep) }),
+      ...(nav.included && { included: nav.included.filter(keep) }),
+      ...(nav.groups && {
+        groups: Object.fromEntries(
+          Object.entries(nav.groups).filter(
+            ([child, parent]) => keep(child as SectionId) && parent && keep(parent),
+          ),
+        ),
+      }),
     };
   }
   if (result.surfaces) {

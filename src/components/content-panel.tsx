@@ -18,6 +18,8 @@ import { updateSection, photoCount } from "@/lib/section-edit";
 import { SectionLayout, type ChangeSite } from "./site-builder";
 import { ScheduleEditor } from "./schedule-editor";
 import { experiences, experienceKeys, type Experience } from "@/lib/experience";
+import type { BadgeFor } from "./guide-panels";
+import { careerFields, requiredForPublication } from "@/lib/editor-guide";
 import { ComparisonPicker } from "./comparison-picker";
 
 export type MediaTools = {
@@ -34,7 +36,13 @@ export function ContentPanel({
   media,
   disabled,
   issues,
+  guided = false,
+  industry,
+  badge,
 }: {
+  badge?: BadgeFor;
+  guided?: boolean;
+  industry?: string;
   content: SiteContent;
   ownerId: string;
   part: SitePart;
@@ -68,9 +76,19 @@ export function ContentPanel({
     const error = issues.find(
       (i) => i.path === (blockIndex === -1 ? path : `blocks.${blockIndex}.data.${path}`),
     )?.message;
+    const required = guided && requiredForPublication(path);
     const props = {
       "data-field": path,
+      "aria-required": required || undefined,
       "aria-label": label,
+      inputMode:
+        path === "phone"
+          ? ("tel" as const)
+          : path === "email"
+            ? ("email" as const)
+            : path === "kakao" || path.endsWith(".url")
+              ? ("url" as const)
+              : undefined,
       placeholder,
       maxLength: max,
       value: value ?? "",
@@ -78,14 +96,37 @@ export function ContentPanel({
     };
     return (
       <label className="cp-field" key={path}>
-        <span>{label}</span>
+        <span>
+          {label}
+          {required && <small> 필수</small>}
+          {guided && path === "heroTitle" && !value?.trim() && <small className="gs-optional">선택</small>}
+          {guided && path === "heroTitle" && c.name && !c.heroTitle && (
+            <small className="gs-optional">이름과 같이 표시 중</small>
+          )}
+          {guided && /^(subtitle|specialty|phone|email|address|businessInfo|kakao|hours)$/.test(path) && (
+            <small className="gs-optional">선택</small>
+          )}
+          {badge?.(id, path, value)}
+        </span>
         {rows ? <textarea {...props} rows={rows} /> : <input {...props} />}
         {error && <small className="field-error">{error}</small>}
       </label>
     );
   }
   function field(
-    key: "name" | "specialty" | "region" | "tagline" | "about" | "hours" | "phone" | "address" | "kakao",
+    key:
+      | "name"
+      | "subtitle"
+      | "email"
+      | "businessInfo"
+      | "specialty"
+      | "region"
+      | "tagline"
+      | "about"
+      | "hours"
+      | "phone"
+      | "address"
+      | "kakao",
     title: string,
     max: number,
     hint = "",
@@ -122,6 +163,10 @@ export function ContentPanel({
           {image ? <img src={mediaUrl(ownerId, image) + "?size=thumb"} alt="" /> : <ImagePlus size={21} />}
           <span>
             {label} {image ? "교체" : "추가"}
+            {guided && (requiredForPublication(path) || (path === "hero" && !c.textCover && !image)) && (
+              <small> 필수</small>
+            )}
+            {badge?.(id, path, image)}
           </span>
           <ChevronRight size={15} />
         </button>
@@ -225,23 +270,79 @@ export function ContentPanel({
       </button>
     );
   }
+  // Keep the controls needed for this step in the first screen on a phone.
+  // Clicking a title on the canvas will still open and focus the matching field.
+  function sectionTitles() {
+    switch (part) {
+      case "reviews":
+        return (
+          <>
+            {heading("reviewsTitle", "후기 제목", "함께한 분들의 이야기")}
+            {heading("reviewsIntro", "소개 문구", "", 300, 2)}
+          </>
+        );
+      case "faq":
+        return (
+          <>
+            {heading("faqTitle", "제목", "자주 묻는 질문")}
+            {heading("faqIntro", "소개 문구", "", 300, 2)}
+          </>
+        );
+      case "career":
+        return (
+          <>
+            {heading("careerTitle", "경력 제목", "경력과 활동")}
+            {heading("careerIntro", "소개 문구", "", 300, 2)}
+          </>
+        );
+      case "services":
+        return (
+          <>
+            {heading("servicesKicker", "작은 제목", "SERVICES", 30)}
+            {heading("servicesTitle", "제목", copy.servicesTitle)}
+            {heading("servicesIntro", "소개 문구", "", 300, 3)}
+          </>
+        );
+      case "projects":
+        return (
+          <>
+            {heading("projectsKicker", "작은 제목", "SELECTED WORK", 30)}
+            {heading("projectsTitle", "제목", copy.projects)}
+            {heading("projectsIntro", "소개 문구", "", 300, 3)}
+          </>
+        );
+      case "contact":
+        return (
+          <>
+            {heading("contactTitle", "문의 제목", contact.contactTitle, 80, 2)}
+            {heading("contactIntro", "안내 문구", contact.contactIntro, 200, 3)}
+          </>
+        );
+      default:
+        return null;
+    }
+  }
+  const titles = sectionTitles();
   const career = c.career ?? [];
   const { actions = [], highlights = [], reviews = [], faq = [] } = c;
   const targets = sectionsFor(content, false);
+  const careerCopy = careerFields(id === "career" ? industry : undefined);
   return (
     <fieldset className="content-panel" disabled={disabled}>
-      <label className="cp-select">
-        편집할 내용
-        <select aria-label="편집할 내용" value={id} onChange={(e) => go(e.target.value as SitePart)}>
-          <option value="hero">표지 · 기본 정보</option>
-          {sectionOrder(content).map((k) => (
-            <option key={k} value={k}>
-              {labelFor(content, k)}
-              {nav.hidden.includes(k) ? " · 숨김" : ""}
-            </option>
-          ))}
-        </select>
-      </label>
+      {!guided && (
+        <label className="cp-select">
+          편집할 내용
+          <select aria-label="편집할 내용" value={id} onChange={(e) => go(e.target.value as SitePart)}>
+            <option value="hero">표지 · 기본 정보</option>
+            {sectionOrder(content).map((k) => (
+              <option key={k} value={k}>
+                {labelFor(content, k)}
+                {nav.hidden.includes(k) ? " · 숨김" : ""}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {isHidden && (
         <div className="sidebar-private">
           이 영역은 나에게만 보여요.
@@ -258,15 +359,24 @@ export function ContentPanel({
         </div>
       )}
       <SectionLayout part={part} id={id} c={c} change={change} global={global} />
+      {!guided && titles}
       {part === "hero" && (
         <>
           {photo("hero", "대표 사진", c.hero, () => change((o) => ({ ...o, hero: null, textCover: true })))}
           {!c.hero && c.coverArt && (
-            <button type="button" className="cp-remove-cover-art" onClick={() => change((o) => {
-              const next = { ...o, textCover: true };
-              delete next.coverArt;
-              return next;
-            })}>표지 그림 빼고 글만 남기기</button>
+            <button
+              type="button"
+              className="cp-remove-cover-art"
+              onClick={() =>
+                change((o) => {
+                  const next = { ...o, textCover: true };
+                  delete next.coverArt;
+                  return next;
+                })
+              }
+            >
+              표지 그림 빼고 글만 남기기
+            </button>
           )}
           {!c.hero && !c.coverArt && (
             <label className="cp-check">
@@ -280,9 +390,32 @@ export function ContentPanel({
           )}
           {field(
             "name",
-            business ? "상호" : "이름 · 활동명",
+            guided ? "홈페이지 이름" : business ? "상호" : "이름 · 활동명",
             30,
             business ? "가게나 회사 이름" : "이름을 입력하세요",
+          )}
+          {input(
+            "heroTitle",
+            "대표 제목",
+            c.heroTitle ?? c.name,
+            60,
+            (value) => change((old) => ({ ...old, heroTitle: value })),
+            "비워 두면 홈페이지 이름을 사용해요.",
+          )}
+          {c.heroTitle && (
+            <button
+              type="button"
+              className="cp-use-name"
+              onClick={() => {
+                change((old) => {
+                  const next = { ...old };
+                  delete next.heroTitle;
+                  return next;
+                });
+              }}
+            >
+              홈페이지 이름을 제목으로 사용
+            </button>
           )}
           {field(
             "specialty",
@@ -291,10 +424,45 @@ export function ContentPanel({
             business ? c.industry : "예를 들어 푸드 디렉터",
           )}
           {field("tagline", "한 줄 소개", 80, "어떤 일을 하나요?", 2)}
+          {field("subtitle", "부제목", 100, "필요한 경우 짧은 부제목을 더해 보세요.", 2)}
+          <details className="cp-group">
+            <summary>글 정렬과 사진 밝기</summary>
+            <label className="cp-field">
+              <span>글 정렬</span>
+              <select
+                value={c.heroAlign ?? ""}
+                aria-label="글 정렬"
+                onChange={(e) => {
+                  const value = e.target.value as SiteContent["heroAlign"];
+                  change((old) => ({ ...old, heroAlign: value || undefined }));
+                }}
+              >
+                <option value="">원래 정렬</option>
+                <option value="left">왼쪽</option>
+                <option value="center">가운데</option>
+                <option value="right">오른쪽</option>
+              </select>
+            </label>
+            <label className="cp-field">
+              <span>사진 어둡게 · {c.heroShade ?? 0}%</span>
+              <input
+                type="range"
+                min="0"
+                max="80"
+                step="5"
+                value={c.heroShade ?? 0}
+                onChange={(e) => {
+                  const value = Number(e.target.value);
+                  change((old) => ({ ...old, heroShade: value }));
+                }}
+              />
+            </label>
+          </details>
           <label className="cp-field">
-            <span>페이지 용도</span>
+            <span>페이지 용도{guided && <small> 필수</small>}</span>
             <select
               aria-label="페이지 용도"
+              aria-required={guided || undefined}
               data-field="industry"
               value={c.industry}
               onChange={(event) => {
@@ -430,23 +598,24 @@ export function ContentPanel({
                 `highlights.${highlights.length}.value`,
               )}
           </details>
-          <button className="cp-next" onClick={() => jump(targets[0] ?? "about")}>
-            다음 내용 편집하기 <ChevronRight size={17} />
-          </button>
+          {!guided && (
+            <button className="cp-next" onClick={() => jump(targets[0] ?? "about")}>
+              다음 내용 편집하기 <ChevronRight size={17} />
+            </button>
+          )}
         </>
       )}
       {part === "about" && (
         <>
-          {heading("aboutKicker", "작은 제목", "ABOUT", 30)}
+          {!guided && heading("aboutKicker", "작은 제목", "ABOUT", 30)}
           {heading("aboutTitle", "소개 제목", copy.about)}
           {field("about", "소개글", 1000, "어떻게 시작했나요? 어떤 사람과 어떤 방식으로 일하나요?", 8)}
           {illustration("about")}
+          {guided && heading("aboutKicker", "작은 제목", "ABOUT", 30)}
         </>
       )}
       {part === "reviews" && (
         <>
-          {heading("reviewsTitle", "후기 제목", "함께한 분들의 이야기")}
-          {heading("reviewsIntro", "소개 문구", "", 300, 2)}
           <p className="cp-note">
             공개에 동의한 실제 후기만 등록해 주세요. 이름은 별명이나 이니셜로 표시해도 돼요.
           </p>
@@ -493,8 +662,6 @@ export function ContentPanel({
       )}
       {part === "faq" && (
         <>
-          {heading("faqTitle", "제목", "자주 묻는 질문")}
-          {heading("faqIntro", "소개 문구", "", 300, 2)}
           {faq.map((row, i) => {
             const set = (key: keyof typeof row) => (v: string) =>
               change((o) => ({
@@ -535,9 +702,7 @@ export function ContentPanel({
       )}
       {part === "career" && (
         <>
-          {heading("careerTitle", "경력 제목", "경력과 활동")}
-          {heading("careerIntro", "소개 문구", "", 300, 2)}
-          {illustration("career")}
+          {(!guided || c.sectionPhotos?.career) && illustration("career")}
           {career.map((row, i) => {
             const set = (key: "title" | "detail" | "period") => (v: string) =>
               change((o) => ({
@@ -547,18 +712,26 @@ export function ContentPanel({
             return (
               <details className="cp-row" key={i}>
                 <summary>
-                  {row.period} {row.title || "새 경력"}
+                  {row.period} {row.title || "새 " + careerCopy.item}
                 </summary>
-                {input(`career.${i}.title`, "경력 · 활동", row.title, 100, set("title"))}
-                {input(`career.${i}.period`, "기간", row.period, 30, set("period"), "2024 — 현재")}
-                {input(`career.${i}.detail`, "담당 업무 · 성과", row.detail, 300, set("detail"), "", 4)}
+                {input(`career.${i}.title`, careerCopy.title, row.title, 100, set("title"))}
+                {input(
+                  `career.${i}.period`,
+                  careerCopy.period,
+                  row.period,
+                  30,
+                  set("period"),
+                  careerCopy.hint,
+                )}
+                {input(`career.${i}.detail`, careerCopy.detail, row.detail, 300, set("detail"), "", 4)}
                 {tools("career", i)}
               </details>
             );
           })}
+          {guided && !c.sectionPhotos?.career && illustration("career")}
           {career.length < 10 &&
             add(
-              "경력 추가",
+              careerCopy.item + " 추가",
               (o) => ({ ...o, career: [...(o.career ?? []), { period: "", title: "" }] }),
               `career.${career.length}.title`,
             )}
@@ -566,9 +739,6 @@ export function ContentPanel({
       )}
       {part === "services" && (
         <>
-          {heading("servicesKicker", "작은 제목", "SERVICES", 30)}
-          {heading("servicesTitle", "제목", copy.servicesTitle)}
-          {heading("servicesIntro", "소개 문구", "", 300, 3)}
           {c.services.map((row, i) => {
             const set = (key: "title" | "description" | "meta") => (v: string) =>
               change((o) => ({
@@ -577,7 +747,12 @@ export function ContentPanel({
               }));
             return (
               <details className="cp-row" key={row.id}>
-                <summary>{row.title || "새 항목"}</summary>
+                <summary>
+                  {guided && row.image && (
+                    <img loading="lazy" alt="" src={mediaUrl(ownerId, row.image) + "?size=thumb"} />
+                  )}
+                  {row.title || "새 항목"}
+                </summary>
                 {input(`services.${i}.title`, "항목 이름", row.title, 30, set("title"))}
                 {input(
                   `services.${i}.meta`,
@@ -626,9 +801,6 @@ export function ContentPanel({
       )}
       {part === "projects" && (
         <>
-          {heading("projectsKicker", "작은 제목", "SELECTED WORK", 30)}
-          {heading("projectsTitle", "제목", copy.projects)}
-          {heading("projectsIntro", "소개 문구", "", 300, 3)}
           {id === "projects" &&
             (c.experience === "chef" || c.experience === "florist") &&
             c.projects.length > 1 && (
@@ -648,7 +820,7 @@ export function ContentPanel({
             )}
           <button className="cp-add" onClick={() => media.pick(null, "")}>
             <ImagePlus size={17} />
-            사진 추가 · {photoCount(content)}/60
+            {guided ? "사진 여러 장 추가" : "사진 추가"} · {photoCount(content)}/60
           </button>
           {c.projects.map((row, i) => {
             const set = (key: "title" | "description" | "meta" | "story") => (v: string) =>
@@ -656,6 +828,13 @@ export function ContentPanel({
                 ...o,
                 projects: o.projects.map((item) => (item.id === row.id ? { ...item, [key]: v } : item)),
               }));
+            const photoField = photo(
+              ("project:" + row.id) as ImageTarget,
+              business ? "사진" : "작업 사진",
+              row.image,
+              undefined,
+              `projects.${i}.image`,
+            );
             return (
               <details className="cp-row" key={row.id}>
                 <summary>
@@ -664,6 +843,7 @@ export function ContentPanel({
                   )}
                   {row.title || (business ? "새 사진" : "새 작업")}
                 </summary>
+                {guided && photoField}
                 {input(
                   `projects.${i}.title`,
                   business ? "사진 제목" : "작업 이름",
@@ -688,13 +868,7 @@ export function ContentPanel({
                   "",
                   4,
                 )}
-                {photo(
-                  ("project:" + row.id) as ImageTarget,
-                  business ? "사진" : "작업 사진",
-                  row.image,
-                  undefined,
-                  `projects.${i}.image`,
-                )}
+                {!guided && photoField}
                 {input(
                   `projects.${i}.story`,
                   "확대하면 보이는 이야기",
@@ -747,8 +921,6 @@ export function ContentPanel({
       )}
       {part === "contact" && (
         <>
-          {heading("contactTitle", "문의 제목", contact.contactTitle, 80, 2)}
-          {heading("contactIntro", "안내 문구", contact.contactIntro, 200, 3)}
           <label className="cp-check">
             <input
               data-field="inquiryEnabled"
@@ -759,15 +931,21 @@ export function ContentPanel({
             온라인 문의 받기
           </label>
           {field("phone", "전화번호", 24, "예시 · 010-0000-0000")}
+          {field("email", "이메일", 254, "name@example.com")}
           {field("kakao", "카카오톡 링크", 2000, "https://")}
           {field("address", "주소", 200, "예시 · 서울시 ○○구 ○○로 12")}
-          {c.links.length < 3 && !c.links.some((link) => link.label === "지도 보기") &&
+          {c.links.length < 3 &&
+            !c.links.some((link) => link.label === "지도 보기") &&
             add(
               "지도 링크 추가",
-              (o) => ({ ...o, links: [...o.links, { id: crypto.randomUUID(), url: "", label: "지도 보기" }] }),
+              (o) => ({
+                ...o,
+                links: [...o.links, { id: crypto.randomUUID(), url: "", label: "지도 보기" }],
+              }),
               `links.${c.links.length}.url`,
             )}
-          {field("hours", "연락 가능한 시간", 100, "예시 · 평일 오전 10시부터 오후 6시")}
+          {field("hours", "운영 시간", 100, "예시 · 평일 오전 10시부터 오후 6시")}
+          {field("businessInfo", "사업자 정보", 400, "상호 · 대표자 · 사업자등록번호 등 필요한 정보", 3)}
           {c.links.map((row, i) => (
             <details className="cp-row" key={row.id}>
               <summary>{row.label || "새 링크"}</summary>
@@ -794,12 +972,13 @@ export function ContentPanel({
           ))}
           {c.links.length < 3 &&
             add(
-              "외부 링크 추가",
+              "SNS · 외부 링크 추가",
               (o) => ({ ...o, links: [...o.links, { id: crypto.randomUUID(), url: "", label: "" }] }),
               `links.${c.links.length}.label`,
             )}
           <details className="cp-row">
             <summary>문의 문구 세부 설정</summary>
+            {guided && titles}
             {heading("contactKicker", "작은 제목", "CONTACT", 30)}
             {heading("contactActionTitle", "연락 버튼 제목", "", 40)}
             {heading("contactActionText", "연락 버튼 설명", "", 100)}
@@ -808,6 +987,12 @@ export function ContentPanel({
             {heading("inquiryIntro", "양식 안내", "내용을 확인한 뒤 남겨주신 연락처로 답변드릴게요.", 200, 3)}
           </details>
         </>
+      )}
+      {guided && titles && part !== "contact" && (
+        <details className="cp-group">
+          <summary>이 영역의 제목과 소개 문구</summary>
+          {titles}
+        </details>
       )}
     </fieldset>
   );

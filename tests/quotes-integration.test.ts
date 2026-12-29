@@ -14,7 +14,7 @@ import { reportConsent } from "@/lib/content-policy";
 import { quoteDays, quoteConsent } from "@/lib/quotes";
 
 beforeAll(() => {
-  if (process.env.FIRESTORE_EMULATOR_HOST !== "127.0.0.1:8080") throw Error("Use the local emulator");
+  if (process.env.FIRESTORE_EMULATOR_HOST !== (process.env.MODU_CLOUD_EMULATORS === "1" ? "127.0.0.1:8180" : "127.0.0.1:8080")) throw Error("Use the local emulator");
   // The pagination and expiry assertions count the entire collection.
   // Use a fresh namespace on the local emulator for every suite instead
   // of reading or clearing records from previous runs.

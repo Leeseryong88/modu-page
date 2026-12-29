@@ -10,7 +10,7 @@ export const localEnv = {
   FIREBASE_PROJECT_ID: "demo-woori",
   FIREBASE_STORAGE_BUCKET: "demo-woori.appspot.com",
   FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099",
-  FIRESTORE_EMULATOR_HOST: "127.0.0.1:8080",
+  FIRESTORE_EMULATOR_HOST: (process.env.MODU_CLOUD_EMULATORS === "1" ? "127.0.0.1:8180" : "127.0.0.1:8080"),
   FIREBASE_STORAGE_EMULATOR_HOST: "127.0.0.1:9199",
   INQUIRY_RATE_LIMIT_SECRET: "local-emulator-inquiries-only-secret-2026",
 };

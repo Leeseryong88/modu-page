@@ -89,7 +89,8 @@ export function useCanvasWriting(
     begin(field.part);
     setSelection({
       ...field, initial,
-      fallback: field.path.startsWith("headings.") ? node.textContent?.trim() ?? "" : "",
+      fallback: field.path === "heroTitle" ? content.name :
+        field.path.startsWith("headings.") ? node.textContent?.trim() ?? "" : "",
     });
   }
   function write(next: string | undefined) {

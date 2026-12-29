@@ -26,6 +26,11 @@ export const navigationSchema = z
     order: ids.refine((order) => classicPanes.every((p) => order.includes(p))),
     hidden: ids,
     menuHidden: ids.optional(),
+    // A page is a section with optional children. Existing tab menus still
+    // show all pages unless the owner explicitly hides a page link.
+    pageHidden: ids.optional(),
+    groups: z.partialRecord(sectionId, sectionId).optional(),
+    included: ids.optional(),
     names: z.partialRecord(sectionId, z.string().trim().max(12)),
   })
   .strict();
@@ -186,6 +191,6 @@ export function partFor(path: string): SitePart {
   const field = path.replace(/^(headings|sectionPhotos)\./, "");
   return (
     paneKeys.find((id) => field.startsWith(id)) ??
-    (/^(contact|inquiry|phone|address|hours|links|kakao)/.test(field) ? "contact" : "hero")
+    (/^(contact|inquiry|phone|address|hours|links|kakao|email|businessInfo)/.test(field) ? "contact" : "hero")
   );
 }

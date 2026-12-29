@@ -16,5 +16,9 @@ export function useDraftAccess() {
     router.push(loading || user ? next : "/login?next=" + encodeURIComponent(next));
     return null;
   }
-  return { owner, requireAccess };
+  function editorHref(source: string, mode: StartMode) {
+    const next = startEditorHref(source, mode);
+    return loading || user ? next : "/login?next=" + encodeURIComponent(next);
+  }
+  return { owner, requireAccess, editorHref };
 }

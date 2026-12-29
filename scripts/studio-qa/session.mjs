@@ -8,7 +8,7 @@ export const browser = await (engine === "webkit"
   ? webkit.launch()
   : engine === "firefox"
     ? firefox.launch()
-    : chromium.launch({ channel: "msedge", headless: true }));
+    : chromium.launch(engine === "chromium" ? { executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium", headless: true } : { channel: "msedge", headless: true }));
 export const errors = [];
 export const out = process.env.MODU_UX_QA === "1" ? ".local/modu-qa/regression" : "docs/modu-studio";
 export const scratch = ".local/modu-qa";

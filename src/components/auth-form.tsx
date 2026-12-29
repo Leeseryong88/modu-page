@@ -100,7 +100,7 @@ function SignIn({ mode, next = "/dashboard" }: AuthProps) {
             <p className="muted">가입한 이메일 주소로 비밀번호를 바꿀 수 있는 링크를 보내드려요.</p>
           ) : start ? (
             <p className="muted">{afterAuth} {start === "industry" ? "직업이나 업종을 고르는 화면이 열려요."
-              : start === "example" ? "선택한 예시로 이어져요. 이름이나 상호부터 입력해 보세요."
+              : start === "example" ? "선택한 예시를 확인하고 그대로 편집할 수 있어요."
               : "선택한 디자인에 내 이름과 사진을 넣을 수 있어요."}</p>
           ) : next.includes("example=") && (
             <p className="muted">{afterAuth} 선택한 예시로 시작할 수 있어요.</p>

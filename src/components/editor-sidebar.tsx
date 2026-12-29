@@ -21,6 +21,7 @@ import {
   type SectionTools,
 } from "./site-builder";
 import { SharingSettings } from "./sharing";
+import type { BadgeFor } from "./guide-panels";
 import { ContentPanel, type MediaTools } from "./content-panel";
 import { galleryTarget, photoCount } from "@/lib/section-edit";
 import { MAX_PHOTOS, labelFor, sectionView, illustrationFor, type SitePart } from "@/lib/site-structure";
@@ -45,6 +46,7 @@ function placedPhoto(c: SiteContent, target: ImageTarget) {
 }
 
 export function EditorSidebar({
+  guide,
   quick,
   library,
   layout,
@@ -86,6 +88,17 @@ export function EditorSidebar({
   polish,
   showPage,
 }: {
+  guide?: {
+    badge: BadgeFor;
+    top: ReactNode;
+    step: string;
+    title: string;
+    industry?: string;
+    body?: ReactNode;
+    tip: string;
+    after?: ReactNode;
+    bottom: ReactNode;
+  };
   writing: boolean;
   quick: boolean;
   library: () => void;
@@ -132,7 +145,7 @@ export function EditorSidebar({
     if (panel.current) panel.current.scrollTop = 0;
     const body = panel.current?.querySelector(".sidebar-body");
     if (body) body.scrollTop = 0;
-  }, [tab, part, picking, solo]);
+  }, [tab, part, guide?.step, picking, solo]);
   // Reuse the exact same controlled field in compact and full editing modes.
   // Keeping it mounted preserves IME composition and the caret.
   useLayoutEffect(() => {
@@ -308,7 +321,7 @@ export function EditorSidebar({
       className={`editor-sidebar ${open ? "sidebar-open" : ""}`}
       aria-label="홈페이지 편집 도구"
     >
-      <nav className="sidebar-tabs" aria-label="편집 도구 선택">
+      {guide?.top ?? <nav className="sidebar-tabs" aria-label="편집 도구 선택">
         {(
           [
             ["content", "글과 사진", PencilLine],
@@ -341,9 +354,19 @@ export function EditorSidebar({
           <PanelsTopLeft />
           전체 보기
         </button>
-      </nav>
-      {open && !writing && <div className="sidebar-body" key={tab + (tab === "content" ? part : "") + picking}>
-        <div className="sidebar-heading">
+      </nav>}
+      {open && (!writing || guide) && <div
+        className="sidebar-body"
+        key={tab + (tab === "content" ? guide?.step ?? part : "") + picking}
+        {...(guide && tab === "content" && {
+          role: "group",
+          tabIndex: -1,
+          "aria-label": guide.title + " 편집",
+          "aria-describedby": guide.tip ? "guide-step-tip" : undefined,
+        })}
+      >
+        {guide && tab === "content" && guide.tip && <p className="gs-tip" id="guide-step-tip">{guide.tip}</p>}
+        {!guide && <div className="sidebar-heading">
           <div>
             <span>사이트 편집</span>
             <h2>
@@ -374,7 +397,7 @@ export function EditorSidebar({
           >
             {solo && tab === "content" ? "완료" : <X size={20} />}
           </button>
-        </div>
+        </div>}
         {privatePane && !arranging && (
           <div className="sidebar-private">
             추가한 사진은 숨긴 영역에 보관돼요.
@@ -409,8 +432,11 @@ export function EditorSidebar({
             change={change}
           />
         )}
-        {tab === "content" && (
+        {tab === "content" && (guide?.body ??
           <ContentPanel
+            guided={!!guide}
+            badge={guide?.badge}
+            industry={guide?.industry}
             content={content}
             ownerId={ownerId}
             part={part}
@@ -632,7 +658,7 @@ export function EditorSidebar({
                   }
                   draggable={!disabled && !bulk && !arranging}
                   aria-pressed={!picking && (bulk || arranging) && selectedIds.has(image.id)}
-                  aria-label={`보관함 사진 ${index + 1} 선택`}
+                  aria-label={`보관함 사진 ${index + 1} 선택 · ${sampleIds.has(image.id) ? "예시 · " : ""}${image.width} × ${image.height}`}
                   onClick={() => {
                     if (picking) {
                       onSelect(image);
@@ -711,7 +737,9 @@ export function EditorSidebar({
             jump={onJump}
           />
         )}
+        {tab === "content" && guide?.after}
       </div>}
+      {guide?.bottom}
     </aside>
   );
 }

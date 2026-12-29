@@ -13,6 +13,7 @@ import { Schedule } from "./schedule";
 import { ArrowUpRight, ArrowUp, ArrowRight, Menu, MessageCircle, Pencil, Phone, Plus, X } from "lucide-react";
 import { BRAND, COLORS, SITE_ORIGIN } from "@/lib/brand";
 import { phoneHref } from "@/lib/utils";
+import { menuSections } from "@/lib/page-model";
 import { type SiteContent, type SiteImage } from "@/lib/schema";
 import { coverSource, mediaUrl, responsiveSource } from "@/lib/media";
 import { DEFAULT_LAYOUT } from "@/lib/section-layouts";
@@ -46,6 +47,8 @@ export type LiveEditing = {
   setReviewIndex: (index: number) => void;
   open: (section: SitePart, path?: string) => void;
   drop: (part: SitePart, target: ImageTarget, id: string) => void;
+  menu?: (id: SectionId | "name") => void;
+  separateTitle?: boolean;
   controls?: (part: SitePart) => ReactNode;
 };
 
@@ -58,6 +61,7 @@ export function BusinessTemplate({
   current,
   onSection,
   editing,
+  allPages,
 }: {
   content: SiteContent;
   ownerId: string;
@@ -67,16 +71,20 @@ export function BusinessTemplate({
   current?: SitePart;
   onSection?: (id: SitePart) => void;
   editing?: LiveEditing;
+  allPages?: boolean;
 }) {
   const c = preview ? onlyVisible(content) : content;
   const cover = editing?.inline?.part === "hero" ? editing.inline : undefined;
+  const titlePath = editing?.separateTitle || c.heroTitle !== undefined ? "heroTitle" : "name";
   const layout = { ...DEFAULT_LAYOUT, ...c.layout };
   const PageTag = preview ? "div" : "main";
   const copy = businessCopy(c.industry);
   const contactText = contactCopy(c);
-  const showDetails = !c.designVersion || !!(c.region || c.address || c.hours || c.links.length);
+  const showDetails =
+    !c.designVersion || !!(c.region || c.address || c.hours || c.email || c.businessInfo || c.links.length);
   const isExample = !!exampleImages;
   const signature = hasProfileCover({ ...c, layout });
+  const brand = signature ? initialsFor(c.name, c.designVersion) : c.name || "Home";
   const imageSource = (image: SiteImage, thumb = false) =>
     exampleImages?.[image.id] || mediaUrl(ownerId, image, slug, thumb ? "thumb" : undefined);
   const instance = useId();
@@ -103,7 +111,11 @@ export function BusinessTemplate({
     !!editing,
   );
   const [limits, setLimits] = useState<Record<string, number>>({});
-  const menuItems = sections.filter(({ id }) => tabs || !c.navigation?.menuHidden?.includes(id));
+  const menuIds = menuSections(
+    c,
+    sections.map((s) => s.id),
+  );
+  const menuItems = sections.filter(({ id }) => menuIds.includes(id));
   const compact = menuItems.length > 8 || menuItems.reduce((n, item) => n + item.label.length, 0) > 36;
 
   useEffect(() => {
@@ -207,7 +219,13 @@ export function BusinessTemplate({
       )
     );
   }
-  function sectionTitle(slot: LiveEditing["inline"], key: PageSection, small: string, text: string, intro?: string) {
+  function sectionTitle(
+    slot: LiveEditing["inline"],
+    key: PageSection,
+    small: string,
+    text: string,
+    intro?: string,
+  ) {
     const kicker = !["career", "schedule", "reviews", "faq"].includes(key);
     const top = kicker && slot?.path === "headings." + key + "Kicker" ? slot.editor : small;
     const heading = slot?.path === "headings." + key + "Title" ? slot.editor : text;
@@ -249,7 +267,7 @@ export function BusinessTemplate({
   function sectionContent(part: SectionId, c: SiteContent) {
     const h = c.headings ?? {};
     const slot = editing?.inline?.part === part ? editing.inline : undefined;
-    const at = (path: string) => slot?.path === path ? slot.editor : undefined;
+    const at = (path: string) => (slot?.path === path ? slot.editor : undefined);
     const title = (key: PageSection, small: string, text: string, intro?: string) =>
       sectionTitle(slot, key, small, text, intro);
     const contents: Record<PageSection, () => ReactNode> = {
@@ -285,9 +303,13 @@ export function BusinessTemplate({
           <div className="fo-timeline">
             {c.career?.map((row, i) => (
               <article key={i} data-path={`career.${i}.title`}>
-                {(row.period || at(`career.${i}.period`)) && <span data-path={`career.${i}.period`}>{at(`career.${i}.period`) ?? row.period}</span>}
+                {(row.period || at(`career.${i}.period`)) && (
+                  <span data-path={`career.${i}.period`}>{at(`career.${i}.period`) ?? row.period}</span>
+                )}
                 <h3>{at(`career.${i}.title`) ?? (row.title || (editing && "새 경력"))}</h3>
-                {(row.detail || at(`career.${i}.detail`)) && <p data-path={`career.${i}.detail`}>{at(`career.${i}.detail`) ?? row.detail}</p>}
+                {(row.detail || at(`career.${i}.detail`)) && (
+                  <p data-path={`career.${i}.detail`}>{at(`career.${i}.detail`) ?? row.detail}</p>
+                )}
               </article>
             ))}
             {tabs && linkTo("projects", c.navigation?.names.projects || "작업 보기")}
@@ -315,8 +337,14 @@ export function BusinessTemplate({
                 <div>
                   <span className="fo-num">{numbers(i + 1)}</span>
                   <h3>{at(`services.${i}.title`) ?? (s.title || (editing && "새 항목"))}</h3>
-                  {(s.meta || at(`services.${i}.meta`)) && <strong data-path={`services.${i}.meta`}>{at(`services.${i}.meta`) ?? s.meta}</strong>}
-                  {(s.description || at(`services.${i}.description`)) && <p data-path={`services.${i}.description`}>{at(`services.${i}.description`) ?? s.description}</p>}
+                  {(s.meta || at(`services.${i}.meta`)) && (
+                    <strong data-path={`services.${i}.meta`}>{at(`services.${i}.meta`) ?? s.meta}</strong>
+                  )}
+                  {(s.description || at(`services.${i}.description`)) && (
+                    <p data-path={`services.${i}.description`}>
+                      {at(`services.${i}.description`) ?? s.description}
+                    </p>
+                  )}
                   {offerAction(s.title)}
                 </div>
               </article>
@@ -401,9 +429,15 @@ export function BusinessTemplate({
                     {frame(p, i)}
                     <div className="fo-caption">
                       <h3>{at(`projects.${i}.title`) ?? (p.title || (editing && "작업 제목"))}</h3>
-                      {(p.meta || at(`projects.${i}.meta`)) && <small data-path={`projects.${i}.meta`}>{at(`projects.${i}.meta`) ?? p.meta}</small>}
+                      {(p.meta || at(`projects.${i}.meta`)) && (
+                        <small data-path={`projects.${i}.meta`}>{at(`projects.${i}.meta`) ?? p.meta}</small>
+                      )}
                     </div>
-                    {(p.description || at(`projects.${i}.description`)) && <p data-path={`projects.${i}.description`}>{at(`projects.${i}.description`) ?? p.description}</p>}
+                    {(p.description || at(`projects.${i}.description`)) && (
+                      <p data-path={`projects.${i}.description`}>
+                        {at(`projects.${i}.description`) ?? p.description}
+                      </p>
+                    )}
                   </article>
                 );
               })}
@@ -507,6 +541,10 @@ export function BusinessTemplate({
                 {(c.region || at("region")) && <p data-path="region">{at("region") ?? c.region}</p>}
                 {(c.address || at("address")) && <p data-path="address">{at("address") ?? c.address}</p>}
                 {(c.hours || at("hours")) && <p data-path="hours">{at("hours") ?? c.hours}</p>}
+                {c.email && <div>{action("mailto:" + c.email, c.email, "email")}</div>}
+                {(c.businessInfo || at("businessInfo")) && (
+                  <p data-path="businessInfo">{at("businessInfo") ?? c.businessInfo}</p>
+                )}
                 {c.links.map(
                   (l, i) =>
                     l.label &&
@@ -596,6 +634,8 @@ export function BusinessTemplate({
     <>
       <div
         data-edition={c.designVersion}
+        data-align={c.heroAlign}
+        data-dim={c.heroShade !== undefined ? "" : undefined}
         data-experience={c.experience}
         data-motion={c.subtleMotion && !editing ? "soft" : undefined}
         data-spacing={c.finish?.spacing}
@@ -603,7 +643,14 @@ export function BusinessTemplate({
         data-balance={c.finish?.longTitle || undefined}
         onClick={navigate}
         className={`business-site folio theme-${layout.top} ${preview ? "is-preview" : ""} ${isExample ? "is-example" : ""} ${editing ? "fo-editing" : ""}`}
-        style={{ "--accent": color.value, "--accent-soft": color.soft } as CSSProperties}
+        style={
+          {
+            "--accent": color.value,
+            "--accent-soft": color.soft,
+            "--hero-align": c.heroAlign,
+            "--hero-light": c.heroShade !== undefined ? 1 - c.heroShade / 100 : undefined,
+          } as CSSProperties
+        }
         onDragOver={(e) => {
           if (editing && e.dataTransfer.types.includes(IMAGE_DRAG_TYPE)) e.preventDefault();
         }}
@@ -630,6 +677,7 @@ export function BusinessTemplate({
           <header className="fo-header" ref={header} data-compact={compact}>
             <a
               className="fo-brand"
+              data-long-name={!c.logo && brand.length > 8 ? true : undefined}
               data-picture="logo"
               data-path="logo"
               aria-label={(c.name || "사이트") + " 홈"}
@@ -638,16 +686,15 @@ export function BusinessTemplate({
                 setMenu(false);
                 if (editing) {
                   e.preventDefault();
-                  editing.open("hero", "logo");
+                  if (editing.menu && !c.logo) editing.menu("name");
+                  else editing.open("hero", "logo");
                 }
               }}
             >
               {c.logo ? (
                 <img src={imageSource(c.logo, true)} style={imageStyle(c.logo)} alt={c.name} />
-              ) : signature ? (
-                initialsFor(c.name, c.designVersion)
               ) : (
-                c.name || "Home"
+                brand
               )}
             </a>
             <nav
@@ -658,8 +705,15 @@ export function BusinessTemplate({
               {menuItems.map(({ id, label }) => (
                 <a
                   key={id}
+                  data-menu={id}
                   href={"#" + anchor(id)}
-                  onClick={() => setMenu(false)}
+                  onClick={(event) => {
+                    setMenu(false);
+                    if (editing?.menu) {
+                      event.preventDefault();
+                      editing.menu(id);
+                    }
+                  }}
                   aria-current={active === id ? (tabs ? "page" : "location") : undefined}
                 >
                   {label}
@@ -688,6 +742,7 @@ export function BusinessTemplate({
                   srcSet={exampleImages ? undefined : coverSource(ownerId, c, slug)}
                   priority
                   editing={!!editing}
+                  titlePath={titlePath}
                   inline={cover}
                 />
               ) : (
@@ -695,16 +750,25 @@ export function BusinessTemplate({
                   <section className="business-hero business-shell">
                     <div className="business-hero-copy">
                       <p data-path="specialty" className="business-label">
-                        {cover?.path === "specialty" ? cover.editor : [
-                          c.specialty || ((c.industry !== "기타" || !c.designVersion) && c.industry),
-                          c.region,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
+                        {cover?.path === "specialty"
+                          ? cover.editor
+                          : [
+                              c.specialty || ((c.industry !== "기타" || !c.designVersion) && c.industry),
+                              c.region,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
                       </p>
-                      <h1 data-path="name">{cover?.path === "name" ? cover.editor : c.name || "나의 이름"}</h1>
+                      <h1 data-path={titlePath}>
+                        {cover?.path === titlePath ? cover.editor : c.heroTitle || c.name || "나의 이름"}
+                      </h1>
+                      {(c.subtitle || cover?.path === "subtitle") && (
+                        <p data-path="subtitle">{cover?.path === "subtitle" ? cover.editor : c.subtitle}</p>
+                      )}
                       <p className="business-tagline" data-path="tagline">
-                        {cover?.path === "tagline" ? cover.editor : c.tagline || "한 줄로 나를 소개해 보세요."}
+                        {cover?.path === "tagline"
+                          ? cover.editor
+                          : c.tagline || "한 줄로 나를 소개해 보세요."}
                       </p>
                       {actionProps.content.actions?.length ? (
                         <CoverActions {...actionProps} />
@@ -727,8 +791,12 @@ export function BusinessTemplate({
                         )
                       )}
                     </div>
-                    <div className="business-hero-image" data-path="hero" data-picture="hero"
-                      data-art={!c.hero && c.textCover ? c.coverArt : undefined}>
+                    <div
+                      className="business-hero-image"
+                      data-path="hero"
+                      data-picture="hero"
+                      data-art={!c.hero && c.textCover ? c.coverArt : undefined}
+                    >
                       {!c.hero && c.textCover && c.coverArt && (
                         <img alt="" src={artSource(c.coverArt)} width={1200} height={900} />
                       )}
@@ -752,10 +820,10 @@ export function BusinessTemplate({
             </>,
           )}
           {sections.map(({ id }) => {
-            if (!visible(id) && id !== "contact") return null;
+            if (!allPages && !visible(id) && id !== "contact") return null;
             const node = block(id, sectionContent(id, sectionView(c, id)));
             return id === "contact" ? (
-              <div key={id} hidden={!visible(id)}>
+              <div key={id} hidden={!allPages && !visible(id)}>
                 {node}
               </div>
             ) : (
@@ -767,9 +835,26 @@ export function BusinessTemplate({
             {preview ? (
               <button onClick={() => showDestination("/")}>{BRAND.name}로 만든 홈페이지</button>
             ) : (
-              <div style={{display:"flex",alignItems:"center",flexWrap:"wrap",gap:"4px 16px",minWidth:0}}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: "4px 16px",
+                  minWidth: 0,
+                }}
+              >
                 <a href={SITE_ORIGIN}>{BRAND.name}로 만든 홈페이지</a>
-                {slug && <a href={SITE_ORIGIN+"/service/report?site="+encodeURIComponent(slug)} target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",minHeight:36}}>신고하기</a>}
+                {slug && (
+                  <a
+                    href={SITE_ORIGIN + "/service/report?site=" + encodeURIComponent(slug)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ display: "inline-flex", alignItems: "center", minHeight: 36 }}
+                  >
+                    신고하기
+                  </a>
+                )}
               </div>
             )}
             <a href={"#" + anchor("business-top")} aria-label="맨 위로">
@@ -819,7 +904,14 @@ export function BusinessTemplate({
       {!preview && c.phone && (
         <div
           className="business-mobile-contact public-mobile-contact"
-          style={{ "--accent": color.value, "--accent-soft": color.soft } as CSSProperties}
+          style={
+            {
+              "--accent": color.value,
+              "--accent-soft": color.soft,
+              "--hero-align": c.heroAlign,
+              "--hero-light": c.heroShade !== undefined ? 1 - c.heroShade / 100 : undefined,
+            } as CSSProperties
+          }
           aria-hidden={lightbox !== null ? true : undefined}
         >
           {contact(

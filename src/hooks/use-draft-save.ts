@@ -1,5 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { acknowledgesWrite, editorKey, keepCopy, readCopies, type DraftWrite } from "@/lib/editor-recovery";
+import { guideSchema, type GuideState } from "@/lib/editor-guide";
 import type { AddressUpdate } from "@/lib/domains";
 import { api, ApiError } from "@/lib/api-client";
 import { CONTENT_POLICY } from "@/lib/content-policy";
@@ -12,7 +14,8 @@ import {
   type ValidationIssue,
 } from "@/lib/schema";
 
-type Snapshot = { content: SiteContent; slug: string; revision: number };
+type Snapshot = { content: SiteContent; slug: string; revision: number; guide?: GuideState };
+type Pending = DraftWrite & { snapshot: string; position: string | undefined };
 type Failure = {
   message: string;
   issues?: ValidationIssue[];
@@ -34,21 +37,36 @@ export function downloadDraft(content: SiteContent, slug: string) {
   setTimeout(() => URL.revokeObjectURL(href), 1000);
 }
 
-function readBackup(key: string) {
-  try {
-    const value = JSON.parse(sessionStorage.getItem(key) ?? "null");
-    if (
-      value &&
-      typeof value.slug === "string" &&
-      value.slug.length <= 30 &&
-      Number.isInteger(value.revision) &&
-      recoveryContentSchema.safeParse(value.content).success
-    )
-      return value as Snapshot;
-  } catch {
-    /* In private browsing the server remains the source of truth. */
-  }
+function readBackup(initial: SiteRecord) {
+  const owner = initial.ownerId;
+  for (const copy of readCopies(owner))
+    try {
+      const value = JSON.parse(copy.data);
+      if (
+        value &&
+        (!value.owner || value.owner === owner) &&
+        typeof value.slug === "string" &&
+        value.slug.length <= 30 &&
+        Number.isInteger(value.revision) &&
+        (!value.guide || guideSchema.safeParse(value.guide).success) &&
+        recoveryContentSchema.safeParse(value.content).success
+      ) {
+        const ownWrite = value.owner === owner && acknowledgesWrite(initial, owner, value);
+        return {
+          ...value,
+          revision: ownWrite ? initial.revision : value.revision,
+          id: copy.id || value.id,
+        } as Snapshot & { id?: string; owner?: string };
+      }
+    } catch {
+      /* In private browsing the server remains the source of truth. */
+    }
   return null;
+}
+
+// Browser storage and Firestore may return fields in different orders.
+function guidePosition(guide?: GuideState) {
+  return guide && JSON.stringify([guide.mode, guide.current, guide.done, guide.later, guide.kept]);
 }
 
 // A response acknowledges exactly the snapshot sent. Never replace the inputs
@@ -59,30 +77,85 @@ export function useDraftSave(
   slug: string,
   paused: boolean,
   started: boolean,
+  guide?: GuideState,
 ) {
-  const key = "modu:editor:" + initial.ownerId;
+  const owner = initial.ownerId;
+  const key = editorKey(owner);
+  const [tab] = useState(() => crypto.randomUUID());
+  const discarded = useRef<string | null>(null);
   const [site, setSite] = useState(initial);
-  const [recovery, setRecovery] = useState(() => (started ? null : readBackup(key)));
+  const [recovery, setRecovery] = useState(() => (started ? null : readBackup(initial)));
+  const [pending, setPending] = useState<Pending | null>(null);
   const [mode, setMode] = useState<Mode>("idle");
   const [failure, setFailure] = useState<Failure | null>(null);
   const connection = useRef(0);
   const [offline, setOffline] = useState(() => typeof navigator !== "undefined" && !navigator.onLine);
   const lock = useRef(false);
-  const [saved, setSaved] = useState(() => JSON.stringify([content, slug]));
   const snapshot = JSON.stringify([content, slug]);
-  const dirty = saved !== snapshot;
+  const position = guidePosition(guide);
+  const [saved, setSaved] = useState(snapshot);
+  // A local step restored after a quick reload may not have reached the
+  // server yet. Show "saved" only once that step is available on another device.
+  const [savedPosition, setSavedPosition] = useState(() => guidePosition(initial.guide));
+  // Undo during an in-flight save can return to the old snapshot, which may
+  // no longer be what is stored by the time we receive the response.
+  const changed = saved !== snapshot || (!!pending && pending.snapshot !== snapshot);
+  const dirty = changed || !!pending || position !== savedPosition;
   const saving = mode !== "idle";
 
   useEffect(() => {
     if (recovery) return;
-    try {
-      if (dirty || saving)
-        sessionStorage.setItem(key, JSON.stringify({ content, slug, revision: site.revision }));
-      else sessionStorage.removeItem(key);
-    } catch {
-      /* beforeunload also protects work when storage is unavailable. */
+    if (!changed) {
+      try {
+        sessionStorage.removeItem(key);
+      } catch {}
+      keepCopy(owner, tab);
+      return;
     }
-  }, [key, dirty, saving, content, slug, site.revision, recovery]);
+    const data = JSON.stringify({
+      id: tab,
+      owner,
+      changedAt: Date.now(),
+      content,
+      slug,
+      guide,
+      writeId: pending?.writeId,
+      revision: site.revision,
+    });
+    try {
+      sessionStorage.setItem(key, data);
+    } catch {}
+    const persist = () => {
+      if (discarded.current !== snapshot) keepCopy(owner, tab, data);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") persist();
+    };
+    // Preserve unsent work if the network drops, Android suspends the tab,
+    // or the browser is closed before a save response. A successful save,
+    // explicit discard, deletion or sign-out removes the local copy.
+    if (offline || failure || document.visibilityState === "hidden") persist();
+    window.addEventListener("pagehide", persist);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", persist);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [
+    key,
+    owner,
+    tab,
+    changed,
+    content,
+    slug,
+    guide,
+    site.revision,
+    recovery,
+    offline,
+    failure,
+    snapshot,
+    pending,
+  ]);
 
   useEffect(() => {
     function connected() {
@@ -103,8 +176,9 @@ export function useDraftSave(
   }, []);
 
   const save = useCallback(
-    async (publish = false, trial?:string, beforeCheckout=false) => {
-      if (lock.current || recovery || failure?.conflict || (!publish && !dirty && !beforeCheckout)) return false;
+    async (publish = false, trial?: string, beforeCheckout = false) => {
+      if (lock.current || recovery || failure?.conflict || (!publish && !dirty && !beforeCheckout))
+        return false;
       const parsed = contentSchema.safeParse(content);
       if (!parsed.success) {
         setFailure({
@@ -124,21 +198,65 @@ export function useDraftSave(
       lock.current = true;
       setFailure(null);
       setMode(publish ? "publishing" : "saving");
-      try {
-        const next = await api<SiteRecord>(publish ? "/api/site/publish" : "/api/site", {
-          method: publish ? "POST" : "PUT",
-          signal: AbortSignal.timeout(30000),
-          body: JSON.stringify({
-            content: parsed.data,
-            revision: site.revision,
-            ...(publish ? { slug, trial, rights: CONTENT_POLICY } : { draftSlug: slug }),
-          }),
-        });
+      const latest = () => api<SiteRecord>("/api/site", { signal: AbortSignal.timeout(8000) }, owner);
+      function acknowledge(next: SiteRecord, sent: Pick<Pending, "snapshot" | "position">) {
         setSite(next);
-        setSaved(snapshot);
+        setSaved(sent.snapshot);
+        setSavedPosition(sent.position);
+        setPending(null);
+      }
+      let write: Pending | null = null;
+      try {
+        let revision = site.revision;
+        if (pending) {
+          // A lost response can mean the server already committed. Check
+          // before sending a different edit against the old revision.
+          const remote = await latest();
+          if (acknowledgesWrite(remote, owner, pending)) {
+            acknowledge(remote, pending);
+            revision = remote.revision;
+            if (!publish && snapshot === pending.snapshot && position === pending.position) return true;
+          } else if (remote.ownerId !== owner || remote.revision !== pending.revision) {
+            throw new ApiError("최신 초안을 확인해 주세요.", 409);
+          } else {
+            setPending(null);
+          }
+        }
+        if (!publish) {
+          write = { writeId: crypto.randomUUID(), revision, snapshot, position };
+          setPending(write);
+        }
+        const next = await api<SiteRecord>(
+          publish ? "/api/site/publish" : "/api/site",
+          {
+            method: publish ? "POST" : "PUT",
+            signal: AbortSignal.timeout(30000),
+            body: JSON.stringify({
+              content: parsed.data,
+              guide,
+              revision,
+              ...(publish
+                ? { slug, trial, rights: CONTENT_POLICY }
+                : { draftSlug: slug, writeId: write?.writeId }),
+            }),
+          },
+          owner,
+        );
+        acknowledge(next, { snapshot, position });
         return true;
       } catch (e) {
         const response = e instanceof ApiError ? e : null;
+        if (write && (!response || response.status >= 500)) {
+          // No automatic replay. A read can resolve an ambiguous outcome.
+          const remote = navigator.onLine ? await latest().catch(() => null) : null;
+          if (remote && acknowledgesWrite(remote, owner, write)) {
+            acknowledge(remote, write);
+            return true;
+          }
+          // Keep the receipt with the local copy until a retry or restart.
+        } else if (write || response?.status === 409) {
+          setPending(null);
+        }
         const issues = response?.issues?.map((i) => {
           const path = i.path.replace(/^content\./, "");
           return { path, message: i.message, step: fieldStep(path) };
@@ -162,7 +280,19 @@ export function useDraftSave(
         setMode("idle");
       }
     },
-    [content, slug, dirty, site.revision, snapshot, recovery, failure?.conflict],
+    [
+      content,
+      slug,
+      guide,
+      dirty,
+      site.revision,
+      snapshot,
+      position,
+      recovery,
+      failure?.conflict,
+      owner,
+      pending,
+    ],
   );
 
   useEffect(() => {
@@ -176,9 +306,9 @@ export function useDraftSave(
       failure?.conflict
     )
       return;
-    const timer = setTimeout(() => void save(), 1200);
+    const timer = setTimeout(() => void save(), guide ? 700 : 1200);
     return () => clearTimeout(timer);
-  }, [dirty, offline, paused, saving, recovery, failure, save]);
+  }, [dirty, guide, offline, paused, saving, recovery, failure, save]);
 
   function clearFailure() {
     setFailure((old) => (old?.conflict ? old : null));
@@ -191,16 +321,23 @@ export function useDraftSave(
     lock.current = true;
     setMode("saving");
     try {
-      const next = await api<SiteRecord>("/api/site/versions", {
-        method: "POST",
-        signal: AbortSignal.timeout(30000),
-        body: JSON.stringify({
-          revision: site.revision,
-          ...(id ? { action: "restore", id } : { action: "keep" }),
-        }),
-      });
+      const next = await api<SiteRecord>(
+        "/api/site/versions",
+        {
+          method: "POST",
+          signal: AbortSignal.timeout(30000),
+          body: JSON.stringify({
+            revision: site.revision,
+            ...(id ? { action: "restore", id } : { action: "keep" }),
+          }),
+        },
+        owner,
+      );
       setSite(next);
-      if (id) setSaved(JSON.stringify([next.draft, slug]));
+      if (id) {
+        setSaved(JSON.stringify([next.draft, slug]));
+        setSavedPosition(guidePosition(next.guide));
+      }
       return next;
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) setFailure({ message: e.message, conflict: true });
@@ -211,6 +348,11 @@ export function useDraftSave(
     }
   }
   function discardBackup() {
+    if (recovery?.id) keepCopy(owner, recovery.id);
+    if (!recovery) {
+      discarded.current = snapshot;
+      keepCopy(owner, tab);
+    }
     try {
       sessionStorage.removeItem(key);
     } catch {}
@@ -224,6 +366,7 @@ export function useDraftSave(
       if (!dirty) setSaved(JSON.stringify([content, change.slug]));
     },
     dirty,
+    changed,
     saving,
     mode,
     offline,

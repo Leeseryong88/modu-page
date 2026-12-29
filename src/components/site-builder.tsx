@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SectionPageField } from "./section-page-field";
 import {
   ArrowUp,
   ArrowDown,
@@ -22,6 +23,8 @@ import {
   labelFor,
   labels,
   navigationFor,
+  pageFor,
+  sectionPeers,
   repeatable,
   sectionOrder,
   type Navigation,
@@ -69,6 +72,16 @@ export function SiteBuilder({
 }) {
   const nav = navigationFor(c);
   const order = sectionOrder(c);
+  const tabs = nav.mode === "tabs";
+  const menuKey = tabs ? "pageHidden" : "menuHidden";
+  const off = nav[menuKey] ?? [];
+  const visible = order.filter(id => !nav.hidden.includes(id) &&
+    (hasContent(c,id) || isBlock(id) || nav.included?.includes(id) || id==="contact"));
+  const roots = order.filter(id => pageFor(c,id,visible) === id);
+  const pages = roots.filter(id=>visible.includes(id));
+  function siblings(id:SectionId) {
+    return sectionPeers(c,id,order,visible);
+  }
   const [expanded, expand] = useState<SectionId>();
   const [dragging, drag] = useState<SectionId>();
   const [over, setOver] = useState<SectionId>();
@@ -78,9 +91,13 @@ export function SiteBuilder({
   }
   function move(id: SectionId, to: number) {
     if (to < 0 || to >= order.length || order[to] === id) return;
+    if (!siblings(id).includes(order[to])) {
+      setStatus("다른 페이지로 옮길 때는 영역 설정에서 표시할 페이지를 선택하세요.");
+      return;
+    }
     change((old) => moveSection(old, id, to));
     if (!nav.hidden.includes(id)) choose(id);
-    setStatus(labelFor(c, id) + " 영역을 " + (to + 1) + "번째로 옮겼어요.");
+    setStatus(labelFor(c, id) + " 영역을 " + (siblings(id).indexOf(order[to]) + 1) + "번째로 옮겼어요.");
     requestAnimationFrame(() =>
       document.getElementById("arrange-" + id)?.scrollIntoView({ block: "nearest" }),
     );
@@ -96,11 +113,11 @@ export function SiteBuilder({
       </div>
       <p>
         {nav.mode === "tabs"
-          ? "표지 아래에 선택한 메뉴 내용만 보여요. 내용이 있는 영역마다 같은 주소 안에서 페이지가 생겨요."
+          ? "선택한 메뉴에 연결된 페이지가 열려요. 영역 설정에서 같은 페이지에 묶거나 다시 나눌 수 있어요."
           : "내용이 있는 영역을 한 페이지에 이어 보여요. 끌거나 화살표로 순서를 바꿔 보세요."}
       </p>
       {nav.mode === "tabs" && !!nav.menuHidden?.length && (
-        <p>한 페이지에서 메뉴만 숨긴 영역도 여기에선 메뉴에 나와요. 영역 자체를 숨기려면 체크를 풀어 주세요.</p>
+        <p>메뉴 표시 여부는 한 페이지와 여러 페이지에서 각각 설정할 수 있어요.</p>
       )}
       <button className="struct-home" onClick={() => jump("hero")}>
         <PanelTop />첫 화면 · 표지
@@ -108,12 +125,16 @@ export function SiteBuilder({
       </button>
       <div className="structure-list">
         {order.map((id, i) => {
+          const page = pageFor(c, id, visible);
+          const peers = siblings(id);
+          const position = peers.indexOf(id);
+          const before = peers[position-1];
+          const after = peers[position+1];
           const hidden = nav.hidden.includes(id);
           const empty = !hasContent(c, id);
           const title = labelFor(c, id);
           const kind = kindFor(c, id);
           const more = expanded === id;
-          const off = nav.menuHidden ?? [];
           return (
             <div
               key={id}
@@ -142,7 +163,8 @@ export function SiteBuilder({
                 onKeyDown={(e) => {
                   if (!e.altKey || !["ArrowUp", "ArrowDown"].includes(e.key)) return;
                   e.preventDefault();
-                  move(id, i + (e.key === "ArrowUp" ? -1 : 1));
+                  const target = e.key === "ArrowUp" ? before : after;
+                  if (target) move(id, order.indexOf(target));
                 }}
               >
                 <span
@@ -175,17 +197,17 @@ export function SiteBuilder({
                 </label>
                 <button className="struct-name" onClick={() => jump(id)}>
                   <strong>{title}</strong>
-                  {(hidden || empty || off.includes(id)) && (
-                    <small>{hidden ? "숨김" : empty ? "내용 추가" : "메뉴에서만 숨김"}</small>
+                  {(hidden || empty || page !== id || off.includes(id)) && (
+                    <small>{hidden ? "숨김" : empty ? "내용 추가" : page !== id ? labelFor(c,page)+" 페이지" : "메뉴에서만 숨김"}</small>
                   )}
                 </button>
-                <button disabled={i === 0} aria-label={title + " 위로"} onClick={() => move(id, i - 1)}>
+                <button disabled={!before} aria-label={title + " 위로"} onClick={() => move(id, order.indexOf(before))}>
                   <ArrowUp />
                 </button>
                 <button
-                  disabled={i === order.length - 1}
+                  disabled={!after}
                   aria-label={title + " 아래로"}
-                  onClick={() => move(id, i + 1)}
+                  onClick={() => move(id, order.indexOf(after))}
                 >
                   <ArrowDown />
                 </button>
@@ -209,13 +231,14 @@ export function SiteBuilder({
                       onChange={(e) => patch({ names: { ...nav.names, [id]: e.target.value } })}
                     />
                   </label>
-                  {nav.mode !== "tabs" && (
+                  {tabs && <SectionPageField content={c} id={id} page={page} roots={pages} change={change}/>}
+                  {page===id && (
                     <label className="cp-check">
                       <input
                         type="checkbox"
                         checked={!off.includes(id)}
                         onChange={() =>
-                          patch({ menuHidden: off.includes(id) ? off.filter((k) => k !== id) : [...off, id] })
+                          patch({ [menuKey]: off.includes(id) ? off.filter((k) => k !== id) : [...off, id] })
                         }
                       />
                       상단 메뉴에도 표시
@@ -339,7 +362,8 @@ export function CanvasTools({
   disabled: boolean;
 }) {
   const order = sectionOrder(c);
-  const visible = order.filter((k) => hasContent(c, k) && !c.navigation?.hidden.includes(k));
+  const shown = order.filter((k) => hasContent(c, k) && !c.navigation?.hidden.includes(k));
+  const visible = id === "hero" ? shown : sectionPeers(c,id,shown);
   const index = id === "hero" ? -1 : visible.indexOf(id);
   const title = labelFor(c, id);
   return (

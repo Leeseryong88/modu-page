@@ -1,9 +1,36 @@
 "use client";
+import { positionKey } from "@/lib/editor-recovery";
 import { newSlugError } from "@/lib/domains";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { StudioGuide } from "./studio-guide";
-import { remainingExamples } from "@/lib/sample-review";
+import { GuideMenu } from "./guide-menu";
+import { GuideOverview } from "./guide-overview";
+import {
+  GuideFooter,
+  GuideIntro,
+  GuideJump,
+  GuideReview,
+  GuideSectionActions,
+  StepHeading,
+  StepList,
+  stepTip,
+  useFieldBadges,
+} from "./guide-panels";
+import {
+  editorSteps,
+  guideFor,
+  guideSchema,
+  missingDestinations,
+  newGuide,
+  retainEmptySections,
+  stepPart,
+  stepTitle,
+  visitStep,
+  type EditorStep,
+  type GuideState,
+} from "@/lib/editor-guide";
+import { pendingExamples, remainingExamples, usesGuideReview } from "@/lib/sample-review";
 import type { ReviewRequest } from "./studio-review";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,6 +38,7 @@ import {
   Undo2,
   Redo2,
   Eye,
+  Camera,
   Monitor,
   Pencil,
   Tablet,
@@ -53,6 +81,7 @@ import {
   galleryTarget,
   insertSection,
   moveSection,
+  toggleSection,
   updateSection,
   unpublishedChanges,
 } from "@/lib/section-edit";
@@ -61,7 +90,7 @@ import { BrandLogo } from "./site-header";
 import { BusinessTemplate } from "./business-template";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
-import { SiteStarter } from "./site-starter";
+import { TemplateStarter } from "./template-starter";
 import "./structure.css";
 import "./editor.css";
 import "./editor-sidebar.css";
@@ -82,9 +111,16 @@ import "./studio.css";
 import { useCanvasWriting } from "./canvas-writing";
 import { LayoutTray } from "./layout-tray";
 import "./canvas-editor.css";
+import "./guided-editor.css";
 const StudioReview = dynamic(() => import("./studio-review").then((mod) => mod.StudioReview));
 const PageMap = dynamic(() => import("./page-map").then((mod) => mod.PageMap));
 const VersionDialog = dynamic(() => import("./version-dialog").then((mod) => mod.VersionDialog));
+const previewWidths = { mobile: 390, tablet: 768, desktop: 1280 };
+function deviceFor(width: number): keyof typeof previewWidths {
+  if (width <= 700) return "mobile";
+  return width < 1024 ? "tablet" : "desktop";
+}
+
 function withLayout(content: SiteContent): SiteContent {
   return { ...content, layout: { ...DEFAULT_LAYOUT, ...content.layout } };
 }
@@ -117,10 +153,15 @@ export function Editor({ exampleSlug }: { exampleSlug?: string }) {
     );
   if (!started && !continueDraft && (site.revision === 0 || exampleSlug !== undefined))
     return (
-      <SiteStarter
+      <TemplateStarter
         site={site}
         exampleSlug={exampleSlug}
         onStarted={setStarted}
+        onLatest={() => {
+          window.history.replaceState(null, "", "/dashboard/editor");
+          setContinueDraft({});
+          void reload();
+        }}
         onContinue={(design) => {
           window.history.replaceState(null, "", "/dashboard/editor");
           setContinueDraft({ design });
@@ -148,7 +189,7 @@ function EditorWorkspace({
   initialDesign?: Design;
 }) {
   const [history, setHistory] = useState(() => ({
-    before: previous ? [withLayout(previous.draft)] : [],
+    before: previous && !initial.exampleOrigin?.baseline ? [withLayout(previous.draft)] : [],
     current: withLayout(initial.draft),
     after: [] as SiteContent[],
   }));
@@ -161,23 +202,82 @@ function EditorWorkspace({
         ? suggestedAddress(initial.draft.name, crypto.randomUUID())
         : ""),
   );
-  const [device, setDevice] = useState<"desktop" | "tablet" | "mobile">("desktop");
+  const [viewport, setViewport] = useState(() => (typeof window === "undefined" ? 1280 : window.innerWidth));
+  const [device, setDevice] = useState(() => deviceFor(viewport));
+  // Use the visitor's natural layout for the current screen. Simulate a
+  // different device only when requested, without stretching phone content.
+  const renderWidth = device === deviceFor(viewport) ? viewport : previewWidths[device];
+  // Comparing a design temporarily shows the free editor. Keep the saved
+  // mode and step until the owner applies it or navigates to another step.
+  const [comparisonGuide] = useState<GuideState | undefined>(() =>
+    initialDesign && initial.guide ? { ...initial.guide, mode: "free" } : undefined,
+  );
+  const [progress, setProgress] = useState<GuideState | undefined>(() => {
+    if (comparisonGuide) return comparisonGuide;
+    if (usesGuideReview(initial) && new URLSearchParams(window.location.search).get("step") === "5")
+      return { ...(initial.guide ?? newGuide()), mode: "guided", current: "review" };
+    if (started || !initial.guide) return initial.guide;
+    try {
+      const cached = JSON.parse(localStorage.getItem(positionKey(initial.ownerId)) ?? "null");
+      const parsed = guideSchema.safeParse(cached?.guide);
+      if (parsed.success && cached.revision === initial.revision)
+        return { ...parsed.data, kept: initial.guide.kept };
+    } catch {
+      /* Server position works without browser storage. */
+    }
+    return initial.guide;
+  });
+  const guide = useMemo(() => progress && guideFor(content, progress), [content, progress]);
+  const guided = guide?.mode === "guided";
+  const step = guide?.current ?? "overview";
+  const [menuFocus, setMenuFocus] = useState<{ id: SectionId | "name" }>();
+  const [folded, fold] = useState(false);
   const [preview, setPreview] = useState(false);
+  // On a phone the device picker is only available inside full preview.
+  // Opening a narrow window or rotating must not leave tiny PC links in the editor.
+  useEffect(() => {
+    let current = deviceFor(window.innerWidth);
+    const onChange = () => {
+      const next = deviceFor(window.innerWidth);
+      if (!preview && current !== next) setDevice(next);
+      // A landscape split view has no bottom-sheet toggle.
+      if (window.innerHeight <= 500 || window.innerWidth > 900) fold(false);
+      current = next;
+      setViewport(window.innerWidth);
+    };
+    window.addEventListener("resize", onChange);
+    return () => window.removeEventListener("resize", onChange);
+  }, [preview]);
   const [publishOpen, setPublishOpen] = useState(
-    () => new URLSearchParams(window.location.search).get("step") === "5",
+    () => !usesGuideReview(initial) && new URLSearchParams(window.location.search).get("step") === "5",
   );
   const [uploads, setUploads] = useState(0);
   const [issues, setIssues] = useState<ValidationIssue[]>([]);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState(previous ? "실행 취소로 이전 초안을 되돌릴 수 있어요." : "");
+  const [notice, setNotice] = useState(
+    previous
+      ? initial.exampleOrigin?.baseline
+        ? "최종 확인의 이전 버전에서 기존 초안을 복원할 수 있어요."
+        : "실행 취소로 이전 초안을 되돌릴 수 있어요."
+      : "",
+  );
   const [success, setSuccess] = useState<"published" | "updated" | null>(null);
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>(initialDesign ? "templates" : "content");
   const [reviewIndex, setReviewIndex] = useState(0);
-  const [selectedPart, setCurrent] = useState<SitePart>("hero");
-  const current =
-    isBlock(selectedPart) && !content.blocks?.some((b) => b.id === selectedPart) ? "hero" : selectedPart;
+  const [selectedPart, selectPart] = useState<SitePart>(() => (initialDesign ? "hero" : stepPart(step)));
+  function setCurrent(id: SitePart) {
+    selectPart(id);
+    if (!preview) setProgress((old) => old && visitStep(old, id));
+  }
+  const current = guided
+    ? stepPart(step)
+    : isBlock(selectedPart) && !content.blocks?.some((b) => b.id === selectedPart)
+      ? "hero"
+      : selectedPart;
   const [sidebarOpen, setSidebarOpen] = useState(!!initialDesign);
-  const [picking, setPicking] = useState<{ target: ImageTarget; label: string; quick?: boolean } | null>(null);
+  const [picking, setPicking] = useState<{ target: ImageTarget; label: string; quick?: boolean } | null>(
+    null,
+  );
   const [layoutPart, showLayout] = useState<SitePart>();
   const [hint, showHint] = useState(true);
   const [candidate, compare] = useState<Design | undefined>(initialDesign);
@@ -197,16 +297,31 @@ function EditorWorkspace({
   const returnFocus = useRef<HTMLElement | null>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
-  const draft = useDraftSave(initial, content, slug, !!uploads || publishOpen, started);
+  const draftGuide = comparisonGuide && progress === comparisonGuide ? initial.guide : guide;
+  const draft = useDraftSave(initial, content, slug, !!uploads || publishOpen, started, draftGuide);
   const { site, dirty, saving, failure, offline } = draft;
   const busy = draft.mode === "publishing";
+  useEffect(() => {
+    if (!draftGuide) return;
+    try {
+      localStorage.setItem(
+        positionKey(initial.ownerId),
+        JSON.stringify({ revision: site.revision, guide: { ...draftGuide, kept: [] } }),
+      );
+    } catch {
+      /* The saved copy is sufficient on other browsers. */
+    }
+  }, [draftGuide, initial.ownerId, site.revision]);
   const [knownExamples, setKnownExamples] = useState<string[]>(() => [
     ...new Set([...(initial.exampleOrigin?.images ?? []), ...(previous?.exampleOrigin?.images ?? [])]),
   ]);
+  const checkingSamples = usesGuideReview(site) || !!guide;
   const samples = useMemo(
-    () => remainingExamples(content, site, knownExamples),
-    [content, site, knownExamples],
+    () => remainingExamples(content, { ...site, guide: guide ?? site.guide }, knownExamples),
+    [content, site, guide, knownExamples],
   );
+  const badge = useFieldBadges(site.exampleOrigin, samples, guide);
+  const unconfirmed = checkingSamples ? pendingExamples(samples, guide?.kept) : [];
   const hasLive = !!(site.status === "published" && site.published);
   const liveChanges = useMemo(
     () => !!(site.status === "published" && site.published && unpublishedChanges(content, site.published)),
@@ -239,7 +354,7 @@ function EditorWorkspace({
       const next = update(old.current);
       if (next === old.current) return old;
       return {
-        current: next,
+        current: progress ? retainEmptySections(old.current, next) : next,
         before: group ? old.before : [...old.before.slice(-59), old.current],
         after: [],
       };
@@ -269,7 +384,8 @@ function EditorWorkspace({
     setArranging(false);
     setSidebarTab("images");
     setSidebarOpen(true);
-    setPicking({ target, label: target === "hero" ? "대표 사진" : "사진", quick: true });
+    setPicking({ target, label: target === "hero" ? "대표 사진" : "사진", quick: !guided });
+    fold(false);
     setNotice("");
   }
   function openLayout(part: SitePart) {
@@ -288,9 +404,9 @@ function EditorWorkspace({
     const rect = frame.getBoundingClientRect();
     const active = frame.querySelector<HTMLElement>(".fo-selected")?.getBoundingClientRect();
     const visible = active && Math.min(rect.bottom, active.bottom) - Math.max(rect.top + 70, active.top);
-    const center = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height * .45);
+    const center = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height * 0.45);
     const part = center?.closest<HTMLElement>("[data-part]")?.dataset.part as SitePart | undefined;
-    openLayout(visible && visible > rect.height * .33 ? current : part ?? "hero");
+    openLayout(visible && visible > rect.height * 0.33 ? current : (part ?? "hero"));
   }
   function restore(back: boolean) {
     const previous = back ? history.before.at(-1) : history.after[0];
@@ -418,7 +534,7 @@ function EditorWorkspace({
   const locked = busy || uploads > 0 || cropTarget !== null;
   const onBusy = useCallback((delta: number) => setUploads((n) => n + delta), []);
   useEffect(() => {
-    if (!dirty && !saving && !uploads && !cropTarget) return;
+    if (!draft.changed && !busy && !uploads && !cropTarget) return;
     const unload = (event: BeforeUnloadEvent) => {
       if (!confirmedLeave.current) event.preventDefault();
     };
@@ -442,13 +558,16 @@ function EditorWorkspace({
       window.removeEventListener("beforeunload", unload);
       document.removeEventListener("click", leave, true);
     };
-  }, [dirty, saving, uploads, cropTarget]);
+  }, [draft.changed, busy, uploads, cropTarget]);
   function rememberFocus() {
     returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   }
   function choose(part: SitePart) {
     setCurrent(part);
     setReviewIndex(0);
+    moveCanvas(part);
+  }
+  function moveCanvas(part: SitePart) {
     requestAnimationFrame(() => {
       const frame = canvas.current;
       if (!frame) return;
@@ -459,6 +578,9 @@ function EditorWorkspace({
         target?.animate([{ opacity: 0.56 }, { opacity: 1 }], { duration: 260 });
     });
   }
+  useLayoutEffect(() => {
+    if (guided && !preview && step !== "overview" && step !== "review") moveCanvas(stepPart(step));
+  }, [step, guided, preview]);
   function focusInput(input: HTMLElement) {
     let parent = input.closest("details");
     while (parent) {
@@ -477,7 +599,8 @@ function EditorWorkspace({
     setSidebarOpen(true);
     setCurrent(path === "name" || path === "region" ? "hero" : part);
     setArranging(false);
-    const mobile = single && window.matchMedia("(max-width:900px)").matches;
+    fold(false);
+    const mobile = !guided && single && window.matchMedia("(max-width:900px)").matches;
 
     if (path === "addAction") {
       const index = content.actions?.length ?? 0;
@@ -520,6 +643,7 @@ function EditorWorkspace({
     edit(part, path, false);
   }
   function openItem(part: SitePart, path?: string) {
+    if (part === "schedule") path = path?.replace(/\.url$/, "");
     setPreview(false);
     setPublishOpen(false);
     if (path?.startsWith("sharing.")) {
@@ -535,6 +659,7 @@ function EditorWorkspace({
     setSolo(undefined);
     setArranging(automatic);
     if (automatic) setPickerKey((key) => key + 1);
+    fold(false);
     setSidebarTab(tab);
     setSidebarOpen(true);
   }
@@ -613,6 +738,10 @@ function EditorWorkspace({
     openTool("sharing");
   }
   function openPublish() {
+    if (unconfirmed.length) {
+      goStep("review");
+      return;
+    }
     finishEditing();
     rememberFocus();
     setIssues([]);
@@ -620,7 +749,7 @@ function EditorWorkspace({
     if (!slug && !site.slug) setSlug(suggestedAddress(content.name, crypto.randomUUID()));
     setPublishOpen(true);
   }
-  async function publish(trial?:string, checkout?: "live" | "test") {
+  async function publish(trial?: string, checkout?: "live" | "test") {
     const found = [...inputIssues(content), ...publishIssues(content)];
     const message = site.slug ? slugError(slug) : newSlugError(slug);
     if (message) found.push({ path: "slug", message, step: 4 });
@@ -636,12 +765,16 @@ function EditorWorkspace({
         return;
       }
       // A suggested address may have been filled in without marking the draft dirty.
-      if (!(await draft.save(false,undefined,true))) return;
+      if (!(await draft.save(false, undefined, true))) return;
       draft.discardBackup();
-      router.push(checkout === "live" ? "/dashboard/subscription" : "/dashboard/subscription/checkout?revision=" + (site.revision + 1));
+      router.push(
+        checkout === "live"
+          ? "/dashboard/subscription"
+          : "/dashboard/subscription/checkout?revision=" + (site.revision + 1),
+      );
       return;
     }
-    if (await draft.save(true,trial)) {
+    if (await draft.save(true, trial)) {
       setPublishOpen(false);
       setSuccess(site.status === "published" ? "updated" : "published");
     }
@@ -659,7 +792,7 @@ function EditorWorkspace({
   }
   const sharing = !preview && (sidebarTab === "sharing" || picking?.target === "share");
   const allIssues = failure?.issues ?? issues;
-  const problem = failure?.message || error || (offline ? "연결이 끊겼어요. 연결되면 다시 저장해요." : "");
+  const problem = failure?.message || error || (offline ? "오프라인 · 연결되면 다시 저장해요." : "");
   const feedback = problem && (
     <div className="editor-errors" role="alert">
       <h2>{problem}</h2>
@@ -672,9 +805,7 @@ function EditorWorkspace({
           ))}
         </ul>
       )}
-      {failure?.expired && (
-        <button onClick={() => downloadDraft(content, slug)}>내 초안 내려받기</button>
-      )}
+      {failure?.expired && <button onClick={() => downloadDraft(content, slug)}>내 초안 내려받기</button>}
       {failure?.conflict && (
         <>
           <button onClick={() => downloadDraft(content, slug)}>내 초안 내려받기</button>
@@ -695,7 +826,8 @@ function EditorWorkspace({
         <button
           onClick={() => {
             draft.clearFailure();
-            if (publishOpen && failure.publish) setError("공개 조건을 확인한 뒤 아래 공개 버튼을 다시 눌러주세요.");
+            if (publishOpen && failure.publish)
+              setError("공개 조건을 확인한 뒤 아래 공개 버튼을 다시 눌러주세요.");
             else void draft.save();
           }}
         >
@@ -718,9 +850,67 @@ function EditorWorkspace({
             : dirty
               ? "저장 대기"
               : "저장 완료";
+  function goStep(id: EditorStep, mark?: "done" | "later") {
+    if (locked) return;
+    finishEditing();
+    setPreview(false);
+    setPublishOpen(false);
+    setPicking(null);
+    setSidebarTab("content");
+    setSidebarOpen(false);
+    setArranging(false);
+    setSolo(undefined);
+    requestFocus(undefined);
+    compare(undefined);
+    setReviewIndex(0);
+    setMenuFocus(undefined);
+    setNotice("");
+    fold(false);
+    selectPart(stepPart(id));
+    setProgress({ ...visitStep(guide ?? newGuide(), id, mark), mode: "guided" });
+    if (id !== "overview" && id !== "review") moveCanvas(stepPart(id));
+  }
+  function openMenu(id: SectionId | "name") {
+    goStep("menu");
+    setMenuFocus({ id });
+  }
+  function switchMode() {
+    if (!guided) return goStep(guide?.current ?? "overview");
+    finishEditing();
+    setProgress({ ...guide, mode: "free" });
+    setPicking(null);
+    setSidebarOpen(false);
+    setSidebarTab("content");
+    setSolo(undefined);
+    setNotice("");
+    selectPart(current);
+    moveCanvas(current);
+  }
+  function hidePart(part: SitePart) {
+    if (part === "hero") return;
+    const next = toggleSection(content, part);
+    setContent(() => next);
+    if (step === part) {
+      const before = editorSteps(content);
+      const index = before.indexOf(part);
+      goStep(before[index + 1] ?? "review");
+    }
+  }
+  function clearContact() {
+    const paths = new Set(samples.filter((row) => row.part === "contact").map((row) => row.path));
+    setContent((old) => {
+      const clean = { ...old };
+      for (const key of ["address", "email", "businessInfo", "kakao", "phone"] as const) {
+        if (paths.has(key)) clean[key] = "";
+      }
+      clean.links = old.links.filter((_, i) => !paths.has("links." + i + ".url"));
+      return clean;
+    });
+  }
   const shown = candidate ? applyStudioDesign(content, candidate) : content;
   function togglePreview() {
     finishEditing();
+    if (preview && viewport < 1024) setDevice(deviceFor(viewport));
     setPreview(!preview);
     setArranging(false);
     setSolo(undefined);
@@ -730,13 +920,142 @@ function EditorWorkspace({
     if (sharing) setSidebarTab("content");
     if (!preview) requestAnimationFrame(() => canvas.current?.scrollTo({ top: 0 }));
   }
+  const overview = guided && !preview && !sharing && (step === "overview" || step === "review");
+  // The canvas may be narrower than the device the owner selected. Scale
+  // a true desktop/tablet layout instead of showing the same mobile layout.
+  useLayoutEffect(() => {
+    const frame = canvas.current;
+    if (!frame || overview || sharing || device === "mobile" || (!preview && !guided)) return;
+    const width = preview || device === "tablet" ? renderWidth : 1024;
+    const resize = () => {
+      const fit = Math.min(1, frame.clientWidth / width);
+      frame.style.setProperty("--visitor-fit", String(fit));
+      frame.style.setProperty("--visitor-width", fit < 1 ? width + "px" : "100%");
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(frame);
+    resize();
+    return () => {
+      observer.disconnect();
+      frame.style.removeProperty("--visitor-fit");
+      frame.style.removeProperty("--visitor-width");
+    };
+  }, [device, overview, sharing, preview, guided, renderWidth]);
+  const required = useMemo(() => {
+    if (!guided || step !== "review") return [];
+    const parsed = contentSchema.safeParse(content);
+    const draft = parsed.success ? parsed.data : content;
+    return [
+      ...(!parsed.success ? inputIssues(content) : []),
+      ...publishIssues(draft),
+      ...(checkingSamples ? missingDestinations(draft) : []),
+    ];
+  }, [content, guided, step, checkingSamples]);
+  const reviewReady = !required.length && !unconfirmed.length && !failure?.conflict;
+  const display =
+    guided && step === "review" && reviewReady && !guide.done.includes("review")
+      ? { ...guide, done: [...guide.done, step] }
+      : guide;
+  const common = { content, state: display ?? newGuide(), go: goStep, disabled: locked };
+  const back = sidebarTab !== "content" ? () => goStep(step) : undefined;
+  const guidedPane = guided
+    ? {
+        step,
+        title: stepTitle(content, step),
+        badge,
+        industry: site.exampleOrigin?.industry,
+        top: (
+          <StepHeading
+            state={guide}
+            content={content}
+            industry={site.exampleOrigin?.industry}
+            open={!folded}
+            toggle={() => fold(!folded)}
+            back={back}
+          />
+        ),
+        tip: stepTip(content, step, site.exampleOrigin?.industry),
+        body:
+          step === "overview" ? (
+            <GuideIntro content={content} />
+          ) : step === "menu" ? (
+            <GuideMenu
+              content={content}
+              badge={badge}
+              owner={site.ownerId}
+              change={setContent}
+              jump={goStep}
+              disabled={locked}
+              focus={menuFocus}
+              logo={() => {
+                setPicking({ target: "logo", label: "로고" });
+                setSidebarTab("images");
+                setSidebarOpen(true);
+              }}
+            />
+          ) : step === "review" ? (
+            <GuideReview
+              {...common}
+              owner={site.ownerId}
+              samples={checkingSamples ? samples : []}
+              keep={(kept) => setProgress({ ...guide, kept })}
+              preview={togglePreview}
+              edit={openItem}
+              required={required}
+              focusField={focusField}
+              clearContact={clearContact}
+              hide={hidePart}
+              versions={() => showVersions(true)}
+            />
+          ) : undefined,
+        after:
+          !overview && step !== "menu" ? (
+            <GuideSectionActions
+              allowHide={current !== "hero"}
+              hide={() => hidePart(current)}
+              add={() => setAfter(current)}
+            />
+          ) : undefined,
+        bottom: (
+          <GuideFooter
+            {...common}
+            back={back}
+            publish={openPublish}
+            reviewReady={reviewReady}
+            save={async () => {
+              if (!dirty || (await draft.save()))
+                setNotice(
+                  hasLive ? "공개본은 그대로 두고 수정한 초안을 저장했어요." : "비공개 초안을 저장했어요.",
+                );
+            }}
+          />
+        ),
+      }
+    : undefined;
   return (
     <div
       className="assembly-editor new-workspace studio"
+      data-guided={guided && !preview ? step : undefined}
+      data-folded={folded || undefined}
+      data-full-preview={preview || undefined}
       data-writing={writing.inline ? "" : undefined}
       data-tray={layoutPart ? "" : undefined}
       ref={root}
       onClickCapture={(e) => {
+        // A keyboard or assistive-technology activation has no pointer
+        // clicks. Start Tab at the new tools without opening a phone keyboard.
+        if (
+          e.detail === 0 &&
+          (e.target as Element).closest(".gs-bottom, .gs-steps, .go-board [data-region], .gm-target")
+        ) {
+          requestAnimationFrame(() => {
+            const next = root.current?.dataset.guided;
+            if (next && next !== step)
+              root.current?.querySelector<HTMLElement>(".editor-sidebar .sidebar-body[role=group]")?.focus({
+                preventScroll: true,
+              });
+          });
+        }
         if (hint) showHint(false);
         if (!writing.inline && !layoutPart) return;
         const el = e.target as Element;
@@ -764,7 +1083,11 @@ function EditorWorkspace({
         }
       }}
       onKeyDown={(e) => {
-        if (e.key === "Escape" && !e.nativeEvent.isComposing && !(e.target as Element).closest('[role="dialog"],.canvas-writing')) {
+        if (
+          e.key === "Escape" &&
+          !e.nativeEvent.isComposing &&
+          !(e.target as Element).closest('[role="dialog"],.canvas-writing')
+        ) {
           if (writing.inline || layoutPart) finishEditing();
           else if (sidebarOpen && !locked) {
             setSidebarOpen(false);
@@ -803,11 +1126,12 @@ function EditorWorkspace({
           <strong>{content.name || "새 홈페이지"}</strong>
           <span className={liveChanges ? "draft-pending" : ""}>{visibility}</span>
         </div>
+        {!preview && <GuideJump {...common} />}
         <div className="assembly-header-actions">
           <button
             className="studio-save"
             disabled={saving || locked || !!failure?.conflict || !dirty || offline}
-            aria-label={visibility + " · " + stateText + " · 지금 저장"}
+            aria-label={visibility + " " + stateText + " · 지금 저장"}
             onClick={() => void draft.save()}
             title="지금 저장 (Ctrl+S)"
           >
@@ -821,15 +1145,20 @@ function EditorWorkspace({
               <Check />
             )}
             <span role="status">
-              <small className={liveChanges ? "draft-pending" : ""}>{visibility}</small>
-              {stateText}
+              <small className={liveChanges ? "draft-pending" : ""}>{visibility}</small> {stateText}
             </span>
           </button>
+          {!preview && (
+            <button type="button" className="gs-toggle" disabled={locked || !!candidate} onClick={switchMode}>
+              {guided ? "자유 편집" : "안내 모드"}
+            </button>
+          )}
           <button
             className="studio-share"
             onClick={openSharing}
             disabled={locked || !!candidate}
-            aria-label="공유 및 검색 설정"
+            aria-label="공유 설정"
+            title="공유 설정 및 검색 정보"
           >
             <Share2 />
             <span>공유 설정</span>
@@ -837,16 +1166,29 @@ function EditorWorkspace({
           <Button
             className="studio-publish"
             size="sm"
-            onClick={openPublish}
+            onClick={guided ? () => goStep("review") : openPublish}
             disabled={locked || !!candidate || !!failure?.conflict}
           >
-            {site.status === "published" ? "업데이트" : "공개하기"}
+            {guided ? "완료" : site.status === "published" ? "업데이트" : "공개하기"}
           </Button>
         </div>
       </header>
-      <main id="main" className={`assembly-main sidebar-workspace ${preview ? "workspace-preview" : picking?.quick ? "quick-photo" : sidebarOpen ? "tools-open" : "canvas-first"}`}>
+      <main
+        id="main"
+        className={`assembly-main sidebar-workspace ${preview ? "workspace-preview" : picking?.quick ? "quick-photo" : sidebarOpen ? "tools-open" : "canvas-first"}`}
+      >
+        {guided && !preview && (
+          <aside className="gs-rail">
+            <StepList {...common} />
+            <button className="gs-free" disabled={locked} onClick={switchMode}>
+              <Pencil size={16} />
+              자유 편집
+            </button>
+          </aside>
+        )}
         {!preview && (
           <EditorSidebar
+            guide={guidedPane}
             key={pickerKey}
             writing={!!writing.inline}
             quick={!!picking?.quick}
@@ -872,6 +1214,9 @@ function EditorWorkspace({
                 canRestore={!dirty && !saving && !offline && !failure?.conflict}
                 restore={(file) => {
                   setContent(() => withLayout(file));
+                  // The file cannot confer approval. Keep the free editor open
+                  // and require the same final review when importing to an older site.
+                  setProgress({ ...newGuide(), mode: "free", current: "hero" });
                   setPicking(null);
                   setSidebarTab("content");
                   setSidebarOpen(false);
@@ -889,11 +1234,17 @@ function EditorWorkspace({
             design={{
               candidate,
               compare: (d) => {
+                // Trying or cancelling a design is a preview. Don't change the
+                // saved step or revision while the owner compares options.
                 compare(d);
-                choose("hero");
+                selectPart("hero");
+                moveCanvas("hero");
               },
               apply: () => {
-                if (candidate) setContent((c) => applyStudioDesign(c, candidate));
+                if (candidate) {
+                  setContent((c) => applyStudioDesign(c, candidate));
+                  setCurrent("hero");
+                }
                 compare(undefined);
                 setNotice("디자인을 적용했어요.");
               },
@@ -906,7 +1257,7 @@ function EditorWorkspace({
               setSidebarTab(picking?.target === "share" ? "sharing" : "content");
               setPicking(null);
             }}
-            open={sidebarOpen}
+            open={guided ? !folded : sidebarOpen}
             setOpen={(open) => {
               setSidebarOpen(open);
               if (!open) {
@@ -925,6 +1276,7 @@ function EditorWorkspace({
             picking={picking?.label ?? ""}
             media={{
               pick: (target, label) => {
+                fold(false);
                 setArranging(false);
                 setPicking(target ? { target, label } : null);
                 setSidebarTab("images");
@@ -986,7 +1338,7 @@ function EditorWorkspace({
                 </button>
               </div>
             )}
-            {!preview && !candidate && !sharing && (
+            {!guided && !preview && !candidate && !sharing && (
               <StudioGuide
                 site={site}
                 content={content}
@@ -1004,12 +1356,18 @@ function EditorWorkspace({
                 versions={() => showVersions(true)}
               />
             )}
-            {!preview && !candidate && !sharing && !writing.inline && !layoutPart && !sidebarOpen && (
-              <div className="canvas-start" data-hint={hint ? "" : undefined}>
-                {hint && <span>글과 사진을 눌러 바로 수정하세요</span>}
-                {!locked && writing.start}
-              </div>
-            )}
+            {!guided &&
+              !preview &&
+              !candidate &&
+              !sharing &&
+              !writing.inline &&
+              !layoutPart &&
+              !sidebarOpen && (
+                <div className="canvas-start" data-hint={hint ? "" : undefined}>
+                  {hint && <span>글과 사진을 눌러 바로 수정하세요</span>}
+                  {!locked && writing.start}
+                </div>
+              )}
             <span role="status">
               {candidate
                 ? candidate.name + " 디자인 미리보기"
@@ -1018,9 +1376,15 @@ function EditorWorkspace({
                   : notice ||
                     (sharing
                       ? "공유 및 검색 미리보기"
-                      : site.sample
-                        ? "예시 · 바꿀 글이나 사진을 눌러 보세요"
-                        : "글과 사진을 눌러 바로 수정하세요")}
+                      : guided
+                        ? step === "review"
+                          ? "공개 전 확인"
+                          : step === "overview"
+                            ? "전체 모습"
+                            : "사진과 글을 눌러 바꿔보세요"
+                        : site.sample
+                          ? "예시 · 바꿀 글이나 사진을 눌러 보세요"
+                          : "글과 사진을 눌러 바로 수정하세요")}
             </span>
             {!sharing && (
               <div className="work-size">
@@ -1057,12 +1421,12 @@ function EditorWorkspace({
           {!publishOpen && feedback}
           <div
             ref={canvas}
-            className={`work-canvas ${sharing ? "work-sharing" : device}`}
+            className={`work-canvas ${overview ? "gs-overview" : sharing ? "work-sharing" : device}`}
             onClickCapture={(e) => {
-              if (preview || candidate || sharing || locked) return;
+              if (overview || preview || candidate || sharing || locked) return;
               const image = (e.target as Element).closest<HTMLElement>("[data-picture]");
               const target = image?.dataset.picture as ImageTarget | undefined;
-              if (!image || !target || target === "logo") return writing.click(e);
+              if (!image || !target || (target === "logo" && !content.logo)) return writing.click(e);
               e.preventDefault();
               e.stopPropagation();
               const part = image.closest<HTMLElement>("[data-part]")?.dataset.part as SitePart;
@@ -1104,16 +1468,19 @@ function EditorWorkspace({
               requestAnimationFrame(() => fileDrop.current?.(files));
             }}
           >
-            {sharing ? (
+            {overview ? (
+              <GuideOverview content={content} ownerId={site.ownerId} width={renderWidth} go={goStep} />
+            ) : sharing ? (
               <SharingPreview content={content} ownerId={site.ownerId} slug={slug} />
             ) : (
               <BusinessTemplate
+                key={preview ? "visitor" : "editing"}
                 content={shown}
                 ownerId={site.ownerId}
                 preview
-                current={current}
+                current={preview ? undefined : current}
                 onSection={(part) => {
-                  if (locked) return;
+                  if (locked || preview) return;
                   finishEditing();
                   setCurrent(part);
                   if (!preview && !candidate) {
@@ -1128,27 +1495,45 @@ function EditorWorkspace({
                   preview || candidate
                     ? undefined
                     : {
-                        open: (part, path) => path === "layout" ? openLayout(part) : edit(part, path),
+                        menu: openMenu,
+                        separateTitle: !!guide,
+                        open: (part, path) =>
+                          path === "layout" && !guided ? openLayout(part) : edit(part, path),
                         inline: writing.inline,
                         reviewIndex,
                         setReviewIndex,
-                        controls: (part) => (
-                          <CanvasTools
-                            id={part}
-                            c={content}
-                            disabled={locked}
-                            edit={() => edit(part)}
-                            editCover={() => openPhoto("hero", "hero")}
-                            layout={() => openLayout(part)}
-                            add={() => setAfter(part)}
-                            move={(to) => {
-                              if (part !== "hero") {
-                                setContent((c) => moveSection(c, part, to));
-                                choose(part);
-                              }
-                            }}
-                          />
-                        ),
+                        controls: (part) =>
+                          guided ? (
+                            part === "hero" &&
+                            step === "hero" && (
+                              <button
+                                type="button"
+                                className="gs-picture"
+                                disabled={locked}
+                                aria-label={content.hero ? "대표 사진 교체" : "대표 사진 추가"}
+                                onClick={() => openPhoto("hero", "hero")}
+                              >
+                                <Camera size={17} />
+                                {content.hero ? "사진 교체" : "사진 추가"}
+                              </button>
+                            )
+                          ) : (
+                            <CanvasTools
+                              id={part}
+                              c={content}
+                              disabled={locked}
+                              edit={() => edit(part)}
+                              editCover={() => openPhoto("hero", "hero")}
+                              layout={() => openLayout(part)}
+                              add={() => setAfter(part)}
+                              move={(to) => {
+                                if (part !== "hero") {
+                                  setContent((c) => moveSection(c, part, to));
+                                  choose(part);
+                                }
+                              }}
+                            />
+                          ),
                         drop: (part, target, id) => {
                           const image = images.find((i) => i.id === id);
                           if (!locked && image) {
@@ -1162,8 +1547,13 @@ function EditorWorkspace({
             )}
           </div>
           {layoutPart && !preview && !sharing && !candidate && (
-            <LayoutTray part={layoutPart} content={content} ownerId={site.ownerId} change={setContent}
-              close={() => showLayout(undefined)} />
+            <LayoutTray
+              part={layoutPart}
+              content={content}
+              ownerId={site.ownerId}
+              change={setContent}
+              close={() => showLayout(undefined)}
+            />
           )}
         </div>
       </main>
@@ -1193,7 +1583,8 @@ function EditorWorkspace({
               setPicking(null);
               setSidebarOpen(false);
               setSidebarTab("content");
-              choose("hero");
+              setProgress(next.guide);
+              selectPart(stepPart(next.guide?.current ?? "hero"));
               setNotice("초안을 복원했어요. 공개 화면은 그대로예요.");
               showVersions(false);
             }
@@ -1233,14 +1624,14 @@ function EditorWorkspace({
             <DialogTitle>저장하지 못한 초안이 있어요</DialogTitle>
             <DialogDescription>
               {draft.recovery.revision === site.revision
-                ? "이 탭에서 마지막으로 작성한 내용을 불러올까요?"
+                ? "이 기기에서 마지막으로 작성한 내용을 불러올까요?"
                 : "서버에 더 최근 변경이 있어요. 내 초안을 내려받고 최신 버전을 여세요. 파일은 보관함에서 다시 열 수 있어요."}
             </DialogDescription>
             <Button
               variant="outline"
               onClick={() => downloadDraft(draft.recovery!.content, draft.recovery!.slug)}
             >
-              이 탭의 초안 내려받기
+              미저장 초안 내려받기
             </Button>
             <Button variant="outline" onClick={draft.discardBackup}>
               서버에 저장된 내용 사용
@@ -1250,6 +1641,7 @@ function EditorWorkspace({
                 onClick={() => {
                   const local = draft.recovery!;
                   setContent(() => local.content);
+                  setProgress(local.guide ?? site.guide);
                   setSlug(site.slug ?? local.slug);
                   draft.discardBackup();
                 }}
@@ -1303,7 +1695,7 @@ function EditorWorkspace({
           checkout={(live) => void publish(undefined, live ? "live" : "test")}
           feedback={feedback}
           focusField={focusField}
-          samples={samples}
+          samples={checkingSamples ? unconfirmed : samples}
           editSample={openItem}
           compareLive={
             hasLive

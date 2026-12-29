@@ -4,12 +4,14 @@ import assert from "node:assert/strict";
 import { request } from "node:http";
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
-import { base, browser, pageFor, errors, screen } from "./session.mjs";
-import { start, publish, button, pageReady } from "./actions.mjs";
+import { base, pageFor, errors, screen } from "./session.mjs";
+import { publish, button, pageReady } from "./actions.mjs";
+import { begin, identity, cleanup, closeQA } from "./editor-fixtures.mjs";
+import { go, review, saved, upload } from "./editor-actions.mjs";
 
 const { FIREBASE_PROJECT_ID: projectId, FIRESTORE_EMULATOR_HOST, FIREBASE_AUTH_EMULATOR_HOST } = process.env;
 assert.equal(projectId, "demo-woori");
-assert.equal(FIRESTORE_EMULATOR_HOST, "127.0.0.1:8080");
+assert.equal(FIRESTORE_EMULATOR_HOST, (process.env.MODU_CLOUD_EMULATORS === "1" ? "127.0.0.1:8180" : "127.0.0.1:8080"));
 assert.equal(FIREBASE_AUTH_EMULATOR_HOST, "127.0.0.1:9099");
 const db = getFirestore(initializeApp({ projectId }));
 const main = "https://www.ismypage.com";
@@ -57,8 +59,13 @@ async function visitor() {
   return p;
 }
 
+const user = identity();
 try {
   const p = await pageFor(320, 640);
+  await p.context().route("**/*", route => {
+    const origin = new URL(route.request().url()).origin;
+    return [base, "http://127.0.0.1:9099"].includes(origin) ? route.continue() : route.abort();
+  });
   // Keep the Firebase Auth emulator popup on loopback. Map editor API requests
   // to www at the server boundary. Visitor requests keep their real origin.
   await p.route(base + "/api/**", async (route) => {
@@ -68,14 +75,17 @@ try {
     const response = await local(req.url().replace(base, main), req.method(), headers, req.postDataBuffer());
     await route.fulfill(response);
   });
-  await start(p, slug, 4);
-  const hero = p.locator(".work-canvas .pc-visual");
-  const previous = await hero.locator("img").getAttribute("src");
-  await hero.tap();
-  await p.locator(".photo-tools input").setInputFiles("public/images/examples-expanded/cafe-bar.webp");
-  await p.waitForFunction((old) => document.querySelector(".work-canvas .pc-image")?.getAttribute("src") !== old, previous);
+  const first = await begin(p, { kind: "example", slug: "cafe" }, user);
+  await go(p, "hero");
+  const photoCopy = await upload(p, p.locator(".work-canvas .gs-picture"), 0, { touch: true });
   await pageReady(p);
-  await button(p.locator(".photo-tools"), "완료").click();
+  assert.equal((await saved(p, first.ownerId, "hero")).draft.hero.id, photoCopy.id);
+  await go(p, "review");
+  await review(p);
+  await saved(p, first.ownerId, "review");
+  await p.locator(".gs-toggle").click();
+  await p.locator(".studio:not([data-guided])").waitFor();
+  await saved(p, first.ownerId);
   const site = await publish(p, slug, "domain-publish", undefined, home);
   const ref = db.doc("publicSites/" + slug);
   await ref.update({ statsEnabled: true });
@@ -185,6 +195,5 @@ try {
   for (const url of [home, changedHome, main + "/" + slug, image, photo]) assert.equal((await local(url)).status, 404, url);
   assert.deepEqual(errors, []);
 } finally {
-  await browser.close();
-  await db.terminate();
+  try { await cleanup(user); } finally { await closeQA(); await db.terminate(); }
 }

@@ -4,6 +4,7 @@ import { onIdTokenChanged, signOut, type User } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { firebaseClient, firebaseConfigured } from "@/lib/firebase-client";
+import { clearEditorData } from "@/lib/editor-recovery";
 import { authReturnPath } from "@/lib/start-path";
 import { Consent } from "./consent";
 import { Button } from "./ui/button";
@@ -69,6 +70,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!res.ok) throw new Error("로그아웃하지 못했어요. 다시 시도해주세요.");
     if (state.user) {
       const uid = state.user.uid;
+      clearEditorData(uid);
       await import("@/lib/start-photo").then(({ clearStartData }) => clearStartData(uid)).catch(() => {});
     }
     await signOut(firebaseClient().auth);

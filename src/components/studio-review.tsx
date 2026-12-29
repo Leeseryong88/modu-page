@@ -30,6 +30,13 @@ function changedParts(left: SiteContent, right: SiteContent) {
     if (id === "hero")
       return [
         c.name,
+        c.heroTitle,
+        c.subtitle,
+        c.heroAlign,
+        c.heroShade,
+        c.coverArt,
+        c.textCover,
+        c.navigation?.mode,
         c.tagline,
         c.specialty,
         c.industry,
@@ -55,7 +62,7 @@ function changedParts(left: SiteContent, right: SiteContent) {
     );
     const data =
       k === "contact"
-        ? [c.phone, c.kakao, c.links, c.address, c.region, c.hours, c.inquiryEnabled]
+        ? [c.phone, c.email, c.kakao, c.links, c.address, c.region, c.hours, c.businessInfo, c.inquiryEnabled]
         : k === "hero"
           ? null
           : v[k];
@@ -64,7 +71,8 @@ function changedParts(left: SiteContent, right: SiteContent) {
       data,
       Object.fromEntries(headings),
       v.surfaces?.[id],
-      c.navigation?.menuHidden?.includes(id) ?? false,
+      (c.navigation?.mode === "tabs" ? c.navigation.pageHidden : c.navigation?.menuHidden)?.includes(id) ?? false,
+      c.navigation?.mode === "tabs" ? c.navigation.groups?.[id] : undefined,
       k === "projects"
         ? v.gallery
         : k === "services"

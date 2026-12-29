@@ -46,6 +46,7 @@ export function ExamplePreviewDialog({
   footer,
   startProps,
   personal = false,
+  ownerId,
   busy = false,
 }: {
   example: BusinessExample | null;
@@ -55,6 +56,7 @@ export function ExamplePreviewDialog({
   footer?: ReactNode;
   startProps?: Pick<GuideProps, "onPrepared" | "createDraft">;
   personal?: boolean;
+  ownerId?: string;
   busy?: boolean;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -152,7 +154,7 @@ export function ExamplePreviewDialog({
       >
         <div className="site-example-dialog-heading">
           <DialogTitle ref={titleRef} tabIndex={-1}>
-            <span>{personal ? "내 디자인" : example?.category + " 예시"}</span>
+            <span>{ownerId ? "기존 초안" : personal ? "내 디자인" : example?.category + " 예시"}</span>
             {example?.content.name}
           </DialogTitle>
           <DialogDescription className="sr-only">
@@ -195,8 +197,8 @@ export function ExamplePreviewDialog({
             <BusinessTemplate
               key={example.slug + (personal ? "-mine" : "-example")}
               content={example.content}
-              ownerId="example"
-              exampleImages={example.imageSources}
+              ownerId={ownerId ?? "example"}
+              exampleImages={ownerId ? undefined : example.imageSources}
               preview
             />
           )}

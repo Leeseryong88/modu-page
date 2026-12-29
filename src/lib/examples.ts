@@ -18,7 +18,17 @@ type ExampleInput = Omit<BusinessExample, "content" | "imageSources" | "detail">
 };
 function example(data: ExampleInput, index: number): BusinessExample {
   const id = (n: number) => `00000000-0000-4000-8000-${String(index * 100 + n).padStart(12, "0")}`;
-  const photo = (n: number): SiteImage => ({ id: id(n), ...(data.specialty ? n === 1 ? {width: 1672, height: 941} : data.slug==="trainer" ? {width:820,height:820} : {width: 414, height: 414} : {width: 1536, height: 1024}) });
+  const photo = (n: number): SiteImage => {
+    const file = n === 1 ? data.hero : data.photos[n-20][2];
+    if (data.specialty) {
+      if (n === 1) return { id: id(n), width: 1672, height: 941 };
+      const size = data.slug === "trainer" ? 820 : 414;
+      return { id: id(n), width:size, height:size };
+    }
+    const width = file.startsWith("/images/examples-expanded/") || file.startsWith("/images/use-cases/")
+      ? 1440 : 1536;
+    return { id: id(n), width, height: width * 2 / 3 };
+  };
   return {
     audience: data.audience, slug: data.slug, category: data.category, purpose: data.purpose, summary: data.summary, tone: data.tone,
     hero: data.hero, detail: data.photos[0][2], imageSources: { [id(1)]: data.hero, ...Object.fromEntries(data.photos.map((photo, i) => [id(20 + i), photo[2]])) },

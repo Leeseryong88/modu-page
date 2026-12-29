@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { labelFor, navigationFor, sectionOrder, hasContent, type SectionId, type SitePart } from "@/lib/page-model";
+import { isBlock, labelFor, navigationFor, sectionOrder, hasContent, pageFor, type SectionId, type SitePart } from "@/lib/page-model";
 import type { SiteContent } from "@/lib/schema";
 
 // One menu for both reading modes. Each preview instance has its own anchor namespace.
@@ -14,10 +14,11 @@ export function useSiteNavigation(
   const config = navigationFor(c);
   const tabs = config.mode === "tabs";
   const keys = sectionOrder(c).filter(
-    (id) => !config.hidden.includes(id) && (hasContent(c, id) || (editing && current === id)),
+    (id) => !config.hidden.includes(id) && (hasContent(c, id) || (editing && (current === id || isBlock(id) || config.included?.includes(id)))),
   );
   const [section, setSection] = useState<SitePart>("hero");
-  const active = tabs ? (keys.find((key) => key === (current ?? section)) ?? keys[0]) : section;
+  const focused = keys.find((key) => key === (current ?? section)) ?? keys[0];
+  const active = tabs && focused ? pageFor(c, focused, keys) : section;
   const header = useRef<HTMLElement>(null);
   const sections = keys.map((id) => ({ id, label: labelFor(c, id) }));
   const keyList = keys.join(",");
@@ -106,6 +107,6 @@ export function useSiteNavigation(
     navigate,
     active,
     tabs,
-    visible: (id: SectionId) => keys.includes(id) && (!tabs || active === id),
+    visible: (id: SectionId) => keys.includes(id) && (!tabs || active === pageFor(c, id, keys)),
   };
 }

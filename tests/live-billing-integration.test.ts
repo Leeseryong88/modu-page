@@ -17,7 +17,7 @@ vi.mock("@/lib/server/toss-live-api", async importOriginal => ({
 }));
 
 beforeAll(() => {
-  if (process.env.FIRESTORE_EMULATOR_HOST !== "127.0.0.1:8080" ||
+  if (process.env.FIRESTORE_EMULATOR_HOST !== (process.env.MODU_CLOUD_EMULATORS === "1" ? "127.0.0.1:8180" : "127.0.0.1:8080") ||
       process.env.FIREBASE_AUTH_EMULATOR_HOST !== "127.0.0.1:9099") throw Error("Emulator only");
   process.env.FIREBASE_PROJECT_ID = "demo-woori";
   process.env.FIREBASE_STORAGE_BUCKET = "demo-woori.appspot.com";

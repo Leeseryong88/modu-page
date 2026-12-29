@@ -6,11 +6,12 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { browser, base, pageFor, login, errors } from "./session.mjs";
 import { widths } from "./actions.mjs";
+import { mockIframeTransport } from "./editor-popup.mjs";
 
 assert.equal(process.env.MODU_UX_QA, "1");
 assert.equal(process.env.FIREBASE_PROJECT_ID, "demo-woori");
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, "127.0.0.1:9099");
-assert.equal(process.env.FIRESTORE_EMULATOR_HOST, "127.0.0.1:8080");
+assert.equal(process.env.FIRESTORE_EMULATOR_HOST, (process.env.MODU_CLOUD_EMULATORS === "1" ? "127.0.0.1:8180" : "127.0.0.1:8080"));
 assert.equal(new URL(base).hostname, "127.0.0.1");
 const app = initializeApp({ projectId: "demo-woori" });
 const auth = getAuth(app),
@@ -45,13 +46,18 @@ async function shot(name, width) {
 const key = "qa-" + Date.now().toString(36);
 try {
   await mkdir(dir, { recursive: true });
+  await page.context().route("**/*", route => {
+    const origin = new URL(route.request().url()).origin;
+    return [base, "http://127.0.0.1:9099"].includes(origin) ? route.continue() : route.abort();
+  });
+  await mockIframeTransport(page.context(), base);
   await page.goto("/");
   assert.match(await page.title(), /이즈마이페이지 .*코딩 없이 만드는 나만의 홈페이지/);
   assert.equal(
     (await page.locator("h1").first().innerText()).replace(/\s/g, ""),
     "내이름이브랜드가되는곳",
   );
-  assert.match(await page.locator(".mp-entry .mp-cta").innerText(), /로그인하고 시작하기/);
+  assert.match(await page.locator(".mp-entry .mp-cta").innerText(), /내 업종으로 시작하기/);
   assert.doesNotMatch(await page.locator(".modu-account").innerText(), /시작하기/);
   assert.match(await page.locator('meta[property="og:image"]').getAttribute("content"), /\/images\/ismypage-share-v1\.jpg$/);
   await page.locator(".modu-header .modu-logo svg use").waitFor({ state: "attached" });

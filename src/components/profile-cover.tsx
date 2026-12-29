@@ -109,6 +109,7 @@ export function ProfileCover({
   anchor,
   priority = false,
   editing = false,
+  titlePath = "name",
   inline,
   editAction,
   onExternal,
@@ -118,11 +119,13 @@ export function ProfileCover({
   lazy?: boolean;
   priority?: boolean;
   editing?: boolean;
+  titlePath?: "name" | "heroTitle";
   inline?: LiveEditing["inline"];
 }) {
   const menu = sectionsFor(c, false).map((id) => ({ id, label: labelFor(c, id) }));
   const first = menu[0];
-  const length = c.name.replace(/[^\x00-\x7F]/g, "xx").length;
+  const title = c.heroTitle || c.name;
+  const length = title.replace(/[^\x00-\x7F]/g, "xx").length;
   const Heading = anchor ? "h1" : "strong";
   const art = !c.hero && c.textCover && c.coverArt;
   return (
@@ -185,12 +188,15 @@ export function ProfileCover({
               (editing && "직업 · 전문 분야")}
           </div>
           <Heading
-            data-path="name"
-            className={`pc-name ${length > 14 ? (c.designVersion && !/\s/.test(c.name.trim()) ? "pc-long pc-packed" : "pc-long") : length > 9 ? "pc-medium" : ""}`}
+            data-path={titlePath}
+            className={`pc-name ${length > 14 ? (c.designVersion && !/\s/.test(title.trim()) ? "pc-long pc-packed" : "pc-long") : length > 9 ? "pc-medium" : ""}`}
           >
-            {inline?.path === "name" ? inline.editor : c.name && c.designVersion === 2 ? <BrandTitle name={c.name} /> : c.name || "나의 이름"}
+            {inline?.path === titlePath ? inline.editor : title && c.designVersion === 2 ? <BrandTitle name={title} /> : title || "나의 이름"}
           </Heading>
           <div className="pc-tagline" data-path="tagline">
+            {(c.subtitle || inline?.path === "subtitle") && (
+              <span className="pc-subtitle" data-path="subtitle">{inline?.path === "subtitle" ? inline.editor : c.subtitle}</span>
+            )}
             {inline?.path === "tagline" ? inline.editor : c.tagline || (editing && "어떤 일을 하는지 한 문장으로 소개해 보세요.")}
           </div>
           <CoverActions content={c} anchor={anchor} editAction={editAction} onExternal={onExternal} />

@@ -3,7 +3,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { ArrowRight, Check, ChevronLeft, Search, X } from "lucide-react";
 import { businessCopy } from "@/lib/business-copy";
-import { artSource } from "@/lib/cover-art";
+import { industryThumbnail } from "@/lib/template-catalog";
 import { findIndustries, industryFromProfile, industryGroups, professionLabel } from "@/lib/industry-guides";
 import type { IndustryTitle } from "@/lib/site-recipes";
 import { DialogTitle } from "./ui/dialog";
@@ -38,7 +38,7 @@ export function IndustryPicker({ choose, selected, back, keepDesign, children }:
         {back && <button type="button" onClick={back}><ChevronLeft size={17} />작성으로 돌아가기</button>}
         <DialogTitle tabIndex={-1}>어떤 일을 하세요?</DialogTitle>
         <p>{keepDesign ? "예시 디자인은 유지하고, 선택한 업종에 맞춰 질문과 메뉴를 바꿔요." :
-          "직업이나 업종을 고르면 어울리는 디자인과 작성 순서를 준비해 드려요."}</p>
+          "직업이나 업종을 고르면 사진과 글이 담긴 홈페이지가 열려요."}</p>
         {children}
         <div className="cg-search">
           <Search aria-hidden size={20} />
@@ -70,8 +70,8 @@ export function IndustryPicker({ choose, selected, back, keepDesign, children }:
         <div className="cg-tiles">
           {found.map(row => (
             <button type="button" key={row.title} data-template={row.title}
-              aria-label={row.title} aria-pressed={selected === row.title} onClick={() => pick(row.title)}>
-              <img src={artSource(row.art)} alt="" width={100} height={75} loading="lazy" />
+              aria-pressed={selected === row.title} onClick={() => pick(row.title)}>
+              <img src={industryThumbnail(row.title,row.art)} alt="" width={100} height={75} loading="lazy" />
               <span><strong>{row.title}</strong>
                 <small>{row.names.services ?? businessCopy(row.industry).services} · {row.names.contact ?? "문의"}</small>
               </span>

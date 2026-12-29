@@ -6,6 +6,9 @@ export type CanvasField = { part: SitePart; path: string; label: string; limit: 
 type Rule = readonly [string, number, boolean?];
 const basic = {
   name: ["이름", 30],
+  heroTitle: ["대표 제목", 60],
+  subtitle: ["부제목", 100, true],
+  businessInfo: ["사업자 정보", 400, true],
   specialty: ["직업·업종", 60],
   tagline: ["한 줄 소개", 80, true],
   about: ["소개글", 1000, true],
@@ -65,6 +68,11 @@ export function writeCanvasText(content: SiteContent, input: CanvasField, value:
       if (value === undefined) delete headings[index as HeadingKey];
       else headings[index as HeadingKey] = value;
       return { ...view, headings };
+    }
+    if (path === "heroTitle" && value === undefined) {
+      const restored = { ...view };
+      delete restored.heroTitle;
+      return restored;
     }
     if (!field) return { ...view, [key]: value ?? "" };
     const rows = view[key as List];

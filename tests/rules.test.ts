@@ -5,8 +5,9 @@ import { deleteDoc, doc, getDoc, setDoc } from "firebase/firestore";
 import { getBytes, ref, uploadBytes } from "firebase/storage";
 let env: RulesTestEnvironment;
 beforeAll(async () => {
-  if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error("에뮬레이터 전용 테스트입니다.");
-  env = await initializeTestEnvironment({ projectId: "demo-woori", firestore: { rules: readFileSync("firestore.rules", "utf8"), host: "127.0.0.1", port: 8080 }, storage: { rules: readFileSync("storage.rules", "utf8"), host: "127.0.0.1", port: 9199 } });
+  const port = process.env.MODU_CLOUD_EMULATORS === "1" ? 8180 : 8080;
+  if (process.env.FIRESTORE_EMULATOR_HOST !== "127.0.0.1:" + port) throw new Error("에뮬레이터 전용 테스트입니다.");
+  env = await initializeTestEnvironment({ projectId: "demo-woori", firestore: { rules: readFileSync("firestore.rules", "utf8"), host: "127.0.0.1", port }, storage: { rules: readFileSync("storage.rules", "utf8"), host: "127.0.0.1", port: 9199 } });
   await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), "sites/owner"), { draft: { name: "비공개" } }); await setDoc(doc(ctx.firestore(), "publicSites/rules-public"), { content: { name: "공개" } }); await uploadBytes(ref(ctx.storage(), "users/owner/media/test"), new Uint8Array([1]), { contentType: "image/webp" }); });
 });
 afterAll(async () => { if (env) { await env.withSecurityRulesDisabled(async ctx => { await deleteDoc(doc(ctx.firestore(), "publicSites/rules-public")); }); await env.cleanup(); } });

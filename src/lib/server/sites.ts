@@ -7,6 +7,8 @@ import { MAX_EVENTS, onlyVisible, type SiteEvent } from "@/lib/site-structure";
 import { scheduleHidden, type ScheduleChange } from "@/lib/schedule";
 import { FieldPath } from "firebase-admin/firestore";
 import { EMPTY_CONTENT, imageIds, publishIssues, slugError, type SiteContent, type SiteRecord, type PublicSite } from "@/lib/schema";
+import { guideFor, missingDestinations, newGuide, type GuideState } from "@/lib/editor-guide";
+import { pendingExamples, remainingExamples, usesGuideReview } from "@/lib/sample-review";
 import { admin, AppError } from "./firebase";
 import { archive, type SavedVersion } from "./versions";
 function effective(site: SiteRecord): SiteRecord {
@@ -18,6 +20,31 @@ export async function getSite(uid: string): Promise<SiteRecord> {
   return snapshot.exists ? effective(snapshot.data() as SiteRecord) : freshSite(uid);
 }
 export async function saveSite(uid: string, content: SiteContent, revision: number, publishSlug?: string, draftSlug?: string, sample?:string | null, personalized=false, restore?: SavedVersion, trial?:string,checkoutVersion?:number,rights?:string): Promise<SiteRecord> {
+  // Keep the existing server callers compatible, including checkout and
+  // version restore. New callers pass named options to the same transaction.
+  return commitSite(uid, content, revision, {
+    publishSlug, draftSlug, sample, personalized, restore, trial, checkoutVersion, rights,
+  });
+}
+
+type CommitOptions = {
+  publishSlug?: string;
+  draftSlug?: string;
+  sample?: string | null;
+  personalized?: boolean;
+  restore?: SavedVersion;
+  trial?: string;
+  checkoutVersion?: number;
+  rights?: string;
+  guide?: GuideState;
+  writeId?: string;
+  // Internal to start-site. Never accept an origin or baseline in a client PUT.
+  template?: { slug: string; industry?: string };
+};
+
+export async function commitSite(uid: string, content: SiteContent, revision: number, options: CommitOptions) {
+  const { publishSlug, draftSlug, personalized = false, restore, trial, checkoutVersion, rights, template, guide } = options;
+  const sample = template?.slug ?? options.sample;
   const { db } = admin();
   if(restore && publishSlug!==undefined) throw new AppError(400,"이전 버전은 초안으로만 복원할 수 있어요.");
   if (publishSlug !== undefined) {
@@ -62,17 +89,29 @@ export async function saveSite(uid: string, content: SiteContent, revision: numb
     for (const doc of retainedDocs) {
       if (required.has(doc.id) && doc.data()?.state !== "ready") throw new AppError(400, "사진 등록이 완료되지 않았어요. 사진을 다시 등록해주세요.");
     }
-    const until = publishSlug!==undefined ? await publishAccess(tx,uid,site,trial,checkoutVersion) : undefined;
+
     const now = new Date().toISOString();
     const updated: SiteRecord = { ...site, ownerId: uid, draft: content, draftSlug: publishSlug ?? site.slug ?? draftSlug ?? site.draftSlug ?? "", revision: lastRevision + 1, savedAt: now };
+    // Private receipt for this revision only. Never skip the transaction's
+    // revision check, even on a retry bearing the same identifier.
+    if (options.writeId && publishSlug === undefined) updated.lastDraftWrite = options.writeId;
+    else delete updated.lastDraftWrite;
+    if (sample !== undefined || restore) delete updated.guide;
+    if (guide) updated.guide = guideFor(content, guide);
     if (sample) {
       updated.sample = sample;
       updated.exampleOrigin = { slug:sample, images:imageIds(content), personalized };
+    }
+    if (template && updated.exampleOrigin) {
+      updated.exampleOrigin.baseline = content;
+      if (template.industry) updated.exampleOrigin.industry = template.industry;
+      updated.guide = newGuide();
     }
     if (sample===null) delete updated.exampleOrigin;
     if (restore) {
       delete updated.sample;
       delete updated.exampleOrigin;
+      if (restore.guide) updated.guide = restore.guide;
       if (restore.sample) updated.sample=restore.sample;
       if (restore.exampleOrigin) updated.exampleOrigin=restore.exampleOrigin;
     }
@@ -87,6 +126,17 @@ export async function saveSite(uid: string, content: SiteContent, revision: numb
       else delete updated.exampleOrigin;
     }
     if (sample===null || publishSlug!==undefined) delete updated.sample;
+    // Apply the same check for a direct publish and subscription checkout.
+    // Neither dismissing the editor nor switching modes bypasses it.
+    if (publishSlug !== undefined && usesGuideReview(updated)) {
+      const missing = missingDestinations(content);
+      if (missing.length) throw new AppError(400,"대표 버튼이 연결될 곳을 확인해 주세요.",missing);
+      const remaining = pendingExamples(remainingExamples(content, updated), updated.guide?.kept);
+      if (remaining.length) {
+        throw new AppError(400, "최종 확인에서 예시 정보와 사진 사용 권한을 확인해 주세요.");
+      }
+    }
+    const until = publishSlug!==undefined ? await publishAccess(tx,uid,site,trial,checkoutVersion) : undefined;
     // The public document is deliberately built field by field below.
     // Archive the old live content once when upgrading a pre-history record.
     if (publishSlug!==undefined && site.published && !site.versions?.some(v=>v.reason==="published")) {
@@ -137,6 +187,11 @@ export async function changeSchedule(uid:string, change:ScheduleChange):Promise<
     if (applyLive) {
       if (!live || !site.published) throw new AppError(400,"홈페이지를 먼저 공개해 주세요.");
       if (change.action==="save" && scheduleHidden(site)) throw new AppError(400,"편집기에서 일정 메뉴를 표시하고 홈페이지를 업데이트해 주세요.");
+      if (change.action === "save" && usesGuideReview(site)) {
+        const entries = pendingExamples(remainingExamples(next.draft, site), site.guide?.kept);
+        if (entries.some(item => item.path === "schedule." + id || item.path === "schedule." + id + ".url"))
+          throw new AppError(400, "편집기에서 예시 일정을 수정하거나 확인한 뒤 공개해 주세요.");
+      }
       const publicRef=db.doc(`publicSites/${site.slug}`);
       const current=await tx.get(publicRef);
       if (current.data()?.ownerId!==uid || !inPeriod(current.data() as PublicSite)) throw new AppError(409,"공개 상태가 바뀌었어요. 최신 일정을 불러와 주세요.");
