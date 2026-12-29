@@ -3,6 +3,7 @@ import {
   ArrowUp,
   ArrowDown,
   GripVertical,
+  ImagePlus,
   Ellipsis,
   Copy,
   Trash2,
@@ -322,6 +323,7 @@ export function CanvasTools({
   id,
   c,
   edit,
+  editCover,
   layout,
   add,
   move,
@@ -330,6 +332,7 @@ export function CanvasTools({
   id: SitePart;
   c: SiteContent;
   edit: () => void;
+  editCover: () => void;
   layout: () => void;
   add: () => void;
   move: (to: number) => void;
@@ -346,6 +349,12 @@ export function CanvasTools({
           <Pencil />
           <span>{title}</span> 편집
         </button>
+        {id === "hero" && (
+          <button type="button" disabled={disabled} onClick={editCover}
+            aria-label={c.hero ? "표지 사진 바꾸기" : "표지 사진 넣기"}>
+            <ImagePlus />사진
+          </button>
+        )}
         <button disabled={disabled} onClick={layout} aria-label={title + " 배치 바꾸기"}>
           <PanelsTopLeft />{id === "hero" || kindFor(c, id) in layouts ? "배치" : "배경"}
         </button>

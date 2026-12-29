@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
-import { inspectPhoto, photoSize, prepareImage } from "@/lib/image-client";
+import { canPrepareTogether, inspectPhoto, photoSize, prepareImage, prepareImageDetails } from "@/lib/image-client";
 import { ORIGINAL_BYTES, PHOTO_EDGE, UPLOAD_BYTES } from "@/lib/photo-limits";
 
 const fakeCameraPhoto = async () => {
@@ -16,6 +16,22 @@ describe("사진 최적화",()=>{
     expect(await inspectPhoto(boundary)).toMatchObject({width:80,height:120,heic:false});
     await expect(inspectPhoto(new File([boundary,"!"],"too-big.jpg"))).rejects.toThrow("30MB");
     await expect(inspectPhoto(new File([],"empty.png"))).rejects.toThrow("내용이 없는");
+  });
+  it("작은 파일 두세 장만 함께 준비하고 고해상도, 손상된 사진은 따로 읽는다", async()=>{
+    const small = await fakeCameraPhoto();
+    expect(await canPrepareTogether([small, small])).toBe(true);
+    expect(await canPrepareTogether([small, small, small])).toBe(true);
+    expect(await canPrepareTogether([small, small, small, small])).toBe(false);
+    expect(await canPrepareTogether([small, new File(["invalid"], "photo.jpg")])).toBe(false);
+    expect(await canPrepareTogether([small, new File([small, new Uint8Array(1_000_000)], "big.jpg")])).toBe(false);
+    const header = Uint8Array.from([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,...new Array(24).fill(0)]);
+    const view = new DataView(header.buffer);
+    view.setUint32(16,1800); view.setUint32(20,1200);
+    const medium = new File([header],"medium.png");
+    expect(await canPrepareTogether([medium, medium, medium])).toBe(false);
+    expect(await canPrepareTogether([medium, small, medium])).toBe(true);
+    view.setUint32(16,5000);
+    expect(await canPrepareTogether([new File([header],"large.png"), small])).toBe(false);
   });
   it("이름이나 MIME으로 위장한 SVG를 디코더에 전달하지 않는다",async()=>{
     await expect(inspectPhoto(new File(["<svg/>"],"camera.HEIC",{type:"image/heic"}))).rejects.toThrow("JPG");
@@ -42,7 +58,8 @@ describe("사진 최적화",()=>{
     }};
     vi.stubGlobal("createImageBitmap",vi.fn().mockResolvedValue(bitmap));
     vi.stubGlobal("document",{createElement:()=>canvas});
-    const blob=await prepareImage(await fakeCameraPhoto());
+    const { blob, width, height }=await prepareImageDetails(await fakeCameraPhoto());
+    expect({width,height}).toEqual(photoSize(bitmap.width, bitmap.height, Math.floor(PHOTO_EDGE*0.85)));
     expect(blob.size).toBe(UPLOAD_BYTES);
     expect(qualities).toEqual([0.94,0.9,0.86,0.82,0.94]);
     expect(context.drawImage.mock.calls.map(args=>args[0])).toEqual([bitmap,bitmap]);

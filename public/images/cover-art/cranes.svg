@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+<rect x="0" y="0" width="1200" height="900" rx="0" fill="#bdd8dc"/>
+<ellipse cx="822" cy="253" rx="139" ry="139" fill="#ffecb6"/>
+<path fill="#76a2a6" d="M0 722V490H156V402H334V611H457V465H546V566H691V332H863V551H983V433H1200V883H0Z"/>
+<rect x="0" y="740" width="1200" height="160" rx="0" fill="#385c65"/>
+<rect x="375" y="204" width="85" height="531" rx="0" fill="#203c42"/>
+<path fill="#cb8450" d="M383 232v69l68-69ZM452 238v70l-67 0Z"/><path fill="#cb8450" d="M383 315v69l68-69ZM452 321v70l-67 0Z"/><path fill="#cb8450" d="M383 398v69l68-69ZM452 404v70l-67 0Z"/><path fill="#cb8450" d="M383 481v69l68-69ZM452 487v70l-67 0Z"/><path fill="#cb8450" d="M383 564v69l68-69ZM452 570v70l-67 0Z"/><path fill="#cb8450" d="M383 647v69l68-69ZM452 653v70l-67 0Z"/>
+<path fill="none" stroke="#203c42" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" d="M187 214L418 109L979 219M418 111V231M857 221V489M902 221V487"/>
+<rect x="132" y="194" width="916" height="56" rx="0" fill="#ce6c3d"/>
+<path fill="#f5ae4e" d="M147 241l34-39 34 39Z"/><path fill="#f5ae4e" d="M221 241l34-39 34 39Z"/><path fill="#f5ae4e" d="M295 241l34-39 34 39Z"/><path fill="#f5ae4e" d="M369 241l34-39 34 39Z"/><path fill="#f5ae4e" d="M443 241l34-39 34 39Z"/><path fill="#f5ae4e" d="M517 241l34-39 34 39Z"/><path fill="#f5ae4e" d="M591 241l34-39 34 39Z"/><path fill="#f5ae4e" d="M665 241l34-39 34 39Z"/><path fill="#f5ae4e" d="M739 241l34-39 34 39Z"/><path fill="#f5ae4e" d="M813 241l34-39 34 39Z"/><path fill="#f5ae4e" d="M887 241l34-39 34 39Z"/><path fill="#f5ae4e" d="M961 241l34-39 34 39Z"/>
+<rect x="167" y="250" width="124" height="64" rx="0" fill="#42606c"/>
+<rect x="451" y="251" width="95" height="101" rx="4" fill="#dc8944"/>
+<rect x="475" y="267" width="58" height="64" rx="0" fill="#203c42"/>
+<rect x="841" y="467" width="76" height="39" rx="0" fill="#efac46"/>
+<path fill="none" stroke="#203c42" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" d="M879 508V536L775 591M879 536L969 588"/>
+<rect x="704" y="581" width="315" height="42" rx="0" fill="#994631"/>
+<rect x="23" y="583" width="615" height="26" rx="0" fill="#365159"/><rect x="232" y="571" width="21" height="169" rx="0" fill="#365159"/><rect x="23" y="664" width="615" height="26" rx="0" fill="#365159"/><rect x="331" y="571" width="21" height="169" rx="0" fill="#365159"/><rect x="23" y="745" width="615" height="26" rx="0" fill="#365159"/><rect x="430" y="571" width="21" height="169" rx="0" fill="#365159"/>
+</svg>

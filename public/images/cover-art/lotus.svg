@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+<rect x="0" y="0" width="1200" height="900" rx="0" fill="#f0c8af"/>
+<ellipse cx="609" cy="353" rx="228" ry="228" fill="#fff1bf"/>
+<path fill="#c38b7a" d="M0 454Q182 220 355 405T772 432Q1056 282 1200 348V667H0Z"/>
+<path fill="#8a9280" d="M0 548Q274 392 512 532T943 533Q1102 473 1200 525V690H0Z"/>
+<rect x="0" y="618" width="1200" height="288" rx="0" fill="#496d64"/>
+<rect x="180" y="667" width="300" height="6" rx="3" fill="#96af8b"/><rect x="110" y="709" width="359" height="6" rx="3" fill="#96af8b"/><rect x="180" y="751" width="418" height="6" rx="3" fill="#96af8b"/><rect x="110" y="793" width="477" height="6" rx="3" fill="#96af8b"/><rect x="180" y="835" width="536" height="6" rx="3" fill="#96af8b"/><rect x="110" y="877" width="595" height="6" rx="3" fill="#96af8b"/>
+<ellipse cx="600" cy="679" rx="367" ry="41" fill="#264e4a"/>
+<g transform="translate(600 651) rotate(0) scale(1)"><g transform="translate(0 0) rotate(-76) scale(0.88)"><path fill="#723b46" d="M0 0Q-189-175 0-405Q189-175 0 0Z"/><path fill="#aa5857" d="M0 0V-403Q189-175 0 0Z"/></g><g transform="translate(0 0) rotate(76) scale(0.903)"><path fill="#723b46" d="M0 0Q-189-175 0-405Q189-175 0 0Z"/><path fill="#aa5857" d="M0 0V-403Q189-175 0 0Z"/></g><g transform="translate(0 0) rotate(-47) scale(0.926)"><path fill="#b05155" d="M0 0Q-189-175 0-405Q189-175 0 0Z"/><path fill="#cf6a63" d="M0 0V-403Q189-175 0 0Z"/></g><g transform="translate(0 0) rotate(47) scale(0.9490000000000001)"><path fill="#b05155" d="M0 0Q-189-175 0-405Q189-175 0 0Z"/><path fill="#cf6a63" d="M0 0V-403Q189-175 0 0Z"/></g><g transform="translate(0 0) rotate(-24) scale(0.972)"><path fill="#d7796b" d="M0 0Q-189-175 0-405Q189-175 0 0Z"/><path fill="#ec9883" d="M0 0V-403Q189-175 0 0Z"/></g><g transform="translate(0 0) rotate(24) scale(0.995)"><path fill="#d7796b" d="M0 0Q-189-175 0-405Q189-175 0 0Z"/><path fill="#ec9883" d="M0 0V-403Q189-175 0 0Z"/></g><g transform="translate(0 0) rotate(0) scale(1.018)"><path fill="#fff0cb" d="M0 0Q-189-175 0-405Q189-175 0 0Z"/><path fill="#ffcd99" d="M0 0V-403Q189-175 0 0Z"/></g></g>
+<g transform="translate(775 211) rotate(0) scale(0.65)"><path fill="#fff5d9" d="M0-74Q6-6 63 0Q6 6 0 74Q-6 6-63 0Q-6-6 0-74Z"/></g>
+</svg>

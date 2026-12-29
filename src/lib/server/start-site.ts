@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { startWithPhotos, START_PHOTO_LIMIT } from "@/lib/photo-plan";
-import { startContent, starters } from "@/lib/starter";
+import { designExample, startContent } from "@/lib/starter";
 import { type Identity } from "@/lib/personalize";
 import { incompleteOffer } from "@/lib/start-brief";
 import { EXAMPLES } from "@/lib/examples";
@@ -21,9 +21,12 @@ export async function startSite(
   guided = false,
   photos: string[] = [],
 ) {
+  // A completed interview must never fall back to copying sample media
+  // or creating a blank draft if a stale client loses the chosen design.
+  if (identity?.preferences?.template && (!guided || !exampleSlug))
+    throw new AppError(400, "업종과 디자인을 다시 확인해 주세요.");
   const example = exampleSlug === null ? null :
-    (guided ? starters.find((row) => row.example.slug === exampleSlug)?.example : undefined)
-      ?? EXAMPLES.find((item) => item.slug === exampleSlug);
+    guided ? designExample(exampleSlug) : EXAMPLES.find((item) => item.slug === exampleSlug);
   if (example === undefined)
     throw new AppError(400, "선택한 예시를 찾지 못했어요. 다른 예시를 선택해주세요.");
   // A guided start has no side effects before saveSite, whose transaction

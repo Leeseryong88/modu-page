@@ -1,14 +1,14 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { starters, startContent } from "@/lib/starter";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { designExample, starters, startContent } from "@/lib/starter";
 import { EXAMPLES, type BusinessExample } from "@/lib/examples";
 import { Camera } from "lucide-react";
-import { readSession, forgetSession, type StartSession, type PhotoPreview } from "@/lib/start-photo";
+import { readSession, requestedDraft, consumeDraftRequest, forgetSession, type StartSession, type PhotoPreview } from "@/lib/start-photo";
 import { useRestoredPhotos } from "@/hooks/use-start-photos";
 import { startWithPhotos } from "@/lib/photo-plan";
-import { matchRecipe } from "@/lib/site-recipes";
-import { recommendedDesign } from "@/lib/start-brief";
+import { GuideButton } from "./guide-button";
+import { recipeFor, recommendedDesign } from "@/lib/start-brief";
 import { QuickStart } from "./quick-start";
 import type { SiteImage } from "@/lib/schema";
 import { api } from "@/lib/api-client";
@@ -35,10 +35,11 @@ export function SiteStarter({
   onContinue: (design?: Design) => void;
 }) {
   const [setup, setSetup] = useState(() => {
-    if (typeof window === "undefined" || !starters.some((item) => item.example.slug === exampleSlug))
+    if (typeof window === "undefined" || !designExample(exampleSlug))
       return null;
     return readSession(new URLSearchParams(window.location.search).get("setup"), site.ownerId);
   });
+  const [requested] = useState(() => !!setup && requestedDraft(setup.id, site.ownerId, exampleSlug));
   const [quick, setQuick] = useState(false);
   const [progress, setProgress] = useState("");
   const uploaded = useRef(new Map<string, SiteImage>());
@@ -46,19 +47,10 @@ export function SiteStarter({
   // The quick path already has the prepared blobs. Only restore the copy
   // from IndexedDB when resuming a session or returning from an error.
   const restored = useRestoredPhotos(creating ? null : setup);
-  const [selected, setSelected] = useState<BusinessExample | null>(() => {
-    if (
-      setup ||
-      (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("guided") === "1")
-    ) {
-      const starter = starters.find((s) => s.example.slug === exampleSlug);
-      if (starter) return starter.example;
-    }
-    return EXAMPLES.find((item) => item.slug === exampleSlug) ?? null;
-  });
+  const [selected, setSelected] = useState<BusinessExample | null>(() => designExample(exampleSlug) ?? null);
   const [lastDesign, rememberDesign] = useState(selected?.slug);
   const identity = setup?.identity;
-  const recipe = identity && matchRecipe(identity.specialty);
+  const recipe = identity && recipeFor(identity);
   function ownPreview(example: BusinessExample, useGuide: boolean) {
     const photos = restored.photos.map(({ id, width, height }) => ({ id, width, height }));
     const content = startWithPhotos(startContent(example, identity, useGuide), photos, identity?.preferences);
@@ -106,15 +98,15 @@ export function SiteStarter({
   }, [inline, showGallery, creating]);
   function prepared(id: string, slug: string, photos: PhotoPreview[]) {
     const session = readSession(id, site.ownerId);
-    const example = starters.find((item) => item.example.slug === slug);
+    const example = designExample(slug);
     if (!session || !example) throw Error("missing setup");
     rememberDesign(slug);
     setSetup(session);
     setQuick(false);
     setError("");
-    setSelected(example.example);
+    setSelected(example);
     window.history.replaceState(null, "", "/dashboard/editor?guided=1&example=" + slug + "&setup=" + id);
-    if (!replacing) void start(example.example, { session, photos });
+    if (!replacing) void start(example, { session, photos });
   }
   function preview(example: BusinessExample) {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -123,11 +115,12 @@ export function SiteStarter({
     setSelected(example);
   }
   async function start(example: BusinessExample | null, quickDraft?: { session: StartSession; photos: PhotoPreview[] }) {
-    if (pending.current || restored.loading || (example && restored.error)) return;
+    if (pending.current || (!quickDraft && (restored.loading || (example && restored.error)))) return;
     // Direct creation is only for a new, empty account. Existing drafts must
     // always go through the compare or replace confirmation below.
     if (quickDraft && replacing) return;
     const session = quickDraft?.session ?? setup;
+    if (example && !session) return;
     const selection = quickDraft?.photos ?? restored.photos;
     pending.current = true;
     setCreating(!!quickDraft);
@@ -172,7 +165,7 @@ export function SiteStarter({
       });
       if (session) void forgetSession(session.id);
       window.history.replaceState(null, "", "/dashboard/editor");
-      onStarted(next, session ? undefined : example?.content.name);
+      onStarted(next);
       window.scrollTo({ top: 0, behavior: "instant" });
     } catch (e) {
       setError((e as Error).message);
@@ -183,21 +176,21 @@ export function SiteStarter({
       setBusy(false);
     }
   }
+  const startConfirmed = useEffectEvent(() => {
+    if (!setup || !selected || !consumeDraftRequest(setup.id, site.ownerId, selected.slug)) return;
+    if (replacing || restored.error || site.slug || site.published) return;
+    void start(selected, { session: setup, photos: restored.photos });
+  });
+  useEffect(() => {
+    if (requested && !restored.loading) startConfirmed();
+  }, [requested, restored.loading]);
   const replacementNotice = replacing
     ? `‘${site.draft.name || "내 홈페이지"}’의 글과 사진을 그대로 두고 디자인을 확인할 수 있어요.`
     : restored.photos.length
       ? "내 사진 " + restored.photos.length + "장을 보관함에 올리고 비공개 초안을 만들어요."
-      : identity
-        ? "비공개로 시작해요. 글과 사진, 디자인은 편집기에서 바꿀 수 있어요."
-        : (
-          <>
-            <span className="starter-notice-full">
-              예시의 글과 사진, 디자인을 비공개로 복사해요. 공개 전 이름·경력·수치·후기·일정을 내 정보로 바꿔주세요.
-            </span>
-            <span className="starter-notice-short">비공개 초안이에요. 예시는 바꿔 주세요.</span>
-          </>
-        );
-  if (creating) {
+      : "비공개로 시작해요. 글과 사진, 디자인은 편집기에서 바꿀 수 있어요.";
+  if (creating || (requested && !replacing && !site.slug && !site.published && !error && !restored.error &&
+    setup && requestedDraft(setup.id, site.ownerId, selected?.slug))) {
     return (
       <main className="starter-wait" id="main">
         <div role="status" aria-live="polite" aria-atomic="true">
@@ -235,7 +228,12 @@ export function SiteStarter({
               ? recipe.examples
               : "이름만 적어도 시작할 수 있어요. 업종을 더하면 어울리는 디자인을 추천해요."}
           </p>
-          <button
+          {identity?.preferences?.template && lastDesign ? (
+            <GuideButton className="start-custom" source={lastDesign} mode="example" initialIdentity={identity}
+              initialPhotos={restored.photos} onPrepared={prepared} createDraft={!replacing} disabled={busy || restored.loading}>
+              작성한 내용 다시 보기
+            </GuideButton>
+          ) : <button
             type="button"
             className="start-custom"
             disabled={busy || restored.loading}
@@ -246,7 +244,7 @@ export function SiteStarter({
           >
             <Camera size={19} />
             {setup ? "사진과 소개 다시 고르기" : "이름과 업종으로 시작하기"}
-          </button>
+          </button>}
           {restored.loading && <p role="status">선택한 사진을 준비하고 있어요…</p>}
           {restored.error && (
             <p role="alert" className="field-error">
@@ -337,7 +335,8 @@ export function SiteStarter({
         onClose={() => setSelected(null)}
         opener={opener}
         busy={busy}
-        footer={
+        startProps={{ onPrepared: prepared, createDraft: !replacing }}
+        footer={!identity && !replacing ? undefined : (
           <div className="starter-preview-action">
             <div>
               <strong className={replacing ? undefined : "starter-intro-title"}>
@@ -365,24 +364,31 @@ export function SiteStarter({
                 >
                   {selectedDesign ? "내 내용으로 디자인 보기" : "기존 초안 이어서 편집"}
                 </Button>
-                <Button variant="outline" disabled={busy} onClick={confirmReplacement}>
-                  {identity ? "새 정보로 다시 시작" : "예시로 다시 시작"}
-                </Button>
+                {identity ? (
+                  <Button variant="outline" disabled={busy} onClick={confirmReplacement}>새 정보로 다시 시작</Button>
+                ) : selected && <>
+                  <GuideButton className="button button-outline" mode="example" source={selected.slug} onPrepared={prepared} disabled={busy} />
+                  <GuideButton className="button button-outline" mode="industry" source={selected.slug} onPrepared={prepared} disabled={busy} />
+                </>}
               </div>
             ) : (
-              <Button onClick={() => selected && void start(selected)} disabled={busy}>
-                {busy
-                  ? progress || "사진과 내용을 가져오고 있어요…"
-                  : identity
-                    ? "내 초안 만들기"
-                    : "이 예시로 시작하기"}
-              </Button>
+              <div className="starter-choices">
+                {identity?.preferences?.template && selected && (
+                  <GuideButton className="button button-outline" mode="example" source={selected.slug}
+                    initialIdentity={identity} initialGuide={setup?.guide} initialPhotos={restored.photos} onPrepared={prepared} createDraft disabled={busy}>
+                    답변 수정
+                  </GuideButton>
+                )}
+                <Button onClick={() => selected && void start(selected)} disabled={busy}>
+                  {busy ? progress || "사진과 내용을 가져오고 있어요…" : "내 초안 만들기"}
+                </Button>
+              </div>
             )}
             <span className="sr-only" role="status">
               {busy ? progress || "새 초안을 만들고 있어요." : ""}
             </span>
           </div>
-        }
+        )}
       />
       <Dialog
         open={confirmReplace}

@@ -128,23 +128,29 @@ try {
         if (i < 3) assert.equal(w, [1280, 768, 390][i]);
         else assert.equal(await dialog.getAttribute("data-full"), "true");
       }
-      await p.locator(".example-try").click();
-      const quick = p.locator(".quick-dialog");
-      await quick.waitFor();
-      assert.equal(await quick.locator(".start-live .pc-bloom").count(), 1);
+      await dialog.locator('[data-guide="industry"]').click();
+      const guide = p.locator(".creation-guide");
+      await guide.getByLabel("직업 또는 업종 검색").fill("꽃집");
+      await guide.locator('[data-template="꽃집"]').click();
+      await guide.locator("input[name=name]").fill("오후의 정원");
+      assert.equal(await guide.locator(".cg-stage .pc-bloom").count(), 1);
       let uploads = 0;
       p.on("request", (r) => {
         if (r.method() === "POST" && r.url().includes("/api/media")) uploads++;
       });
-      await quick.locator("input[type=file]").setInputFiles("public/images/examples/cafe.webp");
-      await quick.locator(".start-thumbs img").first().waitFor();
-      await quick.locator(".start-live").click();
-      await dialog.locator(".pc-live.pc-bloom").waitFor();
+      await guide.locator(".cg-continue").click();
+      await guide.locator("input[type=file]").setInputFiles("public/images/examples/cafe.webp");
+      await guide.locator(".cg-pictures img").first().waitFor();
+      await guide.locator("[data-expand]").click();
+      const expanded=dialog.filter({has:p.locator(".cg-close-preview")});
+      await expanded.locator(".pc-live.pc-bloom").waitFor();
       assert.equal(uploads, 0);
+      await expanded.locator(".cg-close-preview").click();
+      assert.equal(await guide.locator(".cg-pictures img").count(), 1);
+      await guide.locator(".dialog-close").click();
+      await guide.waitFor({ state: "detached" });
       await dialog.locator(".dialog-close").click();
-      assert.equal(await quick.locator(".start-thumbs img").count(), 1);
-      await quick.locator(".dialog-close").first().click();
-      await quick.waitFor({ state: "detached" });
+      await dialog.waitFor({state:"detached"});
       checks.push("phone, tablet, desktop, full, own photo preview without upload");
     }
     for (const slug of items) {

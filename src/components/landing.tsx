@@ -6,7 +6,7 @@ import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, Plus } 
 import type { BusinessExample } from "@/lib/examples";
 import { starters } from "@/lib/starter";
 import { studioDesigns as designs } from "@/lib/site-structure";
-import { exampleEditorHref } from "@/lib/start-path";
+import { GuideButton } from "./guide-button";
 import { SiteHeader } from "./site-header";
 import { ExamplePreviewDialog, type ExampleItem } from "./example-preview-dialog";
 import { CompanyFooter } from "./company-footer";
@@ -19,7 +19,7 @@ import "./showcase-home.css";
 const faq = [
   [
     "웹사이트를 만들어 본 적이 없어도 되나요?",
-    "네. ‘내 사진으로 미리보기’를 눌러 사진과 이름을 넣어 보세요. 로그인 전에 내 사진으로 여덟 가지 디자인을 비교할 수 있어요. 편집기에서는 바꾸고 싶은 글이나 사진을 누르면 돼요.",
+    "네. 예시를 열어 ‘이 예시로 시작하기’나 ‘내 업종으로 시작하기’를 눌러 보세요. 이름부터 하나씩 안내하고, 입력한 내용이 홈페이지에 어떻게 보이는지 바로 확인할 수 있어요.",
   ],
   [
     "어떤 내용을 담을 수 있나요?",
@@ -60,8 +60,8 @@ const faq = [
 ];
 const steps = [
   [
-    "내 사진으로 디자인 고르기",
-    "사진과 이름으로 여덟 가지 표지를 비교하세요. 업종을 입력하면 어울리는 디자인과 구성도 추천해 드려요.",
+    "예시나 내 업종으로 시작하기",
+    "마음에 드는 예시를 고르거나 직업을 선택하세요. 질문에 답할 때마다 내 정보가 담긴 사이트로 바뀌어요.",
   ],
   [
     "바꾸고 싶은 곳 누르기",
@@ -204,7 +204,6 @@ export function Landing() {
               key={active.slug}
               example={active}
               show={(button, item) => show(active, button, item)}
-              start={start}
             />
             <button className="mp-prev" aria-label="이전 표지" onClick={() => move(-1)}>
               <ChevronLeft />
@@ -249,9 +248,9 @@ export function Landing() {
             <button onClick={() => show(active)} aria-live="polite">
               {active.category} 전체 보기 <ArrowUpRight size={17} />
             </button>
-            <Link href={exampleEditorHref(active.slug, true)}>
+            <GuideButton source={active.slug} mode="example">
               이 예시로 시작하기 <ArrowRight size={16} />
-            </Link>
+            </GuideButton>
           </div>
         </section>
 
@@ -318,12 +317,10 @@ export function Landing() {
       </main>
       <CompanyFooter />
       <ExamplePreviewDialog
-        guided
         example={preview?.site ?? null}
         initialItem={preview?.item}
         onClose={() => setPreview(null)}
         opener={opener}
-        onTry={start}
       />
       {quick && <QuickStart initial={index} close={() => setQuick(false)} />}
     </div>

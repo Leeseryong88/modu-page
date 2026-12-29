@@ -1,13 +1,13 @@
 import { useState, type KeyboardEvent, type MouseEvent } from "react";
-import { ArrowRight, ArrowUpRight, Camera, ChevronRight, Maximize2 } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronRight, Maximize2 } from "lucide-react";
 import type { BusinessExample } from "@/lib/examples";
 import type { ExampleItem } from "./example-preview-dialog";
+import { GuideButton } from "./guide-button";
 import { initialsFor } from "./profile-cover";
 
 type Props = {
   example: BusinessExample;
   show: (button: HTMLButtonElement, item?: ExampleItem) => void;
-  start: () => void;
 };
 
 // Short captions for the small home card only. The full example and a new
@@ -27,7 +27,7 @@ const captions: Record<string, string> = {
 
 // A short, touchable excerpt. Source images, menu names, products and event
 // availability all come from the same document as the full example.
-export function MobileExample({ example, show, start }: Props) {
+export function MobileExample({ example, show }: Props) {
   const { content: c, imageSources, slug } = example;
   const [pick, setPick] = useState(0);
   const [course, setCourse] = useState(false);
@@ -201,11 +201,9 @@ export function MobileExample({ example, show, start }: Props) {
       </div>
       <div className="mx-try">
         <span>
-          예시 체험<small>사진은 이 기기에서만 보여요</small>
+          맞춤 안내<small>직업부터 골라 보세요</small>
         </span>
-        <button onClick={start}>
-          <Camera size={16} /> 내 사진으로 보기
-        </button>
+        <GuideButton source={example.slug} mode="industry" />
       </div>
     </div>
   );

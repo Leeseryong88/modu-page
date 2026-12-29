@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearProgress, clearStartData, readProgress, readSession, rememberSession, saveProgress } from "@/lib/start-photo";
+import { consumeDraftRequest, requestNewDraft, requestedDraft, clearProgress, clearStartData, interruptedGuide, readProgress, readSession, rememberSession, saveProgress } from "@/lib/start-photo";
 
 const identity = { name: "시험용 상호", specialty: "카페", tagline: "직접 입력" };
 const hour = 3_600_000;
@@ -45,6 +45,17 @@ describe("한 탭에서 시작하기", () => {
     expect(readSession(id, "owner")?.identity).toEqual(identity);
     expect(readSession(id, "other")).toBeNull();
   });
+  it("로그인을 취소하면 다시 이어 쓰고 로그인 후에는 같은 소유자만 확인한다", async () => {
+    const guide = { source: "cafe", design: "trainer", step: "review", mode: "industry" } as const;
+    const answer = { ...identity, preferences: { template: "헬스장" as const } };
+    const id = await rememberSession(answer, [], null, guide);
+    expect(interruptedGuide()).toMatchObject({ guide, id, identity: answer });
+    expect(readSession(id, "owner")).toMatchObject({ guide, id, identity: answer });
+    expect(interruptedGuide()).toBeNull();
+    expect(readSession(id, "other")).toBeNull();
+    await clearStartData("owner");
+    expect(readSession(id, "owner")).toBeNull();
+  });
   it("완료 직전의 보관본도 한 시간이 지난 뒤에는 불러오지 않는다", async () => {
     const id = await rememberSession(identity, [], "owner");
     vi.setSystemTime(3 * hour);
@@ -58,6 +69,35 @@ describe("한 탭에서 시작하기", () => {
     expect(readProgress("owner")).toBeNull();
     expect(readSession(id, "owner")).toBeNull();
     expect(values.size).toBe(0);
+  });
+  it("빠른 입력과 업종 안내는 별도 보관하며 미완성 연락처도 같은 탭에서는 이어 쓴다", async () => {
+    const position = { mode: "industry", source: "diver", design: "trainer", step: "visit" } as const;
+    const value = { ...identity, name: "", preferences: { phone: "010-", template: "헬스장" as const } };
+    await saveProgress("owner", identity, 1, []);
+    await saveProgress("owner", value, null, [], undefined, position);
+    expect(readProgress("owner", "guide")).toMatchObject({ identity: value, guide: position });
+    expect(readProgress("other", "guide")).toBeNull();
+    expect(readProgress("owner")?.identity).toEqual(identity);
+    clearProgress("owner");
+    expect(readProgress("owner", "guide")?.identity).toEqual(value);
+    await clearStartData("owner");
+    expect(readProgress("owner", "guide")).toBeNull();
+  });
+  it("같은 소유자·세션·디자인의 명시적 초안 생성은 한 번만 전달한다", async () => {
+    const id = await rememberSession(identity, [], "owner");
+    expect(requestedDraft(id, "owner", "chef")).toBe(false);
+    requestNewDraft(id, "owner", "chef");
+    expect(requestedDraft(id, "other", "chef")).toBe(false);
+    expect(requestedDraft(id, "owner", "trainer")).toBe(false);
+    expect(requestedDraft("another", "owner", "chef")).toBe(false);
+    expect(consumeDraftRequest(id, "owner", "chef")).toBe(true);
+    expect(consumeDraftRequest(id, "owner", "chef")).toBe(false);
+    requestNewDraft(id, "owner", "chef");
+    vi.advanceTimersByTime(61_000);
+    expect(requestedDraft(id, "owner", "chef")).toBe(false);
+    requestNewDraft(id, "owner", "chef");
+    await clearStartData("owner");
+    expect(requestedDraft(id, "owner", "chef")).toBe(false);
   });
   it("손상되거나 알 수 없는 임시 선택은 사용하지 않는다", () => {
     const id = crypto.randomUUID();

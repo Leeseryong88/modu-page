@@ -20,6 +20,7 @@ export function useStartPhotos(initial: PhotoPreview[] = [], initialCover?: stri
   const all = useRef(new Set<string>());
   const active = useRef(false);
   const processing = useRef(false);
+  const beforeEdit = useRef<{ photos: PhotoPreview[]; selected: string } | null>(null);
   useEffect(() => {
     const urls = all.current;
     active.current = true;
@@ -39,20 +40,27 @@ export function useStartPhotos(initial: PhotoPreview[] = [], initialCover?: stri
       errors.push("처음에는 " + START_PHOTO_LIMIT + "장까지 골라주세요. 편집기에서 더 넣을 수 있어요.");
     fail("");
     try {
-      for (const [i, file] of picked.entries()) {
+      setReading("사진 준비 중");
+      const together = picked.length > 1 && picked.length <= 3 &&
+        await import("@/lib/image-client").then(m => m.canPrepareTogether(picked)).catch(() => false);
+      const count = together ? picked.length : 1;
+      for (let i = 0; i < picked.length; i += count) {
         if (!active.current) return;
-        setReading("사진 준비 중 " + (i + 1) + " / " + picked.length);
-        try {
-          const item = await preparePreview(file);
-          if (!active.current) {
-            URL.revokeObjectURL(item.src);
-            return;
+        setReading("사진 준비 중 " + (i + count) + " / " + picked.length);
+        const results = await Promise.allSettled(picked.slice(i, i + count).map(preparePreview));
+        const ready: PhotoPreview[] = [];
+        // Keep input order even when the last picture finishes first.
+        for (const result of results) {
+          if (result.status === "rejected") {
+            errors.push(result.reason instanceof Error ? result.reason.message : "사진을 읽지 못했어요.");
+          } else if (active.current) {
+            all.current.add(result.value.src);
+            ready.push(result.value);
+          } else {
+            URL.revokeObjectURL(result.value.src);
           }
-          all.current.add(item.src);
-          setPhotos((old) => [...old, item]);
-        } catch (error) {
-          errors.push((error as Error).message);
         }
+        if (ready.length) setPhotos(old => [...old, ...ready]);
       }
     } finally {
       processing.current = false;
@@ -62,16 +70,37 @@ export function useStartPhotos(initial: PhotoPreview[] = [], initialCover?: stri
       }
     }
   }
+  function release(item: PhotoPreview) {
+    // Borrowed previews are released by the component that created them.
+    if (all.current.delete(item.src)) URL.revokeObjectURL(item.src);
+  }
   function remove(item: PhotoPreview) {
     setPhotos((old) => old.filter((i) => i.id !== item.id));
     if (item.id === selected) select("");
-    if (all.current.delete(item.src)) URL.revokeObjectURL(item.src);
+    if (!beforeEdit.current?.photos.includes(item)) release(item);
+    fail("");
+  }
+  function beginPhotoEdit() {
+    beforeEdit.current = { photos, selected };
+  }
+  function endPhotoEdit(keep: boolean) {
+    const previous = beforeEdit.current;
+    if (!previous) return;
+    beforeEdit.current = null;
+    const removed = keep ? previous.photos.filter(p => !photos.includes(p)) : photos.filter(p => !previous.photos.includes(p));
+    removed.forEach(release);
+    if (!keep) {
+      setPhotos(previous.photos);
+      select(previous.selected);
+    }
     fail("");
   }
   return {
     photos,
     reading,
     photoError,
+    beginPhotoEdit,
+    endPhotoEdit,
     add,
     remove,
     cover,

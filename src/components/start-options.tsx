@@ -135,26 +135,3 @@ export function StartOptions({ value = {}, change, serviceLabel, gallery, about,
     </details>
   );
 }
-
-export function QuestionGuide({ step, disabled, change }: {
-  step: number;
-  disabled: boolean;
-  change: (step: number | null) => void;
-}) {
-  return (
-    <div className="start-guide">
-      <span role="status" aria-live="polite">
-        {step + 1} / 3 · {["어떤 이름을 보여 줄까요?", "어떤 일을 하시나요?", "처음 온 분께 어떤 말을 전할까요?"][step]}
-      </span>
-      <p>{[
-        "상호나 이름을 적어 주세요. 나중에 바꿀 수 있어요.",
-        "업종에 따라 디자인과 메뉴를 추천해요. 비워 두어도 괜찮아요.",
-        "한 줄 소개는 나중에 직접 쓸 수 있어요. 사진과 세부 정보도 선택 사항이에요.",
-      ][step]}</p>
-      <div>
-        {step > 0 && <button type="button" disabled={disabled} onClick={() => change(step - 1)}>이전 질문</button>}
-        <button type="button" disabled={disabled} onClick={() => change(null)}>한 번에 입력하기</button>
-      </div>
-    </div>
-  );
-}

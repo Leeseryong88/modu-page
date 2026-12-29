@@ -82,7 +82,26 @@ function encode(canvas: HTMLCanvasElement, type: string, quality: number) {
   ));
 }
 
+// Keep large originals and HEIF conversions sequential on small devices.
+// Reading the headers first avoids decoding several compressed camera shots
+// at once merely because their file sizes happen to be small.
+export async function canPrepareTogether(files: File[]) {
+  if (files.length < 2 || files.length > 3 || files.some(file => file.size > 1_000_000)) return false;
+  try {
+    const headers = await Promise.all(files.map(inspectPhoto));
+    return headers.every(h => !h.heic && h.width * h.height <= 2_500_000)
+      && headers.reduce((sum, h) => sum + h.width * h.height, 0) <= 6_000_000;
+  } catch {
+    // Let the sequential path give a separate error for each failed photo.
+    return false;
+  }
+}
+
 export async function prepareImage(file: File, report: Progress = () => {}) {
+  return (await prepareImageDetails(file, report)).blob;
+}
+
+export async function prepareImageDetails(file: File, report: Progress = () => {}) {
   const bitmap = await decodePhoto(file, report);
   const canvas = document.createElement("canvas");
   try {
@@ -109,7 +128,7 @@ export async function prepareImage(file: File, report: Progress = () => {}) {
           type = cameraPhoto ? "image/jpeg" : "image/png";
           if (cameraPhoto && blob.size > UPLOAD_BYTES) blob = await encode(canvas, type, quality);
         }
-        if (blob.size <= UPLOAD_BYTES) return blob;
+        if (blob.size <= UPLOAD_BYTES) return { blob, ...size };
         if (blob.type === "image/png") break;
       }
       if (edge <= 960) throw new Error("사진 최적화에 실패했어요. 다른 사진을 선택해 주세요.");

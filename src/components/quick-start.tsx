@@ -8,7 +8,9 @@ import { matchRecipe, recipes, suggestedSpecialty } from "@/lib/site-recipes";
 import { START_PHOTO_LIMIT, startWithPhotos } from "@/lib/photo-plan";
 import { PHOTO_ACCEPT } from "@/lib/photo-limits";
 import { incompleteOffer, moods, parseStartBrief, recommendedDesign } from "@/lib/start-brief";
-import { BriefEntry, QuestionGuide, StartOptions } from "./start-options";
+import { GuideButton } from "./guide-button";
+import { useStartKeyboard } from "@/hooks/use-start-keyboard";
+import { BriefEntry, StartOptions } from "./start-options";
 import { ExamplePreviewDialog } from "./example-preview-dialog";
 import { clearProgress, readProgress, rememberSession, saveProgress, type PhotoPreview, type StartProgress } from "@/lib/start-photo";
 import { useRestoredPhotos, useStartPhotos } from "@/hooks/use-start-photos";
@@ -71,7 +73,6 @@ function StartForm({ initial, close, initialIdentity, initialPhotos, onPrepared,
   const suggestion = mood && mood !== "auto" ? moods[mood].title + " 분위기" : recipe?.title;
   const design = recommendedDesign(identity);
   const recommended = starters.findIndex((s) => s.design.id === design);
-  const [guide, setGuide] = useState<number | null>(null);
   const [beforeFill, rememberFill] = useState<Identity | null>(null);
   function fillBrief(value: Identity) {
     rememberFill(identity);
@@ -101,59 +102,7 @@ function StartForm({ initial, close, initialIdentity, initialPhotos, onPrepared,
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
-  useLayoutEffect(() => {
-    if (guide !== null) {
-      const key = ["name", "specialty", "tagline"][guide];
-      formRef.current?.querySelector<HTMLInputElement>("input[name=" + key + "]")?.focus();
-    }
-  }, [guide]);
-  useLayoutEffect(() => {
-    const viewport = window.visualViewport;
-    const dialog = formRef.current?.closest<HTMLElement>(".quick-dialog");
-    if (!viewport || !dialog) return;
-    let frame = 0;
-    const fit = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const keyboard = viewport.scale === 1 && window.innerHeight - viewport.height > 100;
-        if (keyboard) {
-          dialog.style.setProperty("--start-height", Math.floor(viewport.height * 0.96) + "px");
-          dialog.style.setProperty("--start-center", (viewport.offsetTop + viewport.height / 2) + "px");
-        } else {
-          dialog.style.removeProperty("--start-height");
-          dialog.style.removeProperty("--start-center");
-        }
-        const field = document.activeElement;
-        if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement ||
-            field instanceof HTMLSelectElement) || !dialog.contains(field)) return;
-        const box = field.getBoundingClientRect();
-        const actions = dialog.querySelector(".start-next")?.getBoundingClientRect();
-        const panel = field.closest(".start-fields")?.getBoundingClientRect();
-        const top = Math.max(viewport.offsetTop, panel?.top ?? 0);
-        let bottom = Math.min(viewport.offsetTop + viewport.height, panel?.bottom ?? Infinity);
-        if (actions && actions.left < box.right && actions.right > box.left) bottom = Math.min(bottom, actions.top);
-        if (box.top < top || box.bottom > bottom) {
-          // A sticky footer is invisible to the browser's native focus scroll.
-          // Keep the field clear of both the keyboard and the action buttons.
-          field.scrollIntoView({ block: "center", behavior: "instant" });
-          const after = field.getBoundingClientRect();
-          if (inline && (after.bottom > viewport.offsetTop + viewport.height || after.top < viewport.offsetTop))
-            window.scrollBy({ top: after.top - viewport.offsetTop - 28, behavior: "instant" });
-        }
-      });
-    };
-    dialog.addEventListener("focusin", fit);
-    window.addEventListener("resize", fit);
-    viewport.addEventListener("resize", fit);
-    viewport.addEventListener("scroll", fit);
-    return () => {
-      cancelAnimationFrame(frame);
-      dialog.removeEventListener("focusin", fit);
-      window.removeEventListener("resize", fit);
-      viewport.removeEventListener("resize", fit);
-      viewport.removeEventListener("scroll", fit);
-    };
-  }, [inline]);
+  useStartKeyboard(formRef, !!inline);
   const files = useRef<HTMLInputElement>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
   const [full, setFull] = useState(false);
@@ -221,7 +170,6 @@ function StartForm({ initial, close, initialIdentity, initialPhotos, onPrepared,
       return;
     }
     if (incompleteOffer(parsed.data)) {
-      setGuide(null);
       setError("가격이나 설명을 적은 항목의 이름도 입력해 주세요.");
       const panel = formRef.current?.querySelector<HTMLDetailsElement>(".start-options");
       if (panel) panel.open = true;
@@ -261,16 +209,6 @@ function StartForm({ initial, close, initialIdentity, initialPhotos, onPrepared,
           ref={formRef}
           onSubmit={(event) => {
             event.preventDefault();
-            if (guide !== null && guide < 2) {
-              if (!identity.name.trim()) {
-                setError("이름 또는 상호를 입력해 주세요.");
-                formRef.current?.querySelector<HTMLInputElement>("input[name=name]")?.focus();
-                return;
-              }
-              setError("");
-              setGuide(guide + 1);
-              return;
-            }
             void proceed();
           }}
           onDragOver={(e) => {
@@ -307,7 +245,7 @@ function StartForm({ initial, close, initialIdentity, initialPhotos, onPrepared,
                 ))}
               </div>
             </div>
-            <div className="start-fields" data-question={guide ?? undefined}>
+            <div className="start-fields">
               <div className="start-title">
                 {inline ? <h1 id="start-heading">{title}</h1> : <DialogTitle>{title}</DialogTitle>}
                 <button type="button" ref={previewButton} onClick={() => setFull(true)} disabled={locked}>
@@ -315,7 +253,7 @@ function StartForm({ initial, close, initialIdentity, initialPhotos, onPrepared,
                 </button>
               </div>
               {inline ? <p id="start-help">{help}</p> : <DialogDescription>{help}</DialogDescription>}
-              {progress && guide === null && (
+              {progress && (
                 <div className="start-resumed">
                   <span role="status">이 탭에서 작성하던 내용을 불러왔어요.</span>
                   <button type="button" disabled={locked} onClick={() => {
@@ -325,14 +263,11 @@ function StartForm({ initial, close, initialIdentity, initialPhotos, onPrepared,
               )}
               {restoreError && <p className="field-error" role="alert">임시 사진을 불러오지 못했어요. 다시 선택해 주세요.</p>}
               {storageIssue && <p className="field-error" role="alert">이 탭에 임시 저장할 수 없어요. 창을 닫기 전에 초안을 만들어 주세요.</p>}
-              <div className="start-methods" hidden={guide !== null}>
+              <div className="start-methods">
                 <BriefEntry disabled={busy} update={fillBrief} />
-                <button type="button" disabled={locked} onClick={() => { setError(""); setGuide(0); }}>
-                  한 칸씩 안내받기
-                </button>
+                <GuideButton source={template.slug} mode="industry" initialIdentity={personal ? identity : undefined}
+                  initialPhotos={ordered} disabled={locked} createDraft={createDraft} onPrepared={onPrepared} />
               </div>
-              {guide !== null && <QuestionGuide step={guide} disabled={locked}
-                change={(step) => { setGuide(step); setError(""); }} />}
               {beforeFill && (
                 <div className="start-resumed">
                   <span role="status">문장을 나눴어요. 상호와 업종을 확인해 주세요.</span>
@@ -343,14 +278,14 @@ function StartForm({ initial, close, initialIdentity, initialPhotos, onPrepared,
                 </div>
               )}
               {(["name", "specialty", "tagline"] as const).map((key, i) => (
-                <label key={key} hidden={guide !== null && guide !== i}>
+                <label key={key}>
                   <span>
                     {["이름 또는 상호", "직업 또는 업종", "한 줄 소개"][i]}
                     {i > 0 && <small>선택</small>}
                   </span>
                   <input
                     name={key}
-                    enterKeyHint={i === 2 ? "done" : guide !== null ? "next" : "enter"}
+                    enterKeyHint={i === 2 ? "done" : "enter"}
                     required={i === 0}
                     maxLength={[30, 60, 80][i]}
                     value={identity[key]}
@@ -385,7 +320,7 @@ function StartForm({ initial, close, initialIdentity, initialPhotos, onPrepared,
                   )}
                 </label>
               ))}
-              {correction && (guide === null || guide === 1) && (
+              {correction && (
                 <div className="start-resumed start-spelling" role="status">
                   <span>업종 표기를 확인해 주세요.</span>
                   <button type="button" disabled={busy} onClick={() => {
@@ -394,7 +329,7 @@ function StartForm({ initial, close, initialIdentity, initialPhotos, onPrepared,
                   }}>‘{correction}’ 적용</button>
                 </div>
               )}
-              {(guide === null || guide === 0) && identity.name.length > 15 && !/\s/.test(identity.name) && (
+              {identity.name.length > 15 && !/\s/.test(identity.name) && (
                 <p className="start-local">긴 이름은 단어 사이를 띄우면 휴대폰에서 읽기 편해요.</p>
               )}
               <button
@@ -482,7 +417,7 @@ function StartForm({ initial, close, initialIdentity, initialPhotos, onPrepared,
               </div>
             )}
             <button className="mp-cta" type="submit" disabled={locked}>
-              {busy ? "준비 중…" : guide === 0 ? "다음 · 업종" : guide === 1 ? "다음 · 한 줄 소개" : createDraft ? "비공개 초안 만들기" : "편집기로 이어가기"}
+              {busy ? "준비 중…" : createDraft ? "비공개 초안 만들기" : "편집기로 이어가기"}
               <ArrowRight size={19} />
             </button>
             {onPrepared ? (

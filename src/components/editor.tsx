@@ -261,6 +261,17 @@ function EditorWorkspace({
     writing.close();
     showLayout(undefined);
   }
+  function openPhoto(part: SitePart, target: ImageTarget) {
+    if (preview || candidate || sharing || locked) return;
+    finishEditing();
+    setCurrent(part);
+    setSolo(undefined);
+    setArranging(false);
+    setSidebarTab("images");
+    setSidebarOpen(true);
+    setPicking({ target, label: target === "hero" ? "대표 사진" : "사진", quick: true });
+    setNotice("");
+  }
   function openLayout(part: SitePart) {
     if (locked || candidate) return;
     writing.close();
@@ -1054,15 +1065,8 @@ function EditorWorkspace({
               if (!image || !target || target === "logo") return writing.click(e);
               e.preventDefault();
               e.stopPropagation();
-              finishEditing();
               const part = image.closest<HTMLElement>("[data-part]")?.dataset.part as SitePart;
-              setCurrent(part || "hero");
-              setSolo(undefined);
-              setArranging(false);
-              setSidebarTab("images");
-              setSidebarOpen(true);
-              setPicking({ target, label: target === "hero" ? "대표 사진" : "사진", quick: true });
-              setNotice("");
+              openPhoto(part || "hero", target);
             }}
             aria-busy={busy}
             onDragOver={(event) => {
@@ -1134,6 +1138,7 @@ function EditorWorkspace({
                             c={content}
                             disabled={locked}
                             edit={() => edit(part)}
+                            editCover={() => openPhoto("hero", "hero")}
                             layout={() => openLayout(part)}
                             add={() => setAfter(part)}
                             move={(to) => {

@@ -583,7 +583,10 @@
 .guided-start .start-methods .start-brief { border-top: none; }
 .guided-start .start-methods .start-brief[open] { grid-column: 1 / -1; }
 .guided-start .start-methods .start-brief[open] + button { display: none; }
-.guided-start .start-methods > button, .guided-start .start-guide button {
+.guided-start .start-methods > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   min-height: 44px;
   font-size: 14px;
   font-weight: 600;
@@ -591,15 +594,8 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.guided-start .start-fields [hidden],
-.guided-start .start-fields[data-question="0"] > :is(.start-add-photo,.start-thumbs,.start-hint,.start-options,.start-recipe),
-.guided-start .start-fields[data-question="1"] > :is(.start-add-photo,.start-thumbs,.start-hint,.start-options) {
-  display: none;
-}
-.guided-start .start-guide { border-top: 1px solid #dddcd5; padding-top: 14px; word-break: keep-all; }
-.guided-start .start-guide > span { color: #214633; font-weight: 670; }
-.guided-start .start-guide > p { margin-top: 6px; font-size: 14px; line-height: 1.55; color: #51534c; }
-.guided-start .start-guide > div { display: flex; flex-wrap: wrap; gap: 14px; }
+.guided-start .start-fields [hidden] { display: none; }
 @media(max-width: 364px) {
+  .guided-start .start-methods svg { display: none; }
   .guided-start .start-methods > button, .guided-start .start-methods summary { font-size: 13px; }
 }

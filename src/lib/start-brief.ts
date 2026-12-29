@@ -1,6 +1,7 @@
-import { identitySchema, type Identity, type StartPreferences } from "./personalize";
+import { firstEvent, identitySchema, type Identity, type StartPreferences } from "./personalize";
 import { matchRecipe } from "./site-recipes";
 import type { SiteContent } from "./schema";
+import { labelFor, sectionsFor } from "./page-model";
 
 // Explicit boundaries only. Ambiguous prose stays editable and is never sent
 // to a provider. All three strings remain visible for owner review.
@@ -29,9 +30,14 @@ export const moods = {
   classic: { title: "차분한", design: "noir", typography: "serif", color: "brown" },
 } as const;
 
+export function recipeFor(identity: Identity) {
+  const template = identity.preferences?.template;
+  return template === "직접 입력" ? undefined : matchRecipe(template ?? identity.specialty);
+}
+
 export function recommendedDesign(identity: Identity) {
   const mood = identity.preferences?.mood;
-  return mood && mood !== "auto" ? moods[mood].design : matchRecipe(identity.specialty)?.design;
+  return mood && mood !== "auto" ? moods[mood].design : recipeFor(identity)?.design;
 }
 
 export function incompleteOffer(identity: Identity) {
@@ -55,9 +61,27 @@ export function applyPreferences(c: SiteContent, prefs?: StartPreferences) {
   }));
   const nav = c.navigation;
   if (!nav) return;
+  if (prefs.template) {
+    c.phone = prefs.phone?.trim() ?? "";
+    if (prefs.about?.trim()) c.about = prefs.about.trim();
+    const event = firstEvent(prefs.event);
+    c.schedule = event?.success ? [event.data] : [];
+    // Re-evaluate AFTER placing the photos too. A visual portfolio should
+    // lead with work, an event with its date, and a menu with the dishes.
+    const visible = sectionsFor(c, false);
+    const choice = prefs.priority;
+    const explicit = choice && choice !== "auto" && visible.includes(choice) ? choice : undefined;
+    if (explicit && explicit !== "contact")
+      nav.order = [explicit, ...nav.order.filter((id) => id !== explicit)];
+    const first = explicit && explicit !== "contact" ? explicit : visible.find((id) => id !== "contact");
+    const contact = { target: "contact" as const, label: nav.names.contact || "문의하기" };
+    const action = first && { target: first, label: labelFor(c, first) };
+    c.actions = !action ? [contact] : explicit === "contact" ? [contact, action] : [action, contact];
+    return;
+  }
   const priority = prefs.priority ?? "auto";
   const target = priority === "auto" ? (c.services.length ? "services" : undefined) : priority;
-  if (!target || (target === "about" && !c.about) || (target === "services" && !c.services.length)
+  if (!target || target === "schedule" || (target === "about" && !c.about) || (target === "services" && !c.services.length)
     || (target === "projects" && !c.projects.length)) return;
   if (target !== "contact") nav.order = [target, ...nav.order.filter((key) => key !== target)];
   const contact = { target: "contact" as const, label: nav.names.contact || "문의하기" };

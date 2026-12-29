@@ -18,6 +18,7 @@ import { coverSource, mediaUrl, responsiveSource } from "@/lib/media";
 import { DEFAULT_LAYOUT } from "@/lib/section-layouts";
 import { businessCopy, contactCopy } from "@/lib/business-copy";
 import { Highlights, Reviews, Questions } from "./site-extras";
+import { artSource } from "@/lib/cover-art";
 import { CoverActions, ProfileCover, hasProfileCover, initialsFor } from "./profile-cover";
 import { useSiteNavigation } from "./site-navigation";
 import {
@@ -726,7 +727,11 @@ export function BusinessTemplate({
                         )
                       )}
                     </div>
-                    <div className="business-hero-image" data-path="hero" data-picture="hero">
+                    <div className="business-hero-image" data-path="hero" data-picture="hero"
+                      data-art={!c.hero && c.textCover ? c.coverArt : undefined}>
+                      {!c.hero && c.textCover && c.coverArt && (
+                        <img alt="" src={artSource(c.coverArt)} width={1200} height={900} />
+                      )}
                       {c.hero && (
                         <img
                           src={imageSource(c.hero)}

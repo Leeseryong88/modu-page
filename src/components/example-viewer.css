@@ -89,7 +89,7 @@
   color: #636466;
   font-size: 14px;
 }
-.site-example-dialog .site-example-dialog-footer > a,
+.site-example-dialog .site-example-dialog-footer > .example-use,
 .site-example-dialog .site-example-dialog-footer > .example-try {
   display: inline-flex;
   align-items: center;
@@ -104,7 +104,7 @@
   background: #1c1c1c;
   color: white;
 }
-.site-example-dialog .site-example-dialog-footer:has(.example-try) > a {
+.site-example-dialog .site-example-dialog-footer:has(.example-try) > .example-use {
   color: #343434;
   background: #f1f1f1;
 }
@@ -146,7 +146,7 @@
   .site-example-dialog .site-example-dialog-footer:has(.example-try) > span {
     display: none;
   }
-  .site-example-dialog .site-example-dialog-footer > a,
+  .site-example-dialog .site-example-dialog-footer > .example-use,
   .site-example-dialog .site-example-dialog-footer > .example-try {
     flex: 1;
     font-size: 14px;

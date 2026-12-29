@@ -1,11 +1,12 @@
-import { identitySchema, type Identity } from "./personalize";
+import type { GuideMode, GuideStep } from "./industry-guides";
+import { identitySchema, progressSchema, type Identity } from "./personalize";
 import { type SiteImage } from "./schema";
 import { START_PHOTO_LIMIT } from "./photo-plan";
 
 export type LocalPhoto = Pick<SiteImage, "id" | "width" | "height"> & { blob: Blob };
 export type PhotoPreview = LocalPhoto & { src: string };
 type StoredPhoto = Omit<LocalPhoto, "blob"> & { bytes: ArrayBuffer; type: string };
-export type StartSession = { id: string; identity: Identity; photoCount: number };
+export type StartSession = { id: string; identity: Identity; photoCount: number; guide?: GuidePosition };
 const table = "photos";
 const databaseName = "modu-quick-preview";
 const expiresAfter = 60 * 60 * 1000;
@@ -59,13 +60,31 @@ export function readSession(id: string | null, owner: string | null): StartSessi
     if (raw.owner === null && owner) {
       sessionStorage.setItem(sessionKey(id), JSON.stringify({ ...raw, owner }));
     }
-    return { id, identity: parsed.data, photoCount: n };
+    return { id, identity: parsed.data, photoCount: n,
+      ...(parsed.data.preferences?.template && validPosition(raw.guide) && { guide: raw.guide }) };
   } catch {
     return null;
   }
 }
 
+// The final button of the guided form already confirms creation for a
+// signed-in owner. Only a same-document transition can carry this intent.
+// A reload, pasted URL or login always goes through review instead.
+let intent: { id: string; owner: string; slug: string; expires: number } | null = null;
+export function requestNewDraft(id: string, owner: string, slug: string) {
+  intent = { id, owner, slug, expires: Date.now() + 60_000 };
+}
+export function requestedDraft(id: string, owner: string, slug?: string) {
+  return !!intent && intent.id === id && intent.owner === owner && intent.slug === slug && intent.expires > Date.now();
+}
+export function consumeDraftRequest(id: string, owner: string, slug?: string) {
+  const matches = requestedDraft(id, owner, slug);
+  if (intent?.id === id) intent = null;
+  return matches;
+}
+
 export async function forgetSession(id: string) {
+  if (intent?.id === id) intent = null;
   if (!validKey(id)) return;
   let images = true;
   try {
@@ -83,6 +102,7 @@ export async function forgetSession(id: string) {
 
 export async function clearStartData(owner: string) {
   clearProgress(owner);
+  clearProgress(owner, "guide");
   try {
     const id = sessionStorage.getItem(last);
     if (validKey(id)) {
@@ -126,11 +146,36 @@ async function storePhotos(id: string, selection: PhotoPreview[], expires: numbe
     });
 }
 
-// An unfinished form has no server-side state. Keep one marker per tab,
-// require the same owner, and never put typed text or photo IDs into the URL.
-const pendingKey = "modu-start-in-progress";
-export type StartProgress = StartSession & { manual: number | null; coverId?: string; ids: string; expires: number };
-export function readProgress(owner: string | null): StartProgress | null {
+// An unfinished form has no server-side state. Keep the short form and
+// the guided interview in separate slots so opening one never erases the other.
+// Require the same owner, and never put typed text or photo IDs into the URL.
+type Slot = "quick" | "guide";
+export type GuidePosition = { mode: GuideMode; source: string; design: string; step: GuideStep };
+function validPosition(meta?: Partial<GuidePosition>): meta is GuidePosition {
+  return !!meta && (meta.mode === "industry" || meta.mode === "example") &&
+    typeof meta.source === "string" && typeof meta.design === "string" &&
+    /^[a-z0-9-]{1,60}$/.test(meta.source) && /^[a-z0-9-]{1,60}$/.test(meta.design) &&
+    !!meta.step && ["profile", "offers", "schedule", "photos", "visit", "review"].includes(meta.step);
+}
+
+// Back from sign-in: reuse the prepared photos, without another persistent
+// copy or a second anonymous link once an account has claimed the answers.
+export function interruptedGuide(): StartProgress | null {
+  try {
+    const item = readSession(sessionStorage.getItem(last), null);
+    if (!item?.guide) return null;
+    const { expires } = JSON.parse(sessionStorage.getItem(sessionKey(item.id))!);
+    return { ...item, expires, ids: "", manual: null };
+  } catch {
+    return null;
+  }
+}
+const keyFor = (slot: Slot) => slot === "quick" ? "modu-start-in-progress" : "modu-guide-in-progress";
+export type StartProgress = StartSession & {
+  manual: number | null; coverId?: string; ids: string; expires: number; guide?: GuidePosition;
+};
+export function readProgress(owner: string | null, slot: Slot = "quick"): StartProgress | null {
+  const pendingKey = keyFor(slot);
   try {
     const data = JSON.parse(sessionStorage.getItem(pendingKey) || "null");
     if (!data) return null;
@@ -144,10 +189,13 @@ export function readProgress(owner: string | null): StartProgress | null {
         data.photoCount < 0 || data.photoCount > START_PHOTO_LIMIT) return null;
     const name = data.identity?.name;
     if (typeof name !== "string" || name.length > 30) return null;
-    const parsed = identitySchema.safeParse({ ...data.identity, name: name.trim() || "-" });
+    const parsed = progressSchema.safeParse({ ...data.identity, name: name.trim() || "-" });
     if (!parsed.success) return null;
+    const meta = data.guide;
+    if (slot === "guide" && (!parsed.data.preferences?.template || !validPosition(meta))) return null;
     return {
       id: data.id, identity: { ...parsed.data, name }, photoCount: data.photoCount,
+      ...(slot === "guide" && { guide: meta }),
       ids: typeof data.ids === "string" ? data.ids : "", expires: data.expires,
       manual: Number.isInteger(data.manual) && data.manual >= 0 && data.manual < 8 ? data.manual : null,
       coverId: typeof data.coverId === "string" ? data.coverId : undefined,
@@ -157,11 +205,11 @@ export function readProgress(owner: string | null): StartProgress | null {
   }
 }
 
-export function clearProgress(owner: string | null) {
+export function clearProgress(owner: string | null, slot: Slot = "quick") {
   try {
-    const progress = readProgress(owner);
+    const progress = readProgress(owner, slot);
     if (!progress) return;
-    sessionStorage.removeItem(pendingKey);
+    sessionStorage.removeItem(keyFor(slot));
     if (progress.photoCount) void forgetSession(progress.id);
   } catch {
     // The user can still create a site if the temporary store is unavailable.
@@ -170,16 +218,18 @@ export function clearProgress(owner: string | null) {
 
 export async function saveProgress(
   owner: string | null, identity: Identity, manual: number | null, photos: PhotoPreview[], coverId?: string,
+  guide?: GuidePosition,
 ) {
-  const before = readProgress(owner);
+  const slot = guide ? "guide" : "quick";
+  const before = readProgress(owner, slot);
   const ids = photos.map((item) => item.id).join(",");
   // Update the expiry of photo bytes and their tab marker together. A
   // keystroke must not extend only the text while the photo set expires.
   const same = before && before.ids === ids && (!photos.length || before.expires - Date.now() > expiresAfter - 60_000);
   const id = same ? before.id : crypto.randomUUID();
   const expires = same && photos.length ? before.expires : Date.now() + expiresAfter;
-  sessionStorage.setItem(pendingKey, JSON.stringify({
-    owner, id, identity, manual, photoCount: photos.length, coverId, expires, ids,
+  sessionStorage.setItem(keyFor(slot), JSON.stringify({
+    owner, id, identity, manual, photoCount: photos.length, coverId, expires, ids, guide,
   }));
   if (same) return;
   if (before?.photoCount) void forgetSession(before.id);
@@ -187,17 +237,17 @@ export async function saveProgress(
     await storePhotos(id, photos, expires);
     // The user might have cleared the form or confirmed another selection
     // while the bytes were being written.
-    if (readProgress(owner)?.id !== id) void forgetSession(id);
+    if (readProgress(owner, slot)?.id !== id) void forgetSession(id);
   }
 }
 
-export async function rememberSession(identity: Identity, selection: PhotoPreview[], owner: string | null) {
+export async function rememberSession(identity: Identity, selection: PhotoPreview[], owner: string | null, guide?: GuidePosition) {
   const id = crypto.randomUUID();
   const previous = sessionStorage.getItem(last);
   const expires = Date.now() + expiresAfter;
   await storePhotos(id, selection, expires);
   try {
-    sessionStorage.setItem(sessionKey(id), JSON.stringify({ identity, owner, expires, photoCount: selection.length }));
+    sessionStorage.setItem(sessionKey(id), JSON.stringify({ identity, owner, expires, photoCount: selection.length, guide }));
     sessionStorage.setItem(last, id);
   } catch (error) {
     await forgetSession(id);
@@ -240,21 +290,8 @@ export function releaseSources(photos: PhotoPreview[]) {
   for (const item of photos) URL.revokeObjectURL(item.src);
 }
 export async function preparePreview(file: File): Promise<PhotoPreview> {
-  const { prepareImage } = await import("./image-client");
-  const blob = await prepareImage(file);
-  const img = new Image();
-  img.src = URL.createObjectURL(blob);
-  try {
-    await img.decode();
-    return {
-      id: crypto.randomUUID(),
-      width: img.naturalWidth,
-      height: img.naturalHeight,
-      blob,
-      src: img.src,
-    };
-  } catch {
-    URL.revokeObjectURL(img.src);
-    throw new Error("사진을 읽을 수 없어요. 다른 파일을 골라주세요.");
-  }
+  const { prepareImageDetails } = await import("./image-client");
+  // The final canvas size already accounts for rotation and downsampling.
+  const prepared = await prepareImageDetails(file);
+  return withSource({ id: crypto.randomUUID(), ...prepared });
 }

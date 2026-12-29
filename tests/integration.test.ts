@@ -113,6 +113,35 @@ describe("소유자만 열 수 있는 이전 버전",()=>{
   },30000);
 });
 describe("예시에서 내 홈페이지 시작하기", () => {
+  it("업종 답변에 선택한 디자인이 빠지면 예시 복사나 빈 초안 생성을 중단한다", async () => {
+    const owner = uid();
+    const identity = { name: "작은 찻집", specialty: "차와 다과", tagline: "",
+      preferences: { template: "카페" as const } };
+    await expect(startSite(owner, "chef", 0, false, identity, false)).rejects.toMatchObject({ status: 400 });
+    await expect(startSite(owner, null, 0, false, identity, true)).rejects.toMatchObject({ status: 400 });
+    expect((await getSite(owner)).revision).toBe(0);
+    expect((await admin().db.collection(`sites/${owner}/media`).get()).empty).toBe(true);
+  });
+  it("선택한 예시에서 내 업종으로 바꾸고 교체해도 공개본과 이전 내용이 유지된다", async () => {
+    const owner = uid();
+    const entry = { id: crypto.randomUUID(), title: "물레 체험", date: "2028-02-29", start: "10:00", place: "실습실" };
+    const identity = { name: "햇살 공방", specialty: "도예가", tagline: "손으로 빚어요",
+      preferences: { template: "공방" as const, event: entry, phone: "010-0000-0000", about: "나만의 접시를 만들어요." } };
+    const site = await startSite(owner, "chef", 0, false, identity, true);
+    expect(site.draft).toMatchObject({ name: identity.name, specialty: identity.specialty, layout: { top: "cinema" },
+      coverArt: "clay", phone: identity.preferences.phone, about: identity.preferences.about, schedule: [entry] });
+    expect(imageIds(site.draft)).toEqual([]);
+    expect(site.exampleOrigin).toBeFalsy();
+    const slug = "guide-" + crypto.randomUUID().slice(0,8);
+    const saved = await saveSite(owner, site.draft, site.revision, slug);
+    const other = { ...identity, name: "두 번째 작업실", preferences: { template: "영상 제작자" as const } };
+    await expect(startSite(owner, "lawyer", saved.revision, false, other, true)).rejects.toMatchObject({ status: 409 });
+    const next = await startSite(owner, "lawyer", saved.revision, true, other, true);
+    expect(next.draft).toMatchObject({ name: other.name, phone: "", schedule: [], coverArt: "movie" });
+    expect((await getPublicSite(slug))?.content).toEqual(site.draft);
+    expect((await readVersion(owner, next.versions![0].id)).draft).toEqual(site.draft);
+    await deleteSite(owner, next.revision);
+  });
   it("처음부터 시작한 빈 초안도 새로 접속하면 유지한다", async () => {
     const owner = uid(); const site = await startSite(owner, null, 0);
     expect(site.revision).toBe(1); expect(site.draft).toEqual(EMPTY_CONTENT);

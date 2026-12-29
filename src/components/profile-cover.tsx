@@ -137,7 +137,7 @@ export function ProfileCover({
     >
       <div className="pc-frame">
         {art && (
-          <div className="pc-visual pc-art" data-path="hero">
+          <div className="pc-visual pc-art" data-path="hero" data-picture={editing ? "hero" : undefined}>
             <img
               className="pc-image"
               src={artSource(art)}

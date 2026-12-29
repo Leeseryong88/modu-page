@@ -84,7 +84,7 @@
   font-size: 15px;
   min-height: 44px;
 }
-.mp .mp-caption > a {
+.mp .mp-caption > [data-guide="example"] {
   color: #454547;
   text-decoration: underline;
   text-underline-offset: 5px;

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+<rect x="0" y="0" width="1200" height="900" rx="0" fill="#a6d0c4"/>
+<ellipse cx="805" cy="263" rx="179" ry="179" fill="#fff1d6"/>
+<path fill="#76a289" d="M0 461Q334 271 538 458T1200 334V625H0Z"/>
+<rect x="0" y="586" width="1200" height="331" rx="0" fill="#eed6a4"/>
+<ellipse cx="646" cy="677" rx="459" ry="47" fill="#b59467"/>
+<rect x="187" y="222" width="575" height="382" rx="15" fill="#fff1d6"/>
+<rect x="188" y="514" width="572" height="80" rx="0" fill="#e9c592"/>
+<path fill="#2c7076" d="M752 308H906Q931 308 943 336L1015 490L1046 518V618H752Z"/>
+<path fill="#203c42" d="M792 345H908L971 475H792Z"/>
+<path fill="#638b93" d="M818 345H890L942 475H870Z"/>
+<rect x="788" y="499" width="45" height="12" rx="6" fill="#f9dfab"/>
+<rect x="1019" y="533" width="36" height="44" rx="6" fill="#efac46"/>
+<rect x="171" y="595" width="903" height="39" rx="11" fill="#203c42"/>
+<ellipse cx="358" cy="619" rx="83" ry="83" fill="#203c42"/><ellipse cx="358" cy="619" rx="44" ry="44" fill="#d5d6bf"/><ellipse cx="358" cy="619" rx="20" ry="20" fill="#729188"/><ellipse cx="888" cy="619" rx="83" ry="83" fill="#203c42"/><ellipse cx="888" cy="619" rx="44" ry="44" fill="#d5d6bf"/><ellipse cx="888" cy="619" rx="20" ry="20" fill="#729188"/>
+<path fill="#c66343" d="M405 335H529V293L641 379L529 469V427H361Z"/>
+<g transform="translate(442 729) rotate(0) scale(1.17)"><rect x="0" y="-194" width="191" height="194" rx="6" fill="#da914d"/><path fill="#a36436" d="M191-194L239-215V-26L191 0Z"/><path fill="#f6c27c" d="M0-194L56-215H239L191-194Z"/><rect x="71" y="-194" width="36" height="69" rx="0" fill="#ffdfa1"/><path fill="#ffedbf" d="M71-194L126-215H162L107-194Z"/><rect x="25" y="-68" width="64" height="42" rx="0" fill="#fff1d6"/></g>
+<g transform="translate(295 756) rotate(0) scale(0.85)"><rect x="0" y="-194" width="191" height="194" rx="6" fill="#da914d"/><path fill="#a36436" d="M191-194L239-215V-26L191 0Z"/><path fill="#f6c27c" d="M0-194L56-215H239L191-194Z"/><rect x="71" y="-194" width="36" height="69" rx="0" fill="#ffdfa1"/><path fill="#ffedbf" d="M71-194L126-215H162L107-194Z"/><rect x="25" y="-68" width="64" height="42" rx="0" fill="#fff1d6"/></g>
+</svg>

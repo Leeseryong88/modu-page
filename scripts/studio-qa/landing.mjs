@@ -46,14 +46,18 @@ try {
     await pageReady(p);
     assert.equal(await modal.locator(".pc-name").textContent(), title);
     assert.equal(await modal.locator(".fo-page").getAttribute("data-tabs"), "false");
-    assert.equal(
-      await modal.locator(".site-example-dialog-footer a").getAttribute("href"),
-      await p.locator(".mp-caption>a").getAttribute("href"),
-    );
+    const footer=modal.locator(".site-example-dialog-footer");
+    assert.equal(await footer.locator("[data-guide]").count(),2);
+    await footer.locator('[data-guide="example"]').click();
+    const guide=p.locator(".creation-guide");
+    await guide.locator('[name="name"]').waitFor();
+    assert.equal(await guide.locator(".cg-stage .pc-name").textContent(),title);
+    await guide.locator(".dialog-close").click();
+    await guide.waitFor({state:"detached"});
     await p.keyboard.press("Escape");
     await modal.waitFor({ state: "detached" });
   }
-  checks.push("표지별 실제 예시와 로그인 후 시작 경로 일치");
+  checks.push("표지별 실제 예시와 작성 첫 화면의 디자인 일치");
   const phone = await pageFor(390, 844);
   await phone.goto("/");
   await phone.waitForLoadState("networkidle");
@@ -121,18 +125,24 @@ try {
   await pageReady(phone);
   const title = await phone.locator(".site-example-dialog .pc-name").textContent();
   await screen(phone, "after-home-dialog");
-  await phone.locator(".site-example-dialog-footer a").tap();
+  await phone.locator('.site-example-dialog-footer [data-guide="example"]').tap();
+  const guide=phone.locator(".creation-guide"), ownerName="오후의 사진관";
+  await guide.locator('[name="name"]').waitFor();
+  assert.equal(await guide.locator(".cg-stage .pc-name").textContent(),title);
+  await guide.locator('[name="name"]').fill(ownerName);
+  await guide.locator(".cg-shortcuts button").click();
+  await guide.locator(".cg-continue").click();
   await login(phone, null, id);
   await pageReady(phone);
-  assert.equal(await phone.locator(".site-example-dialog .pc-name").textContent(), title);
-  await button(phone, "이 예시로 시작하기").click();
+  assert.equal(await phone.locator(".site-example-dialog .pc-name").textContent(), ownerName);
+  await button(phone, "내 초안 만들기").click();
   await phone.locator(".work-canvas").waitFor();
   await pageReady(phone);
-  assert.equal(await phone.locator(".work-canvas .pc-name").textContent(), title);
+  assert.equal(await phone.locator(".work-canvas .pc-name").textContent(), ownerName);
   assert.equal(await phone.locator(".work-canvas .pc-archive").count(), 1);
   assert.equal(await phone.locator(".work-canvas .fo-page").getAttribute("data-tabs"), "false");
   checks.push(
-    "390px 터치 스와이프, 아카이브 예시 전체 보기, 모의 로그인 후 같은 제목과 디자인으로 원페이지 초안 생성",
+    "390px 터치 스와이프, 아카이브 예시 전체 보기, 모의 로그인 후 입력한 제목과 고른 디자인으로 원페이지 초안 생성",
   );
   await record("landing", { names, checks });
 } finally {

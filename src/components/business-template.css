@@ -10,6 +10,13 @@
 .business-label{font-weight:400;letter-spacing:-.015em;color:#68745e}
 .business-tagline{font-weight:400;line-height:1.8;color:#626c5b}
 .business-hero-image{border-radius:0;background:#f2f3ec}
+/* A 450px minimum height used to force a 600px-wide image into a 522px
+   column at 1024px. Let the column width determine the 4:3 height. */
+.region-top.layout-split .business-hero{grid-template-columns:minmax(0,1fr)}
+.region-top.layout-split .business-hero-image{width:100%;min-height:0}
+@container business (min-width:700px){
+  .region-top.layout-split .business-hero{grid-template-columns:minmax(0,42fr) minmax(0,58fr)}
+}
 .business-button{border-radius:0;font-weight:450;min-height:50px;padding-inline:23px}
 .business-button.secondary{border-color:#c1cbb9}
 .section-kicker{font-size:14px;font-weight:400;letter-spacing:.14em;color:#68745e}
@@ -91,3 +98,30 @@
 .region-top:not(.is-editable),.region-top:not(.is-editable)>.region-content{display:contents}
 
 @container business (min-width:1000px){.region-middle.layout-list .business-projects.gallery-classic,.region-middle.layout-cards .business-projects.gallery-classic{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* The default drawings are full compositions. Keep the photo crop for
+   uploaded images and give these drawings their own original proportions. */
+.region-top:is(.layout-centered,.layout-editorial) .business-hero-image[data-art] {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  min-height: 0;
+  max-height: none;
+}
+.region-top.layout-centered .business-hero-image[data-art] {
+  max-width: 720px;
+  margin-inline: auto;
+}
+@container business (min-width: 900px) {
+  .region-top.layout-cover .business-hero-image[data-art] img {
+    display: block;
+    width: min(100%, 134cqh);
+    margin-left: auto;
+    object-fit: contain;
+    object-position: right center;
+    mask-image: linear-gradient(to right, transparent, #000 26%);
+  }
+  .region-top.layout-cover .business-hero-image[data-art] {
+    container-type: size;
+    background: var(--accent);
+  }
+}

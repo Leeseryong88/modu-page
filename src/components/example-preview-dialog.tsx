@@ -1,9 +1,8 @@
 "use client";
-import Link from "next/link";
+import { GuideButton, type GuideProps } from "./guide-button";
 import { useLayoutEffect, useRef, useState, type MouseEvent, type RefObject, type ReactNode } from "react";
-import { Camera, Maximize2, Minimize2, Monitor, Smartphone, Tablet } from "lucide-react";
+import { Maximize2, Minimize2, Monitor, Smartphone, Tablet } from "lucide-react";
 import type { BusinessExample } from "@/lib/examples";
-import { exampleEditorHref } from "@/lib/start-path";
 import { BusinessTemplate } from "./business-template";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import "./site-examples.css";
@@ -45,9 +44,8 @@ export function ExamplePreviewDialog({
   onClose,
   opener,
   footer,
-  onTry,
+  startProps,
   personal = false,
-  guided = false,
   busy = false,
 }: {
   example: BusinessExample | null;
@@ -55,9 +53,8 @@ export function ExamplePreviewDialog({
   onClose: () => void;
   opener: RefObject<HTMLElement | null>;
   footer?: ReactNode;
-  onTry?: () => void;
+  startProps?: Pick<GuideProps, "onPrepared" | "createDraft">;
   personal?: boolean;
-  guided?: boolean;
   busy?: boolean;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -196,7 +193,7 @@ export function ExamplePreviewDialog({
         <div ref={setBody} className="site-example-dialog-body" onClick={navigateWithinExample}>
           {example && (
             <BusinessTemplate
-              key={example.slug}
+              key={example.slug + (personal ? "-mine" : "-example")}
               content={example.content}
               ownerId="example"
               exampleImages={example.imageSources}
@@ -208,14 +205,10 @@ export function ExamplePreviewDialog({
           {footer ?? (
             <>
               <span>체험용 예시예요. 문의는 전송되지 않아요.</span>
-              <Link href={example ? exampleEditorHref(example.slug, guided) : "/dashboard/editor"}>
-                이 예시로 시작하기
-              </Link>
-              {onTry && (
-                <button className="example-try" onClick={onTry}>
-                  <Camera size={17} />내 사진으로 보기
-                </button>
-              )}
+              {example && <>
+                <GuideButton source={example.slug} mode="example" className="example-use" disabled={busy} {...startProps} />
+                <GuideButton source={example.slug} mode="industry" className="example-try" disabled={busy} {...startProps} />
+              </>}
             </>
           )}
         </div>

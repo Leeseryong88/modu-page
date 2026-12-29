@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRef, useState, useSyncExternalStore } from "react";
-import { ArrowUpRight, Bookmark, Camera, ChevronDown, Maximize2, RotateCcw } from "lucide-react";
+import { ArrowUpRight, Bookmark, ChevronDown, Maximize2, RotateCcw } from "lucide-react";
 import { type BusinessExample } from "@/lib/examples";
 import { collection } from "@/lib/showcase-catalog";
 import { type Experience } from "@/lib/experience";
@@ -9,6 +9,7 @@ import { starters } from "@/lib/starter";
 import { SiteHeader } from "./site-header";
 import { CompanyFooter } from "./company-footer";
 import { ProfileCover } from "./profile-cover";
+import { GuideButton } from "./guide-button";
 import { QuickStart } from "./quick-start";
 import { ExamplePreviewDialog } from "./example-preview-dialog";
 import "./showcase-gallery.css";
@@ -85,11 +86,6 @@ export function ExampleGallery() {
       (!goal || goals[goal].includes(key)) &&
       (!mood || mood === m),
   );
-  const indexFor = (slug?: string) =>
-    Math.max(
-      0,
-      starters.findIndex((item) => item.example.slug === slug),
-    );
   function start(index: number) {
     setPreview(null);
     setQuick(index);
@@ -111,7 +107,7 @@ export function ExampleGallery() {
       <main id="main" className="gx">
         <section className="gx-header">
           <h1>어떤 사이트를 만들고 싶으세요?</h1>
-          <p>완성된 예시를 둘러보고 내 사진을 넣어 보세요. 로그인 전에도 비교할 수 있어요.</p>
+          <p>예시 디자인을 그대로 쓰거나 내 업종에 맞춰 시작하세요. 로그인 전에 결과를 볼 수 있어요.</p>
         </section>
         <div className="gx-filter" aria-label="예시 필터" role="group">
           <div className="gx-goals">
@@ -215,9 +211,7 @@ export function ExampleGallery() {
                         {mood} {design.name} · {task}
                       </p>
                     </div>
-                    <button onClick={() => start(index)} aria-label={example.category + " 내 사진으로 보기"}>
-                      <Camera size={16} />내 사진으로 보기
-                    </button>
+                    <GuideButton source={example.slug} mode="industry" label={example.category + " 예시에서 내 업종으로 시작하기"} />
                   </div>
                 </article>
               );
@@ -237,11 +231,9 @@ export function ExampleGallery() {
       </main>
       <CompanyFooter />
       <ExamplePreviewDialog
-        guided
         example={preview}
         opener={opener}
         onClose={() => setPreview(null)}
-        onTry={() => start(indexFor(preview?.slug))}
       />
       {quick !== null && <QuickStart initial={quick} close={() => setQuick(null)} />}
     </div>
