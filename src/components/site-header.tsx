@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { useAuth } from "./auth-provider";
 import "./site-header.css";
@@ -18,7 +18,7 @@ export function BrandLogo() {
   );
 }
 
-export function SiteHeader({ onStart }: { onStart?: () => void }) {
+export function SiteHeader() {
   const { user } = useAuth();
   const managementPage = ["/dashboard", "/dashboard/schedule", "/dashboard/inquiries","/dashboard/subscription","/dashboard/admin"].includes(
     usePathname() ?? "",
@@ -78,18 +78,7 @@ export function SiteHeader({ onStart }: { onStart?: () => void }) {
               </Link>
             </>
           ) : (
-            <>
-              <Link href="/login">로그인</Link>
-              {onStart ? (
-                <button onClick={onStart} className="modu-small">
-                  시작하기 <ArrowUpRight />
-                </button>
-              ) : (
-                <Link className="modu-small" href="/signup?next=%2Fdashboard%2Feditor">
-                  시작하기
-                </Link>
-              )}
-            </>
+            <Link href="/login">로그인</Link>
           )}
           <button
             ref={trigger}

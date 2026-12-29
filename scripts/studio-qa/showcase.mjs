@@ -129,29 +129,13 @@ try {
         else assert.equal(await dialog.getAttribute("data-full"), "true");
       }
       await dialog.locator('[data-guide="industry"]').click();
-      const guide = p.locator(".creation-guide");
-      await guide.getByLabel("직업 또는 업종 검색").fill("꽃집");
-      await guide.locator('[data-template="꽃집"]').click();
-      await guide.locator("input[name=name]").fill("오후의 정원");
-      assert.equal(await guide.locator(".cg-stage .pc-bloom").count(), 1);
-      let uploads = 0;
-      p.on("request", (r) => {
-        if (r.method() === "POST" && r.url().includes("/api/media")) uploads++;
-      });
-      await guide.locator(".cg-continue").click();
-      await guide.locator("input[type=file]").setInputFiles("public/images/examples/cafe.webp");
-      await guide.locator(".cg-pictures img").first().waitFor();
-      await guide.locator("[data-expand]").click();
-      const expanded=dialog.filter({has:p.locator(".cg-close-preview")});
-      await expanded.locator(".pc-live.pc-bloom").waitFor();
-      assert.equal(uploads, 0);
-      await expanded.locator(".cg-close-preview").click();
-      assert.equal(await guide.locator(".cg-pictures img").count(), 1);
-      await guide.locator(".dialog-close").click();
-      await guide.waitFor({ state: "detached" });
-      await dialog.locator(".dialog-close").click();
-      await dialog.waitFor({state:"detached"});
-      checks.push("phone, tablet, desktop, full, own photo preview without upload");
+      await p.waitForURL(url => url.pathname === "/login");
+      assert.equal(new URL(p.url()).searchParams.get("next"),
+        "/dashboard/editor?example=florist&guided=1&start=industry");
+      assert.equal(await p.locator(".creation-guide,.quick-dialog,input[type=file]").count(), 0);
+      await p.goBack();
+      await p.locator(".gx-grid article").first().waitFor();
+      checks.push("phone, tablet, desktop, full, sign in before industry and photo selection");
     }
     for (const slug of items) {
       const trigger = p.locator('[data-example="' + slug + '"] .gx-cover');

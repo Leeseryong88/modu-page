@@ -12,6 +12,7 @@ import {
   signInWithGoogle,
   signUpWithEmail,
 } from "@/lib/firebase-client";
+import { startModeFromPath } from "@/lib/start-path";
 import { BRAND } from "@/lib/brand";
 import { useAuth, AuthProvider } from "./auth-provider";
 import { BrandLogo } from "./site-header";
@@ -29,6 +30,8 @@ function SignIn({ mode, next = "/dashboard" }: AuthProps) {
   const signup = mode === "signup";
   const reset = mode === "reset";
   const query = "?next=" + encodeURIComponent(next);
+  const start = startModeFromPath(next);
+  const afterAuth = signup ? "가입하면" : "로그인하면";
   const [busy, setBusy] = useState<"email" | "google" | null>(null);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
@@ -80,7 +83,7 @@ function SignIn({ mode, next = "/dashboard" }: AuthProps) {
         <aside className="auth-aside">
           <span className="eyebrow">퍼스널 브랜딩 사이트</span>
           <h1>{signup ? "내 이름으로 시작하는\n나만의 사이트" : "반가워요.\n홈페이지를 이어서 만들어볼까요?"}</h1>
-          <p>선택한 디자인과 소개를 이어서 편집하고<br />완성되면 링크 하나로 공유하세요.</p>
+          <p>나에게 맞는 디자인을 고르고<br />완성되면 링크 하나로 공유하세요.</p>
           <div className="auth-notes">
             <p><CheckCircle2 size={19} />사진과 정보만으로 만드는 홈페이지</p>
             <p><CheckCircle2 size={19} />원하는 때에 저장하고 이어서 작성</p>
@@ -95,8 +98,12 @@ function SignIn({ mode, next = "/dashboard" }: AuthProps) {
           </h2>
           {reset ? (
             <p className="muted">가입한 이메일 주소로 비밀번호를 바꿀 수 있는 링크를 보내드려요.</p>
+          ) : start ? (
+            <p className="muted">{afterAuth} {start === "industry" ? "직업이나 업종을 고르는 화면이 열려요."
+              : start === "example" ? "선택한 예시로 이어져요. 이름이나 상호부터 입력해 보세요."
+              : "선택한 디자인에 내 이름과 사진을 넣을 수 있어요."}</p>
           ) : next.includes("example=") && (
-            <p className="muted">선택한 예시는 로그인 후 이어서 편집할 수 있어요.</p>
+            <p className="muted">{afterAuth} 선택한 예시로 시작할 수 있어요.</p>
           )}
           {!firebaseConfigured && <p className="notice" role="alert">서비스 연결을 준비 중이에요. 잠시 후 다시 시도해 주세요.</p>}
           <form method="post" onSubmit={submitEmail} onInput={() => { setError(""); setSent(false); }}>

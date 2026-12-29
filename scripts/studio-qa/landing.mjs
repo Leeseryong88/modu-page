@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { browser, pageFor, screen, login } from "./session.mjs";
-import { record, pageReady, waitVisiblePhotos, button } from "./actions.mjs";
+import { record, pageReady, waitVisiblePhotos } from "./actions.mjs";
 
 const p = await pageFor();
 const id = "entry-" + Date.now().toString(36);
@@ -11,6 +11,10 @@ const checks = [];
 try {
   await p.goto("/");
   await p.waitForLoadState("networkidle");
+  const account = p.locator(".modu-account");
+  assert.equal(await account.locator('a[href="/login"]').count(), 1);
+  assert.doesNotMatch(await account.innerText(), /시작하기/);
+  const examples = ["chef", "diver", "director", "trainer", "cafe", "florist", "photographer", "interior"];
   const choices = p.locator(".mp-designs button");
   assert.equal(await choices.count(), 8);
   const names = await choices.allTextContents();
@@ -49,15 +53,14 @@ try {
     const footer=modal.locator(".site-example-dialog-footer");
     assert.equal(await footer.locator("[data-guide]").count(),2);
     await footer.locator('[data-guide="example"]').click();
-    const guide=p.locator(".creation-guide");
-    await guide.locator('[name="name"]').waitFor();
-    assert.equal(await guide.locator(".cg-stage .pc-name").textContent(),title);
-    await guide.locator(".dialog-close").click();
-    await guide.waitFor({state:"detached"});
-    await p.keyboard.press("Escape");
-    await modal.waitFor({ state: "detached" });
+    await p.waitForURL(url => url.pathname === "/login");
+    assert.equal(new URL(p.url()).searchParams.get("next"),
+      "/dashboard/editor?example=" + examples[i] + "&guided=1&start=example");
+    assert.equal(await p.locator(".creation-guide,.quick-dialog").count(), 0);
+    await p.goBack();
+    await choices.first().waitFor();
   }
-  checks.push("표지별 실제 예시와 작성 첫 화면의 디자인 일치");
+  checks.push("예시 8개를 볼 수 있고 작성 시 로그인부터 요청하며 선택한 예시를 유지");
   const phone = await pageFor(390, 844);
   await phone.goto("/");
   await phone.waitForLoadState("networkidle");
@@ -126,24 +129,27 @@ try {
   const title = await phone.locator(".site-example-dialog .pc-name").textContent();
   await screen(phone, "after-home-dialog");
   await phone.locator('.site-example-dialog-footer [data-guide="example"]').tap();
+  await phone.waitForURL(url => url.pathname === "/login");
+  assert.equal(await phone.locator(".creation-guide").count(), 0);
+  await login(phone, null, id);
   const guide=phone.locator(".creation-guide"), ownerName="오후의 사진관";
   await guide.locator('[name="name"]').waitFor();
   assert.equal(await guide.locator(".cg-stage .pc-name").textContent(),title);
   await guide.locator('[name="name"]').fill(ownerName);
   await guide.locator(".cg-shortcuts button").click();
-  await guide.locator(".cg-continue").click();
-  await login(phone, null, id);
-  await pageReady(phone);
-  assert.equal(await phone.locator(".site-example-dialog .pc-name").textContent(), ownerName);
-  await button(phone, "내 초안 만들기").click();
-  await phone.locator(".work-canvas").waitFor();
-  await pageReady(phone);
-  assert.equal(await phone.locator(".work-canvas .pc-name").textContent(), ownerName);
-  assert.equal(await phone.locator(".work-canvas .pc-archive").count(), 1);
-  assert.equal(await phone.locator(".work-canvas .fo-page").getAttribute("data-tabs"), "false");
-  checks.push(
-    "390px 터치 스와이프, 아카이브 예시 전체 보기, 모의 로그인 후 입력한 제목과 고른 디자인으로 원페이지 초안 생성",
-  );
+  await phone.locator('.creation-guide[data-step="review"]').waitFor();
+  assert.equal(await guide.locator(".cg-stage .pc-name").textContent(), ownerName);
+  assert.equal(await guide.locator(".cg-stage .pc-archive").count(), 1);
+  checks.push("390px 스와이프와 전체 보기, 모의 Google 로그인 후 선택한 예시에 이름 적용");
+  if (!process.argv.includes("--preview")) {
+    await guide.locator(".cg-continue").click();
+    await phone.locator(".work-canvas").waitFor();
+    await pageReady(phone);
+    assert.equal(await phone.locator(".work-canvas .pc-name").textContent(), ownerName);
+    assert.equal(await phone.locator(".work-canvas .pc-archive").count(), 1);
+    assert.equal(await phone.locator(".work-canvas .fo-page").getAttribute("data-tabs"), "false");
+    checks.push("입력한 제목과 고른 디자인으로 원페이지 초안 생성");
+  }
   await record("landing", { names, checks });
 } finally {
   await browser.close();

@@ -6,6 +6,7 @@ import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, Plus } 
 import type { BusinessExample } from "@/lib/examples";
 import { starters } from "@/lib/starter";
 import { studioDesigns as designs } from "@/lib/site-structure";
+import { useDraftAccess } from "@/hooks/use-draft-access";
 import { GuideButton } from "./guide-button";
 import { SiteHeader } from "./site-header";
 import { ExamplePreviewDialog, type ExampleItem } from "./example-preview-dialog";
@@ -19,7 +20,7 @@ import "./showcase-home.css";
 const faq = [
   [
     "웹사이트를 만들어 본 적이 없어도 되나요?",
-    "네. 예시를 열어 ‘이 예시로 시작하기’나 ‘내 업종으로 시작하기’를 눌러 보세요. 이름부터 하나씩 안내하고, 입력한 내용이 홈페이지에 어떻게 보이는지 바로 확인할 수 있어요.",
+    "네. 예시는 누구나 볼 수 있어요. ‘이 예시로 시작하기’나 ‘내 업종으로 시작하기’를 누르고 로그인하면 이름부터 차근차근 작성할 수 있어요.",
   ],
   [
     "어떤 내용을 담을 수 있나요?",
@@ -31,7 +32,7 @@ const faq = [
   ],
   [
     "미리 볼 때 고른 사진은 어디에 저장되나요?",
-    "로그인 전에는 이 기기에서만 미리 봐요. 편집기로 이어가면 이 탭에서 한 시간 동안 사진을 다시 열 수 있어요. 초안 만들기를 누르면 보관함에 사진이 올라가고, 공개하기 전까지는 나만 볼 수 있어요.",
+    "로그인 후 고른 사진은 작성 중인 탭에 한 시간 동안 임시 보관돼요. 비공개 초안을 만들면 사진이 내 보관함에 올라가요.",
   ],
   [
     "강습이나 행사 일정을 어떻게 공유하나요?",
@@ -61,7 +62,7 @@ const faq = [
 const steps = [
   [
     "예시나 내 업종으로 시작하기",
-    "마음에 드는 예시를 고르거나 직업을 선택하세요. 질문에 답할 때마다 내 정보가 담긴 사이트로 바뀌어요.",
+    "예시를 고르고 로그인하세요. 질문에 답할 때마다 내 정보가 담긴 사이트로 바뀌어요.",
   ],
   [
     "바꾸고 싶은 곳 누르기",
@@ -78,7 +79,8 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 export function Landing() {
   const [index, setIndex] = useState(0);
-  const [quick, setQuick] = useState(false);
+  const { owner, requireAccess } = useDraftAccess();
+  const [quickOwner, setQuickOwner] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ site: BusinessExample; item?: ExampleItem } | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const drag = useRef<number | null>(null);
@@ -116,12 +118,14 @@ export function Landing() {
     setPreview({ site, item });
   }
   function start() {
+    const account = requireAccess(active.slug, "quick");
+    if (!account) return;
     setPreview(null);
-    setQuick(true);
+    setQuickOwner(account);
   }
   return (
     <div className="mp">
-      <SiteHeader onStart={start} />
+      <SiteHeader />
       <main id="main">
         <section className="mp-intro">
           <h1>
@@ -138,12 +142,12 @@ export function Landing() {
             가 되는 곳
           </h1>
           <p>
-            사진과 글만 바꾸면 완성되는 나만의 홈페이지.
-            <br className="mp-mobile" /> 가입 전에 내 사진으로 먼저 확인해 보세요.
+            마음에 드는 예시를 골라 보세요.
+            <br className="mp-mobile" /> 사진과 글을 바꾸면 내 홈페이지가 돼요.
           </p>
           <div className="mp-entry">
             <button className="mp-cta" onClick={start}>
-              내 사진으로 미리보기 <ArrowRight />
+              {owner ? "내 사진으로 미리보기" : "로그인하고 시작하기"} <ArrowRight />
             </button>
             <Link href="/examples">
               완성된 사이트 둘러보기 <ArrowUpRight size={17} />
@@ -273,7 +277,7 @@ export function Landing() {
                 ))}
               </ol>
               <button className="mp-cta" onClick={start}>
-                내 사진으로 미리 보기 <ArrowRight />
+                {owner ? "내 사진으로 미리보기" : "로그인하고 시작하기"} <ArrowRight />
               </button>
             </div>
             <div className="mp-print">
@@ -322,7 +326,7 @@ export function Landing() {
         onClose={() => setPreview(null)}
         opener={opener}
       />
-      {quick && <QuickStart initial={index} close={() => setQuick(false)} />}
+      {owner && quickOwner === owner && <QuickStart initial={index} close={() => setQuickOwner(null)} />}
     </div>
   );
 }

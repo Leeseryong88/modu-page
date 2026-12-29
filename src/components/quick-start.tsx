@@ -17,7 +17,7 @@ import { useRestoredPhotos, useStartPhotos } from "@/hooks/use-start-photos";
 import { exampleEditorHref } from "@/lib/start-path";
 import { identitySchema, type Identity } from "@/lib/personalize";
 import { ProfileCover } from "./profile-cover";
-import { useAuth } from "./auth-provider";
+import { useDraftAccess } from "@/hooks/use-draft-access";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "./ui/dialog";
 import "./start-preview.css";
 
@@ -31,12 +31,13 @@ type StepProps = {
   inline?: boolean;
 };
 export function QuickStart(props: StepProps) {
-  const { user } = useAuth();
+  const { owner } = useDraftAccess();
+  if (!owner) return null;
   // A change of account must also unmount the previous form and photo URLs.
-  return <ResumeStart key={user?.uid ?? "guest"} {...props} owner={user?.uid ?? null} />;
+  return <ResumeStart key={owner} {...props} owner={owner} />;
 }
 
-function ResumeStart(props: StepProps & { owner: string | null }) {
+function ResumeStart(props: StepProps & { owner: string }) {
   const [progress, setProgress] = useState(() => props.initialIdentity ? null : readProgress(props.owner));
   const restored = useRestoredPhotos(progress);
   if (restored.loading)
@@ -64,7 +65,7 @@ function ResumeStart(props: StepProps & { owner: string | null }) {
 }
 
 function StartForm({ initial, close, initialIdentity, initialPhotos, onPrepared, createDraft, inline, owner, progress, reset, restoreError }:
-  StepProps & { owner: string | null; progress: StartProgress | null; reset: () => void; restoreError?: string }) {
+  StepProps & { owner: string; progress: StartProgress | null; reset: () => void; restoreError?: string }) {
   const router = useRouter();
   const [identity, setIdentity] = useState<Identity>(progress?.identity ?? initialIdentity ?? { name: "", specialty: "", tagline: "" });
   const recipe = matchRecipe(identity.specialty);

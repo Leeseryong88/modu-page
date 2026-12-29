@@ -43,7 +43,7 @@ function validKey(id: unknown): id is string {
 }
 
 export function readSession(id: string | null, owner: string | null): StartSession | null {
-  if (!validKey(id)) return null;
+  if (!owner || !validKey(id)) return null;
   try {
     const raw = JSON.parse(sessionStorage.getItem(sessionKey(id)) || "null");
     if (!raw || sessionStorage.getItem(last) !== id) return null;
@@ -55,9 +55,9 @@ export function readSession(id: string | null, owner: string | null): StartSessi
     const parsed = identitySchema.safeParse(raw.identity);
     const n = raw.photoCount;
     if (!parsed.success || !Number.isInteger(n) || n < 0 || n > START_PHOTO_LIMIT) return null;
-    // An anonymous start is allowed to cross the login redirect once.
-    // Subsequent reads (including history navigation) must use the same UID.
-    if (raw.owner === null && owner) {
+    // A tab already on the old sign-in page may still have a prepared
+    // handoff. Accept its matching setup URL once, only after login.
+    if (raw.owner === null) {
       sessionStorage.setItem(sessionKey(id), JSON.stringify({ ...raw, owner }));
     }
     return { id, identity: parsed.data, photoCount: n,
@@ -158,23 +158,12 @@ function validPosition(meta?: Partial<GuidePosition>): meta is GuidePosition {
     !!meta.step && ["profile", "offers", "schedule", "photos", "visit", "review"].includes(meta.step);
 }
 
-// Back from sign-in: reuse the prepared photos, without another persistent
-// copy or a second anonymous link once an account has claimed the answers.
-export function interruptedGuide(): StartProgress | null {
-  try {
-    const item = readSession(sessionStorage.getItem(last), null);
-    if (!item?.guide) return null;
-    const { expires } = JSON.parse(sessionStorage.getItem(sessionKey(item.id))!);
-    return { ...item, expires, ids: "", manual: null };
-  } catch {
-    return null;
-  }
-}
 const keyFor = (slot: Slot) => slot === "quick" ? "modu-start-in-progress" : "modu-guide-in-progress";
 export type StartProgress = StartSession & {
   manual: number | null; coverId?: string; ids: string; expires: number; guide?: GuidePosition;
 };
 export function readProgress(owner: string | null, slot: Slot = "quick"): StartProgress | null {
+  if (!owner) return null;
   const pendingKey = keyFor(slot);
   try {
     const data = JSON.parse(sessionStorage.getItem(pendingKey) || "null");
@@ -205,7 +194,7 @@ export function readProgress(owner: string | null, slot: Slot = "quick"): StartP
   }
 }
 
-export function clearProgress(owner: string | null, slot: Slot = "quick") {
+export function clearProgress(owner: string, slot: Slot = "quick") {
   try {
     const progress = readProgress(owner, slot);
     if (!progress) return;
@@ -217,9 +206,10 @@ export function clearProgress(owner: string | null, slot: Slot = "quick") {
 }
 
 export async function saveProgress(
-  owner: string | null, identity: Identity, manual: number | null, photos: PhotoPreview[], coverId?: string,
+  owner: string, identity: Identity, manual: number | null, photos: PhotoPreview[], coverId?: string,
   guide?: GuidePosition,
 ) {
+  if (!owner) throw new Error("로그인 후 작성해 주세요.");
   const slot = guide ? "guide" : "quick";
   const before = readProgress(owner, slot);
   const ids = photos.map((item) => item.id).join(",");
@@ -241,7 +231,8 @@ export async function saveProgress(
   }
 }
 
-export async function rememberSession(identity: Identity, selection: PhotoPreview[], owner: string | null, guide?: GuidePosition) {
+export async function rememberSession(identity: Identity, selection: PhotoPreview[], owner: string, guide?: GuidePosition) {
+  if (!owner) throw new Error("로그인 후 작성해 주세요.");
   const id = crypto.randomUUID();
   const previous = sessionStorage.getItem(last);
   const expires = Date.now() + expiresAfter;

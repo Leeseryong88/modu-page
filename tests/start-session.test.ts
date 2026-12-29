@@ -1,5 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { consumeDraftRequest, requestNewDraft, requestedDraft, clearProgress, clearStartData, interruptedGuide, readProgress, readSession, rememberSession, saveProgress } from "@/lib/start-photo";
+import { consumeDraftRequest, requestNewDraft, requestedDraft, clearProgress, clearStartData, readProgress, readSession, rememberSession, saveProgress } from "@/lib/start-photo";
+
+import { authReturnPath, startEditorHref, startModeFromPath } from "@/lib/start-path";
+
+describe("로그인 후 선택한 작성 방식 열기", () => {
+  it.each(["quick","industry","example"] as const)("작성 방식 %s와 선택 예시만 보존한다", mode => {
+    const next = startEditorHref("workshop", mode);
+    expect(authReturnPath(next)).toBe(next);
+    expect(startModeFromPath(next)).toBe(mode);
+    expect(new URL(next, "https://local.invalid").pathname).toBe("/dashboard/editor");
+    expect(next).not.toContain("setup=");
+  });
+  it.each([
+    "/login?example=cafe&start=quick", "/dashboard/editor?start=quick",
+    "/dashboard/editor?example=cafe&start=bad", "/dashboard/editor?example=cafe&start=quick&start=industry",
+    "/dashboard/editor?example=cafe&example=lawyer&start=quick", "/dashboard/editor?example=cafe&start=example&setup=old",
+    "/dashboard/editor?example=https%3A%2F%2Felsewhere.test&start=industry", "/dashboard/editor?example=cafe#start=quick",
+  ])("모호하거나 완료된 주소에서는 새 입력창을 강제로 열지 않는다 %s", path => {
+    expect(startModeFromPath(path)).toBeUndefined();
+  });
+});
 
 const identity = { name: "시험용 상호", specialty: "카페", tagline: "직접 입력" };
 const hour = 3_600_000;
@@ -40,18 +60,26 @@ describe("한 탭에서 시작하기", () => {
     expect(readSession(id, "owner")).toMatchObject({ id, identity, photoCount: 0 });
     expect(readSession(id, null)).toBeNull();
   });
-  it("첫 로그인 전 준비한 내용은 돌아온 탭의 로그인 사용자에게 이어진다", async () => {
-    const id = await rememberSession(identity, [], null);
-    expect(readSession(id, "owner")?.identity).toEqual(identity);
-    expect(readSession(id, "other")).toBeNull();
+  it("인증 전에는 빠른 작성, 업종 안내와 편집기 전달 내용을 보관할 수 없다", async () => {
+    const guide = { source: "cafe", design: "trainer", step: "review", mode: "industry" } as const;
+    await expect(saveProgress("", identity, 0, [])).rejects.toThrow("로그인");
+    await expect(saveProgress("", identity, null, [], undefined, guide)).rejects.toThrow("로그인");
+    await expect(rememberSession(identity, [], "", guide)).rejects.toThrow("로그인");
+    expect(values.size).toBe(0);
   });
-  it("로그인을 취소하면 다시 이어 쓰고 로그인 후에는 같은 소유자만 확인한다", async () => {
+  it("이전 버전에서 이미 로그인 페이지까지 이동한 탭은 로그인한 뒤에만 한 번 인계된다", async () => {
+    const id = crypto.randomUUID();
     const guide = { source: "cafe", design: "trainer", step: "review", mode: "industry" } as const;
     const answer = { ...identity, preferences: { template: "헬스장" as const } };
-    const id = await rememberSession(answer, [], null, guide);
-    expect(interruptedGuide()).toMatchObject({ guide, id, identity: answer });
+    const legacy = { id, identity: answer, owner: null, expires: 3 * hour, photoCount: 0, guide };
+    values.set("modu-" + id, JSON.stringify(legacy));
+    values.set("modu-guide-in-progress", JSON.stringify(legacy));
+    expect(readSession(id, "owner")).toBeNull();
+    values.set("modu-starting", id);
+    expect(readSession(id, null)).toBeNull();
+    expect(readProgress(null, "guide")).toBeNull();
+    expect(readProgress("owner", "guide")).toBeNull();
     expect(readSession(id, "owner")).toMatchObject({ guide, id, identity: answer });
-    expect(interruptedGuide()).toBeNull();
     expect(readSession(id, "other")).toBeNull();
     await clearStartData("owner");
     expect(readSession(id, "owner")).toBeNull();

@@ -7,6 +7,8 @@ import { Camera } from "lucide-react";
 import { readSession, requestedDraft, consumeDraftRequest, forgetSession, type StartSession, type PhotoPreview } from "@/lib/start-photo";
 import { useRestoredPhotos } from "@/hooks/use-start-photos";
 import { startWithPhotos } from "@/lib/photo-plan";
+import { exampleEditorHref, startModeFromPath } from "@/lib/start-path";
+import CreationGuide from "./creation-guide";
 import { GuideButton } from "./guide-button";
 import { recipeFor, recommendedDesign } from "@/lib/start-brief";
 import { QuickStart } from "./quick-start";
@@ -40,6 +42,12 @@ export function SiteStarter({
     return readSession(new URLSearchParams(window.location.search).get("setup"), site.ownerId);
   });
   const [requested] = useState(() => !!setup && requestedDraft(setup.id, site.ownerId, exampleSlug));
+  // AuthGuard has verified this account and its consent. A public start
+  // link opens the first question only. It cannot create or replace a draft.
+  const [entry, setEntry] = useState(() => {
+    if (typeof window === "undefined" || setup || !designExample(exampleSlug)) return;
+    return startModeFromPath(window.location.pathname + window.location.search);
+  });
   const [quick, setQuick] = useState(false);
   const [progress, setProgress] = useState("");
   const uploaded = useRef(new Map<string, SiteImage>());
@@ -67,7 +75,7 @@ export function SiteStarter({
     };
   }
   const guided = !!identity || starters.some((s) => s.example === selected);
-  const previewSite = !creating && selected && !restored.loading && !restored.error ? ownPreview(selected, guided) : null;
+  const previewSite = !entry && !creating && selected && !restored.loading && !restored.error ? ownPreview(selected, guided) : null;
   const selectedDesign = studioDesigns.find((d) => d.id === selected?.content.layout?.top);
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -96,12 +104,20 @@ export function SiteStarter({
     observer.observe(heading);
     return () => observer.disconnect();
   }, [inline, showGallery, creating]);
+  function closeEntry(showExample = false) {
+    setQuick(false);
+    if (!entry || !exampleSlug) return;
+    setEntry(undefined);
+    if (!showExample) setSelected(null);
+    window.history.replaceState(null, "", showExample ? exampleEditorHref(exampleSlug, true) : "/dashboard/editor");
+  }
   function prepared(id: string, slug: string, photos: PhotoPreview[]) {
     const session = readSession(id, site.ownerId);
     const example = designExample(slug);
     if (!session || !example) throw Error("missing setup");
     rememberDesign(slug);
     setSetup(session);
+    setEntry(undefined);
     setQuick(false);
     setError("");
     setSelected(example);
@@ -316,7 +332,12 @@ export function SiteStarter({
           예시 없이 직접 작성하기
         </button>
       </main>
-      {quick && (
+      {entry && entry !== "quick" && exampleSlug && (
+        <CreationGuide source={exampleSlug} mode={entry} opener={gallery}
+          close={() => closeEntry()} backToExample={() => closeEntry(true)}
+          onPrepared={prepared} createDraft={!replacing} />
+      )}
+      {(quick || entry === "quick") && (
         <QuickStart
           initial={Math.max(
             0,
@@ -325,7 +346,7 @@ export function SiteStarter({
           initialIdentity={identity}
           initialPhotos={restored.photos}
           createDraft={!replacing}
-          close={() => setQuick(false)}
+          close={() => closeEntry()}
           onPrepared={prepared}
         />
       )}

@@ -10,7 +10,6 @@ import { SiteHeader } from "./site-header";
 import { CompanyFooter } from "./company-footer";
 import { ProfileCover } from "./profile-cover";
 import { GuideButton } from "./guide-button";
-import { QuickStart } from "./quick-start";
 import { ExamplePreviewDialog } from "./example-preview-dialog";
 import "./showcase-gallery.css";
 
@@ -77,7 +76,6 @@ export function ExampleGallery() {
   const [industry, setIndustry] = useState("");
   const [mood, setMood] = useState("");
   const [preview, setPreview] = useState<BusinessExample | null>(null);
-  const [quick, setQuick] = useState<number | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const filtered = choices.filter(
     ({ key, mood: m }) =>
@@ -86,10 +84,6 @@ export function ExampleGallery() {
       (!goal || goals[goal].includes(key)) &&
       (!mood || mood === m),
   );
-  function start(index: number) {
-    setPreview(null);
-    setQuick(index);
-  }
   function show(example: BusinessExample, trigger: HTMLElement) {
     opener.current = trigger;
     setPreview(example);
@@ -103,11 +97,11 @@ export function ExampleGallery() {
   const applied = !!(onlySaved || goal || mood || industry);
   return (
     <div className="gallery-shell">
-      <SiteHeader onStart={() => start(filtered[0]?.index ?? 0)} />
+      <SiteHeader />
       <main id="main" className="gx">
         <section className="gx-header">
           <h1>어떤 사이트를 만들고 싶으세요?</h1>
-          <p>예시 디자인을 그대로 쓰거나 내 업종에 맞춰 시작하세요. 로그인 전에 결과를 볼 수 있어요.</p>
+          <p>마음에 드는 예시를 골라 보세요. 선택한 디자인을 그대로 쓰거나 내 업종에 맞춰 바꿀 수 있어요.</p>
         </section>
         <div className="gx-filter" aria-label="예시 필터" role="group">
           <div className="gx-goals">
@@ -235,7 +229,6 @@ export function ExampleGallery() {
         opener={opener}
         onClose={() => setPreview(null)}
       />
-      {quick !== null && <QuickStart initial={quick} close={() => setQuick(null)} />}
     </div>
   );
 }

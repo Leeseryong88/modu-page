@@ -11,10 +11,10 @@ import { type Identity, type StartPreferences, guideIssue, identitySchema } from
 import { designExample, startContent, starters } from "@/lib/starter";
 import { incompleteOffer, recipeFor } from "@/lib/start-brief";
 import { exampleEditorHref } from "@/lib/start-path";
-import { clearProgress, interruptedGuide, readProgress, rememberSession, requestNewDraft, saveProgress, type StartProgress } from "@/lib/start-photo";
+import { clearProgress, readProgress, rememberSession, requestNewDraft, saveProgress, type StartProgress } from "@/lib/start-photo";
 import { startWithPhotos } from "@/lib/photo-plan";
 import { matchRecipe } from "@/lib/site-recipes";
-import { useAuth } from "./auth-provider";
+import { useDraftAccess } from "@/hooks/use-draft-access";
 import type { GuideProps } from "./guide-button";
 import { ProfileFields, OfferFields, PhotoFields, VisitFields, EventFields, ReviewFields, stepLabel } from "./guide-fields";
 import { IndustryPicker, type PickIndustry } from "./industry-picker";
@@ -23,14 +23,17 @@ import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import "./creation-guide.css";
 
-type Props = GuideProps & { close: () => void; opener: RefObject<HTMLElement | null> };
-type Owner = { owner: string | null };
+type Props = GuideProps & {
+  close: () => void;
+  backToExample?: () => void;
+  opener: RefObject<HTMLElement | null>;
+};
+type Owner = { owner: string };
 
 export default function CreationGuide(props: Props) {
-  const { user, loading } = useAuth();
-  const owner = user?.uid ?? null;
-  if (loading) return <Waiting close={props.close} />;
-  return <ResumeGuide key={owner ?? "guest"} {...props} owner={owner} />;
+  const { owner } = useDraftAccess();
+  if (!owner) return null;
+  return <ResumeGuide key={owner} {...props} owner={owner} />;
 }
 
 function Waiting({ close }: { close: () => void }) {
@@ -44,7 +47,7 @@ function Waiting({ close }: { close: () => void }) {
 
 function ResumeGuide(props: Props & Owner) {
   const [saved] = useState(() => props.initialIdentity?.preferences?.template ? null :
-    readProgress(props.owner, "guide") ?? (!props.owner ? interruptedGuide() : null));
+    readProgress(props.owner, "guide"));
   const [resuming, setResuming] = useState(false);
   const active = resuming ? saved : null;
   const restored = useRestoredPhotos(active);
@@ -74,7 +77,7 @@ function instructions(plan: GuidePlan, step: GuideStep, fromExample: boolean) {
   }
 }
 
-function Interview({ source, mode, initialIdentity, initialPhotos, owner, close, opener, createDraft, onPrepared,
+function Interview({ source, mode, initialIdentity, initialPhotos, owner, close, backToExample, opener, createDraft, onPrepared,
   position, previous, resume, restoreError }: Props & Owner & {
     previous: StartProgress | null;
     position?: StartProgress["guide"];
@@ -160,7 +163,7 @@ function Interview({ source, mode, initialIdentity, initialPhotos, owner, close,
   useEffect(() => {
     // Load the editor bundle while a signed-in owner is filling the form.
     // No photos or answers are sent until they confirm the draft.
-    if (!owner || onPrepared || !started || picking) return;
+    if (onPrepared || !started || picking) return;
     router.prefetch(exampleEditorHref(chosen.slug, true));
   }, [owner, onPrepared, started, picking, router, chosen.slug]);
   const showOriginal = fromExample && !started && !identity.name && !cover && step === "profile";
@@ -275,7 +278,7 @@ function Interview({ source, mode, initialIdentity, initialPhotos, owner, close,
       });
       if (onPrepared) onPrepared(id, chosen.slug, files);
       else {
-        if (owner) requestNewDraft(id, owner, chosen.slug);
+        requestNewDraft(id, owner, chosen.slug);
         router.push(exampleEditorHref(chosen.slug, true) + "&setup=" + id);
       }
       clearProgress(owner, "guide");
@@ -305,7 +308,7 @@ function Interview({ source, mode, initialIdentity, initialPhotos, owner, close,
       setEditing(null);
       go("review");
     } else if (index > 0) go(steps[index - 1]);
-    else if (fromExample) close();
+    else if (fromExample) (backToExample ?? close)();
     else setPicking(true);
   };
   const forward = () => {
@@ -317,8 +320,7 @@ function Interview({ source, mode, initialIdentity, initialPhotos, owner, close,
       go(next);
     }
   };
-  const label = step === "review" ? createDraft || (owner && !onPrepared) ? "비공개 초안 만들기" :
-      !owner ? "로그인하고 이어가기" : onPrepared ? "기존 초안과 비교" : "편집기로 이어가기"
+  const label = step === "review" ? createDraft || !onPrepared ? "비공개 초안 만들기" : "기존 초안과 비교"
     : editing ? "수정 마치기" : next === "review" ? "최종 확인" : "다음 · " + stepLabel(next, content);
   return (
     <Dialog open onOpenChange={open => { if (!open && !locked) close(); }}>
@@ -401,7 +403,7 @@ function Interview({ source, mode, initialIdentity, initialPhotos, owner, close,
                             placePhoto(id, "projects");
                             setCaptions(old => ({ ...old, [id]: title }));
                           }} />}
-                        {part === "review" && !onPrepared && owner && <p className="cg-note">기존 초안이 있으면 교체 전에 한 번 더 확인해요.</p>}
+                        {part === "review" && !onPrepared && <p className="cg-note">기존 초안이 있으면 교체 전에 한 번 더 확인해요.</p>}
                         {part === "review" && <ReviewFields value={prefs} plan={{ ...plan, steps }} change={patch} c={content}
                           edit={edit}
                           design={chosen.slug} original={defaultDesign.slug}
