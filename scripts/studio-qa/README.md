@@ -32,6 +32,7 @@ npm run test:editor
 - `editor-touch.mjs`, `editor-parity.mjs`, `editor-accessibility.mjs`, `editor-evidence.mjs`는 터치, 원본 비교, 접근성, 화면 기록과 긴 이름을 점검한다.
 - `QA_FIREFOX`에 설치한 Firefox 실행 파일 경로를 지정하면 `editor-firefox.mjs`에서 카페 가입·제작, 사진 교체, 복원과 8개 너비의 편집·미리보기를 추가로 확인한다. 기본 Playwright 제작 건수에는 포함하지 않는다.
 - WebKitGTK가 설치되어 있다면 별도 터미널에서 `WebKitWebDriver --host=127.0.0.1 --port=4409`를 실행하고 `QA_WEBKIT=1`을 지정한다. MiniBrowser가 접속할 수 있는 그래픽 세션과 `public/images/industries/wedding-2.webp`에 대한 읽기 권한이 필요하다. `editor-webkit.mjs`가 로컬의 꽃집 예시로 가입·편집·사진 교체·재개를 진행한다. 창의 최소 폭을 피하기 위해 편집과 미리보기 문서를 같은 출처의 프레임에 열어 각 너비와 높이를 직접 확인한다. 실제 iOS Safari 기기 검사가 아니다.
+- `editor-cleanup.mjs`는 검사용 사진의 삭제 요청 또는 응답이 사라졌을 때 같은 파일만 다시 확인한다. 연결 오류가 계속되거나 권한이 거부되면 성공으로 처리하지 않는다. 네 가지 오류를 에뮬레이터의 일회용 계정에서 재현한다.
 - `editor-empty.mjs`는 빈 에뮬레이터 상태를 확인한다.
 - `editor-report.mjs`는 카탈로그와 제작·화면 비교·공개 결과를 다시 대조하고 시작 경로의 빌드 파일 목록에 원본 자료가 포함됐는지 확인한다. 모든 검사 통과 후 해당 실행의 `-results.csv`와 `-templates.csv` 파일을 만든다. 열기 시간은 브라우저가 시작 요청을 보낸 시점부터 전체 구성의 대표 화면을 누를 수 있는 시점까지 측정한다. 실행 환경과 동시에 실행하는 시나리오 수에 따라 달라지며 운영 사이트 측정값이 아니다.
 
@@ -52,6 +53,8 @@ node "$runner" build && node "$runner" start
 ```
 
 별도 터미널에서 현재 저장소 루트의 `QA_BASELINE=1 npm run test:editor -- --cloud`를 실행한다. 기준 빌드는 직접 중지한다. Firestore 기본 포트를 쓰는 환경에서는 두 터미널에서 클라우드 옵션을 모두 뺀다.
+
+긴 비교 검사를 편집 검사와 동시에 수행할 수 있는 환경에서는 `QA_PARALLEL_COMPARE=1`을 추가한다. 별도 브라우저와 계정으로 예시·구버전 비교를 진행하고 양쪽이 모두 끝나면 로컬 공개를 시작한다. 동시 실행 여부는 열기 시간 측정값에 영향을 준다. 검사가 실패하더라도 나머지 검사를 진행하고, 실패가 한 건이라도 있으면 일괄 실행은 실패로 끝난다.
 
 ### 기존 기능과의 연결
 

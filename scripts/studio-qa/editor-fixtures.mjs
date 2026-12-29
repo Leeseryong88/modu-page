@@ -1,5 +1,6 @@
 // Run from the repository root. Nothing here accepts a remote app, project or bucket.
 import { readFile, mkdir, readdir } from "node:fs/promises";
+import { setTimeout as pause } from "node:timers/promises";
 import assert from "node:assert/strict";
 import { catalog } from "./editor-catalog.mjs";
 export { catalog, cases, sizes } from "./editor-catalog.mjs";
@@ -157,6 +158,39 @@ export async function closeQA() {
   await deleteApp(admin);
 }
 
+// Only list/delete test media after the app and account guards above and
+// below. A reset can arrive after the emulator has already deleted a file.
+// Retry only that idempotent operation, never an application assertion.
+async function storageRequest(operation) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await operation();
+    } catch (error) {
+      if (error.code !== "ECONNRESET" || attempt >= 3) throw error;
+      console.warn("Storage emulator connection reset during cleanup, retry", attempt);
+      await pause(150 * attempt);
+    }
+  }
+}
+
+async function clearTestPhotos(uid) {
+  const prefix = "users/" + uid + "/media/";
+  const list = () => storageRequest(() => bucket.getFiles({ prefix }));
+  const [files] = await list();
+  assert.ok(files.every((file) => file.name.startsWith(prefix)));
+  for (let i = 0; i < files.length; i += 4) {
+    const batch = files.slice(i, i + 4);
+    const results = await Promise.allSettled(
+      batch.map((file) => storageRequest(() => file.delete({ ignoreNotFound: true }))),
+    );
+    for (const result of results) {
+      if (result.status === "rejected") throw result.reason;
+    }
+  }
+  const [remaining] = await list();
+  assert.equal(remaining.length, 0);
+}
+
 // Only a just-created, per-scenario account and its own documents/media.
 // Use the emulator as an independent check on what made it past the browser.
 export async function cleanup(user) {
@@ -181,13 +215,12 @@ export async function cleanup(user) {
       }
     }
   }
-  const prefix = "users/" + uid + "/media/";
-  await Promise.all([bucket.deleteFiles({ prefix }), ...refs.map((ref) => db.recursiveDelete(ref))]);
-  await auth.deleteUser(uid);
-  const [files] = await bucket.getFiles({ prefix });
-  assert.equal(files.length, 0);
+  // Keep the account and its ownership references until photo cleanup is verified.
+  await clearTestPhotos(uid);
+  await Promise.all(refs.map((ref) => db.recursiveDelete(ref)));
   for (const doc of await db.getAll(...refs)) assert.equal(doc.exists, false);
   for (const path of ["media", "versions"])
     assert.equal((await site.collection(path).limit(1).get()).empty, true);
+  await auth.deleteUser(uid);
   await assert.rejects(auth.getUser(uid), (e) => e.code === "auth/user-not-found");
 }

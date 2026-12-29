@@ -50,7 +50,7 @@ async function design(p, user) {
   await field(p, "menu.projects", "찻집 풍경");
   await advance(p, "hero");
   await p.locator('.work-canvas [data-path="actions.0.label"]').click();
-  await field(p, "actions.0.label", "안으로 들어가기");
+  await field(p, "actions.0.label", "안으로 들어가기", { expectFocus: true });
   await p.locator('.sidebar-body [data-field="actions.0.target"]').selectOption("about");
   await go(p, "services");
   await field(p, "services.0.title", service);

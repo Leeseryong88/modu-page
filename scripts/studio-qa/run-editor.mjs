@@ -61,7 +61,17 @@ async function runWithServer() {
       await pause(350);
     }
     const failed = [];
-    for (const suite of [
+    async function check(suites) {
+      for (const suite of suites) {
+        try {
+          await command([scripts + "editor-" + suite + ".mjs"], { QA_RUN: run + "-" + suite });
+        } catch (e) {
+          failed.push(suite);
+          console.error(e.message);
+        }
+      }
+    }
+    const editor = [
       "redesign",
       "entry",
       "safety",
@@ -73,24 +83,26 @@ async function runWithServer() {
       "keyboard",
       "rotation",
       "resize",
-      "parity",
       "visitor",
       "schedule",
-      ...(env.QA_BASELINE === "1" ? ["compatibility"] : []),
+    ];
+    // Comparisons use separate processes and accounts. Wait for both groups
+    // before publishing in bulk or checking for orphaned emulator data.
+    const comparisons = ["parity", ...(env.QA_BASELINE === "1" ? ["compatibility"] : [])];
+    if (env.QA_PARALLEL_COMPARE === "1") {
+      await Promise.all([check(editor), check(comparisons)]);
+    } else {
+      await check([...editor, ...comparisons]);
+    }
+    await check([
       "publication",
       "accessibility",
       "evidence",
       ...(env.QA_FIREFOX ? ["firefox"] : []),
       ...(env.QA_WEBKIT === "1" ? ["webkit"] : []),
+      "cleanup",
       "empty",
-    ]) {
-      try {
-        await command([scripts + "editor-" + suite + ".mjs"], { QA_RUN: run + "-" + suite });
-      } catch (e) {
-        failed.push(suite);
-        console.error(e.message);
-      }
-    }
+    ]);
     assert.deepEqual(failed, [], "Failed suites: " + failed.join(", "));
     await command([scripts + "editor-report.mjs"]);
   } finally {

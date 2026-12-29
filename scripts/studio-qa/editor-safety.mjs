@@ -549,7 +549,9 @@ async function items(p, user) {
   const i = draft.services.length;
   await panel.getByRole("button", { name: "항목 추가" }).click();
   const offer = { title: "주말 동반 강습", meta: "2인 15만원", description: "개인 장비를 준비해 주세요." };
-  for (const [k, v] of Object.entries(offer)) await field(p, "services." + i + "." + k, v);
+  await field(p, "services." + i + ".title", offer.title, { expectFocus: true });
+  await field(p, "services." + i + ".meta", offer.meta);
+  await field(p, "services." + i + ".description", offer.description);
   const image = await upload(p, panel.locator(".cp-row").nth(i).locator("[data-placement]"), 9);
   const added = (await getDraft("services")).services;
   assert.deepEqual(added.slice(0, i), draft.services);
@@ -564,7 +566,7 @@ async function items(p, user) {
   await go(p, "reviews");
   const j = draft.reviews.length;
   await panel.getByRole("button", { name: "후기 추가" }).click();
-  await field(p, "reviews." + j + ".quote", "부담 없이 시작한 첫 수업이었어요.");
+  await field(p, "reviews." + j + ".quote", "부담 없이 시작한 첫 수업이었어요.", { expectFocus: true });
   await field(p, "reviews." + j + ".author", "연습생");
   const reviews = (await getDraft("reviews")).reviews;
   assert.equal(reviews.length, j + 1);

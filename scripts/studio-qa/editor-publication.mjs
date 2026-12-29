@@ -112,20 +112,20 @@ async function test(index) {
   const choice = choices[index];
   const label = choice.slug || choice.title;
   const result = { index, label, pass: false };
-  const owner = await contextAt([1440, 900]);
-  const visitor = await contextAt(sizes[0]);
-  const p = await owner.newPage();
-  const v = await visitor.newPage();
-  const errors = [];
-  for (const page of [p, v]) page.on("pageerror", (e) => errors.push(e.name));
-  let page = p;
+  let owner, visitor, page;
   try {
+    owner = await contextAt([1440, 900]);
+    visitor = await contextAt(sizes[0]);
+    const p = await owner.newPage();
+    const v = await visitor.newPage();
+    const errors = [];
+    for (const current of [p, v]) current.on("pageerror", (e) => errors.push(e.name));
+    page = p;
     const site = await localCopy(p, user, choice);
     page = v;
     result.widths = await inspect(v, site);
     assert.deepEqual(errors, []);
     result.pass = true;
-    console.log("PASS publication", index, label, result.widths.length);
   } catch (error) {
     process.exitCode = 1;
     console.error(
@@ -136,19 +136,36 @@ async function test(index) {
       error.message.split("\n").slice(0, 5).join(" ").slice(0, 195),
       error.stack.split("\n").find((l) => l.includes("editor-publication.mjs")),
     );
-    await capture(page, run + "-" + index).catch(() => {});
+    if (page) await capture(page, run + "-" + index).catch(() => {});
   } finally {
-    await Promise.all([owner.close(), visitor.close()]);
-    await cleanup(user);
-    result.cleaned = true;
+    const closed = await Promise.allSettled([owner?.close(), visitor?.close()]);
+    if (closed.some((r) => r.status === "rejected")) {
+      process.exitCode = 1;
+      result.pass = false;
+      console.error("FAIL closing publication browser contexts", index, label);
+    }
+    try {
+      await cleanup(user);
+      result.cleaned = true;
+    } catch (error) {
+      process.exitCode = 1;
+      result.pass = false;
+      result.cleaned = false;
+      console.error("FAIL publication cleanup", index, label, error.code ?? error.name);
+    }
     await appendFile(out + "/" + run + ".jsonl", JSON.stringify(result) + "\n");
+    if (result.pass && result.cleaned) console.log("PASS publication", index, label, result.widths.length);
   }
 }
 async function worker() {
   while (work.length) await test(work.shift());
 }
 try {
-  await Promise.all(Array.from({ length: workers }, worker));
+  // A failing worker must not close the shared browser under its peers.
+  const results = await Promise.allSettled(Array.from({ length: workers }, worker));
+  for (const result of results) {
+    if (result.status === "rejected") throw result.reason;
+  }
 } finally {
   await closeQA();
 }

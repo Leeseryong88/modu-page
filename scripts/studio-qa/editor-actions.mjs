@@ -33,11 +33,20 @@ export async function advance(p, next, button = "next") {
   await step(p, next);
 }
 
-export async function field(p, key, value) {
-  const input = p.locator('.sidebar-body [data-field="' + key + '"]');
-  const panel = input.locator("xpath=ancestor::details[1]");
-  if ((await panel.count()) && (await panel.getAttribute("open")) === null)
-    await panel.locator(":scope > summary").click();
+export async function field(p, key, value, { expectFocus = false } = {}) {
+  const selector = '.sidebar-body [data-field="' + key + '"]';
+  const input = p.locator(selector);
+  if (expectFocus) {
+    // Canvas actions and newly added items open their own row on the
+    // next frame. Do not click the summary and close it again.
+    await p.locator(selector + ":focus").waitFor();
+  } else {
+    // Ordinary edits may be inside a manually collapsed row.
+    await input.waitFor({ state: "attached" });
+    const panel = input.locator("xpath=ancestor::details[1]");
+    if ((await panel.count()) && (await panel.getAttribute("open")) === null)
+      await panel.locator(":scope > summary").click();
+  }
   await input.fill(value);
   assert.equal(await input.inputValue(), value, "field " + key);
 }
