@@ -87,7 +87,20 @@ export function SiteBuilder({
   return (
     <fieldset disabled={disabled} className="structure-panel">
       <legend className="sr-only">페이지 구성</legend>
-      <p>체크를 풀면 내용은 초안에 남아요. 끌거나 화살표로 순서를 바꿔보세요.</p>
+      <div className="reading-mode" role="group" aria-label="방문자가 보는 방식">
+        <button type="button" aria-pressed={nav.mode === "scroll"}
+          onClick={() => patch({ mode: "scroll" })}>한 페이지로</button>
+        <button type="button" aria-pressed={nav.mode === "tabs"}
+          onClick={() => patch({ mode: "tabs" })}>메뉴별 페이지</button>
+      </div>
+      <p>
+        {nav.mode === "tabs"
+          ? "표지 아래에 선택한 메뉴 내용만 보여요. 내용이 있는 영역마다 같은 주소 안에서 페이지가 생겨요."
+          : "내용이 있는 영역을 한 페이지에 이어 보여요. 끌거나 화살표로 순서를 바꿔 보세요."}
+      </p>
+      {nav.mode === "tabs" && !!nav.menuHidden?.length && (
+        <p>한 페이지에서 메뉴만 숨긴 영역도 여기에선 메뉴에 나와요. 영역 자체를 숨기려면 체크를 풀어 주세요.</p>
+      )}
       <button className="struct-home" onClick={() => jump("hero")}>
         <PanelTop />첫 화면 · 표지
         <Pencil />
@@ -245,7 +258,7 @@ export function SiteBuilder({
       </div>
       <button className="cp-add" onClick={() => tools.add(order.at(-1) ?? "hero")}>
         <Plus size={17} />
-        영역 추가
+        {nav.mode === "tabs" ? "페이지 추가" : "영역 추가"}
       </button>
       <span className="sr-only" role="status">
         {status}
@@ -255,9 +268,11 @@ export function SiteBuilder({
 }
 
 export function AddSectionDialog({
+  pages = false,
   onAdd,
   onClose,
 }: {
+  pages?: boolean;
   onAdd: (kind: Repeatable) => void;
   onClose: () => void;
 }) {
@@ -271,7 +286,7 @@ export function AddSectionDialog({
       <DialogContent className="add-section-dialog">
         <DialogTitle>어떤 내용을 더할까요?</DialogTitle>
         <DialogDescription>
-          선택한 위치에 새 영역을 만들어요. 이름과 배치는 언제든 바꿀 수 있어요.
+          {pages ? "메뉴에 새 페이지를 더해요. 내용을 채운 뒤 메뉴 이름을 바꿔 보세요." : "선택한 위치에 새 영역을 만들어요. 이름과 배치는 언제든 바꿀 수 있어요."}
         </DialogDescription>
         <div>
           {repeatable.map((kind) => (

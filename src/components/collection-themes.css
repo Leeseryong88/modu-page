@@ -1419,3 +1419,153 @@ html:has(.public-site) {
     display: none;
   }
 }
+
+/* A square or portrait photograph in the wide magazine banner loses most
+   of the frame. Only new guided covers opt into the side-by-side print. */
+.pc-press.pc-sample[data-fitted] .pc-frame {
+  display: grid;
+  grid-template-columns: 1fr 44%;
+  gap: 5cqw;
+  align-items: center;
+}
+.pc-press.pc-sample[data-fitted] .pc-copy {
+  display: block;
+}
+.pc-press.pc-sample[data-fitted] .pc-visual {
+  aspect-ratio: 1;
+}
+.pc-press.pc-sample[data-fitted] .pc-name {
+  font-size: 6.8cqw;
+  margin-block: 2cqw;
+}
+@container (min-width: 721px) {
+  .fo-section-hero .pc-live.pc-press[data-fitted] .pc-frame {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 45%;
+    gap: 5.5cqw;
+    align-items: center;
+  }
+  .pc-live.pc-press[data-fitted] .pc-visual {
+    aspect-ratio: 1;
+  }
+  .pc-live.pc-press[data-fitted] .pc-copy {
+    display: block;
+  }
+  .pc-live.pc-press[data-fitted] .pc-name:not(.pc-long) {
+    font-size: 6.5cqw;
+    margin-block: 2cqw 2.6cqw;
+    line-height: 1.16;
+  }
+  .pc-live.pc-press[data-fitted] .pc-more {
+    margin-top: 3.2cqw;
+  }
+}
+.pc-live[data-art] .pc-tagline, .pc-live[data-fitted] .pc-tagline {
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.pc-noir[data-art] .pc-frame::after { background: #091217a3; }
+.pc-cinema[data-art] .pc-frame::after {
+  background: linear-gradient(90deg, #081b1dec, #081b1db8 52%, transparent 86%);
+}
+@container (max-width: 760px) {
+  .pc-live.pc-ocean[data-edition="2"][data-art] .pc-frame::after {
+    background: linear-gradient(transparent 10%, #001b36a8 38%, #061c30ed);
+  }
+}
+@container (max-width: 550px) {
+  .pc-cinema.pc-live[data-art] .pc-frame::after {
+    background: linear-gradient(transparent 16%, #071a1fb5 49%, #08171ace);
+  }
+}
+
+/* A 6–7 character Korean name can orphan its last syllable in the narrow
+   archive column. Size it for that column, not the full page width. */
+.profile-cover[data-edition="2"] .pc-copy .pc-name {
+  text-wrap: balance;
+}
+@container (min-width: 721px) {
+  .profile-cover.pc-live.pc-archive[data-edition="2"] .pc-copy .pc-name.pc-medium {
+    font-size: 5.1cqw;
+    line-height: 1.13;
+    letter-spacing: -.052em;
+  }
+  .profile-cover.pc-live.pc-studio[data-edition="2"] .pc-copy .pc-name.pc-medium {
+    font-size: 6cqw;
+    line-height: 1.16;
+  }
+}
+/* Multi-word names around eight Korean characters can end in a word of
+   one syllable. Keep them on one line at the archive column width. */
+@container (min-width: 721px) {
+  .fo-page .profile-cover.pc-live.pc-archive[data-edition="2"][data-title-units="15-18"] .pc-copy .pc-name.pc-long {
+    font-size: 4.15cqw;
+    letter-spacing: -.052em;
+    line-height: 1.18;
+  }
+}
+.profile-cover.pc-archive.pc-sample[data-title-units="15-18"] .pc-copy .pc-name.pc-long {
+  font-size: 4.15cqw;
+}
+.profile-cover.pc-archive.pc-sample[data-edition="2"] .pc-copy .pc-name.pc-medium {
+  font-size: 5.1cqw;
+  line-height: 1.13;
+  letter-spacing: -.052em;
+}
+
+/* Keep the full illustration in print layouts. Uploaded photographs still
+   honour the crop and focal point saved by the owner. */
+.pc-press.pc-sample[data-art] .pc-visual { aspect-ratio: 4 / 3; }
+@container (min-width: 721px) {
+  .pc-press.pc-live[data-art] .pc-visual { aspect-ratio: 4 / 3; }
+  .pc-live.pc-ocean[data-art="harbor"] .pc-visual .pc-image { object-position: center 24%; }
+  .fo-section-hero .pc-live.pc-archive[data-art] .pc-frame { min-height: 43cqw; }
+  .pc-live.pc-archive[data-art] .pc-copy { justify-content: center; }
+  .pc-live.pc-archive[data-art] .pc-more { margin-top: clamp(14px, 3cqw, 48px); }
+}
+
+.pc-name .pc-title-group {
+  display: inline-block;
+  vertical-align: baseline;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+@container (min-width: 721px) {
+  .fo-page .profile-cover.pc-live[data-edition="2"]:is(.pc-archive,.pc-press) .pc-copy .pc-name.pc-long:not(.pc-packed) {
+    font-size: clamp(26px,4.15cqw,74px);
+    line-height: 1.18;
+    letter-spacing: -.045em;
+  }
+  .fo-page .profile-cover.pc-live[data-edition="2"] .pc-copy .pc-name.pc-packed {
+    font-size: clamp(26px,3.85cqw,62px);
+    line-height: 1.23;
+    letter-spacing: -.04em;
+  }
+}
+
+/* At phone widths a detailed illustration and a centred text overlay
+   compete for the same space. Show the complete illustration above it. */
+@container (max-width: 720px) {
+  .fo-section-hero .pc-live.pc-noir[data-art] .pc-frame {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 4cqw 8cqw;
+    gap: 7cqw;
+  }
+  .pc-live.pc-noir[data-art] .pc-frame > .pc-visual {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+  .pc-live.pc-noir[data-art] .pc-frame::after { display: none; }
+  .pc-live.pc-noir[data-art] .pc-copy { width: 100%; text-shadow: none; }
+  .pc-live.pc-noir[data-art] .pc-copy .pc-name:not(.pc-medium, .pc-long) {
+    font-size: clamp(28px, 9cqw, 58px);
+  }
+  .pc-live.pc-noir[data-art] .pc-copy .pc-more { margin-top: 5cqw; }
+}

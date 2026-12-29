@@ -1,8 +1,12 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { contentSchema, imageIds, publishIssues, type SiteImage, EMPTY_CONTENT } from "@/lib/schema";
 import { startContent, starters } from "@/lib/starter";
+import { coverSizes, pressPhotoRatio } from "@/lib/media";
+import { artSource, coverArtKeys } from "@/lib/cover-art";
+import { identitySchema, type StartPreferences } from "@/lib/personalize";
+import { parseStartBrief, recommendedDesign, incompleteOffer } from "@/lib/start-brief";
 import { getExample } from "@/lib/examples";
-import { recipes, matchRecipe } from "@/lib/site-recipes";
+import { recipes, matchRecipe, suggestedSpecialty } from "@/lib/site-recipes";
 import { recommendedCover, planPhotos, startWithPhotos, START_PHOTO_LIMIT } from "@/lib/photo-plan";
 import { remainingExamples } from "@/lib/sample-review";
 import { applyStudioDesign, navigationFor, sectionOrder, onlyVisible } from "@/lib/site-structure";
@@ -11,7 +15,6 @@ import { polishDesign } from "@/lib/design-assist";
 import { qualityCheck } from "@/lib/quality-check";
 import { colorForPixels } from "@/lib/photo-color";
 import { suggestedGallery } from "@/lib/photo-layout";
-import { introOptions, rewriteIntro } from "@/lib/intro-assist";
 import { projectBefore, experienceKeys, experiences } from "@/lib/experience";
 import { INQUIRY_KINDS } from "@/lib/inquiry-kinds";
 import { sectionsFor } from "@/lib/page-model";
@@ -116,28 +119,34 @@ describe("업종별 예시와 공개 전 품질", () => {
     expect(color(90, 88, 88)).toBe("charcoal");
     expect(color(40, 200, 30, 0)).toBe("charcoal");
   });
-  it("추천 문구는 선택 전까지 원본을 바꾸지 않고, 기기 모델이 만든 연락처를 거른다", async () => {
-    const c = start(),
-      before = structuredClone(c);
-    const ideas = introOptions(c, "tagline", "오전에는 꽃 한 송이");
-    expect(ideas[0]).toBe("오전에는 꽃 한 송이");
-    expect(ideas.every((text) => text.length <= 80)).toBe(true);
-    expect(c).toEqual(before);
-    let closed = false;
-    const model = {
-      availability: async () => "available",
-      create: async () => ({
-        prompt: async () => "번호 010-0000-0000",
-        destroy: () => {
-          closed = true;
-        },
-      }),
-    };
-    expect(await rewriteIntro(model, "about", "메모", new AbortController().signal)).toBe("");
-    expect(closed).toBe(true);
-  });
 });
 describe("업종과 내 사진으로 시작", () => {
+  it("프레스의 새 맞춤 표지는 자동 배치 시 사진 비율을 따르고 기존 표지 위치는 유지한다", () => {
+    const c = startContent(starters.find((s) => s.design.id === "press")!.example,
+      { name: "카페", specialty: "카페", tagline: "" }, true);
+    const hero = image(1500, 1000);
+    const press = startWithPhotos(c, [hero]);
+    expect(pressPhotoRatio(press)).toBe(1.5);
+    expect(coverSizes(press)).toContain("46vw");
+    expect(pressPhotoRatio({ ...press, coverArt: undefined })).toBeUndefined();
+    expect(pressPhotoRatio({ ...press, hero: image(1600, 900) })).toBeCloseTo(16 / 9);
+    expect(pressPhotoRatio({ ...press, hero: image(1000, 5000) })).toBe(0.78);
+    expect(pressPhotoRatio({ ...press, heroPosition: "top" })).toBeUndefined();
+  });
+  it("등록된 단독 오타만 고쳐 쓰도록 제안하며 복합 상호는 바꾸지 않는다", () => {
+    expect(suggestedSpecialty("헬쓰장")).toBe("헬스장");
+    expect(suggestedSpecialty("필라테 쓰")).toBe("필라테스");
+    expect(suggestedSpecialty("필라테스")).toBeUndefined();
+    expect(suggestedSpecialty("우리동네 헬쓰장")).toBeUndefined();
+    expect(suggestedSpecialty("카페헬쓰장")).toBeUndefined();
+  });
+  it("비슷한 이름의 두 행동 대신 준비 안내를 분리한다", () => {
+    for (const specialty of ["헬스장", "영어학원", "수학학원", "전기 및 설비업체", "제조업체"]) {
+      const c = startContent(starters[0].example, { name: "처음", specialty, tagline: "" }, true);
+      expect(c.navigation?.names.contact).toContain("문의");
+      expect(c.navigation?.names.about).toMatch(/준비|목표/);
+    }
+  });
   for (const recipe of recipes)
     it(recipe.title + "용 추천과 한 페이지 구성", () => {
       const selected = starters.find((row) => row.design.id === recipe.design);
@@ -147,6 +156,15 @@ describe("업종과 내 사진으로 시작", () => {
       );
       expect(c.navigation?.mode).toBe("scroll");
       expect(c.industry).toBe(recipe.industry);
+      expect(c.coverArt).toBe(recipe.art);
+      expect(imageIds(c)).toEqual([]);
+      expect([c.hero, c.logo]).toEqual([null, null]);
+      expect(c.services).toEqual([]);
+      expect(c.projects).toEqual([]);
+      expect(c.career).toEqual([]);
+      expect(c.links).toEqual([]);
+      expect(c.about).not.toBe(c.tagline);
+      expect(c.actions?.every((item) => sectionsFor(c, false).some((id) => id === item.target))).toBe(true);
       expect(sectionOrder(c).slice(0, recipe.order.length)).toEqual(recipe.order);
       expect(new Set(sectionOrder(c)).size).toBe(sectionOrder(c).length);
       expect([c.phone, c.kakao, c.address, c.region, c.hours].join("")).toBe("");
@@ -169,6 +187,12 @@ describe("업종과 내 사진으로 시작", () => {
     expect(photographer.headings?.contactTitle).toBe("촬영 문의");
     expect(photographer.headings?.aboutTitle).toBe("작가 소개");
     expect(photographer.specialty).toBe("웨딩 사진작가");
+  });
+  it("디자이너에게 의뢰하기 전에 읽을 내용과 실제 문의 경로를 구분한다", () => {
+    const draft = startContent(example, { ...identity, specialty: "프리랜서 디자이너" }, true);
+    expect(draft.navigation?.names).toMatchObject({ about: "의뢰 전 준비", contact: "작업 문의" });
+    expect(draft.headings?.aboutTitle).toBe("의뢰 전 준비");
+    expect(draft.actions).toContainEqual({ target: "contact", label: "작업 문의" });
   });
   it("개인 작가의 직업을 공방이나 주문 접수로 해석하지 않음", () => {
     for (const specialty of ["도예가", "섬유 공예가", "도자기 작가", "디자이너 작업실"]) {
@@ -370,4 +394,73 @@ describe("집계 단위", () => {
     expect(validPermit("other", proof, midnight)).toBe(false);
     expect(validPermit("forest", proof, midnight + 3660000)).toBe(false);
   });
+});
+
+describe("요청에서 직접 만든 내용만 반영", () => {
+  const cafe = { name: "창가의 하루", specialty: "카페", tagline: "드립 커피와 과일 타르트" };
+  const options: StartPreferences = {
+    mood: "warm", priority: "services", address: "가상시 예시구", hours: "평일 낮",
+    offers: [{ id: crypto.randomUUID(), title: "드립 커피", meta: "5,000원", description: "원두 선택" }],
+  };
+  it.each(["‘창가의 하루’라는 카페, 드립 커피와 과일 타르트", "창가의 하루 | 카페 | 드립 커피와 과일 타르트",
+    "상호: 창가의 하루, 업종: 카페, 소개: 드립 커피와 과일 타르트"])("구분 가능한 입력을 보존한다 – %s", (input) => {
+    expect(parseStartBrief(input)).toEqual(cafe);
+  });
+  it("모호한 문장, 범위를 넘긴 필드, 가격만 있는 항목은 추측하지 않는다", () => {
+    expect(parseStartBrief("오늘 오후에는 카페에 가면 좋겠어")).toBeNull();
+    expect(parseStartBrief("창가 | | 활동")).toBeNull();
+    expect(parseStartBrief("가".repeat(31) + " | 카페")).toBeNull();
+    expect(incompleteOffer({ ...cafe, preferences: { offers: [{ ...options.offers![0], title: "" }] } })).toBe(true);
+    expect(identitySchema.safeParse({ ...cafe, preferences: { fees: ["가격"] } }).success).toBe(false);
+    expect(identitySchema.safeParse({ ...cafe, preferences: { offers: Array(2).fill(options.offers![0]) } }).success).toBe(false);
+  });
+  it("같은 상호와 업종의 분위기를 바꿔도 업체 고유 정보와 직접 고른 디자인은 유지한다", () => {
+    expect(recommendedDesign(cafe)).toBe("press");
+    expect(recommendedDesign({ ...cafe, preferences: options })).toBe("bloom");
+    const c = startContent(starters[3].example, { ...cafe, preferences: options }, true);
+    expect(c.layout.top).toBe("motion");
+    expect(c.color).toBe("green");
+    expect(c.typography).toBe("serif");
+    for (const photos of [[], [image()], [image(), image(), image()]]) {
+      const actual = contentSchema.parse(startWithPhotos(c, photos, options));
+      expect(actual.services).toEqual([{ ...options.offers![0], image: null }]);
+      expect(actual.address).toBe(options.address);
+      expect(actual.hours).toBe(options.hours);
+      expect(actual.actions?.map(x => x.target)).toEqual(["services", "contact"]);
+      expect(actual.navigation?.order[0]).toBe("services");
+      expect(actual.tagline).toBe(cafe.tagline);
+      expect(actual).not.toHaveProperty("preferences");
+      expect(publishIssues(actual)).toEqual([]);
+    }
+  });
+  it("콘텐츠가 없으면 빈 영역으로 가는 링크를 만들지 않는다", () => {
+    for (const priority of ["services","projects","about","contact"] as const) {
+      const value = { ...cafe, specialty: "", preferences: { priority } };
+      const c = startContent(starters[1].example, value, true);
+      expect(c.actions?.map((row) => row.target)).toEqual(["contact"]);
+    }
+  });
+  it("모든 표지는 프로젝트 안에 있는 정적 SVG이고 예시 경력이나 가격을 꾸며내지 않는다", () => {
+    for (const key of coverArtKeys) {
+      const svg = readFileSync("public" + artSource(key), "utf8");
+      expect(svg).toContain('viewBox="0 0 1200 900"');
+      expect(svg).not.toMatch(/<script|<foreignObject|href=|<text|onload=/i);
+    }
+    for (const recipe of recipes) {
+      expect([recipe.headline, recipe.guide, recipe.ask].join(" ")).not.toMatch(/\d{2}|수상 경력|고객 후기|자격증 보유|인증 완료/);
+    }
+    expect(matchRecipe("비영리법인")?.title).toBe("비영리단체");
+    expect(matchRecipe("네일 아트")?.art).not.toBe(matchRecipe("동네 미용실")?.art);
+  });
+});
+
+it.each(["미용·네일", "펜션", "풀빌라", "미용실", "네일아트"])("가격을 입력하지 않은 %s에 요금 정보를 예고하지 않는다", (specialty) => {
+  const preferences: StartPreferences = {
+    priority: "services",
+    offers: [{ id: crypto.randomUUID(), title: "당일 문의", description: "예약 전 문의", meta: "2인 기준" }],
+  };
+  const c = startContent(starters[0].example, { ...identity, specialty, preferences }, true);
+  expect(c.navigation?.names.services).not.toMatch(/가격|요금/);
+  expect(c.actions?.[0].target).toBe("services");
+  expect(c.actions?.[0].label).not.toMatch(/가격|요금/);
 });

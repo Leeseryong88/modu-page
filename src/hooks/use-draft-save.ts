@@ -18,6 +18,7 @@ type Failure = {
   issues?: ValidationIssue[];
   conflict?: boolean;
   retry?: boolean;
+  expired?: boolean;
   publish?: boolean;
 };
 type Mode = "idle" | "saving" | "publishing";
@@ -152,7 +153,8 @@ export function useDraftSave(
             : (response?.message ?? "저장하지 못했어요. 연결을 확인해 주세요."),
           issues,
           conflict,
-          retry: !response || response.status >= 500,
+          expired: response?.status === 401,
+          retry: !response || response.status === 401 || response.status >= 500,
         });
         return false;
       } finally {

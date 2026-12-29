@@ -2,20 +2,37 @@ import { z } from "zod";
 import type { SiteContent } from "./schema";
 import { newSlugError } from "./domains";
 
+export const startPreferences = z.object({
+  mood: z.enum(["auto", "calm", "warm", "bold", "classic"]).optional(),
+  priority: z.enum(["auto", "contact", "about", "services", "projects"]).optional(),
+  address: z.string().trim().max(200).optional(),
+  hours: z.string().trim().max(100).optional(),
+  offers: z.array(z.object({
+    id: z.string().uuid(),
+    title: z.string().trim().max(30),
+    meta: z.string().trim().max(80),
+    description: z.string().trim().max(400),
+  }).strict()).max(6).refine((items) => new Set(items.map((item) => item.id)).size === items.length).optional(),
+}).strict();
+
 export const identitySchema = z
   .object({
     name: z.string().trim().min(1).max(30),
     specialty: z.string().trim().max(60),
     tagline: z.string().trim().max(80),
+    preferences: startPreferences.optional(),
   })
   .strict();
 export type Identity = z.infer<typeof identitySchema>;
+export type StartPreferences = z.infer<typeof startPreferences>;
 
 export function personalize(content: SiteContent, identity: Identity): SiteContent {
   // Keep the layout and photography without attributing a sample CV to a real person.
   return {
     ...content,
-    ...identity,
+    name: identity.name,
+    specialty: identity.specialty,
+    tagline: identity.tagline,
     sectionPhotos: {},
     actions: [],
     highlights: [],

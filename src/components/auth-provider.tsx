@@ -67,6 +67,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   async function logout() {
     const res = await fetch("/api/session", { method: "DELETE" });
     if (!res.ok) throw new Error("로그아웃하지 못했어요. 다시 시도해주세요.");
+    if (state.user) {
+      const uid = state.user.uid;
+      await import("@/lib/start-photo").then(({ clearStartData }) => clearStartData(uid)).catch(() => {});
+    }
     await signOut(firebaseClient().auth);
   }
   return <AuthContext.Provider value={{ ...state, logout }}>{children}</AuthContext.Provider>;

@@ -2,10 +2,9 @@
 import { useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { ArrowLeft, ArrowRight, Check, PencilLine, X } from "lucide-react";
 import { canvasField, readCanvasText, writeCanvasText, type CanvasField } from "@/lib/canvas-text";
-import { sectionView, type SitePart } from "@/lib/page-model";
+import type { SitePart } from "@/lib/page-model";
 import type { SiteContent } from "@/lib/schema";
 import type { ChangeSite } from "./site-builder";
-import { IntroAssist } from "./intro-assist";
 
 type Selection = CanvasField & { initial?: string; fallback: string };
 type Target = { node: HTMLElement; field: CanvasField };
@@ -141,8 +140,6 @@ export function useCanvasWriting(
     <div className="writing-tools" role="group" aria-label="바로 쓰기">
       <b>{selection.label}</b>
       <small>{value.length} / {selection.limit}</small>
-      {(selection.path === "tagline" || selection.path === "about") &&
-        <IntroAssist content={sectionView(content, selection.part)} field={selection.path} apply={write} />}
       <button type="button" aria-label="이전 문구" title="이전 문구 (Shift+Tab)" onClick={() => step(-1)}><ArrowLeft /></button>
       <button type="button" aria-label="다음 문구" title="다음 문구 (Tab)" onClick={() => step(1)}><span>다음 문구</span><ArrowRight /></button>
       <button type="button" aria-label="방금 쓴 문구 취소" title="문구 취소 (Esc)" onClick={cancel}><X /></button>

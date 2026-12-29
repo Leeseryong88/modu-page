@@ -99,19 +99,24 @@ describe("완성된 예시와 신규 원페이지", () => {
     },
   );
   it.each(starters)(
-    "$design.name의 시작 예시와 빠른 시작은 채워진 표지·소개·갤러리를 제공한다",
+    "$design.name의 전체 예시만 예시 사진을 포함하고 내 정보로 시작하면 디자인만 이어받는다",
     ({ example, design }) => {
       const identity = { name: "홍연", specialty: "제작", tagline: "내 손으로 만듭니다" };
       for (const personal of [false, true]) {
         const c = contentSchema.parse(startContent(example, personal ? identity : undefined, true));
         expect(c.layout.top).toBe(design.id);
-        expect(c.hero).toBeTruthy();
-        expect(c.about?.length).toBeGreaterThan(0);
-        expect(c.projects.length).toBeGreaterThan(0);
+        if (personal) {
+          expect(c).toMatchObject({ ...identity, textCover: true, hero: null, logo: null,
+            about: "", projects: [], reviews: [], schedule: [], career: [] });
+          expect(imageIds(c)).toEqual([]);
+          expect(c.actions).toEqual([{ target: "contact", label: "문의하기" }]);
+        } else {
+          expect(c.hero).toBeTruthy();
+          expect(c.about?.length).toBeGreaterThan(0);
+          expect(c.projects.length).toBeGreaterThan(0);
+        }
         expect(c.actions?.length).toBeGreaterThan(0);
         expect(publishIssues(c)).toEqual([]);
-        if (personal)
-          expect(c).toMatchObject({ ...identity, about: identity.tagline, reviews: [], schedule: [], career: [] });
       }
     },
   );
@@ -133,7 +138,9 @@ describe("완성된 예시와 신규 원페이지", () => {
     const shop = startContent(EXAMPLES[0], { ...identity, specialty: "꽃집" }, true);
     expect(shop.industry).toBe("꽃집");
     expect(labelFor(shop, "projects")).toBe("꽃과 공간");
-    expect(shop.projects[0].title).toBe("사진 01");
+    expect(shop.coverArt).toBe("garden");
+    expect(shop.projects).toEqual([]);
+    expect(shop.actions?.[0]).toEqual({ target: "contact", label: "주문 문의" });
   });
   it("매장 예시의 메뉴와 사진 영역에는 같은 사진 목록을 연속으로 넣지 않는다", () => {
     const c = sample();

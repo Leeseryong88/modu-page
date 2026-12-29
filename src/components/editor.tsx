@@ -661,6 +661,9 @@ function EditorWorkspace({
           ))}
         </ul>
       )}
+      {failure?.expired && (
+        <button onClick={() => downloadDraft(content, slug)}>내 초안 내려받기</button>
+      )}
       {failure?.conflict && (
         <>
           <button onClick={() => downloadDraft(content, slug)}>내 초안 내려받기</button>
@@ -1213,7 +1216,11 @@ function EditorWorkspace({
         />
       )}
       {after && (
-        <AddSectionDialog onClose={() => setAfter(undefined)} onAdd={(kind) => insert(kind, after)} />
+        <AddSectionDialog
+          pages={content.navigation?.mode === "tabs"}
+          onClose={() => setAfter(undefined)}
+          onAdd={(kind) => insert(kind, after)}
+        />
       )}
       {draft.recovery && (
         <Dialog open>

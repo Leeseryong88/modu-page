@@ -15,9 +15,13 @@ import { quoteDays, quoteConsent } from "@/lib/quotes";
 
 beforeAll(() => {
   if (process.env.FIRESTORE_EMULATOR_HOST !== "127.0.0.1:8080") throw Error("Use the local emulator");
+  // The pagination and expiry assertions count the entire collection.
+  // Use a fresh namespace on the local emulator for every suite instead
+  // of reading or clearing records from previous runs.
+  const project = "demo-woori-quotes-" + crypto.randomUUID().slice(0, 8);
   Object.assign(process.env, {
-    FIREBASE_PROJECT_ID: "demo-woori",
-    FIREBASE_STORAGE_BUCKET: "demo-woori.appspot.com",
+    FIREBASE_PROJECT_ID: project,
+    FIREBASE_STORAGE_BUCKET: project + ".appspot.com",
     NEXT_PUBLIC_USE_FIREBASE_EMULATORS: "true",
     INQUIRY_RATE_LIMIT_SECRET: "local-quote-test-secret-only-123456789",
   });

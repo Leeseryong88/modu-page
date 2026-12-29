@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { EMPTY_CONTENT, contentSchema, imageIds, publishIssues, type SiteContent } from "@/lib/schema";
 import { EXAMPLES } from "@/lib/examples";
 import { startSite } from "@/lib/server/start-site";
@@ -303,6 +303,50 @@ describe("실제 Firestore 트랜잭션", () => {
     expect((await getSite(a)).slug).toBe(slug);
     expect(await getPublicSite(`${slug}-new`)).toBeNull();
     await unpublishSite(a, site.revision); await expect(saveSite(b, cb, 0, slug)).rejects.toThrow("사용 중");
+  });
+  it("삭제 전의 오래된 창이 같은 계정의 새 홈페이지를 덮어쓰거나 삭제하지 못한다", async () => {
+    const owner = uid();
+    const previous = await saveSite(owner, { ...EMPTY_CONTENT, name: "이전 초안" }, 0);
+    await deleteSite(owner, previous.revision);
+    const next = await saveSite(owner, { ...EMPTY_CONTENT, name: "새 초안" }, 0);
+    await expect(saveSite(owner, previous.draft, previous.revision)).rejects.toMatchObject({ status: 409 });
+    await expect(deleteSite(owner, previous.revision)).rejects.toMatchObject({ status: 409 });
+    expect(await getSite(owner)).toEqual(next);
+    await deleteSite(owner, next.revision);
+    const third = await startSite(owner, null, 0);
+    expect(third.revision).toBeGreaterThan(next.revision);
+    await deleteSite(owner, third.revision);
+  });
+  it("이전 사이트 정리가 시작되기 직전에 새로 등록한 사진과 파생 파일은 삭제하지 않는다", async () => {
+    const owner = uid();
+    const { db, bucket } = admin();
+    const previous = await startSite(owner, "cafe", 0);
+    const image = { id: crypto.randomUUID(), width: 50, height: 50 };
+    const doc = db.doc(`sites/${owner}/media/${image.id}`);
+    const original = bucket.file(`users/${owner}/media/${image.id}`);
+    const thumb = bucket.file(original.name + "-thumb");
+    // Deterministically simulate a second tab uploading just after the commit.
+    const transact = db.runTransaction.bind(db);
+    const commit = vi.spyOn(db, "runTransaction").mockImplementationOnce(async (fn) => {
+      const result = await transact(fn);
+      await original.save("new", {resumable:false});
+      await thumb.save("small", {resumable:false});
+      await doc.create({ image, state:"ready", library:true });
+      return result;
+    });
+    try {
+      await deleteSite(owner, previous.revision);
+      expect((await doc.get()).get("state")).toBe("ready");
+      expect((await original.exists())[0]).toBe(true);
+      expect((await thumb.exists())[0]).toBe(true);
+      const next = await saveSite(owner, { ...EMPTY_CONTENT, hero:image }, 0);
+      await deleteSite(owner, next.revision);
+      expect((await thumb.exists())[0]).toBe(false);
+    } finally {
+      commit.mockRestore();
+      await doc.delete();
+      await Promise.all([original, thumb].map(file => file.delete({ignoreNotFound:true})));
+    }
   });
   it("홈페이지 삭제는 공개본·초안·사진을 지우고 주소는 같은 계정만 다시 쓸 수 있다", async () => {
     const owner = uid(), other = uid(), slug = `delete-${crypto.randomUUID().slice(0, 8)}`;

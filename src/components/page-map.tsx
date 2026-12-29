@@ -106,7 +106,7 @@ export function PageMap({
       <DialogContent className="map-dialog">
         <DialogTitle>전체 구성 보기</DialogTitle>
         <DialogDescription>
-          {tabs ? "기존 탭 구성에서는 선택한 탭의 내용을 보여요." : "내용이 있는 공개 예정 영역만 보여요."}{" "}
+          {tabs ? "표지 아래에 선택한 메뉴의 내용만 보여요." : "내용이 있는 공개 예정 영역만 보여요."}{" "}
           영역을 누르면 편집할 수 있어요. 순서를 끌거나 화살표로 바꾸면 초안에 저장돼요.
         </DialogDescription>
         <div className="map-columns">

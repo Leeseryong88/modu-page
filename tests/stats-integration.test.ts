@@ -65,10 +65,19 @@ describe("로그인 뒤 보관함 사진 복원", () => {
       });
     expect(await getSite(owner)).toEqual(saved);
   });
-  it("예시 식별 정보는 내 기록에만 저장되고 공개본에 포함되지 않음", async () => {
+  it("맞춤 제작은 사진을 제공하지 않아도 예시 사진과 식별 정보를 복사하지 않음", async () => {
+    const owner = id();
+    const site = await startSite(owner, "cafe", 0, false, identity, true);
+    expect(site.exampleOrigin).toBeUndefined();
+    expect(imageIds(site.draft)).toEqual([]);
+    expect(remainingExamples(site.draft, site)).toEqual([]);
+    expect((await admin().db.collection("sites/" + owner + "/media").get()).empty).toBe(true);
+  });
+  it("예시 복사 시 식별 정보는 내 기록에만 저장되고 공개본에 포함되지 않음", async () => {
     const owner = id(),
       slug = "review-" + id();
-    const site = await startSite(owner, "cafe", 0, false, identity, true);
+    const site = await startSite(owner, "cafe", 0, false, identity, false);
+    expect(site.draft.hero).toBeTruthy();
     expect(site.exampleOrigin?.images).toEqual(imageIds(site.draft));
     expect(remainingExamples(site.draft, site).some((r) => r.path === "hero")).toBe(true);
     const published = await saveSite(owner, site.draft, 1, slug);

@@ -12,6 +12,7 @@ import {
 } from "./site-structure";
 import { z } from "zod";
 import { experienceKeys } from "./experience";
+import { coverArtKeys } from "./cover-art";
 import { SHARE_TITLE_LIMIT, SHARE_DESCRIPTION_LIMIT } from "./sharing";
 import { DEFAULT_LAYOUT } from "./section-layouts";
 export const INDUSTRIES = [
@@ -72,6 +73,7 @@ const fields = z
     subtleMotion: z.boolean().optional(),
     featureGallery: z.boolean().optional(),
     textCover: z.boolean().optional(),
+    coverArt: z.enum(coverArtKeys).optional(),
     finish: z.object({
       spacing: z.enum(["compact","regular","roomy"]),
       shade: z.boolean(),

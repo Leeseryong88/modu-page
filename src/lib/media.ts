@@ -38,8 +38,20 @@ export function coverSource(uid: string, content: SiteContent, site?: string) {
 }
 
 // The HTML preload and the image element must choose the same candidate.
+// A print-style cover can use an uncropped intrinsic ratio. Bound it only
+// for extreme panoramas and portraits to avoid a very tall or shallow hero.
+// Respect a previously selected crop and all legacy example layouts.
+export function pressPhotoRatio(content: SiteContent): number | undefined {
+  const photo = content.hero;
+  if (content.layout.top !== "press" || !content.coverArt || !photo || photo.crop ||
+    (content.heroPosition && content.heroPosition !== "center")) return;
+  return Math.min(3.35, Math.max(0.78, photo.width / photo.height));
+}
+
 export function coverSizes(content: SiteContent) {
   const top = content.layout?.top;
+  if (top === "press" && content.coverArt && content.hero && content.hero.width / content.hero.height < 1.55)
+    return "(min-width: 761px) 46vw, 100vw";
   if (top === "studio" || top === "bloom") return "(min-width: 761px) 46vw, 100vw";
   if (top === "archive") return "(min-width: 761px) 65vw, 100vw";
   return "100vw";

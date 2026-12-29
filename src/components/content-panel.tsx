@@ -18,7 +18,6 @@ import { updateSection, photoCount } from "@/lib/section-edit";
 import { SectionLayout, type ChangeSite } from "./site-builder";
 import { ScheduleEditor } from "./schedule-editor";
 import { experiences, experienceKeys, type Experience } from "@/lib/experience";
-import { IntroAssist } from "./intro-assist";
 import { ComparisonPicker } from "./comparison-picker";
 
 export type MediaTools = {
@@ -77,17 +76,6 @@ export function ContentPanel({
       value: value ?? "",
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onValue(e.target.value),
     };
-    if (path === "tagline" || path === "about")
-      return (
-        <div className="cp-field cp-writing" key={path}>
-          <div>
-            <span>{label}</span>
-            <IntroAssist content={c} field={path} apply={onValue} />
-          </div>
-          <textarea {...props} rows={rows} />
-          {error && <small className="field-error">{error}</small>}
-        </div>
-      );
     return (
       <label className="cp-field" key={path}>
         <span>{label}</span>
@@ -273,7 +261,14 @@ export function ContentPanel({
       {part === "hero" && (
         <>
           {photo("hero", "대표 사진", c.hero, () => change((o) => ({ ...o, hero: null, textCover: true })))}
-          {!c.hero && (
+          {!c.hero && c.coverArt && (
+            <button type="button" className="cp-remove-cover-art" onClick={() => change((o) => {
+              const next = { ...o, textCover: true };
+              delete next.coverArt;
+              return next;
+            })}>표지 그림 빼고 글만 남기기</button>
+          )}
+          {!c.hero && !c.coverArt && (
             <label className="cp-check">
               <input
                 type="checkbox"
@@ -766,6 +761,12 @@ export function ContentPanel({
           {field("phone", "전화번호", 24, "예시 · 010-0000-0000")}
           {field("kakao", "카카오톡 링크", 2000, "https://")}
           {field("address", "주소", 200, "예시 · 서울시 ○○구 ○○로 12")}
+          {c.links.length < 3 && !c.links.some((link) => link.label === "지도 보기") &&
+            add(
+              "지도 링크 추가",
+              (o) => ({ ...o, links: [...o.links, { id: crypto.randomUUID(), url: "", label: "지도 보기" }] }),
+              `links.${c.links.length}.url`,
+            )}
           {field("hours", "연락 가능한 시간", 100, "예시 · 평일 오전 10시부터 오후 6시")}
           {c.links.map((row, i) => (
             <details className="cp-row" key={row.id}>
@@ -778,7 +779,7 @@ export function ContentPanel({
               )}
               {input(
                 `links.${i}.url`,
-                "링크 주소",
+                row.label === "지도 보기" ? "지도에서 복사한 공유 링크" : "링크 주소",
                 row.url,
                 2000,
                 (v) =>

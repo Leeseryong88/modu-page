@@ -34,14 +34,12 @@ try {
   await field(p, "name").fill(label);
   await closePanel();
   await p.locator(full + " .pc-tagline").click();
-  await button(p, "문구 추천").click();
-  await p.locator(".intro-writer textarea").fill(intro);
+  await field(p, "tagline").fill(intro);
   await screenshot("writing");
-  await p.locator(".intro-options button").first().click();
   await closePanel();
   assert.equal(await p.locator(full + " .pc-tagline").textContent(), intro);
   await stored(p);
-  steps.push("review and apply copy");
+  steps.push("edit tagline directly");
   await openVersions();
   const first = evt();
   await button(versions, "지금 초안 따로 저장").click();
@@ -122,7 +120,7 @@ try {
   await visitor.goto("/" + id);
   await pageReady(visitor);
   assert.equal(await visitor.locator(".pc-name").textContent(), "공개한 꽃가게");
-  assert.equal(await visitor.locator(".version-dialog,.work-canvas,.intro-writer").count(), 0);
+  assert.equal(await visitor.locator(".version-dialog,.work-canvas").count(), 0);
   assert(!(await visitor.content()).includes(old.id));
   await visitor.locator(".fo-choices button").nth(1).click();
   await visitor.locator(".fo-pick-copy .fo-request").click();

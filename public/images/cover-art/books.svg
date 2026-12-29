@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+<rect x="0" y="0" width="1200" height="900" rx="0" fill="#97b4be"/>
+<circle cx="820" cy="319" r="269" fill="#e5d298"/>
+<path fill="#24516b" d="M0 595L1200 343V900H0Z"/>
+<path fill="#17354b" d="M0 793L1200 521V900H0Z"/>
+<g transform="translate(190 683)"><rect x="0" y="0" width="572" height="107" rx="10" fill="#b34329"/><rect x="28" y="8" width="544" height="91" rx="4" fill="#ffebbe"/><path fill="none" stroke="#a88766" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M56 22h511M63 43h498"/></g>
+<g transform="translate(212 607)"><rect x="0" y="0" width="557" height="77" rx="10" fill="#93ad99"/><rect x="28" y="8" width="529" height="61" rx="4" fill="#ffebbe"/><path fill="none" stroke="#a88766" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M56 22h496M63 43h483"/></g>
+<g transform="translate(169 506)"><rect x="0" y="0" width="598" height="102" rx="10" fill="#db9636"/><rect x="28" y="8" width="570" height="86" rx="4" fill="#ffebbe"/><path fill="none" stroke="#a88766" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M56 22h537M63 43h524"/></g>
+<g transform="translate(271 410)"><rect x="0" y="0" width="538" height="96" rx="10" fill="#d86642"/><rect x="28" y="8" width="510" height="80" rx="4" fill="#ffebbe"/><path fill="none" stroke="#a88766" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M56 22h477M63 43h464"/></g>
+<g transform="translate(727 195) rotate(-16)"><rect x="0" y="0" width="158" height="576" rx="10" fill="#f1c966"/><rect x="0" y="63" width="158" height="12" rx="0" fill="#b65c36"/><rect x="0" y="83" width="158" height="8" rx="0" fill="#bd663b"/><rect x="0" y="468" width="158" height="31" rx="0" fill="#bb5833"/><circle cx="80" cy="165" r="43" fill="#ffe8b9"/></g>
+<path fill="#fdf1d7" d="M202 146L514 261L782 116L729 330L514 424L247 358Z"/>
+<path fill="#fff9dd" d="M151 225L514 271V435L177 402Z"/>
+<path fill="#d9c8ac" d="M514 271L807 140L769 341L514 435Z"/>
+<path fill="none" stroke="#71969b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M549 295l176 -73"/><path fill="none" stroke="#71969b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M549 317l176 -73"/><path fill="none" stroke="#71969b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M549 339l176 -73"/><path fill="none" stroke="#71969b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M549 361l176 -73"/><path fill="none" stroke="#71969b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M549 383l176 -73"/>
+<circle cx="362" cy="322" r="48" fill="#cb4c32"/>
+</svg>

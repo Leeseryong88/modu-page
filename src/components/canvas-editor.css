@@ -129,7 +129,6 @@
 .studio .writing-tools button { min-width: 40px; padding: 8px 10px; }
 .studio .writing-tools button svg { width:17px; height:17px; }
 .studio .writing-tools button.write-done, .studio .tray-title button { background:#1c1d20; color:#fff; padding-inline:15px; }
-.studio .writing-tools button.intro-launch { color: #a23610; }
 
 /* A shadow of the text sizes the box like the original heading/paragraph.
    The browser keeps the actual textarea and IME selection between renders. */
@@ -241,7 +240,6 @@
   .studio .writing-tools .write-done svg, .studio .writing-tools small,
   .studio .writing-tools button > span { display:none; }
   .studio .writing-tools b { font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .studio .writing-tools button.intro-launch { font-size:12px; gap:3px; }
   .studio .writing-tools button.write-done { padding-inline:11px; }
   .studio .canvas-tools { max-width:calc(100% - 12px); right:6px; }
   .studio .canvas-tools button { min-height:44px; min-width:44px; padding:5px 8px; }
@@ -250,8 +248,6 @@
   .studio .canvas-start .writing-start svg { display:none; }
   .studio .canvas-start[data-hint] { gap:6px; }
   .studio .canvas-start[data-hint] > span { font-size:12px; }
-  .studio .writing-tools:has(.intro-launch) b { display:none; }
-  .studio .writing-tools .intro-launch svg { display:none; }
   .studio .editor-sidebar .sidebar-tabs:has(.canvas-layout) { padding-inline:4px; gap:1px; grid-template-columns: 1.1fr 1.23fr 1fr 1fr .82fr; }
 }
 .studio .canvas-tools button { white-space:nowrap; flex:none; }

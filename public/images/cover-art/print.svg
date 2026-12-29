@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+<rect x="0" y="0" width="1200" height="900" rx="0" fill="#eee4cf"/>
+<circle cx="648" cy="439" r="393" fill="#f7af4f"/>
+<rect x="0" y="688" width="1200" height="212" rx="0" fill="#bc8f61"/>
+<g transform="rotate(13,759,416)"><rect x="570" y="153" width="381" height="552" rx="10" fill="#182f44"/><rect x="597" y="185" width="329" height="301" rx="5" fill="#7da9ae"/><circle cx="683" cy="276" r="66" fill="#fbf2db"/><path fill="#cb5434" d="M595 486V403L760 265L927 494Z"/><rect x="599" y="532" width="255" height="10" rx="0" fill="#fbf2db"/><rect x="599" y="562" width="232" height="10" rx="0" fill="#fbf2db"/><rect x="599" y="592" width="209" height="10" rx="0" fill="#fbf2db"/></g>
+<g transform="rotate(-16,442,473)"><rect x="205" y="179" width="414" height="565" rx="6" fill="#fbf2db"/><rect x="242" y="215" width="174" height="264" rx="0" fill="#276461"/><path fill="#cc6037" d="M448 215A130 130 0 0 1 448 475Z"/><circle cx="345" cy="503" r="110" fill="#e69739"/><rect x="257" y="657" width="224" height="28" rx="0" fill="#182f44"/></g>
+<g transform="rotate(17,761,577)"><rect x="721" y="394" width="46" height="365" rx="5" fill="#f9d684"/><rect x="721" y="402" width="46" height="54" rx="6" fill="#d26237"/><path fill="#182f44" d="M721 754L744 820L767 754Z"/></g>
+</svg>

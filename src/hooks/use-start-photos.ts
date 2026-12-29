@@ -11,11 +11,11 @@ import {
   withSource,
 } from "@/lib/start-photo";
 
-export function useStartPhotos(initial: PhotoPreview[] = []) {
+export function useStartPhotos(initial: PhotoPreview[] = [], initialCover?: string) {
   const [photos, setPhotos] = useState<PhotoPreview[]>(initial);
   const [reading, setReading] = useState("");
   const [photoError, fail] = useState("");
-  const [selected, select] = useState(initial[0]?.id ?? "");
+  const [selected, select] = useState(initialCover ?? initial[0]?.id ?? "");
   const cover = photos.find((p) => p.id === selected) ?? recommendedCover(photos);
   const all = useRef(new Set<string>());
   const active = useRef(false);

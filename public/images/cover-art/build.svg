@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+<rect x="0" y="0" width="1200" height="900" rx="0" fill="#c7c6b9"/>
+<circle cx="890" cy="227" r="137" fill="#efb982"/>
+<path fill="#9c9f94" d="M0 526L409 200L970 514V900H0Z"/>
+<path fill="#313b3d" d="M0 469L705 134V900H0Z"/>
+<path fill="#f1eadd" d="M710 120L1200 263V900H710Z"/>
+<path fill="#1a272c" d="M710 120L404 288V900H710Z"/>
+<path fill="#787972" d="M218 609L748 398V900H218Z"/>
+<path fill="#c6835b" d="M748 398L1200 497V900H748Z"/>
+<path fill="#c2b7a8" d="M241 551L726 347L1212 444V507L726 409L241 594Z"/>
+<path fill="#aa633f" d="M726 409V347L1212 444V507Z"/>
+<path fill="#243337" d="M795 478L1200 572V900H795Z"/>
+<rect x="827" y="480" width="9" height="434" rx="0" fill="#dca678"/><rect x="858" y="487" width="9" height="434" rx="0" fill="#dca678"/><rect x="889" y="494" width="9" height="434" rx="0" fill="#dca678"/><rect x="920" y="501" width="9" height="434" rx="0" fill="#dca678"/><rect x="951" y="508" width="9" height="434" rx="0" fill="#dca678"/><rect x="982" y="515" width="9" height="434" rx="0" fill="#dca678"/><rect x="1013" y="522" width="9" height="434" rx="0" fill="#dca678"/><rect x="1044" y="529" width="9" height="434" rx="0" fill="#dca678"/><rect x="1075" y="536" width="9" height="434" rx="0" fill="#dca678"/><rect x="1106" y="543" width="9" height="434" rx="0" fill="#dca678"/><rect x="1137" y="550" width="9" height="434" rx="0" fill="#dca678"/><rect x="1168" y="557" width="9" height="434" rx="0" fill="#dca678"/>
+<path fill="#d8d0c0" d="M0 791L515 649L755 685V900H0Z"/>
+<path fill="#ece4d1" d="M492 900L790 677L1200 740V900Z"/>
+<path fill="#a8a696" d="M493 899l540 54v19l-540 -54Z"/><path fill="#a8a696" d="M564 846l502 54v19l-502 -54Z"/><path fill="#a8a696" d="M635 793l464 54v19l-464 -54Z"/><path fill="#a8a696" d="M706 740l426 54v19l-426 -54Z"/><path fill="#a8a696" d="M777 687l388 54v19l-388 -54Z"/>
+<path fill="none" stroke="#333f3e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M0 468L706 123L1200 263"/>
+</svg>

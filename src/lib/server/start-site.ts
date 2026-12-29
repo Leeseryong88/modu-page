@@ -5,6 +5,7 @@ import sharp from "sharp";
 import { startWithPhotos, START_PHOTO_LIMIT } from "@/lib/photo-plan";
 import { startContent, starters } from "@/lib/starter";
 import { type Identity } from "@/lib/personalize";
+import { incompleteOffer } from "@/lib/start-brief";
 import { EXAMPLES } from "@/lib/examples";
 import { contentSchema, imageSchema, EMPTY_CONTENT, imageIds, type SiteImage } from "@/lib/schema";
 import { admin, AppError } from "./firebase";
@@ -25,11 +26,18 @@ export async function startSite(
       ?? EXAMPLES.find((item) => item.slug === exampleSlug);
   if (example === undefined)
     throw new AppError(400, "선택한 예시를 찾지 못했어요. 다른 예시를 선택해주세요.");
-  const current = await getSite(uid);
-  if (revision !== current.revision)
-    throw new AppError(409, "다른 창에서 내용이 변경됐어요. 새로고침 후 다시 선택해주세요.");
-  if (current.revision > 0 && !replaceDraft)
+  // A guided start has no side effects before saveSite, whose transaction
+  // checks the revision. Check earlier only when copying demo media, so a
+  // stale tab cannot start writing files for an already replaced draft.
+  if (example && !(guided && identity)) {
+    const current = await getSite(uid);
+    if (revision !== current.revision)
+      throw new AppError(409, "다른 창에서 내용이 변경됐어요. 새로고침 후 다시 선택해주세요.");
+  }
+  if (revision > 0 && !replaceDraft)
     throw new AppError(409, "작성한 초안이 있어요. 초안을 바꿀지 먼저 확인해주세요.");
+  if (identity && incompleteOffer(identity))
+    throw new AppError(400, "가격이나 설명을 입력한 항목의 이름도 적어 주세요.");
   const content = contentSchema.parse(example ? startContent(example, identity, guided) : EMPTY_CONTENT);
   if (photos.length) {
     if (
@@ -57,8 +65,12 @@ export async function startSite(
         throw new AppError(400, "사진 등록을 확인할 수 없어요. 내 보관함의 사진으로 다시 시도해 주세요.");
       return parsed.data;
     });
-    const custom = contentSchema.parse(startWithPhotos(content, own));
+    const custom = contentSchema.parse(startWithPhotos(content, own, identity.preferences));
     return saveSite(uid, custom, revision, undefined, undefined, null);
+  }
+  if (guided && identity && example) {
+    // The built-in artwork is public decoration, not a copy of an example photo.
+    return saveSite(uid, content, revision, undefined, undefined, null);
   }
   if (example) {
     const { db } = admin();

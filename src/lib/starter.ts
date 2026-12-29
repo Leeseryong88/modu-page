@@ -2,10 +2,11 @@ import { matchRecipe, setRecommendedOrder } from "./site-recipes";
 import { EXAMPLES, type BusinessExample } from "./examples";
 import { applyStudioDesign, navigationFor, studioDesigns } from "./site-structure";
 import { personalize, type Identity } from "./personalize";
-import { INDUSTRIES, type SiteContent } from "./schema";
+import { EMPTY_CONTENT, INDUSTRIES, type SiteContent } from "./schema";
 import { businessCopy, isBusiness } from "./business-copy";
 import { showcaseExample } from "./showcase-catalog";
 import { experienceFor } from "./experience";
+import { applyPreferences } from "./start-brief";
 
 const sources = ["chef", "diver", "director", "trainer", "cafe", "florist", "photographer", "interior"];
 export const starters = studioDesigns.map((design, i) => {
@@ -24,12 +25,18 @@ export function startContent(example: BusinessExample, identity?: Identity, guid
 }
 
 function prepareContent(source: SiteContent, identity: Identity | undefined, guided: boolean): SiteContent {
-  const c = identity ? personalize(source, identity) : { ...source };
+  // A personalised site inherits presentation only. Starting from a blank model
+  // prevents new example fields (including sharing images or blocks) leaking in.
+  const base = guided && identity ? {
+    ...EMPTY_CONTENT, color: source.color, layout: { ...source.layout }, gallery: source.gallery,
+  } : source;
+  const c = identity ? personalize(base, identity) : { ...source };
+  const recipe = guided && identity ? matchRecipe(identity.specialty) : undefined;
   // The selected design alone doesn't tell us what this person does.
   if (identity)
     c.industry =
       INDUSTRIES.find((x) => x === identity.specialty) ??
-      (guided ? matchRecipe(identity.specialty)?.industry : undefined) ??
+      recipe?.industry ??
       "기타";
   if (c.highlights && c.region) c.highlights = c.highlights.filter((item) => !c.region.includes(item.value));
   c.phone = "";
@@ -56,25 +63,25 @@ function prepareContent(source: SiteContent, identity: Identity | undefined, gui
       const profile = experienceFor(identity.specialty);
       if (profile) c.experience = profile;
       else delete c.experience;
-      // Owner-selected photos have no ordering or captions yet. Never
-      // treat a generic upload as menu courses or product variants.
-      if (profile === "chef" || profile === "florist") c.featureGallery = false;
-      c.projects = source.projects.slice(0, 3).map((item, i) => ({
-        id: item.id,
-        image: item.image,
-        title: (business ? "사진 " : "작업 ") + String(i + 1).padStart(2, "0"),
-        meta: "",
-        description: "",
-      }));
-      c.about = identity.tagline;
-      c.headings = business
-        ? { aboutTitle: copy.about }
-        : { ...c.headings, aboutTitle: identity.specialty || copy.about, projectsTitle: "작업 모음" };
-      setRecommendedOrder(c, identity.specialty);
-      c.actions = [
-        { label: business ? "사진 보기" : "작업 보기", target: "projects" },
-        { label: "문의하기", target: "contact" },
-      ];
+      c.featureGallery = false;
+      c.textCover = true;
+      if (recipe) c.coverArt = recipe.art;
+      c.tagline = identity.tagline || recipe?.headline || "";
+      c.about = recipe?.guide ?? "";
+      if (c.about === c.tagline) c.about = "";
+      // Do not turn a template's placeholder projects or biographies into user content.
+      c.headings = {
+        aboutTitle: identity.specialty || copy.about,
+        projectsTitle: copy.projects,
+        servicesTitle: copy.servicesTitle,
+        contactTitle: copy.contactTitle,
+        contactIntro: copy.contactIntro,
+        aboutKicker: "", projectsKicker: "", servicesKicker: "", contactKicker: "", inquiryKicker: "",
+      };
+      if (recipe) setRecommendedOrder(c, identity.specialty, recipe);
+      c.actions = [{ label: c.navigation?.names.contact || "문의하기", target: "contact" }];
+      if (c.about) c.actions.push({ label: c.navigation?.names.about || "소개 보기", target: "about" });
+      applyPreferences(c, identity.preferences);
     }
     if (!c.actions?.length)
       c.actions = [

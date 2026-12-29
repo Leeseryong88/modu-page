@@ -3,6 +3,8 @@ import { photoCount } from "./section-edit";
 import { MAX_PHOTOS, sectionsFor, labelFor } from "./page-model";
 import { isBusiness } from "./business-copy";
 import { suggestedGallery } from "./photo-layout";
+import { applyPreferences } from "./start-brief";
+import type { StartPreferences } from "./personalize";
 import type { SiteContent, SiteImage } from "./schema";
 
 export const START_PHOTO_LIMIT = 12;
@@ -19,7 +21,7 @@ export function recommendedCover<T extends SiteImage>(photos: T[]) {
   return photos.find((i) => i.width / i.height >= 1.25) ?? photos[0];
 }
 
-export function startWithPhotos(content: SiteContent, photos: SiteImage[]): SiteContent {
+export function startWithPhotos(content: SiteContent, photos: SiteImage[], preferences?: StartPreferences): SiteContent {
   if (!photos.length) return content;
   const [hero, ...rest] = photos;
   const about =
@@ -46,13 +48,17 @@ export function startWithPhotos(content: SiteContent, photos: SiteImage[]): Site
     sharing: {},
     actions: [],
   };
+  // The optional decorative art stays available if the owner removes the photo.
+  // ProfileCover always gives a real photo precedence.
   const first = gallery.length ? "projects" : next.about ? "about" : null;
   if (first)
     next.actions!.push({
       target: first,
-      label: first === "about" ? "소개 보기" : isBusiness(next.industry) ? "사진 보기" : "작업 보기",
+      label: next.navigation?.names[first] ||
+        (first === "about" ? "소개 보기" : isBusiness(next.industry) ? "사진 보기" : "작업 보기"),
     });
   next.actions!.push({ target: "contact", label: next.navigation?.names.contact || "문의하기" });
+  applyPreferences(next, preferences);
   return next;
 }
 

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+<rect x="0" y="0" width="1200" height="900" rx="0" fill="#20233b"/>
+<path fill="#4c3d5d" d="M155 0H288L880 740H186Z"/>
+<path fill="#6c536d" d="M882 0H1007L830 749H366Z"/>
+<circle cx="629" cy="433" r="262" fill="#e88760"/>
+<path fill="#a83937" d="M0 0H315Q384 299 131 452Q259 600 189 900H0ZM1200 0H897Q817 302 1064 452Q930 614 987 900H1200Z"/>
+<rect x="211" y="653" width="788" height="91" rx="4" fill="#a5463c"/>
+<rect x="189" y="647" width="825" height="23" rx="6" fill="#efb05f"/>
+<path fill="none" stroke="#0f2741" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" d="M627 656V386L717 271M562 654L631 612L706 654"/>
+<g transform="rotate(-28,668,266)"><rect x="594" y="232" width="183" height="53" rx="22" fill="#0f2741"/><circle cx="596" cy="260" r="60" fill="#0f2741"/><path fill="none" stroke="#ebd7af" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" d="M574 220V302M596 210V306M619 220V297"/></g>
+<circle cx="51" cy="795" r="93" fill="#171932"/><circle cx="173" cy="817.0654893183292" r="93" fill="#312b48"/><circle cx="295" cy="862.9750481542628" r="93" fill="#171932"/><circle cx="417" cy="890.5196398368214" r="93" fill="#312b48"/><circle cx="539" cy="874.3748938014534" r="93" fill="#171932"/><circle cx="661" cy="829.3842150977651" r="93" fill="#312b48"/><circle cx="783" cy="796.9118262407824" r="93" fill="#171932"/><circle cx="905" cy="806.8126917915214" r="93" fill="#312b48"/><circle cx="1027" cy="849.9840016228135" r="93" fill="#171932"/><circle cx="1149" cy="886.7342525704645" r="93" fill="#312b48"/>
+<g transform="translate(292,223) rotate(34)"><rect x="0" y="0" width="18" height="48" rx="4" fill="#fec66c"/></g><g transform="translate(399,179.32871905747328) rotate(34)"><rect x="0" y="0" width="18" height="48" rx="4" fill="#d66148"/></g><g transform="translate(506,88.46605052802147) rotate(34)"><rect x="0" y="0" width="18" height="48" rx="4" fill="#fec66c"/></g><g transform="translate(613,33.950712822957684) rotate(34)"><rect x="0" y="0" width="18" height="48" rx="4" fill="#d66148"/></g><g transform="translate(720,65.90385601795687) rotate(34)"><rect x="0" y="0" width="18" height="48" rx="4" fill="#fec66c"/></g><g transform="translate(827,154.9479076190065) rotate(34)"><rect x="0" y="0" width="18" height="48" rx="4" fill="#d66148"/></g><g transform="translate(934,219.21617723178477) rotate(34)"><rect x="0" y="0" width="18" height="48" rx="4" fill="#fec66c"/></g>
+</svg>

@@ -1,10 +1,21 @@
 import { ArrowUpRight, ArrowDown } from "lucide-react";
 import { imageStyle } from "@/lib/image-layout";
-import { coverSizes } from "@/lib/media";
+import { artSource } from "@/lib/cover-art";
+import { coverSizes, pressPhotoRatio } from "@/lib/media";
 import { defaultCoverAction, labelFor, sectionsFor } from "@/lib/page-model";
 import { safeHttpUrl } from "@/lib/http-url";
 import { type SiteContent } from "@/lib/schema";
 import type { LiveEditing } from "./business-template";
+
+function BrandTitle({ name }: { name: string }) {
+  // Keep short separators together with their neighbours so a middle dot
+  // never starts a new line by itself. The saved text is not modified.
+  // Protect familiar multi-syllable terms inside an unspaced Korean name.
+  // Other text still wraps naturally even when the whole name is one word.
+  const pieces = name.split(/(\S+\s+[·•|&/]\s+\S+|(?:오프라인|온라인|스튜디오|프로젝트|포트폴리오|디자인|컨설팅|네트워크|커뮤니티|아카데미|미디어|갤러리|스토어|센터|연구소|사무소|협동조합|주식회사)(?:과|와|은|는)?)/u);
+  return <>{pieces.map((piece, i) => i % 2 && piece.length <= 14
+    ? <span className="pc-title-group" key={i}>{piece}</span> : piece)}</>;
+}
 
 export function hasProfileCover(c: SiteContent) {
   return ["cinema", "ocean", "studio", "motion", "press", "bloom", "archive", "noir"].includes(c.layout.top);
@@ -16,7 +27,8 @@ export function initialsFor(name: string, edition?: number) {
     (name
       .trim()
       .split(/\s+/)
-      .map((word) => Array.from(word)[0])
+      .map((word) => edition === 2 ? word.match(/[\p{L}\p{N}]/u)?.[0] : Array.from(word)[0])
+      .filter(Boolean)
       .slice(0, 2)
       .join("")
       .toUpperCase() || "M") + "."
@@ -112,16 +124,35 @@ export function ProfileCover({
   const first = menu[0];
   const length = c.name.replace(/[^\x00-\x7F]/g, "xx").length;
   const Heading = anchor ? "h1" : "strong";
+  const art = !c.hero && c.textCover && c.coverArt;
   return (
     <div
       data-edition={c.designVersion}
       data-type={c.typography}
-      data-photo={!!src}
+      data-photo={!!((src && c.hero) || art)}
+      data-art={art || undefined}
+      data-title-units={c.designVersion === 2 && length >= 15 && length <= 18 ? "15-18" : undefined}
+      data-fitted={c.coverArt && (!c.hero || c.hero.width / c.hero.height < 1.55) ? true : undefined}
       className={`profile-cover pc-${c.layout.top} ${anchor ? "pc-live" : "pc-sample"}`}
     >
       <div className="pc-frame">
+        {art && (
+          <div className="pc-visual pc-art" data-path="hero">
+            <img
+              className="pc-image"
+              src={artSource(art)}
+              width={1200}
+              height={900}
+              loading={lazy && !priority ? "lazy" : undefined}
+              fetchPriority={priority ? "high" : undefined}
+              alt=""
+              draggable={false}
+            />
+          </div>
+        )}
         {src && c.hero && (
-          <div className="pc-visual" data-path="hero" data-picture="hero">
+          <div className="pc-visual" data-path="hero" data-picture="hero"
+            style={{ aspectRatio: pressPhotoRatio(c) }}>
             <img
               className="pc-image"
               loading={lazy && !priority ? "lazy" : undefined}
@@ -157,7 +188,7 @@ export function ProfileCover({
             data-path="name"
             className={`pc-name ${length > 14 ? (c.designVersion && !/\s/.test(c.name.trim()) ? "pc-long pc-packed" : "pc-long") : length > 9 ? "pc-medium" : ""}`}
           >
-            {inline?.path === "name" ? inline.editor : c.name || "나의 이름"}
+            {inline?.path === "name" ? inline.editor : c.name && c.designVersion === 2 ? <BrandTitle name={c.name} /> : c.name || "나의 이름"}
           </Heading>
           <div className="pc-tagline" data-path="tagline">
             {inline?.path === "tagline" ? inline.editor : c.tagline || (editing && "어떤 일을 하는지 한 문장으로 소개해 보세요.")}

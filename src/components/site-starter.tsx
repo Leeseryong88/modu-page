@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { starters, startContent } from "@/lib/starter";
 import { EXAMPLES, type BusinessExample } from "@/lib/examples";
 import { Camera } from "lucide-react";
-import { readSession, forgetSession } from "@/lib/start-photo";
+import { readSession, forgetSession, type StartSession, type PhotoPreview } from "@/lib/start-photo";
 import { useRestoredPhotos } from "@/hooks/use-start-photos";
 import { startWithPhotos } from "@/lib/photo-plan";
 import { matchRecipe } from "@/lib/site-recipes";
+import { recommendedDesign } from "@/lib/start-brief";
 import { QuickStart } from "./quick-start";
 import type { SiteImage } from "@/lib/schema";
 import { api } from "@/lib/api-client";
@@ -36,12 +37,15 @@ export function SiteStarter({
   const [setup, setSetup] = useState(() => {
     if (typeof window === "undefined" || !starters.some((item) => item.example.slug === exampleSlug))
       return null;
-    return readSession(new URLSearchParams(window.location.search).get("setup"));
+    return readSession(new URLSearchParams(window.location.search).get("setup"), site.ownerId);
   });
   const [quick, setQuick] = useState(false);
   const [progress, setProgress] = useState("");
   const uploaded = useRef(new Map<string, SiteImage>());
-  const restored = useRestoredPhotos(setup);
+  const [creating, setCreating] = useState(false);
+  // The quick path already has the prepared blobs. Only restore the copy
+  // from IndexedDB when resuming a session or returning from an error.
+  const restored = useRestoredPhotos(creating ? null : setup);
   const [selected, setSelected] = useState<BusinessExample | null>(() => {
     if (
       setup ||
@@ -57,7 +61,7 @@ export function SiteStarter({
   const recipe = identity && matchRecipe(identity.specialty);
   function ownPreview(example: BusinessExample, useGuide: boolean) {
     const photos = restored.photos.map(({ id, width, height }) => ({ id, width, height }));
-    const content = startWithPhotos(startContent(example, identity, useGuide), photos);
+    const content = startWithPhotos(startContent(example, identity, useGuide), photos, identity?.preferences);
     const imageSources = {
       ...example.imageSources,
       ...Object.fromEntries(restored.photos.map((photo) => [photo.id, photo.src])),
@@ -71,7 +75,7 @@ export function SiteStarter({
     };
   }
   const guided = !!identity || starters.some((s) => s.example === selected);
-  const previewSite = selected && !restored.loading && !restored.error ? ownPreview(selected, guided) : null;
+  const previewSite = !creating && selected && !restored.loading && !restored.error ? ownPreview(selected, guided) : null;
   const selectedDesign = studioDesigns.find((d) => d.id === selected?.content.layout?.top);
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -88,30 +92,70 @@ export function SiteStarter({
   }
   const opener = useRef<HTMLElement | null>(null);
   const replacing = site.revision > 0;
+  const inline = !replacing && !setup && !exampleSlug;
+  const gallery = useRef<HTMLHeadingElement>(null);
+  const [showGallery, setShowGallery] = useState(false);
+  useEffect(() => {
+    const heading = gallery.current;
+    if (!inline || showGallery || !heading || creating) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) setShowGallery(true);
+    });
+    observer.observe(heading);
+    return () => observer.disconnect();
+  }, [inline, showGallery, creating]);
+  function prepared(id: string, slug: string, photos: PhotoPreview[]) {
+    const session = readSession(id, site.ownerId);
+    const example = starters.find((item) => item.example.slug === slug);
+    if (!session || !example) throw Error("missing setup");
+    rememberDesign(slug);
+    setSetup(session);
+    setQuick(false);
+    setError("");
+    setSelected(example.example);
+    window.history.replaceState(null, "", "/dashboard/editor?guided=1&example=" + slug + "&setup=" + id);
+    if (!replacing) void start(example.example, { session, photos });
+  }
   function preview(example: BusinessExample) {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setError("");
     rememberDesign(example.slug);
     setSelected(example);
   }
-  async function start(example: BusinessExample | null) {
+  async function start(example: BusinessExample | null, quickDraft?: { session: StartSession; photos: PhotoPreview[] }) {
     if (pending.current || restored.loading || (example && restored.error)) return;
+    // Direct creation is only for a new, empty account. Existing drafts must
+    // always go through the compare or replace confirmation below.
+    if (quickDraft && replacing) return;
+    const session = quickDraft?.session ?? setup;
+    const selection = quickDraft?.photos ?? restored.photos;
     pending.current = true;
+    setCreating(!!quickDraft);
     setBusy(true);
     setError("");
     try {
       const photos: string[] = [];
-      if (example && restored.photos.length) {
+      if (example && selection.length) {
         const { uploadPreparedImage } = await import("@/lib/upload-image");
-        for (const [i, item] of restored.photos.entries()) {
-          const cached = uploaded.current.get(item.id);
-          const image =
-            cached ??
-            (await uploadPreparedImage(item.blob, (stage) =>
-              setProgress("내 사진 " + (i + 1) + "/" + restored.photos.length + " · " + stage),
-            ));
-          uploaded.current.set(item.id, image);
-          photos.push(image.id);
+        // Small groups of prepared photos can be sent together. Keep a low
+        // ceiling for large files so low-memory devices can still make progress.
+        const parallel = selection.length === 3 &&
+          selection.every((item) => item.width * item.height <= 2_500_000 && item.blob.size < 1_000_000)
+          ? 3 : 2;
+        for (let i = 0; i < selection.length; i += parallel) {
+          // Settle the batch before offering retry so each completed upload
+          // is always cached. Keep the owner's cover first, even on a slow link.
+          const batch = selection.slice(i, i + parallel);
+          setProgress("내 사진을 올리고 있어요 · " + (i + batch.length) + "/" + selection.length);
+          const results = await Promise.allSettled(batch.map(async (item) => {
+            const image = uploaded.current.get(item.id) ?? await uploadPreparedImage(item.blob, () => {});
+            uploaded.current.set(item.id, image);
+            return image.id;
+          }));
+          for (const result of results) {
+            if (result.status === "rejected") throw result.reason;
+            photos.push(result.value);
+          }
         }
         setProgress("내 사진을 배치하고 있어요…");
       }
@@ -121,19 +165,20 @@ export function SiteStarter({
           exampleSlug: example?.slug ?? null,
           revision: site.revision,
           replaceDraft: replacing,
-          guided,
+          guided: !!quickDraft || guided,
           photos: photos.length ? photos : undefined,
-          identity: example ? identity : undefined,
+          identity: example ? session?.identity : undefined,
         }),
       });
-      if (setup) void forgetSession(setup.id);
+      if (session) void forgetSession(session.id);
       window.history.replaceState(null, "", "/dashboard/editor");
-      onStarted(next, identity ? undefined : example?.content.name);
+      onStarted(next, session ? undefined : example?.content.name);
       window.scrollTo({ top: 0, behavior: "instant" });
     } catch (e) {
       setError((e as Error).message);
     } finally {
       pending.current = false;
+      setCreating(false);
       setProgress("");
       setBusy(false);
     }
@@ -143,7 +188,7 @@ export function SiteStarter({
     : restored.photos.length
       ? "내 사진 " + restored.photos.length + "장을 보관함에 올리고 비공개 초안을 만들어요."
       : identity
-        ? "이름과 소개에 예시 사진을 담았어요. 사진은 내 작업으로 교체해 주세요."
+        ? "비공개로 시작해요. 글과 사진, 디자인은 편집기에서 바꿀 수 있어요."
         : (
           <>
             <span className="starter-notice-full">
@@ -152,19 +197,43 @@ export function SiteStarter({
             <span className="starter-notice-short">비공개 초안이에요. 예시는 바꿔 주세요.</span>
           </>
         );
+  if (creating) {
+    return (
+      <main className="starter-wait" id="main">
+        <div role="status" aria-live="polite" aria-atomic="true">
+          <span>비공개 초안</span>
+          <h1>{progress || "홈페이지를 준비하고 있어요"}</h1>
+          <p>저장이 끝나면 바로 편집할 수 있어요.</p>
+        </div>
+      </main>
+    );
+  }
   return (
     <div className="site-starter">
       <header className="starter-header">
         <BrandLogo />
         <Link href="/dashboard">관리 화면</Link>
       </header>
-      <main id="main" className="starter-main">
+      <main id="main" className={inline ? "starter-main starter-direct" : "starter-main"}>
+        {inline ? (
+          <QuickStart
+            inline
+            initial={0}
+            createDraft
+            onPrepared={prepared}
+            close={() => {
+              setShowGallery(true);
+              gallery.current?.focus({ preventScroll: true });
+              gallery.current?.scrollIntoView({ block: "start" });
+            }}
+          />
+        ) : (
         <div className="starter-intro">
           <h1>어떤 모습으로 시작할까요?</h1>
           <p>
             {recipe
               ? recipe.examples
-              : "디자인을 눌러 전체를 둘러보세요. 글과 사진을 바꾼 뒤에도 다른 디자인을 입혀 볼 수 있어요."}
+              : "이름만 적어도 시작할 수 있어요. 업종을 더하면 어울리는 디자인을 추천해요."}
           </p>
           <button
             type="button"
@@ -176,7 +245,7 @@ export function SiteStarter({
             }}
           >
             <Camera size={19} />
-            {setup ? "사진과 소개 다시 고르기" : "내 사진으로 디자인 비교"}
+            {setup ? "사진과 소개 다시 고르기" : "이름과 업종으로 시작하기"}
           </button>
           {restored.loading && <p role="status">선택한 사진을 준비하고 있어요…</p>}
           {restored.error && (
@@ -185,6 +254,7 @@ export function SiteStarter({
             </p>
           )}
         </div>
+        )}
         {replacing && (
           <div className="starter-existing">
             <div>
@@ -208,8 +278,18 @@ export function SiteStarter({
             {error}
           </p>
         )}
+        <div className="starter-browse">
+          <h2 ref={gallery} tabIndex={-1} className="starter-explore">디자인부터 고르기</h2>
+          {inline && (
+            <button type="button" className="starter-return" onClick={() => {
+              const input = document.querySelector<HTMLInputElement>(".quick-inline input[name=name]");
+              input?.focus({ preventScroll: true });
+              input?.closest(".quick-inline")?.scrollIntoView({ block: "start" });
+            }}>입력으로 돌아가기 ↑</button>
+          )}
+        </div>
         <section className="start-looks" aria-label="디자인 선택">
-          {starters.map(({ example, design }) => {
+          {(!inline || showGallery) && starters.map(({ example, design }) => {
             const card = identity ? ownPreview(example, true) : example;
             return (
               <button
@@ -217,11 +297,11 @@ export function SiteStarter({
                 onClick={() => preview(example)}
                 disabled={busy || restored.loading || !!restored.error}
               >
-                <ProfileCover content={card.content} src={card.hero} />
+                <ProfileCover content={card.content} src={card.hero} lazy={inline} />
                 <strong>
                   <span>
                     {design.name}
-                    {recipe?.design === design.id && <em>업종 추천</em>}
+                    {identity && recommendedDesign(identity) === design.id && <em>추천</em>}
                   </span>
                   <small>전체 보기 ↗</small>
                 </strong>
@@ -246,22 +326,9 @@ export function SiteStarter({
           )}
           initialIdentity={identity}
           initialPhotos={restored.photos}
+          createDraft={!replacing}
           close={() => setQuick(false)}
-          onPrepared={(id, slug) => {
-            const session = readSession(id);
-            const example = starters.find((item) => item.example.slug === slug);
-            if (!session || !example) throw Error("missing setup");
-            rememberDesign(slug);
-            setSetup(session);
-            setQuick(false);
-            setError("");
-            setSelected(example.example);
-            window.history.replaceState(
-              null,
-              "",
-              "/dashboard/editor?guided=1&example=" + slug + "&setup=" + id,
-            );
-          }}
+          onPrepared={prepared}
         />
       )}
       <ExamplePreviewDialog

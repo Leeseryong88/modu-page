@@ -14,6 +14,7 @@ import { DashboardNav } from "./dashboard-nav";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { mediaUrl } from "@/lib/media";
+import { artSource } from "@/lib/cover-art";
 import { unpublishedChanges } from "@/lib/section-edit";
 import { VisitStats } from "./visit-stats";
 import { ShareActions } from "./share-actions";
@@ -51,14 +52,15 @@ export function Dashboard() {
     setBusy(true);
     setActionError("");
     try {
-      setSite(
-        await api<SiteRecord>("/api/site/delete", {
-          method: "POST",
-          body: JSON.stringify({ revision: site.revision }),
-        }),
-      );
+      const result = await api<SiteRecord & { mediaCleanupPending?: boolean }>("/api/site/delete", {
+        method: "POST",
+        body: JSON.stringify({ revision: site.revision }),
+      });
+      setSite(result);
       setConfirmDelete(false);
-      setNotice("홈페이지를 삭제했어요.");
+      setNotice(result.mediaCleanupPending
+        ? "홈페이지를 삭제했어요. 일부 사진 파일의 정리가 끝나지 않아 고객센터 확인이 필요해요."
+        : "홈페이지를 삭제했어요.");
     } catch (e) {
       setActionError((e as Error).message);
     } finally {
@@ -121,9 +123,8 @@ export function Dashboard() {
                   </div>
                   <h2>나만의 첫 홈페이지를 만들어볼까요?</h2>
                   <p>
-                    마음에 드는 디자인을 골라 전체를 둘러보세요.
-                    <br />
-                    예시의 사진과 문구를 내 내용으로 바꾸며 완성할 수 있어요.
+                    이름과 업종을 적으면 어울리는 표지를 추천해요.
+              사진과 글은 나중에 바꿀 수 있어요.
                   </p>
                   <Button asChild>
                     <Link href="/dashboard/editor">
@@ -151,6 +152,8 @@ export function Dashboard() {
                         height={site.draft.hero.height}
                         style={{ objectPosition: site.draft.heroPosition }}
                       />
+                    ) : site.draft.coverArt && site.draft.textCover ? (
+                      <img src={artSource(site.draft.coverArt)} alt="초안 표지 그림" width={1200} height={900} />
                     ) : (
                       <div>
                         <ImageIcon size={38} strokeWidth={1} />
@@ -366,8 +369,8 @@ export function Dashboard() {
         <DialogContent>
           <DialogTitle>정말 홈페이지를 삭제할까요?</DialogTitle>
           <DialogDescription>
-            작성한 글과 사진이 모두 지워지고, 공개 중이라면 방문자도 더 이상 볼 수 없어요. 삭제한 뒤에는
-            되돌릴 수 없어요. 구독은 별도로 해지해 주세요.
+            초안과 공개본, 이전 버전, 보관함 사진을 지우면 복구할 수 없어요. 기존 문의와 주소 예약은
+            남아요. 홈페이지를 삭제해도 구독은 유지되며 해지는 구독 관리에서 할 수 있어요.
           </DialogDescription>
           <div className="dialog-actions">
             <Button variant="outline" onClick={() => setConfirmDelete(false)} disabled={busy}>

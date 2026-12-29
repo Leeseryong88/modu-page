@@ -29,9 +29,17 @@ export async function saveSite(uid: string, content: SiteContent, revision: numb
   }
   return db.runTransaction(async tx => {
     const siteRef = db.doc(`sites/${uid}`);
-    const snapshot = await tx.get(siteRef);
+    // A new draft needs both documents. Read them in one round trip, while
+    // keeping the existing single read for subsequent autosaves.
+    const [snapshot, history] = revision === 0
+      ? await tx.getAll(siteRef, db.doc(`siteRevisions/${uid}`))
+      : [await tx.get(siteRef)];
     const site = snapshot.exists ? effective(snapshot.data() as SiteRecord) : freshSite(uid);
     if (revision !== site.revision) throw new AppError(409, "다른 창에서 내용이 변경됐어요. 현재 내용을 복사해 보관한 뒤 새로고침해주세요.");
+    // Zero still means “no site” to old clients. A new site's first saved
+    // revision must exceed every revision acknowledged by a deleted site, or
+    // an old tab can overwrite (or delete) its replacement with the same UID.
+    const lastRevision = snapshot.exists ? site.revision : (history?.get("lastRevision") ?? 0);
     if (restore && (restore.ownerId!==uid || !site.versions?.some(v=>v.id===restore.id)))
       throw new AppError(409,"저장 목록이 변경됐어요. 최신 목록을 다시 확인해 주세요.");
     if (publishSlug !== undefined && site.slug && site.slug !== publishSlug)
@@ -56,7 +64,7 @@ export async function saveSite(uid: string, content: SiteContent, revision: numb
     }
     const until = publishSlug!==undefined ? await publishAccess(tx,uid,site,trial,checkoutVersion) : undefined;
     const now = new Date().toISOString();
-    const updated: SiteRecord = { ...site, ownerId: uid, draft: content, draftSlug: publishSlug ?? site.slug ?? draftSlug ?? site.draftSlug ?? "", revision: site.revision + 1, savedAt: now };
+    const updated: SiteRecord = { ...site, ownerId: uid, draft: content, draftSlug: publishSlug ?? site.slug ?? draftSlug ?? site.draftSlug ?? "", revision: lastRevision + 1, savedAt: now };
     if (sample) {
       updated.sample = sample;
       updated.exampleOrigin = { slug:sample, images:imageIds(content), personalized };
@@ -162,19 +170,48 @@ export async function unpublishSite(uid: string, revision: number) {
 export async function deleteSite(uid: string, revision: number) {
   const { db, bucket } = admin();
   const ref = db.doc(`sites/${uid}`);
-  await db.runTransaction(async tx => {
+  const retired = await db.runTransaction(async tx => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new AppError(404, "홈페이지가 없어요.");
     const site = snap.data() as SiteRecord;
     if (site.revision !== revision) throw new AppError(409, "다른 창에서 변경됐어요. 새로고침 후 다시 시도해주세요.");
+    // Freeze the exact set before the owner can start again. A folder-wide
+    // delete after commit also destroys photos uploaded by the replacement.
+    const media = await tx.get(ref.collection("media").select("state"));
+    const photos = media.docs.filter(doc => doc.get("state") === "ready");
+    for (const doc of photos) tx.update(doc.ref, { state: "deleting", library: false });
     // The slug reservation stays so old links and QR codes never lead to another owner's site.
     if (site.addressId) tx.delete(db.doc("addressTargets/" + site.addressId));
     if (site.slug) tx.delete(db.doc(`publicSites/${site.slug}`));
     tx.delete(db.doc(`siteStats/${uid}`));
+    tx.set(db.doc(`siteRevisions/${uid}`), { lastRevision: site.revision });
     for(const version of site.versions ?? []) tx.delete(ref.collection("versions").doc(version.id));
     tx.delete(ref);
+    return photos.map(doc => doc.id);
   });
-  await Promise.all([db.recursiveDelete(db.collection(`sites/${uid}/media`)), bucket.deleteFiles({ prefix: `users/${uid}/media/` })]);
+  if (!retired.length) return freshSite(uid);
+  try {
+    const prefix = `users/${uid}/media/`;
+    const ids = new Set(retired);
+    const [files] = await bucket.getFiles({ prefix });
+    const targets = files.filter(file => {
+      const id = file.name.slice(prefix.length).replace(/-(?:thumb|display|compact(?:-avif)?)$/, "");
+      return ids.has(id);
+    });
+    for (let i = 0; i < targets.length; i += 12) {
+      await Promise.all(targets.slice(i, i + 12).map(file => file.delete({ ignoreNotFound: true })));
+    }
+    for (let i = 0; i < retired.length; i += 200) {
+      const batch = db.batch();
+      for (const id of retired.slice(i, i + 200)) batch.delete(ref.collection("media").doc(id));
+      await batch.commit();
+    }
+  } catch {
+    // The site deletion already committed. Preserve unreferenced, non-library
+    // records for cleanup-media, which rechecks all current references.
+    console.warn("Site removed. Media cleanup incomplete.");
+    return { ...freshSite(uid), mediaCleanupPending: true };
+  }
   return freshSite(uid);
 }
 export { getPublicSite } from "./public-site";
