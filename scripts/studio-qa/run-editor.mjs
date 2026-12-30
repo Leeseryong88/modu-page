@@ -80,6 +80,7 @@ async function runWithServer() {
     const editor = [
       "redesign",
       "entry",
+      "making",
       "direct",
       "slides",
       "reorder",

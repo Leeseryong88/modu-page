@@ -1,0 +1,348 @@
+.mp #how-it-works {
+  --accent: #ef4c21;
+  background: #f7f6f3;
+  padding: clamp(60px, 6vw, 110px) 0;
+}
+.making-layout {
+  width: min(91%, 1450px);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: clamp(298px, 25vw, 356px) minmax(0, 1fr);
+  align-items: center;
+  column-gap: clamp(26px, 4.5vw, 80px);
+  row-gap: 26px;
+}
+.making header {
+  align-self: end;
+}
+.making header > span {
+  display: block;
+  color: #ba3e18;
+  margin-bottom: 12px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.making h2 {
+  font-size: clamp(35px, 3.05vw, 50px);
+  font-weight: 760;
+  line-height: 1.21;
+}
+.making-scenes p {
+  display: none;
+}
+.making-scenes ol {
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  padding: 0;
+}
+.making-scenes button {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  grid-template-columns: 33px 1fr;
+  align-items: center;
+  column-gap: 14px;
+  padding-block: 7px;
+  color: #515154;
+  letter-spacing: -0.035em;
+  border-radius: 8px;
+}
+.making-scenes button > span:first-child {
+  font:
+    600 15px/1 Arial,
+    sans-serif;
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  border-radius: 50%;
+  border: 1px solid #cecdca;
+  background: transparent;
+}
+.making-scenes strong {
+  font-size: 20px;
+  font-weight: 650;
+}
+.making-scenes button[aria-current],
+.making-scenes button:hover {
+  color: #171717;
+}
+.making-scenes button:hover > span:first-child {
+  border-color: #ef4c21;
+}
+.making-scenes button[aria-current] > span:first-child {
+  background: #d83b13;
+  border-color: transparent;
+  color: #fff;
+}
+.making-detail {
+  grid-column: 2;
+  font-size: 15px;
+  line-height: 1.56;
+  color: #656567;
+  margin-top: 2px;
+  text-wrap: pretty;
+}
+.making-scenes button[aria-current] .making-detail {
+  color: #212121;
+}
+.making-layout > .mp-cta {
+  justify-self: start;
+  align-self: start;
+  font-size: 16px;
+  min-height: 52px;
+  padding: 14px 24px;
+}
+.making-player {
+  scroll-margin-bottom: 12px;
+  grid-column: 2;
+  grid-row: 1/4;
+  width: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  background: white;
+  box-shadow:
+    0 20px 56px -18px #40240128,
+    0 0 0 1px #271b0912;
+}
+.making-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5/3;
+  background: #f1f0ee;
+}
+.making-frame :is(picture, img, video) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.making-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #fff;
+  border-top: 1px solid #ededed;
+  padding: 4px 10px;
+}
+.making-controls button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.making-controls button:hover {
+  background: #f4f3ef;
+}
+.making-controls > span {
+  font:
+    13px/1.3 Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.making-controls input {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  cursor: pointer;
+  height: 44px;
+  appearance: none;
+  background: linear-gradient(to right, var(--accent) var(--played), #e4e4e3 var(--played)) center/100% 4px
+    no-repeat;
+}
+.making-controls input::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.making-controls input::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.making-controls input:focus-visible {
+  outline: 2px solid #c7421c;
+}
+.making-controls p {
+  width: 100%;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.45;
+  padding: 12px 2px;
+}
+.making-player:fullscreen {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: #111;
+  border-radius: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.making-player:fullscreen .making-frame {
+  flex: 1;
+  min-height: 0;
+  aspect-ratio: auto;
+  background: transparent;
+}
+.making-player:fullscreen .making-controls {
+  flex: none;
+  width: min(100%, 1160px);
+  margin: 0 auto;
+  color: #fff;
+  background: #111;
+  border: none;
+}
+.making-player:fullscreen .making-controls button:hover {
+  background: #333;
+}
+@media (max-width: 1080px) {
+  /* Align the first line of the tutorial with the top of the viewport. */
+  .mp #how-it-works {
+    scroll-margin-top: calc(16px - clamp(60px, 6vw, 110px));
+  }
+  .making-layout {
+    grid-template-columns: 1fr;
+    width: min(92%, 820px);
+    text-align: center;
+    gap: 22px;
+  }
+  .making header br,
+  .making-detail {
+    display: none;
+  }
+  .making-scenes ol {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    max-width: 620px;
+    margin: auto;
+  }
+  .making-scenes button {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 0;
+    padding-block: 10px;
+    border-bottom: 2px solid #dcdad6;
+    min-height: 48px;
+  }
+  .making-scenes button > span:first-child {
+    font-size: 13px;
+    width: 24px;
+    height: 24px;
+  }
+  .making-scenes strong {
+    font-size: 17px;
+  }
+  .making-scenes button[aria-current] {
+    border-color: var(--accent);
+  }
+  .making-scenes p {
+    display: block;
+    font-size: 16px;
+    line-height: 1.55;
+    min-height: 3.1em;
+    max-width: 480px;
+    margin: 16px auto 0;
+    text-wrap: balance;
+    color: #383838;
+  }
+  .making-player {
+    grid-row: auto;
+    grid-column: auto;
+  }
+  .making-layout > .mp-cta {
+    justify-self: center;
+  }
+}
+@media (min-width: 740px) and (max-width: 1080px) {
+  .making-scenes p {
+    max-width: 720px;
+    min-height: 1.55em;
+    margin-top: 10px;
+  }
+  .making-layout {
+    gap: 14px;
+  }
+  .making header > span {
+    margin-bottom: 7px;
+  }
+}
+@media (max-width: 639px) {
+  .mp #how-it-works {
+    scroll-margin-top: -36px;
+    padding-block: 52px;
+  }
+  .making header > span {
+    font-size: 14px;
+    margin-bottom: 9px;
+  }
+  .making h2 {
+    font-size: clamp(25px, 6.9vw, 32px);
+  }
+  .making-scenes button > span:first-child {
+    display: none;
+  }
+  .making-scenes strong {
+    font-size: clamp(13px, 3.6vw, 16px);
+  }
+  .making-scenes p {
+    font-size: 15px;
+    margin-top: 13px;
+    min-height: 3.1em;
+  }
+  .making-layout {
+    gap: 16px;
+  }
+  .making-player {
+    border-radius: 13px;
+    justify-self: center;
+  }
+  .making-controls {
+    gap: 6px;
+    padding: 1px 5px;
+  }
+  .making-controls > span {
+    font-size: 12px;
+  }
+  .making-controls button {
+    width: 44px;
+    height: 44px;
+  }
+  .making-layout > .mp-cta {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 639px) and (orientation: portrait) {
+  .making-player:not(:fullscreen) {
+    width: min(100%, 340px);
+    width: min(100%, 340px, max(210px, (100svh - 282px) * 39 / 76));
+  }
+  .making-frame {
+    aspect-ratio: 39/76;
+  }
+}
+@media (max-width: 639px) and (orientation: portrait) and (max-height: 730px) {
+  .making header > span {
+    display: none;
+  }
+  .making-layout {
+    gap: 10px;
+  }
+  .making-scenes p {
+    margin-top: 8px;
+  }
+  .making-player:not(:fullscreen) {
+    width: min(100%, 270px, max(210px, (100svh - 225px) * 39 / 76));
+  }
+}

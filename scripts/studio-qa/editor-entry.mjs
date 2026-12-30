@@ -27,15 +27,16 @@ async function start(p, user, i) {
   const input = async (button) => (width <= 768 ? button.tap() : button.click());
   await p.goto("/");
   await assertLayout(p, "home");
-  // Check the visible instructions against current controls before starting.
+  // Keep storefront payments distinct from the owner's publishing plan.
+  assert.equal(await p.locator(".mp-faq details").count(), 5);
   for (const [question, answer] of [
-    ["어떤 내용을", "슬라이드 추가"],
-    ["표지 제목이나", "점 여섯 개"],
-    ["디자인을 바꾸기", "적용"],
-    ["사진을 한 번에", "60장"],
-    ["편집 중인 사진", "비공개 초안"],
+    ["코딩을 몰라도", "글자나 사진"],
+    ["제작과 공개 비용", "구독"],
+    ["쇼핑몰을 만들거나", "쇼핑몰 제작과 홈페이지 내 결제는 지원하지 않아요"],
+    ["주소를 직접", "3~30자"],
+    ["공개 후에 수정하면", "비공개 초안"],
   ]) {
-    const panel = p.locator(".mp-faq details").filter({ hasText: question });
+    const panel = p.locator(".mp-faq details").filter({ has: p.locator("summary", { hasText: question }) });
     const trigger = panel.locator("summary");
     await input(trigger);
     await panel.locator("p").waitFor();

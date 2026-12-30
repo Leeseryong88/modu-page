@@ -13,7 +13,7 @@ async function pricing(size) {
   p.on("pageerror", (e) => errors.push(e.name));
   try {
     await p.goto("/");
-    const faq = p.locator("#faq details").filter({ hasText: "홈페이지를 만들려면 결제해야" });
+    const faq = p.locator("#faq details").filter({ hasText: "홈페이지 제작과 공개 비용" });
     await faq.locator("summary").click();
     assert.match(await faq.locator("p").innerText(), /30일.*무료.*9,900원/);
     for (const path of ["/service/pricing", "/terms"]) {

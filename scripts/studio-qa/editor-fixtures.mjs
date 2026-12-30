@@ -47,10 +47,11 @@ export const photos = (await readdir("public/images/industries"))
 export const out = ".local/modu-qa/editor";
 await mkdir(out, { recursive: true });
 
-export async function contextAt([width, height], storageState) {
+export async function contextAt([width, height], storageState, deviceScaleFactor = 1) {
   const context = await browser.newContext({
     baseURL: base,
     viewport: { width, height },
+    deviceScaleFactor,
     isMobile: engine !== "firefox" && width < 600,
     hasTouch: width <= 768,
     locale: "ko-KR",

@@ -1,9 +1,21 @@
 import assert from "node:assert/strict";
-import { browser, pageFor, screen, login } from "./session.mjs";
+import {
+  auth,
+  authenticate,
+  catalog,
+  cleanup,
+  closeQA,
+  compareSource,
+  contextAt,
+  identity,
+} from "./editor-fixtures.mjs";
+import { capture, saved, step } from "./editor-actions.mjs";
 import { record, pageReady, waitVisiblePhotos } from "./actions.mjs";
 
-const p = await pageFor();
-const id = "entry-" + Date.now().toString(36);
+const desktop = await contextAt([1440, 900]);
+const mobile = await contextAt([390, 844]);
+const p = await desktop.newPage();
+const user = identity();
 const current = (page) => page.locator('.mp-scene[data-pos="0"]:visible,.mx-hero:visible');
 const selected = (page) => page.locator(".mp-designs [aria-pressed=true]");
 const focused = (item) => item.evaluate((el) => document.activeElement === el);
@@ -50,18 +62,20 @@ try {
     await pageReady(p);
     assert.equal(await modal.locator(".pc-name").textContent(), title);
     assert.equal(await modal.locator(".fo-page").getAttribute("data-tabs"), "false");
-    const footer=modal.locator(".site-example-dialog-footer");
-    assert.equal(await footer.locator("[data-guide]").count(),2);
+    const footer = modal.locator(".site-example-dialog-footer");
+    assert.equal(await footer.locator("[data-guide]").count(), 2);
     await footer.locator('[data-guide="example"]').click();
-    await p.waitForURL(url => url.pathname === "/login");
-    assert.equal(new URL(p.url()).searchParams.get("next"),
-      "/dashboard/editor?example=" + examples[i] + "&guided=1&start=example");
+    await p.waitForURL((url) => url.pathname === "/login");
+    assert.equal(
+      new URL(p.url()).searchParams.get("next"),
+      "/dashboard/editor?example=" + examples[i] + "&guided=1&start=example",
+    );
     assert.equal(await p.locator(".creation-guide,.quick-dialog").count(), 0);
     await p.goBack();
     await choices.first().waitFor();
   }
   checks.push("예시 8개를 볼 수 있고 작성 시 로그인부터 요청하며 선택한 예시를 유지");
-  const phone = await pageFor(390, 844);
+  const phone = await mobile.newPage();
   await phone.goto("/");
   await phone.waitForLoadState("networkidle");
   const trigger = phone.locator(".modu-burger");
@@ -80,15 +94,18 @@ try {
   await phone.locator('#modu-menu a[href="/#faq"]').tap();
   await phone.waitForURL("**/#faq");
   assert.equal(await trigger.getAttribute("aria-expanded"), "false");
-  const faq = phone.locator("#faq details").filter({ hasText: "바로 예약하거나" });
+  const faq = phone.locator("#faq details").filter({ hasText: "쇼핑몰을 만들거나" });
   await faq.locator("summary").tap();
-  assert.match(await faq.locator("p").innerText(), /글과 사진.*표지 버튼/);
+  assert.match(
+    await faq.locator("p").innerText(),
+    /쇼핑몰 제작과 홈페이지 내 결제는 지원하지 않아요.*예약 신청/,
+  );
   await trigger.scrollIntoViewIfNeeded();
   await trigger.tap();
   await phone.locator('#modu-menu a[href="/examples"]').tap();
   await phone.waitForURL("**/examples");
   await phone.locator(".gx-grid article").first().waitFor();
-  assert.equal(await phone.locator(".gx-grid article").count(),8);
+  assert.equal(await phone.locator(".gx-grid article").count(), catalog.galleryExamples.length);
   await phone.goto("/#examples");
   await phone.waitForLoadState("networkidle");
   await phone.waitForTimeout(600);
@@ -122,35 +139,38 @@ try {
   assert.equal(await phone.locator(".site-example-dialog").count(), 0);
   await phone.locator(".mp-designs button").nth(6).tap();
   await phone.locator(".mp-designs button").nth(6).and(selected(phone)).waitFor();
-  assert.equal(await phone.locator('.mx[data-site="photographer"]:visible').count(),1);
-  assert.equal(await current(phone).locator("strong").textContent(),"온유 사진");
+  assert.equal(await phone.locator('.mx[data-site="photographer"]:visible').count(), 1);
+  assert.equal(await current(phone).locator("strong").textContent(), "온유 사진");
   await current(phone).tap();
   await pageReady(phone);
   const title = await phone.locator(".site-example-dialog .pc-name").textContent();
-  await screen(phone, "after-home-dialog");
+  await capture(phone, "after-home-dialog");
   await phone.locator('.site-example-dialog-footer [data-guide="example"]').tap();
-  await phone.waitForURL(url => url.pathname === "/login");
+  await phone.waitForURL((url) => url.pathname === "/login");
   assert.equal(await phone.locator(".creation-guide").count(), 0);
-  await login(phone, null, id);
-  const guide=phone.locator(".creation-guide"), ownerName="오후의 사진관";
-  await guide.locator('[name="name"]').waitFor();
-  assert.equal(await guide.locator(".cg-stage .pc-name").textContent(),title);
-  await guide.locator('[name="name"]').fill(ownerName);
-  await guide.locator(".cg-shortcuts button").click();
-  await phone.locator('.creation-guide[data-step="review"]').waitFor();
-  assert.equal(await guide.locator(".cg-stage .pc-name").textContent(), ownerName);
-  assert.equal(await guide.locator(".cg-stage .pc-archive").count(), 1);
-  checks.push("390px 스와이프와 전체 보기, 모의 Google 로그인 후 선택한 예시에 이름 적용");
   if (!process.argv.includes("--preview")) {
-    await guide.locator(".cg-continue").click();
-    await phone.locator(".work-canvas").waitFor();
-    await pageReady(phone);
-    assert.equal(await phone.locator(".work-canvas .pc-name").textContent(), ownerName);
-    assert.equal(await phone.locator(".work-canvas .pc-archive").count(), 1);
-    assert.equal(await phone.locator(".work-canvas .fo-page").getAttribute("data-tabs"), "false");
-    checks.push("입력한 제목과 고른 디자인으로 원페이지 초안 생성");
+    await authenticate(phone, user);
+    await phone.locator('.studio[data-slide="hero"]').waitFor({ timeout: 80000 });
+    await step(phone, "hero");
+    const { uid } = await auth.getUserByEmail(user.email);
+    await compareSource(await saved(phone, uid, "hero"), { kind: "example", slug: "photographer" });
+    const heading = phone.locator('.work-canvas [data-path="heroTitle"]').first();
+    assert.equal(await heading.textContent(), title);
+    await heading.tap();
+    const field = phone.locator(".canvas-writing textarea"),
+      name = "오후의 사진관";
+    await field.fill(name);
+    await phone.locator(".write-done").tap();
+    assert.equal((await saved(phone, uid, "hero")).draft.heroTitle, name);
+    await phone.reload();
+    await step(phone, "hero");
+    assert.equal(await heading.textContent(), name);
+    checks.push("390px 스와이프와 전체 보기, 모의 Google 로그인 후 사진가 예시 표지 수정과 복원");
   }
   await record("landing", { names, checks });
 } finally {
-  await browser.close();
+  await desktop.close();
+  await mobile.close();
+  await cleanup(user);
+  await closeQA();
 }

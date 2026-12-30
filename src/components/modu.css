@@ -47,7 +47,7 @@
 .mp-wrap,.mp .marketing-shell{width:min(87%,1240px);margin:auto}
 .mp-wrap h2,.mp-end h2{font-size:clamp(32px,3.2vw,52px);line-height:1.31;font-weight:700}
 .mp-examples{padding:135px 0 125px}
-.mp-title p,.mp-process p,.mp-faq p{margin-top:12px;color:#666;line-height:1.7;font-size:17px}
+.mp-title p,.mp-faq p{margin-top:12px;color:#666;line-height:1.7;font-size:17px}
 .mp-filters{display:flex;gap:8px;flex-wrap:wrap;margin:36px 0 27px}
 .mp-filters button,.mp-expand{display:inline-flex;align-items:center;gap:12px;padding:10px 20px;border:1px solid #dedede;border-radius:32px;font-size:15px;font-weight:500;letter-spacing:-.035em}
 .mp-filters button[aria-pressed=true]{color:white;background:#191919;border-color:#191919}
@@ -67,18 +67,7 @@
 .mp-gallery a svg,.mp-expand svg{width:18px}
 .mp-gallery a:hover{text-decoration:underline}
 .mp-expand{display:flex;margin:54px auto 0;padding:12px 24px}
-.mp-steps{background:#f6f5f2;padding:105px 0}
-.mp-steps .mp-wrap{display:grid;grid-template-columns:.85fr 1fr;align-items:center;gap:8%}
-.mp-process ol{display:grid;gap:24px;margin:38px auto}
-.mp-process li{display:flex;gap:20px}
-.mp-process li span{font:600 15px/2 Arial;color:#c7421c}
-.mp-process li strong{font-size:20px;letter-spacing:-.04em}
-.mp-process p{font-size:16px;margin:3px 0 0}
-.mp-print{background:white;box-shadow:0 24px 64px #2915001c;border-radius:12px;overflow:hidden}
-.mp-print>div+div{padding:6%;font:normal 24px/1.2 Georgia,serif;letter-spacing:-.04em}
-.mp-print b{font-weight:500}
-.mp-print>div+div div{display:flex;gap:2%;margin-top:4%}
-.mp-print>div+div img{width:32%}
+
 .mp-faq{display:grid;grid-template-columns:36% 1fr;padding:128px 0}
 .mp-faq details{border-bottom:1px solid #e4e4e4;padding:24px 0}
 .mp-faq details:first-child{border-top:1px solid #333}
@@ -101,7 +90,7 @@
 .mp-show{--width:66vw}
 .mp-wrap,.mp .marketing-shell{width:90%}
 .mp-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
-.mp-steps .mp-wrap{gap:5%}
+
 .mp-faq{grid-template-columns:30% 1fr}
 }
 @media(max-width:760px){
@@ -119,17 +108,16 @@
 .mp-pages button{padding:3px}
 .mp-pages button[aria-pressed=true]:before{width:16px}
 .mp-scene{border-radius:10px}
-.mp-examples,.mp-steps,.mp-faq,.mp-end{padding-block:76px}
+.mp-examples,.mp-faq,.mp-end{padding-block:76px}
 .mp-filters{margin:22px 0;gap:6px}
 .mp-filters button{padding:7px 13px;font-size:13px}
 .mp-gallery{gap:28px 14px}
 .mp-gallery article strong{font-size:17px}
 .mp-gallery article>div{margin-top:12px;font-size:13px}
-.mp-steps .mp-wrap,.mp-faq{grid-template-columns:1fr;gap:36px}
-.mp-print{grid-row:1}
-.mp-process ol{margin:26px auto}
-.mp-faq summary,.mp-process li strong{font-size:17px}
-.mp-faq p,.mp-title p,.mp-process p{font-size:15px}
+.mp-faq{grid-template-columns:1fr;gap:36px}
+
+.mp-faq summary{font-size:17px}
+.mp-faq p,.mp-title p{font-size:15px}
 .mp .company-footer-main{display:grid;gap:30px}
 }
 @media(max-width:540px){
@@ -156,7 +144,10 @@
 }
 @media(prefers-reduced-motion:reduce){.mp *{transition:none!important}}
 
-.mp section[id]{scroll-margin-top:-70px}
+/* The home header scrolls away. Reserving 92px for it makes taps on the
+   chapter controls scroll the video back out of the viewport. */
+html:has(.mp #how-it-works){scroll-padding-top:0}
+.mp section[id]{scroll-margin-top:22px}
 .mp a:focus-visible,.mp button:focus-visible{outline:3px solid #e85b2e;outline-offset:3px}
 .mp .mp-scene:focus-visible{outline-offset:-4px}
 .mp-caption>button,.mp-caption>a{min-height:38px}
@@ -165,10 +156,10 @@
 .mp-caption>a,.mp-caption>button{font-size:clamp(11px,3.3vw,14px)}
 .mp-show .mp-caption{gap:5px}
 .mp-track .pc-menu{font-weight:500}
-.mp section[id]{scroll-margin-top:-60px}
+.mp section[id]{scroll-margin-top:32px}
 }
 
-.mp-show#examples{scroll-margin-top:108px;margin-bottom:clamp(70px,8vw,124px)}
+.mp-show#examples{scroll-margin-top:200px;margin-bottom:clamp(70px,8vw,124px)}
 .mp-show .mp-caption{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:space-between;width:max(var(--width),min(94vw,680px))}
 .mp-designs{display:flex;gap:4px;align-items:center;background:#f4f4f4;padding:4px;border-radius:30px}
 .mp-designs button{padding:8px 15px;font-size:14px;letter-spacing:-.05em;border-radius:24px;color:#656565}
