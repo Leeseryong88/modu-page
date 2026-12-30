@@ -7,6 +7,16 @@ export async function capture(p, name, dir = out) {
   await p.screenshot({ path: dir + "/" + name + ".jpg", quality: 88, animations: "disabled" });
 }
 
+// For flows without injected server failures. Include secondary tabs and
+// report only the API category, never route identifiers or query strings.
+export function monitorServerErrors(context, errors) {
+  context.on("response", (response) => {
+    if (response.status() < 500 || !response.url().startsWith(base + "/")) return;
+    const endpoint = new URL(response.url()).pathname.match(/^\/api\/[a-z-]+/)?.[0];
+    errors.push(response.status() + " " + (endpoint ?? response.request().resourceType()));
+  });
+}
+
 export async function assertLayout(p, stage) {
   const failures = await p.evaluate(layoutIssues);
   assert.equal(failures.join(", "), "", stage + " " + failures.join(", "));

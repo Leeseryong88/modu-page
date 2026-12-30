@@ -1,14 +1,15 @@
 // A scrollbar may change the scale of the page that made it appear.
 // Reproduce with a real scroll gutter. A single screenshot misses the loop.
 import assert from "node:assert/strict";
-import { begin, cleanup, closeQA, contextAt, identity } from "./editor-fixtures.mjs";
-import { addSlide, capture, go, saved, step } from "./editor-actions.mjs";
+import { base, begin, cleanup, closeQA, contextAt, identity } from "./editor-fixtures.mjs";
+import { addSlide, capture, go, monitorServerErrors, saved, step } from "./editor-actions.mjs";
 import { layoutIssues } from "./editor-layout.mjs";
 
 const context = await contextAt([1650, 985]);
 const p = await context.newPage();
 const user = identity();
 const errors = [];
+monitorServerErrors(context, errors);
 p.on("pageerror", (e) => errors.push(e.name));
 await p.addInitScript(() => {
   window.resizeWarnings = 0;
@@ -174,7 +175,16 @@ try {
   const example = await context.newPage();
   try {
     await example.setViewportSize({ width: 320, height: 640 });
-    await example.goto("/examples/chef");
+    // The signed-in example tab also refreshes its image session. Font
+    // loading may finish before that POST, and closing early aborts it.
+    const [session] = await Promise.all([
+      example.waitForResponse(
+        (response) => response.url() === base + "/api/session" && response.request().method() === "POST",
+      ),
+      example.goto("/examples/chef"),
+    ]);
+    assert.equal(session.status(), 200);
+    assert.equal((await session.json()).agreed, true);
     await example.evaluate(() => document.fonts.ready);
     const height = (locator) => locator.locator(".inquiry-demo-label").evaluate((el) => el.clientHeight);
     assert.equal(await height(canvas), await height(example), "inquiry notices use the same space");
@@ -209,6 +219,7 @@ try {
     [820, 1384],
   ])
     await observe("hero", size);
+  await p.waitForLoadState("networkidle");
   assert.deepEqual(errors, []);
   const bad = report.filter((r) => r.states.length !== 1 || r.warnings || r.overflow > 1 || r.issues.length);
   console.log(

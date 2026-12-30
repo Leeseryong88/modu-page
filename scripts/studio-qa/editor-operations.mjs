@@ -2,7 +2,7 @@
 // read models are fixtures here. operations.mjs exercises the actual APIs.
 import assert from "node:assert/strict";
 import { auth, base, cleanup, closeQA, contextAt, identity, sizes } from "./editor-fixtures.mjs";
-import { capture } from "./editor-actions.mjs";
+import { capture, monitorServerErrors } from "./editor-actions.mjs";
 import { chooseGoogleAccount } from "./session.mjs";
 
 const now = Date.now();
@@ -100,6 +100,7 @@ async function test(size, allowed = true) {
   let stage = "auth";
   try {
     p.on("pageerror", (err) => errors.push(err.name));
+    monitorServerErrors(ctx, errors);
     if (allowed) {
       const uid = "ops-local-demo-admin";
       await auth.createUser({ uid, email: user.email, emailVerified: true });
@@ -142,6 +143,7 @@ async function test(size, allowed = true) {
         assert.equal(await p.locator(".ops-nav").count(), 0);
         assert.deepEqual(calls, []);
       }
+      assert.deepEqual(errors, []);
       console.log("PASS admin restricted for ordinary member");
       return;
     }
@@ -207,7 +209,9 @@ async function test(size, allowed = true) {
     await show();
     await tap(nav.locator(".ops-return"));
     await p.waitForURL(base + "/dashboard");
-    await p.locator(".manager-main").waitFor();
+    // The shell appears before the dashboard has loaded the user's site.
+    // Wait for the actual response before closing and removing this account.
+    await p.locator(".manager-main .home-empty a[href='/dashboard/editor']").waitFor();
     assert.deepEqual(errors, []);
     console.log("PASS operations", width, "6 areas, guard, badges, no overflow, return");
   } catch (e) {

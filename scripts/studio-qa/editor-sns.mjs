@@ -143,6 +143,47 @@ await dashboardChecks("sns", async ({ p, tap, button, site, width, current, at, 
   assert.equal(sharing.description, description);
   assert.equal(sharing.image.id, uploaded.id);
   assert.equal(sharing.image.crop.zoom, 1.5);
+  if (publicBefore) {
+    at("compare current public page with the draft, then update the local share card");
+    const publicUrl = base + "/" + baseline.slug;
+    const metadata = async () => {
+      const response = await p.request.get(publicUrl, {
+        headers: { "user-agent": "Kakaotalk-scrap/1.0" },
+        maxRedirects: 0,
+      });
+      assert.equal(response.status(), 200);
+      return (await response.text()).split("</head>")[0];
+    };
+    const tag = 'property="og:title" content="' + title + '"';
+    assert.equal((await metadata()).includes(tag), false);
+    await tap(p.getByRole("link", { name: "공개 설정 열기" }));
+    await p.locator(".publication-dialog .gs-review").waitFor();
+    await tap(button("현재 공개본과 비교"));
+    const compare = p.locator(".studio-review");
+    await compare.getByRole("heading", { name: "공개본과 비교", exact: true }).waitFor();
+    assert.equal(await compare.locator(".review-column .business-site").count(), 2);
+    assert.equal(await compare.locator(".arrange-options,.finish-list").count(), 0);
+    await tap(button("공개 설정으로 돌아가기", compare));
+    await compare.waitFor({ state: "detached" });
+    await review(p);
+    const [response] = await Promise.all([
+      p.waitForResponse((r) => r.url() === base + "/api/site/publish"),
+      tap(p.locator(".gs-bottom .gs-next")),
+    ]);
+    assert.equal(response.status(), 200);
+    await p.locator(".publication-result").waitFor();
+    const html = await metadata();
+    assert.ok(html.includes(tag));
+    assert.ok(html.includes('property="og:description" content="' + description + '"'));
+    const jpeg = html.match(/property="og:image" content="([^"]+)"/)?.[1];
+    assert.ok(jpeg?.startsWith(publicUrl + "/share/"));
+    const file = await p.request.get(jpeg, { maxRedirects: 0 });
+    assert.equal(file.status(), 200);
+    assert.equal(file.headers()["content-type"], "image/jpeg");
+    assert.deepEqual((await current()).published.sharing, sharing);
+    await p.goto("/dashboard?view=sharing");
+    await input.waitFor();
+  }
   at("reload and reset");
   await p.reload();
   await input.waitFor();
@@ -158,6 +199,7 @@ await dashboardChecks("sns", async ({ p, tap, button, site, width, current, at, 
   await open.waitFor();
   const reset = await current();
   assert.deepEqual(reset.draft, reference);
+  if (publicBefore) assert.deepEqual(reset.published.sharing, sharing);
   await tap(open);
   await p.locator(".publication-dialog .gs-review").waitFor();
   assert.equal(await p.locator(".publish-sharing,.share-form,.studio-share").count(), 0);

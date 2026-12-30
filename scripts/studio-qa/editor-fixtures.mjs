@@ -60,10 +60,13 @@ export async function contextAt([width, height], storageState, deviceScaleFactor
     serviceWorkers: "block",
     storageState,
   });
-  await context.route("**/*", (r) => {
-    const origin = new URL(r.request().url()).origin;
-    return origin === base || origin === "http://127.0.0.1:9099" ? r.continue() : r.abort();
-  });
+  // Let Playwright deliver local requests itself. A catch-all continue()
+  // can handle the same request twice while a one-shot page mock expires.
+  // All other origins stay blocked unless a local mock fulfils them first.
+  await context.route(
+    (url) => url.origin !== base && url.origin !== "http://127.0.0.1:9099",
+    (route) => route.abort(),
+  );
   await mockIframeTransport(context, base);
   context.setDefaultTimeout(16000);
   context.setDefaultNavigationTimeout(45000);

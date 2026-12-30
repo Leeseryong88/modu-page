@@ -61,16 +61,22 @@ async function verify(viewport) {
     await pending.waitFor();
     const submit = p.getByRole("button", { name: "삭제하고 저장", exact: true });
     if (viewport[0] === 1440) {
-      await p.route(
-        "**/api/site",
+      // Use the same context router as the local-only request guard.
+      // A one-shot page router can hand requests back to it twice.
+      await context.route(
+        base + "/api/site",
         (r) =>
           r.request().method() === "PUT"
             ? r.fulfill({ status: 503, json: { error: "저장 실패" } })
-            : r.continue(),
+            : r.fallback(),
         { times: 1 },
       );
       await finish.click();
-      await submit.click();
+      const [failed] = await Promise.all([
+        p.waitForResponse((r) => r.url() === base + "/api/site" && r.request().method() === "PUT"),
+        submit.click(),
+      ]);
+      assert.equal(failed.status(), 503);
       await p.locator(".editor-errors").waitFor();
       await pending.waitFor();
       await pending.locator("[data-restore=about]").click();
@@ -109,8 +115,16 @@ async function verify(viewport) {
     await capture(p, "strip-failed-" + viewport[0], dir).catch(() => {});
     process.exitCode = 1;
   } finally {
-    await context.close();
-    await cleanup(user);
+    try {
+      await p.close();
+      await context.unrouteAll({ behavior: "wait" });
+    } finally {
+      try {
+        await context.close();
+      } finally {
+        await cleanup(user);
+      }
+    }
   }
 }
 const widths = process.argv.slice(2).map(Number);

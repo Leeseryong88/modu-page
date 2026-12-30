@@ -49,7 +49,10 @@ async function verify(variant, size) {
             },
       );
     }
-    await p.route(base + "/api/subscription", async (r) => {
+    // Keep billing mocks on the same router as the context's network guard.
+    // Removing a separate page router while a publication request is finishing
+    // can run Playwright's fallback twice. Each variant owns its own context.
+    await ctx.route(base + "/api/subscription", async (r) => {
       try {
         const reply = await r.fetch();
         assert.ok(reply.ok());
@@ -66,7 +69,7 @@ async function verify(variant, size) {
     // Fulfil with a local fake before the general off-origin blocker.
     // The fictitious provider navigates only to the local callback.
     if (registering) {
-      await p.route("https://js.tosspayments.com/v2/standard", (r) =>
+      await ctx.route("https://js.tosspayments.com/v2/standard", (r) =>
         r.fulfill({
           contentType: "application/javascript",
           body:
@@ -75,7 +78,7 @@ async function verify(variant, size) {
             "}})})",
         }),
       );
-      await p.route(base + "/api/subscription/checkout/return?*", (r) => {
+      await ctx.route(base + "/api/subscription/checkout/return?*", (r) => {
         const u = new URL(r.request().url());
         callback.push(u.search);
         const result = variant === "card-cancel" ? "cancel" : "finish";
@@ -92,7 +95,7 @@ async function verify(variant, size) {
         });
       });
     }
-    await p.route(base + "/api/subscription/checkout", async (r) => {
+    await ctx.route(base + "/api/subscription/checkout", async (r) => {
       const req = r.request().postDataJSON();
       commands.push(req);
       if (req.action === "start")
@@ -355,9 +358,16 @@ async function verify(variant, size) {
     await capture(p, "billing-fail-" + variant).catch(() => {});
     throw e;
   } finally {
-    await p.unrouteAll({ behavior: "wait" });
-    await ctx.close();
-    await cleanup(user);
+    try {
+      await p.close();
+      await ctx.unrouteAll({ behavior: "wait" });
+    } finally {
+      try {
+        await ctx.close();
+      } finally {
+        await cleanup(user);
+      }
+    }
     assert.deepEqual(errors, []);
     assert.ok(
       !destinations.some((d) => d.startsWith("/dashboard/subscription")),

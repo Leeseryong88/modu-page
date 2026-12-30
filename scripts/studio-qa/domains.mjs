@@ -1,11 +1,13 @@
 // Run against next start built with the demo Firebase project and production
 // NEXT_PUBLIC_SITE_URL. All application traffic, including uploads, stays local.
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { request } from "node:http";
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
+import { mockIframeTransport } from "./editor-popup.mjs";
 import { base, pageFor, errors, screen } from "./session.mjs";
-import { publish, button, pageReady } from "./actions.mjs";
+import { button, pageReady } from "./actions.mjs";
 import { begin, identity, cleanup, closeQA } from "./editor-fixtures.mjs";
 import { go, review, saved, upload } from "./editor-actions.mjs";
 
@@ -54,18 +56,70 @@ async function visitor() {
     const url = new URL(req.url());
     if (![main, legacy, home, changedHome].includes(url.origin)) return route.abort();
     const response = await local(req.url(), req.method(), await req.allHeaders(), req.postDataBuffer());
+    // Playwright does not re-route an HTTP redirect. Never let the test
+    // browser follow an unhandled redirect to a real host.
+    if (response.status >= 300 && response.status < 400 && response.headers.location)
+      return route.abort();
     await route.fulfill(response);
   });
   return p;
 }
 
+// The editor now restores a single slide or its final check dialog. Use the
+// same explicit address, one content acknowledgement and publish control.
+async function openReview(p) {
+  await p.locator(".studio[data-free]").waitFor();
+  if (!(await p.locator('.studio[data-slide="review"]').count())) await go(p,"review");
+  await p.locator(".publication-dialog #field-slug").waitFor();
+}
+
+async function publish(p, ownerId, first = false) {
+  await openReview(p);
+  const dialog = p.locator(".publication-dialog");
+  const address = dialog.locator("#field-slug");
+  if (first) await address.fill(slug);
+  assert.equal(await address.inputValue(),slug);
+  assert.equal(await dialog.locator(".slug-preview").textContent(),home);
+  assert.equal(await dialog.locator(".slug-suffix").textContent(),".ismypage.com");
+  await dialog.locator(".mp-publish strong").waitFor();
+  await review(p);
+  await saved(p,ownerId,"review");
+  assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  if (first) await screen(p,"domain-publish");
+  const [response] = await Promise.all([
+    p.waitForResponse(r=>r.url()===base+"/api/site/publish"),
+    dialog.locator(".gs-next").click()
+  ]);
+  assert.equal(response.status(),200);
+  const site = await response.json();
+  assert.equal(site.slug,slug);
+  assert.equal(site.status,"published");
+  const result=p.locator(".publication-result");
+  await result.locator(".site-qr img").waitFor();
+  assert.equal(await result.locator("footer a").getAttribute("href"),home);
+  if (first) {
+    await screen(p,"domain-publish-result");
+    const download = p.waitForEvent("download");
+    await button(result,"QR 코드 저장").click();
+    assert.equal((await download).suggestedFilename(),slug+"-qr.png");
+    await p.context().grantPermissions(["clipboard-write","clipboard-read"],{origin:base});
+    await button(result,"주소 복사").click();
+    await result.locator(".publication-link [data-copied=true]").waitFor();
+    assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),home);
+  }
+  await button(result,"계속 편집하기").click();
+  return site;
+}
+
 const user = identity();
+let ownerId;
 try {
   const p = await pageFor(320, 640);
   await p.context().route("**/*", route => {
     const origin = new URL(route.request().url()).origin;
     return [base, "http://127.0.0.1:9099"].includes(origin) ? route.continue() : route.abort();
   });
+  await mockIframeTransport(p.context(), base);
   // Keep the Firebase Auth emulator popup on loopback. Map editor API requests
   // to www at the server boundary. Visitor requests keep their real origin.
   await p.route(base + "/api/**", async (route) => {
@@ -76,28 +130,30 @@ try {
     await route.fulfill(response);
   });
   const first = await begin(p, { kind: "example", slug: "cafe" }, user);
+  ownerId=first.ownerId;
   await go(p, "hero");
-  const photoCopy = await upload(p, p.locator(".work-canvas .gs-picture"), 0, { touch: true });
-  await pageReady(p);
-  assert.equal((await saved(p, first.ownerId, "hero")).draft.hero.id, photoCopy.id);
-  await go(p, "review");
-  await review(p);
-  await saved(p, first.ownerId, "review");
-  await p.locator(".gs-toggle").click();
-  await p.locator(".studio:not([data-guided])").waitFor();
-  await saved(p, first.ownerId);
-  const site = await publish(p, slug, "domain-publish", undefined, home);
+  const target = p.locator(".work-canvas .slide-change-photo,.work-canvas .fo-add-hero").first();
+  const photoCopy = await upload(p,target,0,{touch:true});
+  assert.equal((await saved(p,first.ownerId,"hero")).draft.hero.id,photoCopy.id);
+  const site = await publish(p,first.ownerId,true);
   const ref = db.doc("publicSites/" + slug);
   await ref.update({ statsEnabled: true });
 
   const v = await visitor();
   for (const link of [legacy + "/" + slug, main + "/" + slug, home + "/?utm_source=test&slug=other"]) {
-    assert.equal((await v.goto(link)).status(), 200, link);
+    const res = await local(link);
+    if (res.status === 307) assert.equal(new URL(res.headers.location).origin,home);
+    const destination = res.status === 307 ? res.headers.location : link;
+    assert.equal((await v.goto(destination)).status(), 200, link);
     await pageReady(v);
-    assert.equal(await v.locator(".pc-name").first().textContent(), site.published.name);
+    assert.equal(await v.locator(".pc-name").first().textContent(), site.published.heroTitle || site.published.name);
     assert.equal(await v.locator('link[rel="canonical"]').getAttribute("href"), home);
     assert.equal(await v.locator('meta[property="og:url"]').getAttribute("content"), home);
   }
+  const credit = v.locator(".fo-footer a .fo-credit");
+  assert.equal(await credit.innerText(), "Made with IsMyPage");
+  assert.equal(await credit.locator("..").getAttribute("href"),main);
+  await v.waitForFunction(()=>document.querySelector(".fo-credit use")?.getBBox().width>0);
   await screen(v, "domain-visitor");
   const image = await v.locator('meta[property="og:image"]').getAttribute("content");
   assert.ok(image.startsWith(home + "/share/"));
@@ -162,10 +218,10 @@ try {
   assert.equal(v.url(), changedHome + "/?utm_source=qr#schedule");
   assert.equal(await v.locator('link[rel="canonical"]').getAttribute("href"), changedHome);
   assert.equal(await v.locator('meta[property="og:url"]').getAttribute("content"), changedHome);
-  assert.equal(await v.locator(".pc-name").first().textContent(), site.published.name);
+  assert.equal(await v.locator(".pc-name").first().textContent(), site.published.heroTitle || site.published.name);
   assert.equal(new URL(await v.locator(".pc-image").first().evaluate(i=>i.currentSrc)).searchParams.get("site"), nextSlug);
   await p.goto("/dashboard/editor");
-  await p.locator(".studio-publish").click();
+  await openReview(p);
   await button(p.locator(".publication-dialog"), "주소 변경").click();
   await address.getByText(/30일에 한 번/).waitFor();
   await button(address, "확인").click();
@@ -175,7 +231,7 @@ try {
   // from the editor and verify that the subsequent publish uses its revision.
   await db.doc("sites/" + site.ownerId).update({ addressChangedAt: Date.now() - 31 * 86400000 });
   await p.reload();
-  await p.locator(".studio-publish").click();
+  await openReview(p);
   await button(p.locator(".publication-dialog"), "주소 변경").click();
   await address.getByLabel("새 주소", {exact:true}).fill(slug);
   await address.getByText("사용할 수 있는 주소예요.").waitFor();
@@ -183,17 +239,42 @@ try {
   await address.waitFor({state:"detached"});
   assert.equal(await p.locator("#field-slug").inputValue(), slug);
   await p.locator(".publication-dialog .dialog-close").click();
-  await publish(p, slug, undefined, undefined, home);
+  await publish(p,site.ownerId);
   assert.equal((await local(changedHome)).status, 307);
   await p.goto("/dashboard");
   await p.locator('a[href="' + home + '"]').first().waitFor({ state: "attached" });
-  for (const path of ["/dashboard", "/api/public/inquiries/other", "/api/public/views/other", "/other"]) {
+  for (const path of ["/dashboard", "/dashboard/support", "/dashboard/admin/support", "/api/support", "/api/public/inquiries/other", "/api/public/views/other", "/other"]) {
     assert.equal((await local(home + path)).status, 404, path);
   }
   assert.equal((await local("https://unused.ismypage.com/")).status, 404);
   await ref.update({ accessUntil: 1 });
   for (const url of [home, changedHome, main + "/" + slug, image, photo]) assert.equal((await local(url)).status, 404, url);
   assert.deepEqual(errors, []);
+  console.log("PASS local domain, redirects, QR, address changes, form, expired access");
 } finally {
-  try { await cleanup(user); } finally { await closeQA(); await db.terminate(); }
+  try {
+    if (ownerId) {
+      const record=(await db.doc("sites/"+ownerId).get()).data();
+      assert.equal(record?.ownerId,ownerId);
+      const key=(v)=>createHmac("sha256",process.env.INQUIRY_RATE_LIMIT_SECRET).update(v).digest("hex");
+      const refs = [db.doc("inboxes/"+ownerId),db.doc("siteStats/"+ownerId)];
+      const addresses = [slug,nextSlug];
+      for (const name of addresses) {
+        const ref=db.doc("slugs/"+name);
+        const existing=await ref.get();
+        if (!existing.exists) continue;
+        assert.equal(existing.get("ownerId"),ownerId);
+        if(name!==record.slug) refs.push(ref);
+        refs.push(db.doc("inquiryLimits/site-"+key(name)),db.doc("inquiryLimits/sender-"+key(name+":01000000000")));
+      }
+      if(record.addressId){
+        const target=db.doc("addressTargets/"+record.addressId);
+        assert.equal((await target.get()).get("ownerId"),ownerId);
+        refs.push(target);
+      }
+      for(const ref of refs)await db.recursiveDelete(ref);
+      assert.ok((await db.getAll(...refs)).every(snap=>!snap.exists));
+    }
+    await cleanup(user);
+  } finally { await closeQA(); await db.terminate(); }
 }

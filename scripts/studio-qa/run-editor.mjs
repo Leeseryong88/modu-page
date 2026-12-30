@@ -78,6 +78,7 @@ async function runWithServer() {
       }
     }
     const editor = [
+      "network",
       "redesign",
       "entry",
       "making",

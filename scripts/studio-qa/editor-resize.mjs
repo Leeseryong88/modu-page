@@ -2,7 +2,7 @@
 // measurements use the same draft as its name, menu and step change.
 import assert from "node:assert/strict";
 import { begin, catalog, cleanup, closeQA, contextAt, identity } from "./editor-fixtures.mjs";
-import { capture, field, go, saved, openMap, closeMap } from "./editor-actions.mjs";
+import { capture, field, go, monitorServerErrors, saved, openMap, closeMap } from "./editor-actions.mjs";
 import { layoutIssues } from "./editor-layout.mjs";
 
 const widths = [
@@ -17,6 +17,7 @@ const user = identity();
 let count = 0;
 const failures = new Set();
 const errors = [];
+monitorServerErrors(context, errors);
 p.on("pageerror", (e) => errors.push(e.name));
 try {
   const model = await begin(p, { kind: "example", slug: "diver" }, user);
@@ -67,6 +68,7 @@ try {
     await saved(p, model.ownerId, stage);
     console.log("checked", stage, widths.length);
   }
+  await p.waitForLoadState("networkidle");
   assert.deepEqual(errors, []);
   assert.equal(failures.size, 0);
   console.log("PASS", count, "responsive layouts");
