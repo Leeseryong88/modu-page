@@ -35,6 +35,17 @@ it("회원 결제 복귀 주소와 인증 코드는 관리자 영역과 분리�
     ).status,
   ).toBe(401);
 });
+it.each(["live", "test"])("구독 관리의 %s 카드 인증은 성공·취소 모두 구독 관리에서 마친다", async (mode) => {
+  vi.stubEnv("MODU_TOSS_MODE", mode);
+  const source = url + "/return?manage=1&redirect=https://example.org";
+  const success = await memberReturn(new NextRequest(source + "&authKey=one-time&customerKey=" + crypto.randomUUID()));
+  const cancel = await memberReturn(new NextRequest(source + "&code=USER_CANCEL"));
+  expect(success.headers.get("location")).toMatch(/\/dashboard\/subscription\?result=finish$/);
+  expect(cancel.headers.get("location")).toMatch(/\/dashboard\/subscription\?result=cancel$/);
+  expect(success.headers.get("set-cookie")).toContain("HttpOnly");
+  expect(success.headers.get("set-cookie")).toContain("Path=/api/subscription/checkout");
+  expect(cancel.headers.get("set-cookie")).toBeNull();
+});
 const mock = vi.fn();
 function prepareLiveMock() {
   vi.stubEnv("MODU_TOSS_MODE", "live");

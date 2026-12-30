@@ -1,35 +1,55 @@
 "use client";
 
-import Script from "next/script";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CreditCard, LockKeyhole, RefreshCw } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { subscriptionOffer } from "@/lib/checkout-state";
 import {
-  billingSdk,
+  loadBillingSdk,
   readCheckout,
-  registerInEditor,
-  subscribeInEditor,
+  prepareCardRegistration,
+  confirmSubscription,
   type CheckoutStatus,
-  type PendingCheckout,
-} from "@/lib/editor-checkout";
+  type CheckoutRequest,
+} from "@/lib/checkout-flow";
 import { PRICE, type Summary } from "@/lib/subscription";
 import "./checkout-dialog.css";
 
 const amount = PRICE.toLocaleString("ko-KR") + "원";
 const failure = (e: unknown) => (e instanceof Error ? e.message : "결제 상태를 확인하지 못했어요.");
 
+// A mobile browser can restore the page without completing the SDK promise
+// when someone navigates back from card authentication. Resume with a read,
+// never by resending the registration.
+async function authenticateCard(open: () => Promise<void>) {
+  const back = new AbortController();
+  const restored = new Promise<void>((resolve) => {
+    window.addEventListener(
+      "pageshow",
+      (event) => {
+        if (event.persisted) resolve();
+      },
+      { signal: back.signal },
+    );
+  });
+  try {
+    await Promise.race([open(), restored]);
+  } finally {
+    back.abort();
+  }
+}
+
 // The provider owns focus while its secure card window is open. A second
 // Radix focus trap or a pointer lock on body would block the desktop SDK.
 function Authenticating() {
   useLayoutEffect(() => {
-    const editor = document.querySelector<HTMLElement>(".studio");
-    if (!editor) return;
-    const before = editor.inert;
-    editor.inert = true;
+    const surface = document.querySelector<HTMLElement>(".studio, .manager-frame");
+    if (!surface) return;
+    const before = surface.inert;
+    surface.inert = true;
     return () => {
-      editor.inert = before;
+      surface.inert = before;
     };
   }, []);
   return createPortal(
@@ -48,11 +68,12 @@ export function CheckoutDialog({
   complete,
   publishTest,
 }: {
-  request: PendingCheckout;
-  close: () => void;
+  request: CheckoutRequest;
+  close: (changed: boolean) => void;
   complete: (info: Summary) => void;
-  publishTest: (version: number) => Promise<void>;
+  publishTest?: (version: number) => Promise<void>;
 }) {
+  const manage = !!request.management;
   const [data, setData] = useState<CheckoutStatus>();
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(request.result === "finish");
@@ -64,6 +85,7 @@ export function CheckoutDialog({
   );
   const initial = useRef<Promise<CheckoutStatus> | null>(null);
   const pending = useRef(false);
+  const needsRefresh = useRef(!!request.result);
   const body = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -101,18 +123,40 @@ export function CheckoutDialog({
       : !!offer?.enrollment;
   const canPay = state && available && !waiting && !error;
   const enabled = canPay && accepted && (registered || sdk) && !busy;
+  useEffect(() => {
+    if (!canPay || registered || sdk) return;
+    let active = true;
+    loadBillingSdk()
+      .then(() => {
+        if (active) setSdk(true);
+      })
+      .catch((e) => {
+        if (active) setError(failure(e));
+      });
+    return () => {
+      active = false;
+    };
+  }, [canPay, registered, sdk]);
+
   const charge = offer?.restart ? amount : "0원";
   const label = !registered
-    ? "카드 등록하고 계속하기"
+    ? test
+      ? "테스트 카드 등록"
+      : offer?.restart
+        ? "카드 등록 후 " + amount + " 결제"
+        : "카드 등록하고 구독하기"
     : test
       ? "테스트 카드로 공개하기"
       : offer?.first
         ? "첫 달 무료로 구독하기"
-        : amount + " 결제하고 구독하기";
+        : offer?.canSchedule
+          ? "정기구독 신청"
+          : amount + " 결제하고 구독하기";
 
   async function perform(confirm: boolean) {
     if (busy || pending.current || (confirm && (!enabled || !state))) return;
     pending.current = true;
+    if (confirm) needsRefresh.current = true;
     setBusy(true);
     setNote("");
     setError("");
@@ -121,14 +165,14 @@ export function CheckoutDialog({
       if (!confirm || !state) {
         setData(await readCheckout(request));
       } else if (!state.view.registered) {
-        const open = await registerInEditor(request, state);
+        const open = await prepareCardRegistration(request, state);
         setAuth(true);
         await new Promise<void>((resolve) =>
           requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
         );
         try {
-          await open();
-          // A resolved SDK call alone must never grant access.
+          await authenticateCard(open);
+          // Only the server can confirm an active subscription.
           setNote("카드 인증을 마쳤다면 결제 상태를 확인해 주세요.");
         } catch (e) {
           const cancelled = e && typeof e === "object" && "code" in e && String(e.code).includes("CANCEL");
@@ -140,9 +184,10 @@ export function CheckoutDialog({
         }
         setData(undefined);
       } else if (state.type === "test") {
+        if (request.management || !publishTest) throw Error("카드 상태를 다시 확인해 주세요.");
         await publishTest(state.view.version);
       } else {
-        setData(await subscribeInEditor(request, state.info, state.view));
+        setData(await confirmSubscription(request, state.info, state.view));
       }
     } catch (e) {
       // Reconcile ambiguous errors with a read. Never replay a charge or finish.
@@ -162,7 +207,7 @@ export function CheckoutDialog({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open && !busy) close();
+        if (!open && !busy) close(needsRefresh.current);
       }}
     >
       <DialogContent
@@ -183,9 +228,23 @@ export function CheckoutDialog({
         <header>
           <CreditCard size={23} aria-hidden />
           <div>
-            <DialogTitle tabIndex={-1}>{test ? "테스트 카드 결제" : "구독 결제"}</DialogTitle>
+            <DialogTitle tabIndex={-1}>
+              {manage && !registered
+                ? test
+                  ? "테스트 카드 등록"
+                  : "결제카드 등록"
+                : test
+                  ? "테스트 카드 결제"
+                  : "구독 결제"}
+            </DialogTitle>
             <DialogDescription>
-              {test ? "실제 청구는 없어요." : "초안을 저장했어요. 구독 후 공개를 마칠 수 있어요."}
+              {test
+                ? "실제 청구는 없어요."
+                : manage
+                  ? registered
+                    ? "정기결제 조건을 확인해 주세요."
+                    : "카드 인증이 끝나면 정기구독이 시작돼요."
+                  : "초안을 저장했어요. 구독 후 공개를 마칠 수 있어요."}
             </DialogDescription>
           </div>
         </header>
@@ -222,13 +281,6 @@ export function CheckoutDialog({
           )}
           {canPay && (
             <>
-              {!registered && (
-                <Script
-                  src={billingSdk}
-                  onReady={() => setSdk(!!window.TossPayments)}
-                  onError={() => setError("카드 등록창을 불러오지 못했어요. 연결 상태를 확인해 주세요.")}
-                />
-              )}
               <section className="checkout-order" aria-label="결제 금액">
                 <div>
                   <b>{test ? "카드 등록 테스트" : offer?.first ? "첫 1개월(30일) 무료" : "월 정기구독"}</b>
@@ -257,20 +309,35 @@ export function CheckoutDialog({
               </section>
               {test ? (
                 <p>
-                  첫 30일은 무료예요. 이후 {amount}의 테스트 승인을 한 번 요청해요. 실제로 결제되지 않아요.
+                  {manage ? (
+                    "테스트 카드만 등록해요. 홈페이지 공개와 결제 체험은 별도로 진행할 수 있어요."
+                  ) : (
+                    <>
+                      첫 30일은 무료예요. 이후 {amount}의 테스트 승인을 한 번 요청해요. 실제로 결제되지
+                      않아요.
+                    </>
+                  )}
                 </p>
               ) : (
                 <>
                   <p>
                     {offer?.first
                       ? "구독을 시작하면 홈페이지를 공개하지 않아도 무료 기간이 끝난 뒤 매월 자동 결제돼요. 무료 기간에 해지하면 청구 없이 바로 비공개로 바뀌어요."
-                      : "첫 달 무료 혜택을 이미 사용했어요. 오늘 결제 후 한 달마다 자동 결제돼요."}
+                      : offer?.canSchedule
+                        ? "무료 이용이 끝나는 날부터 매월 자동 결제돼요. 그 전에 해지하면 청구 없이 바로 비공개로 바뀌어요."
+                        : "첫 달 무료 혜택을 이미 사용했어요. 오늘 결제 후 한 달마다 자동 결제돼요."}
                   </p>
                   <p>
                     다음 결제 전 구독 관리에서 해지할 수 있어요. 유료 이용 중에는 해지해도 결제한 기간까지
                     이용할 수 있어요.
                   </p>
                 </>
+              )}
+              {!registered && (
+                <p className="checkout-auth-hint">
+                  카드 정보는 토스페이먼츠의 보안 창에서 입력해요. 휴대폰에서는 인증 화면으로 잠시 이동할 수
+                  있어요.
+                </p>
               )}
               <div className="checkout-rules">
                 <a href="/terms" target="_blank" rel="noopener">
@@ -304,16 +371,22 @@ export function CheckoutDialog({
                 onChange={(e) => setAccepted(e.target.checked)}
               />
               {test
-                ? "테스트 카드 등록과 무료 이용 조건을 확인했어요."
-                : (offer?.first ? "첫 30일 무료 후" : "오늘부터") +
+                ? manage
+                  ? "테스트 카드 등록에 동의합니다."
+                  : "테스트 카드 등록과 무료 이용 조건을 확인했어요."
+                : (offer?.first
+                    ? "첫 30일 무료 후"
+                    : offer?.canSchedule
+                      ? offer.chargeLabel + "부터"
+                      : "오늘부터") +
                   " 매월 " +
                   amount +
                   " 자동 결제에 동의합니다."}
             </label>
           )}
           <div>
-            <button type="button" disabled={busy} onClick={close}>
-              최종 확인으로
+            <button type="button" disabled={busy} onClick={() => close(needsRefresh.current)}>
+              {manage ? "구독 관리로" : "최종 확인으로"}
             </button>
             {canPay && (
               <button

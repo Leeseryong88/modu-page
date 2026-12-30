@@ -90,6 +90,7 @@ async function runWithServer() {
       "publication-modal",
       "sample-location",
       "billing",
+      "card-registration",
       "dashboard",
       "safety",
       "receipt",

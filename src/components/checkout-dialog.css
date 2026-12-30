@@ -255,3 +255,7 @@
     overflow: visible;
   }
 }
+.checkout-body .checkout-auth-hint {
+  color: #505d71;
+  font-size: 13px;
+}

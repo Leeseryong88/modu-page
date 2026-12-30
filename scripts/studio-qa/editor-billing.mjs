@@ -11,7 +11,14 @@ async function verify(variant, size) {
   const p = await ctx.newPage();
   const errors = [],
     commands = [];
-  const registering = ["card", "card-cancel", "card-desktop", "sdk-cancel"].includes(variant);
+  const registering = [
+    "card",
+    "card-cancel",
+    "card-desktop",
+    "sdk-cancel",
+    "card-session",
+    "card-recovery",
+  ].includes(variant);
   const fresh = variant === "first" || variant === "cancel" || registering;
   const callback = [];
   const destinations = [];
@@ -198,9 +205,60 @@ async function verify(variant, size) {
       );
       return;
     }
+    if (variant === "card-session" || variant === "card-recovery") {
+      await p.addInitScript(
+        ({ ownerId, revision, draft, guide, draftSlug, clear }) => {
+          if (!new URLSearchParams(location.search).has("payment")) return;
+          if (clear) sessionStorage.removeItem("modu:review-before-checkout:" + ownerId);
+          else
+            sessionStorage.setItem(
+              "modu:editor:" + ownerId,
+              JSON.stringify({
+                owner: ownerId,
+                changedAt: Date.now(),
+                revision,
+                content: { ...draft, tagline: "이 기기에 남아 있는 소개" },
+                slug: draftSlug,
+                guide: { ...guide, current: "hero" },
+              }),
+            );
+        },
+        {
+          ownerId: uid,
+          revision: staged.revision,
+          draft: staged.draft,
+          guide: staged.guide,
+          draftSlug: staged.draftSlug,
+          clear: variant === "card-session",
+        },
+      );
+    }
     if (variant === "stale") await db.doc("sites/" + uid).update({ revision: staged.revision + 1 });
     await consent.check();
     await charge.click();
+    if (variant === "card-session" || variant === "card-recovery") {
+      if (variant === "card-session") {
+        await p
+          .locator(".publication-dialog")
+          .getByText(/다시 결제하기 전에 구독 관리/)
+          .waitFor();
+        assert.equal(await p.locator(".content-check input").isChecked(), false);
+      } else {
+        await p.locator(".recovery-dialog").getByText("이어서 편집하기").click();
+        await step(p, "hero");
+        await go(p, "menu");
+        await field(p, "name", "등록 뒤 계속 작성한 이름");
+        const kept = await saved(p, uid, "menu");
+        assert.equal(kept.draft.name, "등록 뒤 계속 작성한 이름");
+        assert.equal(kept.draft.tagline, "이 기기에 남아 있는 소개");
+      }
+      assert.equal(published, 0);
+      assert.deepEqual(
+        commands.map((c) => c.action),
+        ["status", "start"],
+      );
+      return;
+    }
     if (variant === "stale") {
       await card.getByText(/저장한 초안이나 주소가 바뀌었어요/).waitFor();
       assert.deepEqual(
@@ -319,6 +377,8 @@ for (const [scenario, size] of [
   ["declined", [768, 1024]],
   ["pending", [1920, 1080]],
   ["lost", [375, 812]],
+  ["card-session", [375, 812]],
+  ["card-recovery", [1440, 900]],
   ["stale", [1440, 900]],
   ["unavailable", [320, 640]],
 ]) {

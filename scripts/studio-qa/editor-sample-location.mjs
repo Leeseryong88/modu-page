@@ -38,7 +38,7 @@ async function check(size) {
       .evaluateAll((nodes) => nodes.map((el) => [el.dataset.sampleSlide, el.dataset.sampleField]));
     assert.ok(all.length > 6);
     const kinds = new Set();
-    const samples = all.filter(([part, path]) => {
+    const samples = all.filter(([, path]) => {
       const kind = path.split(".")[0];
       if (width === 1440) return true;
       if (

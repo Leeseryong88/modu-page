@@ -36,7 +36,7 @@ import {
 import { useFreeObjects, type ObjectSelection } from "@/hooks/use-free-objects";
 import { usePublishPlan } from "@/hooks/use-publish-plan";
 import { rememberReview, hasCheckoutReview, editorCheckoutReturn } from "@/lib/checkout-review";
-import type { PendingCheckout } from "@/lib/editor-checkout";
+import type { PendingCheckout } from "@/lib/checkout-flow";
 import { CheckoutDialog } from "./checkout-dialog";
 import { visitorView } from "@/lib/visitor-view";
 import { confirmExamples, sampleNotices, remainingExamples } from "@/lib/sample-review";
@@ -287,13 +287,18 @@ function EditorWorkspace({
   const [uploads, setUploads] = useState(0);
   const [issues, setIssues] = useState<ValidationIssue[]>([]);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState(
-    previous
-      ? initial.exampleOrigin?.baseline
-        ? "홈페이지 설정의 이전 버전에서 기존 초안을 복원할 수 있어요."
-        : "실행 취소로 이전 초안을 되돌릴 수 있어요."
-      : "",
-  );
+  const [notice, setNotice] = useState(() => {
+    const query = new URLSearchParams(window.location.search);
+    if (!payment && query.has("payment")) {
+      return query.get("result") === "cancel"
+        ? "카드 등록을 취소했어요."
+        : "인증 전 초안과 현재 상태를 대조할 수 없어요. 다시 결제하기 전에 구독 관리에서 등록 여부를 확인해 주세요.";
+    }
+    if (!previous) return "";
+    return initial.exampleOrigin?.baseline
+      ? "홈페이지 설정의 이전 버전에서 기존 초안을 복원할 수 있어요."
+      : "실행 취소로 이전 초안을 되돌릴 수 있어요.";
+  });
   const [success, setSuccess] = useState<"published" | "updated" | null>(null);
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>("content");
   const [sidebarOpen, setSidebarOpen] = useState(viewport > 900);
@@ -1897,6 +1902,11 @@ function EditorWorkspace({
               <Button
                 onClick={() => {
                   const local = draft.recovery!;
+                  if (payment?.result === "finish")
+                    setNotice("미저장 초안을 불러왔어요. 다시 결제하기 전에 구독 관리에서 등록 여부를 확인해 주세요.");
+                  setPayment(undefined);
+                  setCheckoutContent(null);
+                  setAccepted(false);
                   setContent(() => local.content);
                   setProgress(local.guide ?? site.guide);
                   setSlug(site.slug ?? local.slug);

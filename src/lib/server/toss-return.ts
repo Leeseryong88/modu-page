@@ -17,6 +17,8 @@ export function tossReturn(req: NextRequest, member: boolean) {
     url.searchParams.set("step", "5");
     url.searchParams.set("returned", revision);
     url.searchParams.set("payment", live ? "live" : "test");
+  } else if (member && !live && query.get("manage") === "1") {
+    url.pathname = "/dashboard/subscription";
   } else if (member && revision) url.searchParams.set(live ? "publish" : "revision", revision);
   else if (!live && member && query.get("preview") === "1") url.searchParams.set("preview", "1");
   const auth = query.get("authKey");

@@ -24,7 +24,15 @@ const prompts = {
   stop: "결제 예약만 취소할까요? 홈페이지는 무료 기간까지 공개할 수 있어요.",
   remove: "테스트 카드를 해제할까요? 다음에 다시 등록할 수 있어요.",
 };
-export function PaymentMethod({ canStart }: { canStart: boolean }) {
+export function PaymentMethod({
+  open,
+  disabled,
+  owner,
+}: {
+  open: () => void;
+  disabled: boolean;
+  owner: string;
+}) {
   const [data, setData] = useState<TestView>();
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<keyof typeof prompts>();
@@ -34,7 +42,7 @@ export function PaymentMethod({ canStart }: { canStart: boolean }) {
   useEffect(() => {
     let live = true;
     const load = () =>
-      checkout("status")
+      checkout("status", {}, owner)
         .then((info) => {
           if (live) setData(info);
         })
@@ -55,14 +63,14 @@ export function PaymentMethod({ canStart }: { canStart: boolean }) {
       live = false;
       clearInterval(id);
     };
-  }, [stage]);
+  }, [stage, owner]);
   async function run(action: keyof typeof prompts | "check" | "status") {
     if (busy) return;
     setError("");
     setNotice("");
     setBusy(true);
     try {
-      const next = await checkout(action, action === "status" ? {} : { version: data?.version });
+      const next = await checkout(action, action === "status" ? {} : { version: data?.version }, owner);
       setData(next);
       setConfirm(undefined);
       if (action === "stop") setNotice("결제 예약을 취소했어요. 무료 기간은 유지돼요.");
@@ -70,7 +78,7 @@ export function PaymentMethod({ canStart }: { canStart: boolean }) {
       if (action === "refund") setNotice("테스트 결제를 전액 취소했어요.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "다시 시도해 주세요.");
-      await checkout("status")
+      await checkout("status", {}, owner)
         .then(setData)
         .catch(() => {});
       setConfirm(undefined);
@@ -145,9 +153,9 @@ export function PaymentMethod({ canStart }: { canStart: boolean }) {
           ) : (
             <div className="mp-actions">
               {!data.registered && (
-                <Link className="mp-primary" href={canStart ? checkoutPath : checkoutPath + "?preview=1"}>
+                <button type="button" className="mp-primary" onClick={open} disabled={busy || disabled}>
                   카드 등록하기
-                </Link>
+                </button>
               )}
               {canPay && (
                 <Link className="mp-quiet" href={checkoutPath + "?preview=1"}>
