@@ -1,5 +1,6 @@
 import { demoTransport } from "./editor-popup.mjs";
 import { layoutIssues } from "./editor-layout.mjs";
+import { ideaIssues } from "./editor-idea-layout.mjs";
 // Optional WebKitGTK coverage through a local W3C WebKitWebDriver.
 // MiniBrowser's own toolbar imposes a minimum outer width. A same-origin
 // frame gives its unmodified document a measured viewport down to 320px.
@@ -74,7 +75,7 @@ async function next(id) {
   log(id);
 }
 try {
-  session = await request("/session", {
+  const preferences = {
     capabilities: {
       alwaysMatch: {
         proxy: {
@@ -85,7 +86,16 @@ try {
         },
       },
     },
-  });
+  };
+  try {
+    session = await request("/session", preferences);
+  } catch (error) {
+    // An idle WebKitGTK driver can time out before it launches a window.
+    // Retry only that handshake, and only if there is no session in use.
+    if (error.name !== "TimeoutError" || !(await request("/status")).ready) throw error;
+    console.warn("WebKitGTK session startup timed out with a ready driver. Retrying once.");
+    session = await request("/session", preferences);
+  }
   log(session.capabilities.browserName + " " + session.capabilities.browserVersion);
   await command("/window/rect", { width: 1440, height: 980, x: 0, y: 0 });
   const slug = "florist";
@@ -188,14 +198,19 @@ try {
   const child = (code, ...args) =>
     js("const w=document.getElementById('qa-size')?.contentWindow; const doc=w?.document;" + code, ...args);
   await until(() => child("return !!doc?.querySelector('.studio[data-slide=hero] .work-canvas')"));
-  for (const mode of ["editor", "preview"]) {
+  for (const mode of ["editor", "preview", "ideas"]) {
     if (mode === "preview") {
       await child("doc.querySelector('.work-bar .button').click()");
       await until(() => child("return !!doc.querySelector('.studio[data-full-preview]')"));
     }
-    assert.ok(
-      await child("return doc.querySelector('.business-site').textContent.includes(arguments[0])", name),
-    );
+    if (mode === "ideas") {
+      await js("document.getElementById('qa-size').src='/use-cases'");
+      await until(() => child("return !!doc?.querySelector('[data-case=photographer] h1')"));
+    } else {
+      assert.ok(
+        await child("return doc.querySelector('.business-site').textContent.includes(arguments[0])", name),
+      );
+    }
     for (const [width, height] of sizes) {
       log(mode + " " + width);
       await js(
@@ -211,7 +226,14 @@ try {
         ),
       );
       await delay(350);
-      const problems = await child("return (" + layoutIssues.toString() + ")(w)");
+      const problems =
+        mode === "ideas"
+          ? await command("/execute/async", {
+              script: `const done=arguments[0], w=document.getElementById("qa-size").contentWindow;
+                (${ideaIssues.toString()})(w).then(done, e=>done([e.message]));`,
+              args: [],
+            })
+          : await child("return (" + layoutIssues.toString() + ")(w)");
       if (problems.length) console.error(problems);
       assert.deepEqual(problems, []);
     }

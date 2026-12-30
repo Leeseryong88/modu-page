@@ -1,5 +1,6 @@
 import { demoTransport } from "./editor-popup.mjs";
 import { layoutIssues } from "./editor-layout.mjs";
+import { ideaIssues } from "./editor-idea-layout.mjs";
 // Optional second engine with the system's Firefox via WebDriver BiDi.
 import puppeteer from "puppeteer-core";
 import { resolve } from "node:path";
@@ -162,7 +163,7 @@ try {
       await p.evaluate(
         () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
       );
-      const issues = await p.evaluate(layoutIssues);
+      const issues = await p.evaluate(stage === "ideas" ? ideaIssues : layoutIssues);
       if (issues.length) console.error(issues);
       assert.deepEqual(issues, []);
       log("PASS " + stage + " " + width);
@@ -173,6 +174,9 @@ try {
   await show(".studio[data-full-preview]");
   assert.ok((await p.$eval(".business-site", (el) => el.textContent)).includes(name));
   await checkView("preview");
+  await p.goto(base + "/use-cases");
+  await show("[data-case=photographer] h1");
+  await checkView("ideas");
   assert.deepEqual(errors, []);
   log("PASS Firefox");
 } catch (e) {

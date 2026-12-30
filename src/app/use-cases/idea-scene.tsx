@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { CalendarDays } from "lucide-react";
-import type { SiteIdea } from "@/lib/site-ideas";
 import styles from "./ideas.module.css";
 
 function PrintedCard({ code }: { code: string }) {
@@ -32,64 +31,43 @@ function PrintedCard({ code }: { code: string }) {
 
 function WorkshopCard() {
   return (
-    <div className={styles.invitation} aria-label="공방 수업 예약 안내 예시">
-      <div className={styles.when}>
+    <div
+      className={styles.invitation}
+      role="img"
+      aria-label="토요일 오후 2시 종이 콜라주 클래스, 6명 중 2명 예약 가능"
+    >
+      <span className={styles.when}>
         <CalendarDays size={18} aria-hidden /> 토요일 오후 2시
-      </div>
+      </span>
       <strong>종이 콜라주 클래스</strong>
-      <p>주말의 작업실 · 정원 6명</p>
-      <div className={styles.spaces} aria-hidden="true">
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
-      </div>
-      <span>예약 가능 · 2명 남음</span>
+      <span className={styles.seats}>예약 가능 · 2명 남음</span>
     </div>
   );
 }
 
-function PortfolioCard() {
-  return (
-    <div className={styles.folio}>
-      <div>
-        <strong>Portfolio</strong>
-        <small>김하늘 &nbsp; / &nbsp; 브랜드 디자이너</small>
-      </div>
-      <div className={styles.prints}>
-        <img
-          src="/images/examples-expanded/portfolio-brand.webp"
-          alt="브랜드 디자인 작업"
-          width="480"
-          height="320"
-        />
-        <img
-          src="/images/examples-expanded/portfolio-book.webp"
-          alt="책 표지 디자인 작업"
-          width="480"
-          height="320"
-        />
-      </div>
-    </div>
-  );
-}
+const photos = {
+  interior: { file: "craft-materials", alt: "인테리어 명함 옆에 놓인 도면과 마감재 견본" },
+  workshop: { file: "use-cases/workshop", alt: "햇빛이 드는 공방에서 함께 종이 작품을 만드는 사람들" },
+  portfolio: {
+    file: "use-cases/designer-desk",
+    alt: "브랜드 패키지와 책 디자인이 나란히 담긴 노트북 속 포트폴리오",
+  },
+};
 
-export function IdeaScene({ idea, code }: { idea: SiteIdea; code: string }) {
+export function IdeaScene({ slug, code }: { slug: keyof typeof photos; code: string }) {
+  const { file, alt } = photos[slug];
   return (
-    <div className={styles.scene} data-case={idea.slug}>
+    <div className={styles.scene}>
       <img
-        src={`/images/${idea.image}.webp`}
-        alt={idea.alt}
+        src={`/images/${file}.webp`}
+        alt={alt}
         width="1440"
         height="960"
-        fetchPriority="high"
         className={styles.backdrop}
+        loading="lazy"
       />
-      {idea.slug === "interior" && <PrintedCard code={code} />}
-      {idea.slug === "workshop" && <WorkshopCard />}
-      {idea.slug === "portfolio" && <PortfolioCard />}
+      {slug === "interior" && <PrintedCard code={code} />}
+      {slug === "workshop" && <WorkshopCard />}
     </div>
   );
 }

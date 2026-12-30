@@ -15,11 +15,12 @@ import {
   sizes,
 } from "./editor-fixtures.mjs";
 import { assertLayout, capture, field, go, saved, step } from "./editor-actions.mjs";
+import { ideaIssues } from "./editor-idea-layout.mjs";
 import { accessibilityIssues } from "./editor-axe.mjs";
 
 const options = process.argv.slice(2);
-const slugs = catalog.galleryExamples.map((item) => item.slug);
-const highlighted = ["interior", "workshop", "portfolio"];
+const slugs = ["photographer", "interior", "workshop", "portfolio"];
+for (const slug of slugs) assert.ok(catalog.galleryExamples.some((item) => item.slug === slug));
 const sampleUrl = "https://www.ismypage.com/examples/interior";
 async function decode(link) {
   const image = await link.screenshot({ animations: "disabled" });
@@ -56,152 +57,48 @@ async function check(size) {
     assert.equal(await link.innerText(), "활용 사례");
     await click(link);
     await p.waitForURL("**/use-cases");
-    await p.locator("#usage-guide").waitFor();
-    await p.evaluate(() => document.fonts.ready);
+    await p.locator("main [data-case=photographer]").waitFor();
     assert.equal(await link.getAttribute("aria-current"), "page");
     await assertLayout(p, "ideas header");
-    const shot = [320, 390, 1440].includes(width);
-    const audit = [320, 1440].includes(width);
-    const panel = p.locator("#usage-guide");
-    const tabs = p.getByRole("tab");
-    const dialog = p.getByRole("dialog");
-    assert.equal(await tabs.count(), 3);
-    const validate = async (scope, slug) => {
-      assert.equal(await scope.getByRole("listitem").count(), 3);
-      const preview = scope.getByRole("link", { name: "예시 보기", exact: true });
-      assert.equal(await preview.getAttribute("href"), "/examples/" + slug);
-      const start = scope.locator("[data-guide=example]");
-      const url = decodeURIComponent(await start.getAttribute("href"));
+    const main = p.locator("main");
+    assert.deepEqual(await p.evaluate(ideaIssues), []);
+    assert.doesNotMatch(await main.innerText(), /더 많은 활용|안내 문구 예시|문구 복사|QR 저장/);
+    assert.match(await main.locator("h1").innerText(), /새 고객을 만나세요/);
+    assert.equal(await main.locator("h2").count(), 3);
+    for (const slug of slugs) {
+      stage = slug;
+      const panel = main.locator('[data-case="' + slug + '"]');
+      await panel.scrollIntoViewIfNeeded();
+      assert.ok(await panel.isVisible());
+      const description = await panel.locator("p").innerText();
+      assert.ok(description.length < 75);
+      const url = decodeURIComponent(await panel.locator("a[data-guide=example]").getAttribute("href"));
       assert.ok(url.includes("/dashboard/editor?example=" + slug + "&guided=1&start=example"), slug);
-      await assertLayout(p, slug);
-      const clipped = await scope.evaluate((node) =>
-        [...node.querySelectorAll("a,button,ol,li,[role=region]")].flatMap((el) => {
-          const box = el.getBoundingClientRect();
-          return box.width > 0 &&
-            (box.left < -1 || box.right > innerWidth + 1 || el.scrollWidth > el.clientWidth + 2)
-            ? [el.tagName]
-            : [];
-        }),
-      );
-      assert.deepEqual(clipped, [], slug + " clipped");
-    };
-    await ctx.grantPermissions(["clipboard-write"], { origin: base });
-    for (const [i, slug] of highlighted.entries()) {
-      stage = "featured " + slug;
-      if (i) await click(tabs.nth(i));
-      await panel.locator('[data-case="' + slug + '"]').waitFor();
-      await panel.locator("img").evaluateAll((images) => Promise.all(images.map((el) => el.decode())));
-      assert.equal(await tabs.nth(i).getAttribute("aria-selected"), "true");
-      await validate(panel, slug);
-      if (shot) await capture(p, "ideas-" + slug + "-" + width);
-      if (i === 0) {
-        const card = panel.locator("[data-case] a");
-        assert.equal(await card.getAttribute("href"), "/examples/interior");
-        await decode(card);
+      const preview = panel.locator("a[aria-label]").filter({ hasText: "예시 보기" });
+      assert.equal(await preview.getAttribute("href"), "/examples/" + slug);
+      if ([390, 1440].includes(width)) {
+        await panel.screenshot({
+          path: ".local/modu-qa/editor/story-" + slug + "-" + width + ".jpg",
+          quality: 90,
+          animations: "disabled",
+        });
       }
-      if (audit) assert.deepEqual(await accessibilityIssues(p), []);
-      await click(panel.locator("summary"));
-      await click(panel.getByRole("button", { name: "문구 복사" }));
-      await panel.getByText("복사했어요").waitFor();
-      await click(panel.locator("summary"));
     }
+    if ([320, 390, 768, 1440].includes(width)) {
+      stage = "accessibility";
+      assert.deepEqual(await accessibilityIssues(p), []);
+    }
+    stage = "printed card";
+    const card = main.locator("[data-case=interior] a:has(img)");
+    await decode(card);
     if (width >= 1024) {
-      await tabs.last().focus();
-      for (const [key, id] of [
-        ["ArrowRight", 0],
-        ["ArrowLeft", 2],
-        ["Home", 0],
-        ["End", 2],
-      ]) {
-        await p.keyboard.press(key);
-        await p.waitForFunction(
-          (i) =>
-            document.querySelectorAll("[role=tab]")[i] === document.activeElement &&
-            document.activeElement.getAttribute("aria-selected") === "true",
-          id,
-        );
-      }
-    }
-    stage = "ideas";
-    const section = p.locator('section[aria-labelledby="more-uses"]');
-    const filters = section.getByRole("group").locator("button");
-    const cards = section.locator("[data-idea]");
-    assert.equal(await filters.count(), 5);
-    assert.equal(
-      await filters.evaluateAll((nodes) => new Set(nodes.map((n) => n.offsetTop)).size),
-      1,
-      "one row of filters",
-    );
-    const all = async () => cards.evaluateAll((nodes) => nodes.map((n) => n.dataset.idea));
-    const initial = await all();
-    assert.deepEqual([...highlighted, ...initial].sort(), [...slugs].sort());
-    const byGroup = [];
-    for (let i = 1; i < (await filters.count()); i++) {
-      await click(filters.nth(i));
-      await section
-        .locator("[aria-pressed=true]")
-        .filter({ hasText: await filters.nth(i).innerText() })
-        .waitFor();
-      const members = await all();
-      assert.ok(members.length > 0);
-      byGroup.push(...members);
-      await assertLayout(p, "filter " + i);
-    }
-    assert.deepEqual(byGroup.sort(), [...initial].sort());
-    await click(filters.first());
-    await section.locator("h2").evaluate((el) => el.scrollIntoView({ behavior: "instant", block: "start" }));
-    await cards.locator("img").evaluateAll((images) =>
-      Promise.all(
-        images.map((el) => {
-          el.loading = "eager";
-          return el.decode();
-        }),
-      ),
-    );
-    if (shot) await capture(p, "ideas-gallery-" + width);
-    for (const slug of initial) {
-      stage = "dialog " + slug;
-      const trigger = section.locator('[data-idea="' + slug + '"]');
-      await click(trigger);
-      await dialog.waitFor();
-      await validate(dialog, slug);
-      for (const target of [dialog.locator(".dialog-close"), dialog.locator("a[data-guide]")]) {
-        const rect = await target.boundingBox();
-        assert.ok(rect.y >= -1 && rect.y + rect.height <= size[1] + 1, "always visible " + slug);
-      }
-      if (slug === "florist") {
-        if (shot) await capture(p, "ideas-message-" + width);
-        if (audit) assert.deepEqual(await accessibilityIssues(p), []);
-        await click(dialog.getByRole("button", { name: "문구 복사" }));
-        await dialog.getByText("복사했어요").waitFor();
-      }
-      if (width >= 1024) await p.keyboard.press("Escape");
-      else await click(dialog.locator(".dialog-close"));
-      await dialog.waitFor({ state: "detached" });
-      if (width >= 1024)
-        await p.waitForFunction((slug) => document.activeElement?.dataset.idea === slug, slug);
-    }
-    stage = "copy fallback and open the QR example";
-    await click(tabs.first());
-    if (audit) {
-      await p.evaluate(() =>
-        Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true }),
-      );
-      await click(panel.locator("summary"));
-      await click(panel.getByRole("button", { name: "문구 복사" }));
-      await panel.getByText("위 문구를 직접 선택해 복사해 주세요.").waitFor();
-      assert.match(await p.evaluate(() => getSelection()?.toString() ?? ""), /QR 코드/);
-    }
-    await click(panel.locator("[data-case] a"));
+      await card.focus();
+      await p.keyboard.press("Enter");
+    } else await click(card);
     await p.waitForURL("**/examples/interior");
     await p.locator(".business-site").waitFor();
     assert.deepEqual([errors, requests, starts], [[], [], []]);
-    console.log(
-      "PASS ideas",
-      width,
-      "QR, 3 features, 11 guides, 4 groups, copy, links, no draft",
-      audit ? "and accessibility" : "",
-    );
+    console.log("PASS stories", width, "four scenes, links, QR, no instructions, no draft");
   } catch (e) {
     console.error("FAIL ideas", width, stage, String(e).slice(0, 650));
     await capture(p, "failed-ideas-" + width).catch(() => {});
@@ -223,10 +120,7 @@ async function enter(slug, size) {
     await p.goto("/use-cases");
     await p.waitForLoadState("networkidle");
     const click = (loc) => (size[0] <= 768 ? loc.tap() : loc.click());
-    const i = highlighted.indexOf(slug);
-    if (i >= 0) await click(p.getByRole("tab").nth(i));
-    else await click(p.locator('[data-idea="' + slug + '"]'));
-    const scope = i >= 0 ? p.locator("#usage-guide") : p.getByRole("dialog");
+    const scope = p.locator('[data-case="' + slug + '"]');
     await click(scope.locator("a[data-guide=example]"));
     await p.locator(".google-auth-button:enabled").waitFor();
     assert.deepEqual(requests, []);
@@ -245,8 +139,7 @@ async function enter(slug, size) {
       assert.equal(before.draft.name, "지켜야 할 내 작업");
       await p.goto("/use-cases");
       await p.locator('.modu-account a[href="/dashboard"]').waitFor();
-      await click(p.getByRole("tab", { name: "공방 예약" }));
-      await click(p.locator("#usage-guide a[data-guide=example]"));
+      await click(p.locator("[data-case=workshop] a[data-guide=example]"));
       await click(p.getByRole("button", { name: "기존 초안과 비교", exact: true }));
       await p.locator(".site-example-dialog-heading").filter({ hasText: before.draft.name }).waitFor();
       await click(p.getByRole("button", { name: "기존 초안 유지", exact: true }));
@@ -267,13 +160,10 @@ async function enter(slug, size) {
 
 try {
   for (const size of sizes) if (!options.length || options.includes(String(size[0]))) await check(size);
-  for (const [i, slug] of slugs.entries())
-    if (
-      (!options.length && highlighted.includes(slug)) ||
-      options.includes("all-starts") ||
-      options.includes(slug)
-    )
-      await enter(slug, sizes[i % sizes.length]);
+  for (const [i, slug] of slugs.entries()) {
+    if (!options.length || options.includes("all-starts") || options.includes(slug))
+      await enter(slug, sizes[[2, 7, 4, 0][i]]);
+  }
 } finally {
   await closeQA();
 }

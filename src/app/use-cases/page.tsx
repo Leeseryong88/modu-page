@@ -12,7 +12,7 @@ import { SiteIdeas } from "./site-ideas";
 
 const title = "홈페이지 활용 사례";
 const description =
-  "명함에 QR 코드 넣기, 공방 수업 예약 받기, 이력서에 포트폴리오 연결하기까지. 내 홈페이지를 활용하는 방법을 실제 예시로 살펴보세요.";
+  "내 작업을 알리고 새 고객을 만나세요. 촬영 문의, 명함 QR을 통한 견적 상담, 공방 수업 예약, 이력서에 담는 포트폴리오까지 홈페이지 한 곳에서 시작할 수 있어요.";
 const url = SITE_ORIGIN + "/use-cases";
 
 export const metadata: Metadata = {
@@ -27,8 +27,10 @@ export const metadata: Metadata = {
     url,
     images: [
       {
-        url: SITE_ORIGIN + "/images/craft-materials.webp",
-        alt: "시공 사례를 소개하는 인테리어 작업실의 도면과 견본",
+        url: SITE_ORIGIN + "/images/use-cases/portrait-session.webp",
+        width: 1774,
+        height: 887,
+        alt: "스튜디오에서 고객의 프로필 사진을 찍는 사진작가",
       },
     ],
   },
