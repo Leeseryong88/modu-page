@@ -139,6 +139,17 @@ async function check(index) {
     const now = await visitor.newPage();
     await Promise.all([old.goto(prior + "/" + before.slug), now.goto(base + "/" + before.slug)]);
     await Promise.all([old.locator(".business-site").waitFor(), now.locator(".business-site").waitFor()]);
+    // Compare destinations as well as layout and copy. A path used only
+    // by the editor's miniature must not leak into the visitor's links.
+    const actions = (page) => page.locator(".pc-more > *").evaluateAll((nodes) => nodes.map((node) => ({
+      tag: node.tagName,
+      label: node.textContent.trim(),
+      href: node.getAttribute("href"),
+      target: node.getAttribute("target"),
+      rel: node.getAttribute("rel"),
+      field: node.getAttribute("data-path"),
+    })));
+    assert.deepEqual(await actions(now), await actions(old), "cover links");
     for (const [width, height] of sizes) {
       await Promise.all([old, now].map((page) => page.setViewportSize({ width, height })));
       const [a, b] = await Promise.all([geometry(old), geometry(now)]);

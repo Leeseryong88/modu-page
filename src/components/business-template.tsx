@@ -174,6 +174,7 @@ export function BusinessTemplate({
   }
   const actionProps = {
     content: editing || previewPath ? content : c,
+    markActions: !!previewPath,
     anchor,
     onExternal: preview || isExample ? showDestination : undefined,
     editAction: editing

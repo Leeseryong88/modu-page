@@ -40,12 +40,15 @@ type ActionProps = {
   anchor?: (id: string) => string;
   onExternal?: (url: string) => void;
   editAction?: (index: number) => void;
+  markActions?: boolean;
 };
 
-export function CoverActions({ content: c, anchor, onExternal, editAction }: ActionProps) {
+export function CoverActions({ content: c, anchor, onExternal, editAction, markActions }: ActionProps) {
   const menu = sectionsFor(c, false);
   const buttons = c.actions?.map(({ target, label, url }, i) => {
     const external = target === "external";
+    // Keep field markers inside the editor and its sample location preview.
+    const field = editAction || markActions ? `actions.${i}.label` : undefined;
     if (
       !editAction &&
       (!label.trim() ||
@@ -60,13 +63,13 @@ export function CoverActions({ content: c, anchor, onExternal, editAction }: Act
     if (!anchor) return <span key={i}>{text}</span>;
     if (editAction)
       return (
-        <button type="button" data-path={`actions.${i}.label`} key={i} onClick={() => editAction(i)}>
+        <button type="button" data-path={field} key={i} onClick={() => editAction(i)}>
           {text}
         </button>
       );
     if (external)
       return onExternal ? (
-        <button type="button" key={i} data-path={`actions.${i}.label`} onClick={() => onExternal(url!)}>
+        <button type="button" key={i} data-path={field} onClick={() => onExternal(url!)}>
           {text}
         </button>
       ) : (
@@ -75,7 +78,7 @@ export function CoverActions({ content: c, anchor, onExternal, editAction }: Act
         </a>
       );
     return (
-      <a key={i} data-path={`actions.${i}.label`} href={"#" + anchor(target)}>
+      <a key={i} data-path={field} href={"#" + anchor(target)}>
         {text}
       </a>
     );
@@ -113,6 +116,7 @@ export function ProfileCover({
   inline,
   editAction,
   onExternal,
+  markActions,
 }: ActionProps & {
   src?: string;
   srcSet?: string;
@@ -199,7 +203,7 @@ export function ProfileCover({
             )}
             {inline?.path === "tagline" ? inline.editor : c.tagline || (editing && "어떤 일을 하는지 한 문장으로 소개해 보세요.")}
           </div>
-          <CoverActions content={c} anchor={anchor} editAction={editAction} onExternal={onExternal} />
+          <CoverActions content={c} anchor={anchor} editAction={editAction} onExternal={onExternal} markActions={markActions} />
         </div>
         {first &&
           (anchor ? (
