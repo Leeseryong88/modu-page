@@ -610,6 +610,7 @@ export function BusinessTemplate({
             <InquiryForm
               key={c.experience ?? "standard"}
               eventTarget={inquiryTarget}
+              onConfigure={editing ? () => editing.open("contact", "inquiryEnabled") : undefined}
               experience={c.experience}
               siteName={c.name}
               slug={slug}

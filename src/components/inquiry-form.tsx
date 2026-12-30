@@ -8,7 +8,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { CheckCircle2, Send } from "lucide-react";
+import { CheckCircle2, Inbox, Settings2, Send } from "lucide-react";
 import { INQUIRY_KINDS } from "@/lib/inquiry-kinds";
 import { experiences, type Experience } from "@/lib/experience";
 import { type InquiryInput } from "@/lib/inquiries";
@@ -31,6 +31,7 @@ export function InquiryForm({
   siteName,
   slug,
   mode = "public",
+  onConfigure,
   anchorId = "inquiry",
   experience,
   intro,
@@ -39,11 +40,14 @@ export function InquiryForm({
   siteName: string;
   slug?: string;
   mode?: "public" | "preview" | "example";
+  onConfigure?: () => void;
   anchorId?: string;
   experience?: Experience;
   intro: { kicker: ReactNode; title: ReactNode; text: ReactNode };
 }) {
   const instance = useId();
+  const readOnly = mode === "preview" || !!onConfigure;
+  const Form = readOnly ? "div" : "form";
   // There is one inquiry form per published page. A stable prefix also works
   // when React hydrates only the site subtree of the server-rendered document.
   const prefix = mode === "public" && slug ? "public-inquiry" : instance;
@@ -58,7 +62,7 @@ export function InquiryForm({
     [demoNotice, setDemoNotice] = useState(false);
   const eventPrefix = useRef("");
   function prepareMessage(prefix: string, kind: InquiryInput["kind"]) {
-    if (busy) return;
+    if (readOnly || busy) return;
     const original = form.message.startsWith(eventPrefix.current)
       ? form.message.slice(eventPrefix.current.length)
       : form.message;
@@ -91,7 +95,7 @@ export function InquiryForm({
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (readOnly || busy) return;
     const id = requestId || crypto.randomUUID();
     setRequestId(id);
     setBusy(true);
@@ -110,7 +114,7 @@ export function InquiryForm({
       }
       setErrors({});
       setError("");
-      if (mode !== "public") {
+      if (mode === "example") {
         setDemoNotice(true);
         return;
       }
@@ -171,15 +175,23 @@ export function InquiryForm({
             {intro.text}
           </p>
         )}
-        {mode !== "public" && (
+        {!onConfigure && mode !== "public" && (
           <p className="inquiry-demo-label">
             {mode === "example"
               ? "예시 양식 · 실제 문의는 전송되지 않아요."
-              : "편집 미리보기 · 문의는 전송되지 않아요."}
+              : "미리보기에서는 입력할 수 없어요."}
           </p>
         )}
       </div>
-      {received ? (
+      {onConfigure ? (
+        <div className="inquiry-settings">
+          <strong><Inbox size={19} aria-hidden /> 방문자용 문의 양식</strong>
+          <p>공개한 홈페이지에서 방문자가 남긴 문의는 내 사이트의 문의함에서 확인할 수 있어요.</p>
+          <button type="button" data-path="inquiryEnabled" onClick={onConfigure}>
+            <Settings2 size={16} aria-hidden /> 문의 접수 설정
+          </button>
+        </div>
+      ) : received ? (
         <div className="inquiry-received" role="status">
           <CheckCircle2 size={28} />
           <h4>문의가 접수됐어요.</h4>
@@ -196,8 +208,8 @@ export function InquiryForm({
           </button>
         </div>
       ) : (
-        <form onSubmit={submit} noValidate className="inquiry-form">
-          <fieldset disabled={busy}>
+        <Form {...(readOnly ? { inert: true } : { onSubmit: submit, noValidate: true })} className="inquiry-form">
+          <fieldset disabled={busy || readOnly}>
             <div className="inquiry-field-row">
               <div>
                 <label htmlFor={`${prefix}-name`}>
@@ -316,12 +328,12 @@ export function InquiryForm({
                 홈페이지 운영자의 문의함에 저장돼요.
               </p>
             )}
-            <button type="submit" className="business-button inquiry-submit" disabled={busy}>
+            <button type={readOnly ? "button" : "submit"} className="business-button inquiry-submit" disabled={busy || readOnly}>
               <Send size={17} />
-              {busy ? "접수하고 있어요…" : mode === "public" ? "문의 보내기" : "문의 양식 체험하기"}
+              {busy ? "접수하고 있어요…" : mode === "example" ? "문의 양식 체험하기" : "문의 보내기"}
             </button>
           </fieldset>
-        </form>
+        </Form>
       )}
     </section>
   );

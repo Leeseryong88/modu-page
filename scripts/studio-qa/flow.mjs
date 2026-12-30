@@ -173,8 +173,7 @@ try {
     await form.locator("input[type=checkbox]").check();
     await form.locator(".inquiry-submit").click();
   };
-  await fillInquiry(p.locator(".work-canvas .inquiry-form"));
-  await p.locator(".inquiry-demo-notice").waitFor();
+  assert.equal(await p.locator(".work-canvas form.inquiry-form, .work-canvas .inquiry-submit:enabled").count(), 0);
   const sent = v.waitForResponse((r) => r.url().endsWith("/api/public/inquiries/" + id));
   await fillInquiry(v.locator(".inquiry-form"));
   assert((await sent).ok());
@@ -186,7 +185,7 @@ try {
   assert((await item.innerText()).includes("모두 연습"));
   await item.click();
   assert.equal(await p.locator(".inbox-message p").textContent(), "방문 예약을 하고 싶어요.");
-  checks.push("미리보기의 문의 체험과 공개 화면의 문의 제출, 소유자 문의함에 실제 접수 1건");
+  checks.push("미리보기의 문의 제출 차단과 공개 화면의 문의 제출, 소유자 문의함에 실제 접수 1건");
   await record(narrow ? "scenario-c-narrow" : mobile ? "scenario-c" : "scenario-a", { id, w, h, checks, dimensions, nav });
 } catch (e) {
   console.error("Fail", stage, p.url(), (await p.locator("body").innerText()).slice(0, 600));

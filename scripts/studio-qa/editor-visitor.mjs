@@ -58,17 +58,18 @@ async function design(p, user) {
   await go(p, "contact");
   await field(p, "email", email);
   await field(p, "businessInfo", "찻집 운영팀");
-  await go(p, "review");
-  await saved(p, uid, "review");
+  await saved(p, uid, "contact");
   await p.locator(".work-bar .button").click();
   await p.locator(".studio[data-full-preview]").waitFor();
   await p.locator('.work-canvas [data-part="services"] .fo-request').first().click();
-  await compose(p);
-  await p.getByText(/실제 문의는 전송하지 않았습니다/).waitFor();
+  await p.locator(".work-canvas .inquiry-section").waitFor();
+  // editor-inquiry.mjs checks that all visitor inputs are inert here.
   assert.deepEqual(demoMessages, []);
   assert.equal((await db.doc("inboxes/" + uid).get()).exists, false);
   await p.locator(".work-bar .button").click();
-  await step(p, "review");
+  await step(p, "contact");
+  await go(p, "review");
+  await saved(p, uid, "review");
   await review(p);
   const { site } = await publish(p, uid);
   assert.equal(site.published.navigation.mode, "scroll");
