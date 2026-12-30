@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { memo, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -55,6 +55,8 @@ type Area = { id: Region; top: number; height: number };
 type StripProps = MapProps & { adding: boolean };
 
 const labelHeight = 52;
+// Reuse the live page while the pointer moves between labels and drop zones.
+const StripTemplate = memo(BusinessTemplate);
 
 // A very short header and two adjacent short sections can be only a few
 // pixels apart in the miniature. Space the labels, never distort the page.
@@ -128,11 +130,16 @@ function PageStrip({
 
   useLayoutEffect(() => {
     const box = viewport.current;
-    const active = box?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!box || !active) return;
-    const top = active.getBoundingClientRect().top - box.getBoundingClientRect().top;
-    if (top < 0 || top + spacing > box.clientHeight) box.scrollTop += top - (box.clientHeight - spacing) / 2;
+    if (box) revealLabel(box, '[aria-current="page"]', spacing);
   }, [current, metric.length, spacing]);
+
+  // Moving a row doesn't change the slide on the canvas. Keep the name
+  // being moved visible after the page and connector positions settle.
+  useLayoutEffect(() => {
+    const box = viewport.current;
+    if (box && !adding)
+      revealLabel(box, '.strip-edit[aria-expanded="true"], .strip-labels :focus', labelHeight);
+  }, [metric, rename, adding]);
 
   const offset = (metric.length - metric.height) / 2;
   const areas = metric.areas.map((a) => ({ ...a, top: a.top + offset }));
@@ -203,7 +210,7 @@ function PageStrip({
               className="go-sheet"
               style={{ width, transform: "scale(" + metric.scale + ")" }}
             >
-              <BusinessTemplate content={content} ownerId={ownerId} preview allPages outline />
+              <StripTemplate content={content} ownerId={ownerId} preview allPages outline />
             </div>
           </div>
           {metric.areas.map(({ id, top, height }) => (
@@ -337,6 +344,13 @@ function PageStrip({
       </div>
     </div>
   );
+}
+
+function revealLabel(box: HTMLElement, selector: string, height: number) {
+  const row = box.querySelector(selector)?.closest("[data-label]");
+  if (!row) return;
+  const top = row.getBoundingClientRect().top - box.getBoundingClientRect().top;
+  if (top < 0 || top + height > box.clientHeight) box.scrollTop += top - (box.clientHeight - height) / 2;
 }
 
 function LabelPanel({ id, props }: { id: SlideLabel; props: MapProps }) {

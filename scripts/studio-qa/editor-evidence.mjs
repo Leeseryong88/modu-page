@@ -103,6 +103,9 @@ async function cafe(p, user) {
   await field(p, "name", name);
   const change = await saved(p, ownerId);
   assert.deepEqual(change.draft, { ...draft, name });
+  await go(p, "hero");
+  await saved(p, ownerId, "hero");
+  assert.equal(await p.locator(".work-canvas h1").textContent(), name);
   await shot(p, "after-name");
   await field(p, "menu.services", "커피와 빵");
   await go(p, "hero");

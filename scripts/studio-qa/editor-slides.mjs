@@ -7,6 +7,7 @@ import {
   assertLayout,
   capture,
   closeMap,
+  dragSlide,
   go,
   inspector,
   labelTools,
@@ -17,34 +18,6 @@ import {
   step,
 } from "./editor-actions.mjs";
 import { accessibilityIssues } from "./editor-axe.mjs";
-
-async function drag(p, from, to, touch) {
-  await from.scrollIntoViewIfNeeded();
-  await to.scrollIntoViewIfNeeded();
-  const a = await from.boundingBox(),
-    b = await to.boundingBox();
-  const x = a.x + a.width / 2,
-    y = a.y + a.height / 2,
-    dy = b.y + b.height / 2 - y;
-  const session = touch ? await p.context().newCDPSession(p) : null;
-  const send = (type, points) => session.send("Input.dispatchTouchEvent", { type, touchPoints: points });
-  try {
-    if (touch) await send("touchStart", [{ x, y }]);
-    else {
-      await p.mouse.move(x, y);
-      await p.mouse.down();
-    }
-    for (let i = 1; i <= 8; i++) {
-      if (touch) await send("touchMove", [{ x, y: y + (dy * i) / 8 }]);
-      else await p.mouse.move(x, y + (dy * i) / 8);
-    }
-    await p.locator(".strip-insertion").waitFor({ state: "attached" });
-    if (touch) await send("touchEnd", []);
-    else await p.mouse.up();
-  } finally {
-    await session?.detach();
-  }
-}
 
 async function inline(p, selector, value) {
   const target = p.locator(".work-canvas " + selector).first();
@@ -147,7 +120,7 @@ async function check(size) {
     const strip = await openMap(p);
     const grip = (id) => strip.locator('[data-label="' + id + '"] .strip-grip');
     const [a, b] = order.slice(-2);
-    await drag(p, grip(a), grip(b), mobile);
+    await dragSlide(p, grip(a), grip(b), mobile);
     const moved = order.slice();
     moved.splice(-2, 2, b, a);
     await ready();
@@ -160,7 +133,7 @@ async function check(size) {
     assert.deepEqual(await mapped(p), order);
     if (!mobile) {
       const image = (id) => strip.locator('[data-region="' + id + '"]');
-      await drag(p, image(a), image(b), false);
+      await dragSlide(p, image(a), image(b), false);
       await ready();
       assert.deepEqual(await mapped(p), moved);
       await grip(a).press("Alt+ArrowUp");

@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent, type RefObject, type MouseEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type RefObject,
+  type MouseEvent,
+} from "react";
 import type { SectionId } from "@/lib/page-model";
 
 type Drag = { id: SectionId; pointer: number; startX: number; startY: number; y: number; paper: boolean };
@@ -20,12 +28,33 @@ export function useSlideDrag(
   const raf = useRef(0);
   const dragged = useRef(false);
 
-  function cancel() {
+  const cancel = useCallback(() => {
     cancelAnimationFrame(raf.current);
     gesture.current = null;
     setMarker(undefined);
-  }
-  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  }, []);
+  useEffect(() => {
+    // Thumbnails don't take keyboard focus. Catch Escape while dragging
+    // even if focus stayed on the canvas or the document body.
+    function abort() {
+      if (!gesture.current) return;
+      dragged.current = true;
+      cancel();
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.isComposing || !gesture.current) return;
+      event.preventDefault();
+      event.stopPropagation();
+      abort();
+    }
+    window.addEventListener("keydown", escape, true);
+    window.addEventListener("blur", abort);
+    return () => {
+      window.removeEventListener("keydown", escape, true);
+      window.removeEventListener("blur", abort);
+      cancelAnimationFrame(raf.current);
+    };
+  }, [cancel]);
   function begin(event: PointerEvent<HTMLElement>, id: SectionId, paper = false) {
     if (disabled || event.button !== 0 || !event.isPrimary || rows.length < 2) return;
     if (event.pointerType === "touch" && !event.currentTarget.matches(".strip-grip")) return;
@@ -66,6 +95,14 @@ export function useSlideDrag(
       label: dest.label + (after ? 1 : -1) * 26,
     };
   }
+  function indicate(g: Drag) {
+    const target = position(g);
+    setMarker((old) =>
+      old?.target === target?.target && old?.edge === target?.edge && old?.label === target?.label
+        ? old
+        : target,
+    );
+  }
   function scroll() {
     const g = gesture.current,
       box = viewport.current;
@@ -73,8 +110,9 @@ export function useSlideDrag(
     const bounds = box.getBoundingClientRect();
     const direction = g.y < bounds.top + 32 ? -1 : g.y > bounds.bottom - 32 ? 1 : 0;
     if (direction) {
+      const before = box.scrollTop;
       box.scrollTop += direction * 8;
-      setMarker(position(g));
+      if (box.scrollTop !== before) indicate(g);
     }
     raf.current = requestAnimationFrame(scroll);
   }
@@ -88,7 +126,7 @@ export function useSlideDrag(
       raf.current = requestAnimationFrame(scroll);
     }
     e.preventDefault();
-    setMarker(position(g));
+    indicate(g);
   }
   function end(e: PointerEvent) {
     const g = gesture.current;
@@ -118,13 +156,6 @@ export function useSlideDrag(
       onPointerCancel: cancel,
       onLostPointerCapture: cancel,
       onClickCapture: suppress,
-      onKeyDown: (e: React.KeyboardEvent) => {
-        if (e.key === "Escape" && gesture.current) {
-          e.preventDefault();
-          e.stopPropagation();
-          cancel();
-        }
-      },
     },
   };
 }

@@ -72,6 +72,43 @@ export async function addSlide(p, after, kind) {
   await step(p, id);
   return id;
 }
+// An edge target also exercises automatic scrolling while the pointer is held.
+export async function dragSlide(p, from, to, touch, cancel = false) {
+  const edge = to === "start" || to === "end";
+  await from.scrollIntoViewIfNeeded();
+  if (!edge) await to.scrollIntoViewIfNeeded();
+  const a = await from.boundingBox();
+  const b = await (edge ? p.locator(".strip-viewport") : to).boundingBox();
+  const x = a.x + a.width / 2,
+    y = a.y + a.height / 2,
+    dy = b.y + (to === "start" ? 6 : to === "end" ? b.height - 6 : b.height / 2) - y;
+  const session = touch ? await p.context().newCDPSession(p) : null;
+  const send = (type, points) => session.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+  try {
+    if (touch) await send("touchStart", [{ x, y }]);
+    else {
+      await p.mouse.move(x, y);
+      await p.mouse.down();
+    }
+    for (let i = 1; i <= 8; i++) {
+      if (touch) await send("touchMove", [{ x, y: y + (dy * i) / 8 }]);
+      else await p.mouse.move(x, y + (dy * i) / 8);
+    }
+    await p.locator(".strip-insertion").waitFor({ state: "attached" });
+    if (edge) {
+      await p.waitForFunction((up) => {
+        const box = document.querySelector(".strip-viewport");
+        return up ? box.scrollTop < 1 : box.scrollTop + box.clientHeight >= box.scrollHeight - 1;
+      }, to === "start");
+    }
+    if (cancel) await p.keyboard.press("Escape");
+    if (touch) await send("touchEnd", []);
+    else await p.mouse.up();
+  } finally {
+    await session?.detach();
+  }
+}
+
 export async function manage(p, action) {
   await p.locator(".slide-options").click();
   await p.locator(".single-slide").getByRole("button", { name: action, exact: true }).click();
