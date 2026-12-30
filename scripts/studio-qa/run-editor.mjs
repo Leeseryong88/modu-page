@@ -111,6 +111,7 @@ async function runWithServer() {
       "resize",
       "visitor",
       "schedule",
+      "schedule-access",
     ];
     // Comparisons use separate processes and accounts. Wait for both groups
     // before publishing in bulk or checking for orphaned emulator data.

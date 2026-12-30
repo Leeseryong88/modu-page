@@ -1,16 +1,17 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, CalendarDays, Check, Copy, Link2, MapPin, Pencil, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Check, Copy, Eye, Link2, MapPin, Pencil, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
 import { useSite } from "@/hooks/use-site";
 import { api, ApiError } from "@/lib/api-client";
 import { publicSiteUrl } from "@/lib/brand";
-import { blankEvent, copyEvent, dateLabel, dayInKorea, includesDate, scheduleHidden, scheduleRows, statuses, type ScheduleChange } from "@/lib/schedule";
+import { blankEvent, copyEvent, dateLabel, dayInKorea, includesDate, hasSchedule, liveSchedule, scheduleRestriction, scheduleRows, statuses, type ScheduleChange } from "@/lib/schedule";
 import { CONTENT_POLICY } from "@/lib/content-policy";
 import type { SiteRecord } from "@/lib/schema";
 import { eventSchema, MAX_EVENTS, type SiteEvent } from "@/lib/site-structure";
 import { ManagementFrame } from "./management-frame";
 import { EventFields } from "./schedule-editor";
+import { SchedulePreview } from "./schedule-preview";
 import { MonthCalendar } from "./schedule";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
@@ -30,7 +31,7 @@ export function ScheduleManager() {
     {loading ? <div className="state-panel" role="status">일정을 불러오고 있어요…</div>
     : error || !site ? <div className="state-panel" role="alert"><p>{error}</p><Button onClick={reload}>다시 시도</Button></div>
     : !site.revision ? <div className="plan-empty"><CalendarDays size={35}/><h1>일정 관리</h1>
-      <p>홈페이지 초안을 만들면 이곳에서 수업, 행사, 상담 일정을 등록할 수 있어요.</p>
+      <p>편집기에서 ‘일정(달력)’ 슬라이드를 추가하고 홈페이지를 공개하면 일정을 등록할 수 있어요.</p>
       <Button asChild><Link href="/dashboard/editor">홈페이지 만들기</Link></Button></div>
     : <Agenda site={site} onSaved={setSite} reload={reload}/>}
   </ManagementFrame>;
@@ -49,13 +50,16 @@ function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)
   const [notice,setNotice]=useState("");
   const [copied,setCopied]=useState(false);
   const [manual,setManual]=useState(false);
+  const [preview,setPreview]=useState<{ id?: string; draft:boolean }>();
   const [calendarOpen,setCalendarOpen]=useState(false);
   const rows=scheduleRows(site);
   const full=(site.draft.schedule?.length??0)>=MAX_EVENTS;
-  const hidden=scheduleHidden(site);
-  const isLive=site.status==="published";
-  const canPublish=isLive && !hidden;
-  const publicLink=isLive && site.slug && site.published?.schedule?.length ? publicSiteUrl(site.slug)+"#schedule" : "";
+  const restriction=scheduleRestriction(site);
+  const canPublish=!restriction;
+  const canAdd=canPublish && !full;
+  const canSeeLive=liveSchedule(site);
+  const canSeeDraft=hasSchedule(site.draft);
+  const publicLink=canSeeLive && site.slug ? publicSiteUrl(site.slug)+"#schedule" : "";
   const query=search.trim().toLowerCase();
   const matches=rows.filter(({entry})=>!query || [entry.title,entry.place,entry.detail].some(t=>t.toLowerCase().includes(query)));
   let shown=matches.filter(({entry})=>{
@@ -84,6 +88,7 @@ function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)
     if (value) setMonth(value.slice(0,7));
   }
   function open(action:Operation) {
+    if ((action.mode==="add" || action.mode==="copy") && !canAdd) return;
     setNotice("");setError("");setConflict(false);setModal(action);
   }
   function add() {open({mode:"add",entry:blankEvent(day||today)});}
@@ -91,7 +96,7 @@ function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)
     if (busy) return;
     setBusy(true);setError("");
     try {
-      const next=await api<SiteRecord>("/api/site/schedule",{method:"PATCH",body:JSON.stringify(change)});
+      const next=await api<SiteRecord>("/api/site/schedule",{method:"PATCH",body:JSON.stringify(change)},site.ownerId);
       onSaved(next);setModal(null);
       if (change.action==="save") {
         const entry=change.entry;
@@ -112,15 +117,14 @@ function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)
     <div className="plan-header">
       <div><h1>일정 관리</h1><p>수업과 행사, 상담 일정을 한곳에서 관리하세요.</p></div>
       <div className="plan-buttons">
-        {publicLink && <Button variant="outline" onClick={share}>{copied?<Check size={17}/>:<Link2 size={17}/>}{copied?"복사됨":"일정 링크 복사"}</Button>}
-        <Button disabled={full} onClick={add}><Plus size={19}/>{day?shortDate(day)+" ":""}일정 추가</Button>
+        {(canSeeLive || canSeeDraft) && <Button variant="outline" onClick={()=>setPreview({draft:!canSeeLive})}><Eye size={18}/>일정 미리보기</Button>}
+        <Button disabled={!canAdd} onClick={add}><Plus size={19}/>{day?shortDate(day)+" ":""}일정 추가</Button>
       </div>
     </div>
     {manual && publicLink && <p className="notice" role="status">주소를 선택해 복사해 주세요. <span className="selectable">{publicLink}</span></p>}
     {(!canPublish || full) && <div className="plan-info">
       {full && <p>일정을 최대 {MAX_EVENTS}개까지 등록했어요. 지난 일정을 삭제하면 새 일정을 추가할 수 있어요.</p>}
-      {hidden ? <p>일정 메뉴가 숨겨져 있어요. 공개하려면 <Link href="/dashboard/editor">홈페이지 편집</Link>에서 메뉴를 표시하고 홈페이지를 업데이트해 주세요.</p>
-      : !isLive && <p>{site.status==="private"?"비공개 홈페이지예요.":"아직 공개하지 않은 홈페이지예요."} 일정은 초안에 저장되고 <Link href="/dashboard/editor">홈페이지를 공개</Link>하면 방문자에게 보여요.</p>}
+      {restriction && <p>{restriction} <Link href="/dashboard/editor">홈페이지 편집하기</Link></p>}
     </div>}
     {notice && <div className="plan-saved" role="status"><Check size={17}/>{notice}<button aria-label="알림 닫기" onClick={()=>setNotice("")}><X size={16}/></button></div>}
 
@@ -130,7 +134,7 @@ function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)
           <CalendarDays size={17}/>{day?day.replaceAll("-","."):"날짜 선택"}<span>{calendarOpen?"접기":"달력 보기"}</span>
         </button>
         <div className="plan-calendar" data-expanded={calendarOpen}>
-          <MonthCalendar month={month} day={day} events={matches.map(r=>r.entry)} today={today} allowEmpty
+          <MonthCalendar month={month} day={day} events={matches.map(r=>r.entry)} today={today} allowEmpty={canAdd}
             select={chooseDay} onMonth={value=>{setMonth(value);chooseDay("");}}/>
           <div className="plan-today"><button onClick={()=>chooseDay(today)}>오늘</button>
             <button onClick={()=>chooseDay("")} disabled={!day}>날짜 선택 해제</button></div>
@@ -138,7 +142,10 @@ function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)
         <div className="plan-site">
           <span>{site.draft.name||"내 홈페이지"}</span>
           <p>초안에 등록한 일정 {site.draft.schedule?.length??0} / {MAX_EVENTS}개</p>
-          {publicLink && <a href={publicLink} target="_blank" rel="noopener noreferrer">공개 일정 보기 <ArrowUpRight size={15}/></a>}
+          {publicLink && <div className="plan-share">
+            <a href={publicLink} target="_blank" rel="noopener noreferrer">공개 일정 보기 <ArrowUpRight size={15}/></a>
+            <button onClick={share}>{copied?<Check size={16}/>:<Link2 size={16}/>}{copied?"복사됨":"일정 링크 복사"}</button>
+          </div>}
         </div>
       </aside>
       <section className="plan-main" aria-label="일정 목록">
@@ -152,30 +159,34 @@ function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)
         <div className="plan-summary"><h2>{day?`${day.replaceAll("-",".")} (${weekDay(day)})`:period==="all"?"전체 일정":periods[period]} <span>{shown.length}</span></h2>
           <span>한국 시간 기준</span><button aria-label="일정 새로고침" onClick={reload}><RefreshCw size={15}/></button></div>
         {!shown.length ? <div className="plan-empty"><CalendarDays size={32} strokeWidth={1.5}/>
-          <h3>{!rows.length?"첫 일정을 등록해 보세요":query?"검색 결과가 없어요":"이 기간에 등록된 일정이 없어요"}</h3>
+          <h3>{!rows.length?(canAdd?"첫 일정을 등록해 보세요":"등록된 일정이 없어요"):query?"검색 결과가 없어요":"이 기간에 등록된 일정이 없어요"}</h3>
           {query || period!=="all" ? <Button variant="outline" onClick={()=>{setSearch("");chooseDay("");}}>전체 일정 보기</Button>
-          : <p>상단의 일정 추가 버튼으로 등록할 수 있어요.</p>}
+          : canAdd && <p>상단의 일정 추가 버튼으로 등록할 수 있어요.</p>}
         </div> : <div className="plan-rows">{shown.map(row=>{
           const e=row.entry;
+          const canEdit=!row.onlyPublic || canAdd;
           const label=row.onlyPublic?"공개본에만 있음":row.changed?"수정한 초안":row.live?"공개 중":"초안";
           return <article key={e.id} className="plan-row">
             <time dateTime={e.date}><span>{e.date.slice(0,4)}</span><strong>{shortDate(e.date)}</strong>{weekDay(e.date)}요일</time>
             <div className="plan-event">
               <div className="plan-badges"><span data-status={e.status}>{statuses[e.status]}</span><span data-draft={!row.live||row.changed||row.onlyPublic}>{label}</span></div>
-              <h3><button onClick={()=>open({mode:"edit",entry:e,row})}>{e.title}</button></h3>
+              <h3><button disabled={!canEdit} onClick={()=>open({mode:"edit",entry:e,row})}>{e.title}</button></h3>
               <div className="plan-meta"><span>{e.until && e.until!==e.date ? dateLabel(e)+" · ":""}{e.start||"종일"}{e.end && " – "+e.end}</span>
                 {e.place && <span><MapPin size={14}/>{e.place}</span>}</div>
               {row.changed && row.live && <p>현재 공개 중인 일정은 ‘{row.live.title}’ {dateLabel(row.live)} {row.live.start}입니다.</p>}
             </div>
             <div className="plan-tools">
-              <button aria-label={e.title+" 수정"} onClick={()=>open({mode:"edit",entry:e,row})}><Pencil size={15}/>수정</button>
-              <button aria-label={e.title+" 복제"} disabled={full} onClick={()=>open({mode:"copy",entry:copyEvent(e)})}><Copy size={15}/>복제</button>
+              {((row.live && canSeeLive) || (!row.onlyPublic && canSeeDraft)) &&
+                <button aria-label={e.title+" 미리보기"} onClick={()=>setPreview({id:e.id,draft:!row.onlyPublic && canSeeDraft && (!row.live || row.changed || !canSeeLive)})}><Eye size={16}/>미리보기</button>}
+              <button aria-label={e.title+" 수정"} disabled={!canEdit} onClick={()=>open({mode:"edit",entry:e,row})}><Pencil size={15}/>수정</button>
+              <button aria-label={e.title+" 복제"} disabled={!canAdd} onClick={()=>open({mode:"copy",entry:copyEvent(e)})}><Copy size={15}/>복제</button>
               <button aria-label={e.title+" 삭제"} onClick={()=>open({mode:"delete",entry:e,row})}><Trash2 size={15}/>삭제</button>
             </div>
           </article>;
         })}</div>}
       </section>
     </div>
+    {preview && <SchedulePreview site={site} target={preview} close={()=>setPreview(undefined)}/>}
     {modal && <EventDialog action={modal} revision={site.revision} canPublish={canPublish} error={error}
       busy={busy} conflict={conflict} reload={reload} close={()=>setModal(null)} commit={commit}/>}
   </>;

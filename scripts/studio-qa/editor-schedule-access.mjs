@@ -1,0 +1,135 @@
+import assert from "node:assert/strict";
+import { base, begin, cleanup, closeQA, contextAt, db, identity, sizes } from "./editor-fixtures.mjs";
+import { addSlide, assertLayout, capture, go, publish, review, saved, step } from "./editor-actions.mjs";
+
+async function test(size, without = false) {
+  const [width] = size,
+    user = identity(),
+    ctx = await contextAt(size),
+    p = await ctx.newPage();
+  const errors = [],
+    patches = [];
+  p.on("pageerror", (e) => errors.push(e.name));
+  p.on("request", (req) => {
+    if (req.url() === base + "/api/site/schedule" && req.method() === "PATCH") patches.push(req.method());
+  });
+  const btn = (name, root = p) => root.getByRole("button", { name, exact: true });
+  const tap = (loc) => (width <= 768 ? loc.tap() : loc.click());
+  const preview = p.locator(".plan-preview");
+  const close = async () => {
+    await tap(preview.locator(".dialog-close"));
+    await preview.waitFor({ state: "hidden" });
+  };
+  const manager = async () => {
+    await p.goto("/dashboard/schedule");
+    await p.locator(".plan-layout").waitFor();
+    await assertLayout(p, "plan layout");
+  };
+  let stage = "editor";
+  try {
+    const site = await begin(p, { kind: "example", slug: "cafe" }, user);
+    const uid = site.ownerId;
+    if (!without) {
+      await addSlide(p, "services", "schedule");
+      await saved(p, uid, "schedule");
+    }
+    stage = "unpublished";
+    await manager();
+    assert.equal(await btn("일정 추가").isDisabled(), true);
+    await p.getByText(/홈페이지를 먼저 공개/).waitFor();
+    assert.equal(await p.locator(".plan-calendar [aria-label*='일정 추가']").count(), 0);
+    assert.deepEqual(patches, []);
+    stage = "publish";
+    await p.goto("/dashboard/editor");
+    await step(p, without ? "hero" : "schedule");
+    await go(p, "review");
+    await review(p);
+    const { site: live } = await publish(p, uid);
+    await manager();
+    if (without) {
+      stage = "no schedule";
+      assert.equal(await btn("일정 추가").isDisabled(), true);
+      await p.getByText(/일정\(달력\)/).waitFor();
+      assert.equal(await btn("일정 미리보기").count(), 0);
+      assert.deepEqual(patches, []);
+      console.log("PASS unpublished and missing calendar");
+      return;
+    }
+    stage = "empty calendar";
+    assert.ok(await btn("일정 추가").isEnabled());
+    await tap(btn("일정 미리보기"));
+    await preview.locator(".month-grid").waitFor();
+    await preview.getByText("등록된 일정이 없습니다.").waitFor();
+    await close();
+    stage = "add";
+    const title = "한여름 커피 교실";
+    await tap(btn("일정 추가"));
+    const dialog = p.locator(".plan-dialog");
+    await dialog.getByLabel("일정 이름").fill(title);
+    await dialog.getByLabel("시작일").fill("2032-08-15");
+    await dialog.getByLabel("장소", { exact: true }).fill("로스팅 스튜디오");
+    await tap(btn("저장하고 공개", dialog));
+    await dialog.waitFor({ state: "hidden" });
+    const item = p.locator(".plan-row").filter({ hasText: title });
+    await item.waitFor();
+    assert.equal(patches.length, 1);
+    assert.equal((await db.doc("publicSites/" + live.slug).get()).data().content.schedule[0].title, title);
+    stage = "preview";
+    await tap(btn(title + " 미리보기", item));
+    await preview.locator(".event-row[data-plan-focus]").filter({ hasText: title }).waitFor();
+    await preview.getByText("로스팅 스튜디오").waitFor();
+    assert.equal(await preview.locator("[data-part]:not([data-part=schedule])").count(), 0);
+    await assertLayout(p, "schedule preview");
+    if ([320, 390, 1440].includes(width)) {
+      await p.locator(".manager-account > div span").evaluateAll((nodes) =>
+        nodes.forEach((node) => {
+          node.textContent = "내 계정";
+        }),
+      );
+      await capture(p, "schedule-preview-" + width);
+    }
+    if (width >= 768) {
+      await tap(btn("모바일 화면", preview));
+      assert.ok((await preview.locator(".plan-viewport").boundingBox()).width <= 391);
+      await tap(btn("넓은 화면", preview));
+    }
+    await tap(btn("목록", preview));
+    await preview.getByText(title).waitFor();
+    await close();
+    stage = "draft comparison";
+    await tap(btn(title + " 수정", item));
+    await dialog.getByLabel("일정 이름").fill("다음 공개 때 바꿀 제목");
+    await tap(btn("초안 저장", dialog));
+    await dialog.waitFor({ state: "hidden" });
+    await tap(btn("다음 공개 때 바꿀 제목 미리보기"));
+    await preview.getByText("다음 공개 때 바꿀 제목").waitFor();
+    await tap(btn("공개 화면", preview));
+    await preview.getByText(title).waitFor();
+    assert.equal(await preview.getByText("다음 공개 때 바꿀 제목").count(), 0);
+    await close();
+    stage = "expired";
+    await db.doc("sites/" + uid).update({ accessUntil: Date.now() - 1000 });
+    await db.doc("publicSites/" + live.slug).update({ accessUntil: Date.now() - 1000 });
+    await manager();
+    assert.ok(await btn("일정 추가").isDisabled());
+    assert.ok(await btn("다음 공개 때 바꿀 제목 복제").isDisabled());
+    assert.equal(await btn("다음 공개 때 바꿀 제목 수정").isEnabled(), true);
+    assert.equal(patches.length, 2);
+    assert.deepEqual(errors, []);
+    console.log("PASS schedule access", width, "unpublished, calendar, publish, compare, expiry, no copy");
+  } catch (e) {
+    console.error("FAIL schedule access", width, stage, e.message.slice(0, 330), errors);
+    await capture(p, "schedule-access-failure-" + width).catch(() => {});
+    process.exitCode = 1;
+  } finally {
+    await ctx.close();
+    await cleanup(user);
+  }
+}
+const selected = process.argv.slice(2).map(Number);
+try {
+  if (!selected.length || selected.includes(0)) await test([390, 844], true);
+  for (const size of sizes) if (!selected.length || selected.includes(size[0])) await test(size);
+} finally {
+  await closeQA();
+}

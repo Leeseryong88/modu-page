@@ -429,7 +429,7 @@ describe("홈페이지와 독립적인 일정 관리",()=>{
   it("초안에서 먼저 삭제한 공개 일정도 찾아서 제거하고 비공개 전환 후에는 자동 공개하지 않는다",async()=>{
     const owner=uid(),slug="plan-"+crypto.randomUUID().slice(0,8);
     const entry=make("개별 상담");
-    const original=await validContent(owner);
+    const original={...await validContent(owner),scheduleView:"calendar" as const};
     const first=await saveSite(owner,original,0,slug);
     const added=await changeSchedule(owner,{action:"save",revision:first.revision,entry,publish:true});
     expect((await getPublicSite(slug))?.content.schedule).toEqual([entry]);
@@ -439,10 +439,34 @@ describe("홈페이지와 독립적인 일정 관리",()=>{
     expect((await getPublicSite(slug))?.content.schedule).toEqual([]);
     const off=await unpublishSite(owner,result.revision);
     await expect(changeSchedule(owner,{action:"save",revision:off.revision,entry,publish:true})).rejects.toThrow("먼저 공개");
-    const next=await changeSchedule(owner,{action:"save",revision:off.revision,entry,publish:false});
+    await expect(changeSchedule(owner,{action:"save",revision:off.revision,entry,publish:false})).rejects.toThrow("먼저 공개");
+    const next=await getSite(owner);
     expect(next.status).toBe("private");
-    expect(next.draft.schedule).toEqual([entry]);
+    expect(next.revision).toBe(off.revision);
+    expect(next.draft.schedule).toEqual([]);
     expect(await getPublicSite(slug)).toBeNull();
+  });
+  it("공개 사이트에 일정이 없거나 초안에서만 추가한 경우에는 일정 관리로 새 항목을 만들 수 없다",async()=>{
+    const owner=uid(),slug="plan-"+crypto.randomUUID().slice(0,8);
+    const content=await validContent(owner);
+    const first=await saveSite(owner,content,0,slug);
+    const entry=make("새 수업");
+    for (const publish of [false,true])
+      await expect(changeSchedule(owner,{action:"save",revision:first.revision,entry,publish})).rejects.toThrow("일정");
+    const draft=await saveSite(owner,{...content,scheduleView:"calendar"},first.revision);
+    await expect(changeSchedule(owner,{action:"save",revision:draft.revision,entry,publish:false})).rejects.toThrow("공개된 홈페이지");
+    expect((await getSite(owner)).revision).toBe(draft.revision);
+    await unpublishSite(owner,draft.revision);
+  });
+  it("공개본 만료 시 초안 추가도 막고 기존 초안의 수정은 유지한다", async()=>{
+    const owner=uid(),slug="plan-"+crypto.randomUUID().slice(0,8);
+    const entry=make("기존 수업");
+    const first=await saveSite(owner,{...await validContent(owner),schedule:[entry]},0,slug);
+    await admin().db.doc("publicSites/"+slug).update({accessUntil:Date.now()-1});
+    await expect(changeSchedule(owner,{action:"save",revision:first.revision,entry:make("복제"),publish:false})).rejects.toThrow("공개 상태");
+    const edit=await changeSchedule(owner,{action:"save",revision:first.revision,entry:{...entry,title:"연기"},publish:false});
+    expect(edit.draft.schedule?.[0].title).toBe("연기");
+    await unpublishSite(owner,edit.revision);
   });
   it("일정이 숨겨져 있거나 가득 찬 경우 새 일정을 공개하지 않는다",async()=>{
     const owner=uid(),slug="plan-"+crypto.randomUUID().slice(0,8);
@@ -450,11 +474,11 @@ describe("홈페이지와 독립적인 일정 관리",()=>{
       navigation:{hidden:["schedule"],mode:"tabs",names:{},order:["schedule","about","career","services","projects"]}});
     const site=await saveSite(owner,content,0,slug);
     const entry=make("비공개 수업");
-    await expect(changeSchedule(owner,{action:"save",revision:site.revision,entry,publish:true})).rejects.toThrow("일정 메뉴");
-    const stored=await changeSchedule(owner,{action:"save",revision:site.revision,entry,publish:false});
-    expect(stored.draft.schedule).toEqual([entry]);
+    for (const publish of [true,false])
+      await expect(changeSchedule(owner,{action:"save",revision:site.revision,entry,publish})).rejects.toThrow("일정");
+    expect((await getSite(owner)).revision).toBe(site.revision);
     expect((await getPublicSite(slug))?.content.schedule).toEqual([]);
-    const full=await saveSite(owner,{...content,schedule:Array.from({length:50},()=>make("수업"))},stored.revision);
+    const full=await saveSite(owner,{...await validContent(owner),schedule:Array.from({length:50},()=>make("수업"))},site.revision,slug);
     await expect(changeSchedule(owner,{action:"save",revision:full.revision,entry,publish:false})).rejects.toThrow("50개");
     expect((await getSite(owner)).revision).toBe(full.revision);
     await unpublishSite(owner,full.revision);

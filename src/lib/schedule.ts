@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { CONTENT_POLICY } from "./content-policy";
-import type { SiteRecord } from "./schema";
+import type { SiteContent, SiteRecord } from "./schema";
+import { sectionsFor } from "./page-model";
+import { inPeriod } from "./subscription";
 import { eventSchema, type SiteEvent } from "./site-structure";
 
 import { byDate, dayInKorea } from "./schedule-dates";
@@ -25,9 +27,25 @@ export const scheduleChangeSchema = z.discriminatedUnion("action",[
 ]);
 export type ScheduleChange = z.infer<typeof scheduleChangeSchema>;
 
-export function scheduleHidden(site:SiteRecord) {
-  return !!(site.draft.navigation?.hidden.includes("schedule") ||
-    (site.status==="published" && site.published?.navigation?.hidden.includes("schedule")));
+// The menu label can be hidden independently of the section. An empty
+// calendar counts, but an unused slot in the navigation order does not.
+export function hasSchedule(content: SiteContent | null) {
+  return !!content && !content.navigation?.pendingRemoval?.includes("schedule") &&
+    sectionsFor(content, false).includes("schedule");
+}
+
+export function liveSchedule(site: SiteRecord) {
+  return site.status === "published" && !!site.slug && inPeriod(site) && hasSchedule(site.published);
+}
+
+export function scheduleRestriction(site: SiteRecord) {
+  if (site.status !== "published" || !site.slug || !site.published || !inPeriod(site))
+    return "홈페이지를 먼저 공개해 주세요. 일정 영역이 있는 공개 사이트에만 일정을 추가할 수 있어요.";
+  if (!hasSchedule(site.draft))
+    return "편집기에서 ‘일정(달력)’ 슬라이드를 추가하거나 복구한 뒤 홈페이지를 업데이트해 주세요.";
+  if (!hasSchedule(site.published))
+    return "공개된 홈페이지에 일정 영역이 없어요. 편집기에서 일정 영역을 포함해 홈페이지를 업데이트해 주세요.";
+  return "";
 }
 
 // A pending removal in the full editor must still be manageable while visitors see it.

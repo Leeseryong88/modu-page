@@ -6,7 +6,7 @@ import { publishAccess } from "./subscriptions";
 import { finishGuide, finishSections } from "@/lib/section-edit";
 import { screenPublication } from "./publication";
 import { MAX_EVENTS, onlyVisible, type SiteEvent } from "@/lib/site-structure";
-import { scheduleHidden, type ScheduleChange } from "@/lib/schedule";
+import { hasSchedule, scheduleRestriction, type ScheduleChange } from "@/lib/schedule";
 import { FieldPath } from "firebase-admin/firestore";
 import { EMPTY_CONTENT, imageIds, publishIssues, slugError, type SiteContent, type SiteRecord, type PublicSite } from "@/lib/schema";
 import { guideFor, missingDestinations, newGuide, type GuideState } from "@/lib/editor-guide";
@@ -194,28 +194,39 @@ export async function changeSchedule(uid:string, change:ScheduleChange):Promise<
     if (site.revision!==change.revision) throw new AppError(409,"다른 창에서 변경했어요. 최신 일정을 불러온 후 다시 시도해 주세요.");
     const live=site.status==="published" && site.published && site.slug;
     const onSite=!!live && site.published?.schedule?.some(e=>e.id===id);
-    if (change.action==="delete" && !onSite && !site.draft.schedule?.some(e=>e.id===id))
+    const inDraft = site.draft.schedule?.some(e => e.id === id);
+    if (change.action==="delete" && !onSite && !inDraft)
       throw new AppError(404,"이미 삭제된 일정이에요.");
     const applyLive=change.action==="delete" ? onSite : change.publish;
+    // Saving a new draft or duplicating a row is also an addition. Existing
+    // private entries may still be corrected or removed without publishing.
+    const needsCalendar = change.action === "save" && (!inDraft || change.publish);
+    if (needsCalendar) {
+      const restriction = scheduleRestriction(site);
+      if (restriction) throw new AppError(400, restriction);
+    }
+    const publicRef = live ? db.doc("publicSites/" + site.slug) : null;
+    const current = (needsCalendar || applyLive) && publicRef
+      ? (await tx.get(publicRef)).data() as PublicSite | undefined : undefined;
+    if ((needsCalendar || applyLive) &&
+        (!current || current.ownerId !== uid || current.slug !== site.slug || !inPeriod(current) ||
+         (needsCalendar && !hasSchedule(current.content))))
+      throw new AppError(409,"공개 상태가 바뀌었어요. 최신 일정을 불러와 주세요.");
     const now=new Date().toISOString();
     const next:SiteRecord={...site,draft:{...site.draft,schedule:update(site.draft.schedule)},revision:site.revision+1,savedAt:now};
     if (applyLive) {
-      if (!live || !site.published) throw new AppError(400,"홈페이지를 먼저 공개해 주세요.");
-      if (change.action==="save" && scheduleHidden(site)) throw new AppError(400,"편집기에서 일정 메뉴를 표시하고 홈페이지를 업데이트해 주세요.");
+      if (!publicRef || !current || !site.published) throw new AppError(400,"홈페이지를 먼저 공개해 주세요.");
       if (change.action === "save" && usesGuideReview(site)) {
         const entries = pendingExamples(remainingExamples(next.draft, site), site.guide?.kept);
         if (entries.some(item => item.path === "schedule." + id || item.path === "schedule." + id + ".url"))
           throw new AppError(400, "편집기에서 예시 일정을 수정하거나 확인한 뒤 공개해 주세요.");
       }
-      const publicRef=db.doc(`publicSites/${site.slug}`);
-      const current=await tx.get(publicRef);
-      if (current.data()?.ownerId!==uid || !inPeriod(current.data() as PublicSite)) throw new AppError(409,"공개 상태가 바뀌었어요. 최신 일정을 불러와 주세요.");
       const schedule=update(site.published.schedule);
       next.published={...site.published,schedule};
       next.publishedAt=now;
       if(change.action==="save"&&change.rights)next.publicationCheck={policy:change.rights,at:now,revision:next.revision};
       // Editing the time or title alone must not activate a sample link.
-      const fields = (current.data() as PublicSite).exampleFields;
+      const fields = current.exampleFields;
       const changedLink = change.action === "delete" ||
         change.entry.url !== site.published.schedule?.find((entry) => entry.id === id)?.url;
       tx.update(publicRef, {
