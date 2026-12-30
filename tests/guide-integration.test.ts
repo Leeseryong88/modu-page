@@ -109,7 +109,7 @@ describe("순차편집과 자유편집의 비공개 문서", () => {
     expect(start.draft.about).toBe(source.content.about);
     expect(start.exampleOrigin?.baseline).toEqual(start.draft);
     expect(start.draft.schedule![0].id).not.toBe(source.content.schedule![0].id);
-    expect(start.guide?.current).toBe("overview");
+    expect(start.guide).toMatchObject({mode:"free", current:"hero"});
     expect(imageIds(start.draft)).toHaveLength(imageIds(source.content).length);
     expect(imageIds(start.draft).some((id) => imageIds(source.content).includes(id))).toBe(false);
     const guide = visitStep(start.guide!, "menu", "done");

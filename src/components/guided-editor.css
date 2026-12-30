@@ -1,7 +1,6 @@
 /* One live canvas and inspector. Use the same controls on a compact bottom
    sheet so opening a keyboard does not recreate the focused field. */
-.studio .gs-jump,
-.studio .gs-toggle {
+.studio .gs-jump {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -32,22 +31,18 @@
 .studio .gs-jump svg {
   flex: none;
 }
-.studio[data-guided] .gs-toggle {
-  display: none;
-}
 .studio[data-full-preview] .assembly-header {
   display: none;
 }
 /* Match the visitor's photo cover height, without removing the canvas
    height container that keeps the open menu scrollable above the tools. */
-.studio:is([data-full-preview], [data-guided]) .work-canvas:not(.work-sharing) {
+.studio:is([data-full-preview], [data-free]) .work-canvas:not(.work-sharing) {
   --fo-cover-limit: 84svh;
 }
 .studio .work-canvas:is(.desktop, .tablet) > .business-site {
   width: var(--visitor-width, 100%);
   zoom: var(--visitor-fit, 1);
 }
-.studio[data-guided] :is(.gs-rail, .editor-sidebar),
 .gs-dialog {
   line-height: 1.5;
   word-break: keep-all;
@@ -55,121 +50,10 @@
   letter-spacing: -0.035em;
   color: #222428;
 }
-.studio[data-guided] :is(.gs-rail, .editor-sidebar) button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.studio[data-guided] button:focus-visible,
 .gs-dialog button:focus-visible {
   outline: 2px solid #c6451a;
   outline-offset: 1px;
 }
-.studio[data-guided] .editor-sidebar :is(button, select, summary),
-.studio[data-guided] .gs-rail button {
-  cursor: pointer;
-}
-.studio.new-workspace[data-guided] .assembly-main.sidebar-workspace {
-  display: grid;
-  grid-template-columns: clamp(196px, 15.8vw, 252px) minmax(0, 1fr) clamp(326px, 25.4vw, 422px);
-  grid-template-rows: minmax(0, 1fr);
-  grid-template-areas: "steps canvas tools";
-  max-width: 100%;
-  overflow: hidden;
-}
-.studio.new-workspace[data-guided] .assembly-main .editor-sidebar {
-  grid-area: tools;
-  flex-direction: column;
-  min-width: 0;
-  background: #fff;
-  border-left: 1px solid var(--ui-line);
-  box-shadow: none;
-  position: relative;
-  border-right: 0;
-}
-.studio.new-workspace[data-guided] .assembly-main .editor-workspace-page {
-  grid-area: canvas;
-  width: auto;
-  height: 100%;
-  padding: 0 clamp(12px, 1.7vw, 30px) 22px;
-}
-.studio[data-guided] .assembly-main .work-bar {
-  gap: 8px;
-  min-height: 60px;
-  padding: 10px 0;
-}
-.studio[data-guided] .assembly-main .work-bar > span {
-  font-size: 13px;
-  color: #5d6268;
-}
-.studio[data-guided] .editor-sidebar .sidebar-body {
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 20px clamp(17px, 1.5vw, 26px) 30px;
-  scroll-padding: 16px 0;
-  scrollbar-gutter: auto;
-}
-.studio[data-guided] .sidebar-body[role="group"]:focus-visible {
-  outline: 2px solid #ad3c15;
-  outline-offset: -3px;
-}
-.studio[data-guided] .sidebar-body:has(.gs-welcome) {
-  display: flex;
-  flex-direction: column;
-}
-.studio[data-guided="menu"] .work-canvas .fo-header {
-  outline: 2px solid #ed6537;
-  outline-offset: -2px;
-}
-.studio[data-guided="menu"] .work-canvas .fo-block.fo-selected {
-  box-shadow: none;
-  outline: none;
-}
-.studio[data-guided="menu"] .work-canvas .fo-block.fo-selected:after {
-  display: none;
-}
-.studio[data-guided] .work-canvas .fo-editing [data-menu]:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.3em;
-}
-.studio[data-guided] .fo-add-hero {
-  display: none;
-}
-.studio[data-guided] .fo-block .gs-picture {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  position: absolute;
-  top: 12px;
-  right: 14px;
-  z-index: 6;
-  min-height: 42px;
-  padding: 8px 14px;
-  border-radius: 24px;
-  box-shadow:
-    0 2px 12px #13141423,
-    0 0 0 1px #18191d18;
-  background: #fff;
-  color: #222;
-  font: 600 14px/1.4 var(--font-sans);
-  letter-spacing: -0.03em;
-  cursor: pointer;
-}
-.studio[data-guided] .fo-block .gs-picture:hover {
-  background: #fff1e8;
-}
-.studio[data-guided] .fo-editing [data-picture] {
-  cursor: pointer;
-}
-.studio[data-guided] .fo-editing [data-picture]:hover {
-  outline: 3px solid #f36530;
-  outline-offset: -3px;
-}
-@media (hover: hover) {
-  .studio[data-guided] .fo-block:not(:hover, :focus-within) .gs-picture {
-    opacity: 0;
-  }
-}
-.gs-head,
 .gs-bottom {
   display: flex;
   align-items: center;
@@ -179,99 +63,11 @@
   gap: 8px;
   border-bottom: 1px solid #ededee;
 }
-.gs-head h2 {
-  font-size: 22px;
-  letter-spacing: -0.045em;
-  line-height: 1.4;
-  font-weight: 700;
-  margin: 4px 0 0;
-}
-.gs-head span {
-  font-size: 13px;
-  font-weight: 590;
-  color: #ad3c15;
-}
-.gs-head button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 15px;
-  font-weight: 620;
-  min-height: 40px;
-}
-.gs-head button[aria-expanded] {
-  display: none;
-}
-.gs-head button[aria-expanded="false"] svg {
-  transform: rotate(180deg);
-}
-.gs-tip,
 .gs-review p {
   font-size: 14px;
   color: #575b61;
   line-height: 1.68;
   margin: 0 0 22px;
-}
-.gs-welcome {
-  margin-block: auto;
-  padding: 16px 0;
-}
-.gs-icon {
-  display: grid;
-  place-items: center;
-  border-radius: 16px;
-  width: 52px;
-  height: 52px;
-  color: #bf3b0d;
-  background: #fff0e8;
-  margin-bottom: 22px;
-}
-.gs-welcome h2 {
-  font-size: clamp(23px, 1.75vw, 30px);
-  letter-spacing: -0.055em;
-  line-height: 1.42;
-  font-weight: 700;
-}
-.gs-welcome p {
-  font-size: 16px;
-  color: #54565d;
-  line-height: 1.7;
-  margin-top: 15px;
-}
-.gs-intro-summary {
-  padding: 18px;
-  background: #f5f6f7;
-  border-radius: 14px;
-  margin: 28px 0;
-  font-size: 13px;
-  color: #60656a;
-}
-.gs-intro-summary strong {
-  display: block;
-  color: #202124;
-  font-size: 17px;
-  font-weight: 620;
-  margin-bottom: 4px;
-}
-.gs-welcome ul {
-  display: grid;
-  gap: 15px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.gs-welcome li {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  font-size: 14px;
-  line-height: 1.6;
-  color: #44474b;
-}
-.gs-welcome li svg {
-  margin-top: 3px;
-  flex: none;
-  color: #70747b;
 }
 .gs-bottom {
   margin-top: auto;
@@ -281,7 +77,6 @@
   gap: 5px;
 }
 .gs-bottom button,
-.gs-section-actions button,
 .gs-review button {
   display: flex;
   align-items: center;
@@ -296,13 +91,8 @@
   font-weight: 600;
 }
 .gs-bottom button:hover,
-.gs-review button:hover,
-.gs-section-actions button:hover {
+.gs-review button:hover {
   background: #f2f3f4;
-}
-.gs-bottom .gs-skip {
-  color: #62656b;
-  font-weight: 500;
 }
 .gs-bottom button.gs-next {
   flex: 1;
@@ -319,49 +109,37 @@
 .gs-next svg {
   flex: none;
 }
-.studio[data-guided] .cp-row summary {
+.studio[data-free] .cp-row summary {
   min-height: 40px;
   overflow-wrap: anywhere;
 }
-.studio[data-guided] .cp-field small.gs-optional {
+.studio[data-free] .cp-field small.gs-optional {
   color: #656970;
   font-weight: 500;
 }
 .gs-bottom button.gs-next:hover {
   background: #38393e;
 }
-.gs-section-actions {
-  border-top: 1px solid #e6e6e8;
-  padding-top: 12px;
-  margin-top: 20px;
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.gs-section-actions button {
-  padding-inline: 5px;
-  font-size: 13px;
-}
-.studio[data-guided] .content-panel > .section-layout {
+.studio[data-free] .content-panel > .section-layout {
   order: 20;
 }
-.studio[data-guided] .content-panel > .cp-experience {
+.studio[data-free] .content-panel > .cp-experience {
   order: 19;
 }
-.studio[data-guided] .cp-field small,
+.studio[data-free] .cp-field small,
 .gm-form small {
   color: #b13c17;
   font-size: 12px;
   margin-left: 5px;
 }
-.studio[data-guided] .cp-use-name {
+.studio[data-free] .cp-use-name {
   font-size: 13px;
   text-align: start;
   text-decoration: underline;
   text-underline-offset: 4px;
   color: #5a5d63;
 }
-.studio[data-guided] .sidebar-body small.gs-badge {
+.studio[data-free] small.gs-badge {
   display: inline-block;
   font-size: 11px;
   font-weight: 550;
@@ -375,78 +153,25 @@
   white-space: nowrap;
   vertical-align: middle;
 }
-.studio[data-guided] .sidebar-body small.gs-badge:is([data-state="kept"], [data-state="edited"]) {
+.studio[data-free] small.gs-badge:is([data-state="kept"], [data-state="edited"]) {
   background: #e5f5ed;
   color: #166344;
 }
-.studio[data-guided] .sidebar-body small.gs-badge[data-state="replace"] {
+.studio[data-free] small.gs-badge[data-state="replace"] {
   background: #fff0e8;
   color: #ac360d;
 }
-.studio[data-guided] .cp-field input[type="range"] {
+.studio[data-free] .cp-field input[type="range"] {
   accent-color: #333;
   padding-inline: 0;
 }
-.studio[data-guided] .work-canvas.gs-overview {
+.studio[data-free] .work-canvas.gs-overview {
   max-width: none;
   overflow: hidden;
   background: transparent;
   box-shadow: none;
   border-radius: 0;
   scrollbar-gutter: auto;
-}
-.go-view {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  gap: 14px;
-  min-height: 0;
-  container: overview / inline-size;
-}
-.go-pair {
-  display: flex;
-  gap: 18px;
-  flex: 1;
-  min-height: 0;
-}
-.go-frame {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: 6px 0;
-  scrollbar-width: thin;
-  overscroll-behavior: contain;
-}
-.go-map {
-  flex: 0 0 clamp(185px, 32%, 284px);
-  overflow: hidden;
-}
-.go-cursor {
-  position: absolute;
-  inset-inline: -2px;
-  box-shadow: 0 0 0 2px #ef5c23;
-  background: #ff884714;
-  pointer-events: none;
-  border-radius: 2px;
-  z-index: 2;
-}
-@container overview (max-width:579px) {
-  .go-pair {
-    gap: 10px;
-  }
-  .go-map {
-    flex-basis: clamp(46px, 17%, 82px);
-  }
-}
-.go-board {
-  position: relative;
-  margin: auto;
-  box-shadow:
-    0 5px 25px #29304718,
-    0 1px 3px #232c391c;
-}
-.go-board[data-labels="true"] {
-  left: max(-80px, -26.5%);
 }
 .go-clip {
   position: absolute;
@@ -468,85 +193,6 @@
   position: relative;
   top: 0;
 }
-.go-board > button {
-  position: absolute;
-  inset-inline: 0;
-  width: 100%;
-  border: 0;
-  background: none;
-  z-index: 1;
-  cursor: zoom-in;
-}
-.go-board > button > span {
-  position: absolute;
-  left: 100%;
-  transform: translateY(-50%);
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  font-size: 13px;
-  font-weight: 570;
-  color: #484c54;
-  text-align: left;
-  white-space: nowrap;
-}
-.go-board > button > span b {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: inherit;
-  max-width: 130px;
-}
-.go-map {
-  container: map / inline-size;
-}
-.go-map .go-board > button > span b {
-  max-width: calc(53cqw - 24px);
-}
-.go-board > button > span {
-  min-height: 34px;
-}
-.go-board > button svg {
-  overflow: visible;
-  color: #b8bcc2;
-  flex: none;
-}
-.go-board > button:is(:hover, :focus-visible) {
-  box-shadow: inset 0 0 0 2px #ed5b23;
-  background: #ff651613;
-}
-.go-board > button:is(:hover, :focus-visible) :is(span, svg) {
-  color: #af360f;
-}
-.go-zoom {
-  display: flex;
-  flex: none;
-  align-self: center;
-  background: #fff;
-  box-shadow: 0 1px 5px #15213817;
-  padding: 3px;
-  border-radius: 12px;
-}
-.go-zoom button {
-  color: #484d55;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: auto;
-  min-width: 36px;
-  min-height: 34px;
-  border-radius: 9px;
-  padding: 5px 10px;
-  font-size: 13px;
-  font-weight: 580;
-  gap: 7px;
-}
-.go-zoom button:not(:disabled):hover {
-  background: #eeeef0;
-}
-.go-zoom button:disabled {
-  opacity: 0.32;
-}
 .gm-form {
   display: flex;
   gap: 12px;
@@ -567,11 +213,7 @@
   font-weight: 660;
 }
 .gm-form button,
-.gm-mode,
-.gm-name,
-.gm-logo,
-.gm-options > div,
-.gm-new > div {
+.gm-logo {
   display: flex;
   gap: 6px;
   align-items: center;
@@ -587,7 +229,6 @@
 .gm-form button:not(:disabled):hover {
   background: #f0f1f3;
 }
-.gm-form .gm-add,
 .gm-logo {
   border: 1px solid #dcdde0;
   border-radius: 9px;
@@ -609,111 +250,6 @@
 }
 .gm-logo small {
   color: #74767a;
-}
-.gm-mode {
-  background: #f0f1f3;
-  padding: 4px;
-  border-radius: 11px;
-}
-.gm-mode button {
-  flex: 1;
-}
-.gm-mode button[aria-pressed="true"] {
-  background: #fff;
-  color: #15161a;
-  font-weight: 650;
-  box-shadow: 0 1px 3px #151c2819;
-}
-.gm-form ol {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 9px;
-  grid-template-columns: minmax(0, 1fr);
-}
-.gm-form li {
-  border: 1px solid #e1e2e4;
-  border-radius: 12px;
-  padding: 6px;
-}
-.gm-form li[data-nested="true"] {
-  margin-left: 14px;
-  border-left: 3px solid #d1d2d6;
-}
-.gm-form li:focus-within {
-  border-color: #ce633a;
-}
-.gm-name {
-  gap: 2px;
-}
-.gm-name button {
-  width: 38px;
-  flex: none;
-}
-.gm-name span {
-  font-size: 11px;
-  color: #696d72;
-  padding: 0 6px;
-  white-space: nowrap;
-  flex: none;
-}
-.gm-name input {
-  width: 100%;
-  min-width: 0;
-  font-size: 15px;
-  font-weight: 600;
-  padding: 8px 4px;
-  border-radius: 6px;
-  background: #f7f8f9;
-}
-.gm-name button[aria-expanded="true"] svg {
-  transform: rotate(180deg);
-}
-.gm-form .gm-target {
-  margin-left: 24px;
-  font-size: 12px;
-  min-height: 32px;
-  padding: 3px 6px;
-  color: #60646a;
-  text-align: left;
-}
-.gm-options,
-.gm-new {
-  display: grid;
-  gap: 10px;
-  padding: 12px 4px 4px;
-  border-top: 1px solid #eaeaec;
-}
-.gm-options button,
-.gm-new button {
-  background: #f4f5f6;
-  flex: 1;
-}
-.gm-new button:last-child {
-  background: #242426;
-  color: white;
-}
-.gm-options label,
-.gm-new label {
-  display: grid;
-  gap: 6px;
-  font-size: 13px;
-  color: #65676d;
-}
-.gm-form select,
-.gm-new input {
-  display: block;
-  width: 100%;
-  border-radius: 8px;
-  border: 1px solid #dcdde0;
-  color: #242529;
-  font-size: 14px;
-  padding: 9px;
-}
-.gm-form summary {
-  padding: 12px 4px;
-  font-size: 14px;
 }
 .gs-review {
   display: grid;
@@ -817,190 +353,18 @@
   color: #62646a;
   margin: 4px 0 20px;
 }
-@media (max-width: 1023px) {
-  .studio.new-workspace[data-guided] .assembly-main.sidebar-workspace {
-    grid-template-columns: minmax(0, 1fr) 334px;
-    grid-template-areas: "canvas tools";
-  }
-  .studio .gs-rail,
-  .studio[data-guided] .studio-filename {
-    display: none;
-  }
-  .studio[data-guided] .gs-jump,
-  .studio[data-guided] .gs-toggle {
-    display: inline-flex;
-  }
-  .studio[data-guided] .assembly-main .work-bar > span {
-    font-size: 0;
-  }
-}
 @media (max-width: 900px) {
-  .studio.new-workspace[data-guided] .assembly-main.sidebar-workspace {
-    display: flex;
-    flex-direction: column;
-  }
-  .studio.new-workspace[data-guided] .assembly-main .editor-workspace-page {
-    height: auto;
-    flex: 1;
-    padding: 0 9px 8px;
-    order: 0;
-  }
-  .studio.new-workspace[data-guided] .assembly-main .editor-sidebar {
-    order: 1;
-    flex: none;
-    border-left: none;
-    border-radius: 16px 16px 0 0;
-    border-top: 1px solid #dadde1;
-    box-shadow: 0 -3px 20px #1617200a;
-    max-height: min(500px, calc(var(--studio-height, 100dvh) * 0.5));
-  }
-  .studio[data-guided] .editor-workspace-page .editor-errors {
-    margin: 0 0 4px;
-    padding: 4px 8px;
-  }
-  .studio[data-guided] .editor-workspace-page .editor-errors h2 {
-    font-size: 14px;
-    line-height: 1.4;
-    margin: 0;
-  }
-  .studio.new-workspace[data-guided] .assembly-main .sidebar-body {
-    flex: 1 1 auto;
-    max-height: none;
-    padding: 8px 17px 20px;
-    scroll-padding-block: 10px;
-  }
-  .studio.new-workspace[data-guided] .assembly-main .gs-head {
-    padding: 6px 16px;
-    border: 0;
-  }
-  .studio[data-guided] .gs-head h2 {
-    margin: 0;
-    font-size: 17px;
-  }
-  .studio[data-guided] .gs-head span {
-    display: none;
-  }
-  .gs-head button[aria-expanded] {
-    display: flex;
-    justify-content: center;
-    width: 44px;
-    background: #f6f6f7;
-    border-radius: 11px;
-  }
   .gs-bottom {
     padding: 9px 12px calc(9px + env(safe-area-inset-bottom));
-  }
-  .gs-tip {
-    font-size: 13px;
-    margin-bottom: 14px;
-  }
-  .studio[data-guided="overview"] .gs-head {
-    display: none;
-  }
-  .gs-welcome {
-    padding: 9px 0 0;
-  }
-  .gs-welcome :is(ul, .gs-intro-summary, .gs-icon, br) {
-    display: none;
-  }
-  .gs-welcome h2 {
-    font-size: 18px;
-  }
-  .gs-welcome p {
-    margin-top: 4px;
-    font-size: 14px;
-  }
-  .studio[data-guided="overview"] .assembly-main .editor-sidebar .sidebar-body {
-    padding: 7px 17px 13px;
-  }
-  .studio[data-guided] .assembly-main .work-bar {
-    min-height: 52px;
-    padding: 6px 0;
-  }
-  .studio[data-guided] .assembly-header .studio-share {
-    display: none;
-  }
-  .studio.new-workspace[data-guided] .assembly-header {
-    gap: 6px;
-    padding: 6px 10px;
-  }
-  .studio.new-workspace[data-guided] .assembly-header-actions {
-    margin-left: auto;
-    gap: 6px;
-  }
-  .studio[data-guided] .gm-form :is(input, select) {
-    font-size: 16px;
-  }
-  .studio[data-guided] .gm-form button {
-    min-height: 44px;
-  }
-  .studio[data-guided] .gm-name button {
-    width: 44px;
-  }
-  .studio[data-guided] .gm-form button.gm-target {
-    min-height: 36px;
-  }
-  .studio.new-workspace[data-guided][data-keyboard] .assembly-main .editor-sidebar {
-    max-height: calc(var(--studio-height, 100dvh) * 0.63);
-  }
-  .studio[data-guided][data-keyboard] .gs-head,
-  .studio[data-guided][data-keyboard] .gs-bottom {
-    display: none;
-  }
-  .studio.new-workspace[data-guided][data-writing] .assembly-main .editor-sidebar {
-    display: none;
-  }
-
-  .go-view {
-    gap: 6px;
-  }
-  .go-zoom button {
-    min-width: 44px;
-    min-height: 38px;
   }
 }
 @media (max-width: 700px) {
   .studio .work-canvas.mobile {
     width: 100%;
   }
-  .studio .gs-toggle,
   .studio .gs-jump {
     font-size: 13px;
     padding-inline: 9px;
-  }
-  .studio.new-workspace[data-guided] .assembly-header {
-    min-height: 54px;
-    padding-inline: 6px 9px;
-  }
-  .studio[data-guided] .assembly-header .studio-save span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-    overflow: hidden;
-    white-space: nowrap;
-  }
-  .studio[data-guided] .gs-jump {
-    padding-inline: 6px;
-    gap: 4px;
-    background: transparent;
-    flex-shrink: 1;
-  }
-  .studio[data-guided] .gs-toggle {
-    padding-inline: 8px;
-  }
-  .studio.new-workspace[data-guided] .assembly-header-actions .button {
-    padding: 8px 12px;
-    font-size: 14px;
-  }
-  .studio[data-guided] .studio-exit,
-  .studio[data-guided] .assembly-header-actions .studio-save {
-    width: 36px;
-    padding: 0;
-    justify-content: center;
-  }
-  .studio[data-guided] .assembly-header .studio-save {
-    min-width: 0;
   }
   .studio .workspace-preview .work-bar .work-size {
     display: flex;
@@ -1028,24 +392,6 @@
   .gs-bottom button.gs-next {
     font-size: 14px;
   }
-  .go-board > button > span {
-    font-size: 12px;
-    gap: 4px;
-  }
-}
-@media (max-width: 470px) {
-  .studio[data-guided] .assembly-main .work-bar > span {
-    display: none;
-  }
-  .studio[data-guided] .assembly-main .work-bar > .button {
-    margin-left: auto;
-  }
-  .studio[data-guided] .gs-jump svg:last-child {
-    display: none;
-  }
-  .gs-welcome h2 {
-    font-size: 17px;
-  }
 }
 @media (min-width: 701px) and (max-width: 1023px) {
   .studio .workspace-preview .work-canvas.tablet {
@@ -1055,32 +401,6 @@
 @media (max-width: 359px) {
   /* In free editing, keep the two-line save status, mode switch and
      publication action visible together, including while uploading. */
-  .studio.new-workspace:not([data-guided]) .assembly-header {
-    padding-inline: 4px 6px;
-  }
-  .studio.new-workspace:not([data-guided]) .assembly-header-actions {
-    gap: 2px;
-  }
-  .studio:not([data-guided]) .assembly-header-actions .studio-save {
-    padding-inline: 1px;
-  }
-  .studio:not([data-guided]) .assembly-header .studio-publish {
-    padding-inline: 9px;
-  }
-  .studio[data-guided] .assembly-header .gs-jump {
-    padding-inline: 0;
-    font-size: 12px;
-  }
-  .studio .assembly-header .gs-toggle {
-    padding-inline: 6px;
-    font-size: 12px;
-  }
-  .studio.new-workspace[data-guided] .assembly-header-actions .button {
-    padding-inline: 9px;
-  }
-  .studio.new-workspace[data-guided] .assembly-header-actions {
-    gap: 2px;
-  }
   .gs-bottom {
     padding-inline: 8px;
   }
@@ -1091,78 +411,8 @@
     width: 32px;
   }
 }
-@media (max-height: 500px) and (max-width: 900px) {
-  .studio[data-guided] .assembly-header {
-    min-height: 44px;
-    padding-block: 2px;
-  }
-  .studio[data-guided] .assembly-main .work-bar {
-    min-height: 40px;
-    padding: 2px 0;
-  }
-  .studio[data-guided] .gs-bottom {
-    padding-block: 4px;
-  }
-  .studio[data-guided] .gs-head {
-    display: none;
-  }
-  .studio[data-guided] .gs-welcome p {
-    display: none;
-  }
-  .studio.new-workspace[data-guided] .assembly-main .gs-head:has(button:not([aria-expanded])) {
-    display: flex;
-    padding-block: 2px;
-  }
-}
 /* Keep the live page and inspector within reach on a short landscape phone. */
 @media (min-width: 540px) and (max-width: 900px) and (max-height: 500px) {
-  .studio.new-workspace[data-guided] .assembly-main.sidebar-workspace {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(270px, 42vw, 332px);
-    grid-template-areas: "canvas tools";
-  }
-  .studio.new-workspace[data-guided] .assembly-main .editor-sidebar {
-    max-height: none;
-    min-height: 0;
-    border-radius: 0;
-    border: 0;
-    border-left: 1px solid var(--ui-line);
-    box-shadow: none;
-  }
-  .studio.new-workspace[data-guided] .assembly-main .sidebar-body {
-    padding: 8px 12px 16px;
-  }
-  .studio[data-guided] .gs-bottom {
-    padding-inline: 8px;
-    gap: 5px;
-  }
-  .studio.new-workspace[data-guided][data-writing] .assembly-main .editor-workspace-page {
-    grid-column: 1 / -1;
-  }
-  .studio.new-workspace[data-guided][data-keyboard] .assembly-main .editor-sidebar {
-    max-height: none;
-  }
   /* Use the space left by the inspector to edit at normal touch size.
      Device widths are available in the full preview. */
-  .studio[data-guided] .work-size {
-    display: none;
-  }
-  .studio[data-guided] .work-bar .button {
-    margin-left: auto;
-  }
-  .studio[data-guided] .work-canvas:is(.tablet, .desktop) > .business-site {
-    width: 100%;
-    zoom: 1;
-  }
-  .studio[data-guided] .cp-photo {
-    padding: 5px;
-    gap: 2px;
-  }
-  .studio[data-guided] .cp-photo button:first-child {
-    gap: 6px;
-  }
-  .studio[data-guided] .cp-photo img {
-    width: 42px;
-    height: 44px;
-  }
 }

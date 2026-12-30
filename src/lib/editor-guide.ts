@@ -27,7 +27,7 @@ export const guideSchema = z
 export type GuideState = z.infer<typeof guideSchema>;
 
 export function newGuide(): GuideState {
-  return { mode: "guided", current: "overview", done: [], later: [], kept: [] };
+  return { mode: "free", current: "hero", done: [], later: [], kept: [] };
 }
 
 // Use the chosen template, never the heading the owner is currently typing.
@@ -118,7 +118,10 @@ export function retainEmptySections(before: SiteContent, next: SiteContent) {
   );
   const kept = nav.included?.filter((id) => hasContent(before, id) || !hasContent(next, id)) ?? [];
   if (!cleared.length && kept.length === (nav.included?.length ?? 0)) return next;
-  return { ...next, navigation: { ...nav, included: [...kept, ...cleared] } };
+  const navigation = { ...nav };
+  if (kept.length || cleared.length) navigation.included = [...kept, ...cleared];
+  else delete navigation.included;
+  return { ...next, navigation };
 }
 
 // Empty but deliberately inserted sections are editable. Do not silently

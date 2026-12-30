@@ -12,29 +12,75 @@ export async function assertLayout(p, stage) {
   assert.equal(failures.join(", "), "", stage + " " + failures.join(", "));
 }
 
-export async function go(p, id) {
+export async function openMap(p) {
   const jump = p.locator(".gs-jump");
   const small = await jump.isVisible();
-  if (small) await jump.click();
-  await p.locator((small ? ".gs-dialog" : ".gs-rail") + ' [data-step="' + id + '"]').click();
-  await step(p, id);
+  if (small && (await jump.getAttribute("aria-expanded")) !== "true") await jump.click();
+  const map = p.locator((small ? ".gs-dialog" : ".gs-rail") + " .studio-map");
+  await map.locator('[data-region="hero"]').waitFor();
+  return map;
 }
-
+export async function inspector(p) {
+  if (await p.locator(".studio:is([data-slide=menu],[data-slide=review])").count()) return;
+  const toggle = p.locator(".slide-tabs button").first();
+  if ((await toggle.isVisible()) && (await toggle.getAttribute("aria-pressed")) !== "true")
+    await toggle.click();
+  await p.locator(".sidebar-body .content-panel").waitFor();
+}
+export async function go(p, id, inspect = true) {
+  const map = await openMap(p);
+  await map.locator('[data-step="' + id + '"]').click();
+  await step(p, id);
+  if (inspect) await inspector(p);
+}
 export async function step(p, id) {
-  await p.locator('.studio[data-guided="' + id + '"]').waitFor();
-  if (!["overview", "menu", "review"].includes(id)) {
-    await p.locator('.work-canvas .fo-selected[data-part="' + id + '"]').waitFor();
+  const current = p.locator('.studio[data-free][data-slide="' + id + '"]');
+  await current.waitFor();
+  const canvas = current.locator(".work-canvas");
+  if (id === "review") {
+    await current.locator(".gs-review").waitFor({ state: "attached" });
+    await canvas.locator(".fo-header").waitFor();
+  } else if (id === "menu") {
+    await canvas.locator(".fo-header").waitFor();
+    await canvas.locator(".gm-form").waitFor();
+    assert.equal(await canvas.locator("[data-part],.fo-footer").count(), 0);
+  } else {
+    await canvas.locator('.fo-selected[data-part="' + id + '"]').waitFor();
+    assert.deepEqual(
+      await canvas.locator("[data-part]").evaluateAll((list) => list.map((el) => el.dataset.part)),
+      [id],
+    );
+    assert.equal(await canvas.locator(".fo-header,.fo-footer").count(), 0);
   }
   await assertLayout(p, id);
 }
 
-export async function advance(p, next, button = "next") {
-  await p.locator(".gs-bottom .gs-" + button).click();
-  await step(p, next);
+export async function settings(p, title) {
+  await p.locator(".studio-share").click();
+  await p.locator(".slide-settings").getByRole("button", { name: title, exact: true }).click();
 }
-
+export async function addSlide(p, after, kind) {
+  const map = await openMap(p);
+  await map.locator(".strip-add").click();
+  await map.locator('[data-after="' + after + '"]').click();
+  await p.locator('[data-slide-type="' + kind + '"]').click();
+  const slide = p.locator(
+    '.work-canvas [data-part="' + kind + '"],.work-canvas [data-part^=block-].fo-section-' + kind,
+  );
+  await slide.waitFor();
+  const id = await slide.getAttribute("data-part");
+  await step(p, id);
+  return id;
+}
+export async function manage(p, action) {
+  await p.locator(".slide-options").click();
+  await p.locator(".single-slide").getByRole("button", { name: action, exact: true }).click();
+}
 export async function field(p, key, value, { expectFocus = false } = {}) {
-  const selector = '.sidebar-body [data-field="' + key + '"]';
+  if (key.startsWith("menu.")) return rename(p, key.slice(5), value);
+  if (!expectFocus) await inspector(p);
+  const selector =
+    ((await p.locator(".gm-form").count()) ? ".gm-form" : ".sidebar-body") + ' [data-field="' + key + '"]';
   const input = p.locator(selector);
   if (expectFocus) {
     // Canvas actions and newly added items open their own row on the
@@ -74,66 +120,84 @@ export async function upload(p, trigger, index, { touch = false } = {}) {
   );
   const image = await response.json();
   assert.ok(image.id);
-  await p.locator(".sidebar-body .content-panel").waitFor();
+  await p.locator(".library-upload").waitFor({ state: "detached" });
+  await inspector(p);
   return image;
 }
 
+export async function labelTools(p, id) {
+  const map = await openMap(p);
+  if (!(await map.locator('[data-menu-input="' + id + '"]').count())) {
+    await map.locator('[data-rename="' + id + '"]').click();
+  }
+  const box = map.locator(".strip-editor");
+  await box.waitFor();
+  return box;
+}
+
+export async function closeMap(p) {
+  if (await p.locator(".studio-map-dialog").count()) {
+    await p.locator(".studio-map-dialog .dialog-close").click();
+    await p.locator(".studio-map-dialog").waitFor({ state: "detached" });
+  }
+}
+
+export async function rename(p, id, title) {
+  const box = await labelTools(p, id);
+  const input = box.locator("input");
+  await input.fill(title);
+  assert.equal(await input.inputValue(), title);
+  await box.locator(".strip-done").click();
+  await closeMap(p);
+}
+
 export async function changeStructure(p, index, first) {
-  const menu = p.locator('[data-menu-input="' + first + '"]');
   const link = p.locator('.work-canvas [data-menu="' + first + '"]');
-  const item = menu.locator("xpath=ancestor::li[1]");
   const name = "우리 소식 " + (index + 1);
+  const tools = await labelTools(p, first);
+  const menu = tools.locator("input");
   await menu.fill("새 소식");
   await menu.fill(name);
   assert.equal(await link.textContent(), name);
-  const eye = item.locator(".gm-name button").first();
+  const eye = tools.locator(".strip-visibility");
   await eye.click();
   await link.waitFor({ state: "detached" });
   await eye.click();
   await link.waitFor({ state: "attached" });
-  if (index % 2 === 0) {
-    await p.locator(".gm-mode button").last().click();
-    await p.locator('.work-canvas .fo-page[data-tabs="true"]').waitFor();
-  }
-  await p.locator(".gm-add").click();
-  await p.getByLabel("새 메뉴 이름", { exact: true }).fill("특별 안내");
-  await p.locator(".gm-new button").last().click();
-  const added = p.locator('[data-menu-input^="block-"]').last();
-  const section = await added.getAttribute("data-menu-input");
-  assert.equal(await added.inputValue(), "특별 안내");
-  const addedItem = added.locator("xpath=ancestor::li[1]");
-  const options = addedItem.locator(".gm-options");
-  await options.getByRole("button", { name: "위로" }).click();
-  await options.getByRole("button", { name: "아래로" }).click();
-  if (index % 2 === 0) {
-    await options.locator("select").selectOption(first);
-    assert.equal(await addedItem.getAttribute("data-nested"), "true");
-    await options.locator("select").selectOption(section);
-  }
-  await addedItem.locator(".gm-target").click();
-  await step(p, section);
+  await tools.locator(".strip-done").click();
+  await closeMap(p);
+  const section = await addSlide(p, first, "about");
+  const extra = await labelTools(p, section);
+  await extra.locator("input").fill("특별 안내");
+  await extra.getByRole("button", { name: "위로 이동" }).click();
+  await extra.getByRole("button", { name: "아래로 이동" }).click();
+  await extra.locator(".strip-done").click();
+  await closeMap(p);
   await field(p, "about", "작성 중인 임시 안내 " + index);
   await go(p, "menu");
-  await addedItem.locator("[aria-expanded]").click();
-  await options.getByRole("button", {name:"해당 영역 삭제하기"}).click();
-  await added.waitFor({state:"detached"});
-  const restore=p.locator('.gm-form [data-restore="'+section+'"]');
-  assert.equal(await restore.locator("del").textContent(),"특별 안내");
+  const added = p.locator('.work-canvas [data-menu="' + section + '"]');
+  assert.equal(await added.textContent(), "특별 안내");
+  const settings = await labelTools(p, section);
+  await settings.locator(".strip-remove").click();
+  await added.waitFor({ state: "detached" });
+  const map = await openMap(p);
+  const restore = map.locator('[data-restore="' + section + '"]');
+  assert.equal(await restore.locator("del").textContent(), "특별 안내");
   await restore.click();
-  await addedItem.locator(".gm-target").click();
-  await step(p,section);
-  assert.equal(await p.locator('.sidebar-body [data-field="about"]').inputValue(),"작성 중인 임시 안내 "+index);
-  await go(p,"menu");
-  await addedItem.locator("[aria-expanded]").click();
-  await options.getByRole("button", {name:"해당 영역 삭제하기"}).click();
-  await restore.waitFor();
-  await p.locator(".gm-mode button").first().click();
-  assert.equal(await menu.inputValue(), name);
+  await go(p, section);
+  assert.equal(
+    await p.locator('.sidebar-body [data-field="about"]').inputValue(),
+    "작성 중인 임시 안내 " + index,
+  );
+  await manage(p, "해당 영역 삭제하기");
+  await go(p, "menu");
+  assert.equal(await link.textContent(), name);
   return name;
 }
 
 export async function editEvent(p, index, title) {
-  await p.locator(".schedule-builder [data-field]").first().click();
+  await inspector(p);
+  await p.locator('.schedule-builder [data-field^="schedule."]').first().click();
   const form = p.locator(".event-dialog");
   await form.getByLabel("일정 이름").fill(title);
   await form.getByLabel("종료일", { exact: false }).fill("");
@@ -167,17 +231,18 @@ export async function view(p, siteName) {
     await assertLayout(p, "preview " + label);
   }
   await p.locator(".work-bar .button").click();
-  await p.locator(".studio[data-guided]").waitFor();
+  await p.locator(".studio[data-free][data-slide]").waitFor();
 }
 
 export async function review(p) {
-  const checks=p.locator('.gs-check:not([data-mandatory="true"])');
-  assert.ok((await checks.count())>=2);
-  assert.equal(await checks.locator("input").count(),0);
-  const content=p.locator("#publish-site .content-check input");
-  assert.equal(await content.count(),1);
+  const checks = p.locator('.gs-check:not([data-mandatory="true"])');
+  assert.ok((await checks.count()) >= 2);
+  assert.equal(await checks.locator("input").count(), 0);
+  const content = p.locator("#publish-site .content-check input");
+  assert.equal(await content.count(), 1);
   await content.check();
-  for(const category of await checks.all()) assert.equal(await category.getAttribute("data-reviewed"),"true");
+  for (const category of await checks.all())
+    assert.equal(await category.getAttribute("data-reviewed"), "true");
 }
 
 export async function publish(p, ownerId) {
@@ -189,7 +254,7 @@ export async function publish(p, ownerId) {
   assert.equal(await dialog.locator(".review-sample").count(), 0, "reviewed once");
   assert.ok(await dialog.locator(".content-check input").isChecked());
   await dialog.locator(".trial-consent input").check();
-  await saved(p,ownerId,"review");
+  await saved(p, ownerId, "review");
   const [response] = await Promise.all([
     p.waitForResponse((r) => r.url() === base + "/api/site/publish"),
     p.locator(".gs-bottom .gs-next").click(),

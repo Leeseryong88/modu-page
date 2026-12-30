@@ -15,7 +15,10 @@ import {
   authenticate,
 } from "./editor-fixtures.mjs";
 import {
-  advance,
+  openMap,
+  closeMap,
+  labelTools,
+  inspector,
   assertLayout,
   capture,
   field,
@@ -77,7 +80,7 @@ async function previous(p, user) {
   ]);
   assert.equal(response.status(), 200);
   const replacement = await response.json();
-  await step(p, "overview");
+  await step(p, "hero");
   assert.equal(replacement.exampleOrigin.slug, "florist");
   assert.equal(replacement.slug, site.slug);
   assert.deepEqual(replacement.published, site.published);
@@ -121,6 +124,7 @@ async function conflict(p, user) {
   ]);
   await step(stale, "hero");
   assert.equal(await stale.locator(".recovery-dialog").count(), 0);
+  await inspector(stale);
   assert.equal(
     await stale.locator('.sidebar-body [data-field="tagline"]').inputValue(),
     winner.draft.tagline,
@@ -163,6 +167,7 @@ async function reconnect(p, user) {
     await again.goto("/dashboard/editor");
     await again.locator(".recovery-dialog").getByText("이어서 편집하기").click();
     await step(again, "about");
+    await inspector(again);
     assert.equal(await again.locator('.sidebar-body [data-field="about"]').inputValue(), pending);
     assert.equal((await saved(again, ownerId)).draft.about, pending);
     await again.waitForFunction(() => !Object.keys(localStorage).some((k) => k.startsWith("modu:pending:")));
@@ -220,6 +225,7 @@ async function replacePhotos(p, user) {
     p.locator(".sidebar-body").getByRole("button", { name: /다시/ }).first().click(),
   ]);
   assert.equal(response.status(), 200);
+  await inspector(p);
   await hero.waitFor();
   await saved(p, ownerId);
   await go(p, "projects");
@@ -227,7 +233,7 @@ async function replacePhotos(p, user) {
   const group = photos.slice(2, 6);
   await p.locator(".library-upload input[type=file]").setInputFiles(group);
   await p.locator(".upload-progress").waitFor({ state: "detached" });
-  await p.locator(".gs-bottom .gs-next").click();
+  await go(p, "projects");
   await p.waitForFunction(
     (n) => document.querySelectorAll(".sidebar-body .cp-row").length === n,
     draft.projects.length + group.length,
@@ -252,7 +258,7 @@ async function replacePhotos(p, user) {
 
 async function direct(p, user) {
   const { ownerId, draft } = await begin(p, { kind: "example", slug: "cafe" }, user);
-  await p.locator('.go-frame:not(.go-map) [data-region="hero"]').click();
+  await (await openMap(p)).locator('[data-region="hero"]').click();
   await step(p, "hero");
   const title = p.locator('.work-canvas [data-part="hero"] [data-path="heroTitle"]');
   await title.click();
@@ -273,6 +279,7 @@ async function direct(p, user) {
   await button.fill("사진 둘러보기");
   await p.locator('.sidebar-body [data-field="actions.0.target"]').selectOption("projects");
   assert.equal((await saved(p, ownerId)).draft.actions[0].target, "projects");
+  await go(p, "menu");
   const header = p.locator(".work-canvas .fo-header");
   if (await header.locator(".fo-toggle").isVisible()) await header.locator(".fo-toggle").click();
   await header.locator('[data-menu="services"]').click();
@@ -280,76 +287,58 @@ async function direct(p, user) {
   await p.waitForFunction(() => document.activeElement?.dataset.menuInput === "services");
   await field(p, "menu.services", "드립 커피");
   await field(p, "name", "한낮의 로스터리");
-  await advance(p, "hero");
+  await go(p, "hero");
   assert.equal(await title.textContent(), "정오의 커피와 빵");
-  await advance(p, "services", "skip");
-  assert.ok((await saved(p, ownerId)).guide.later.includes("hero"));
-  await advance(p, "hero", "prev");
-  await advance(p, "services");
-  const completed = await saved(p, ownerId);
-  assert.ok(!completed.guide.later.includes("hero") && completed.guide.done.includes("hero"));
-  await p.locator(".gs-toggle:visible,.gs-free:visible").first().click();
-  await p.locator(".studio:not([data-guided])").waitFor();
-  await p.locator(".gs-toggle").click();
-  await step(p, "services");
-  await go(p, "overview");
-  assert.ok((await p.locator(".go-sheet").first().textContent()).includes("정오의 커피와 빵"));
+  await go(p, "services");
+  await go(p, "hero");
+  await go(p, "services");
+  const completed = await saved(p, ownerId, "services");
+  assert.equal(completed.guide.mode, "free");
+  assert.equal(await p.locator(".mode-slider,.gs-toggle,.gs-skip,.gm-mode").count(), 0);
+  assert.ok((await (await openMap(p)).locator(".go-sheet").textContent()).includes("정오의 커피와 빵"));
+  await closeMap(p);
   await saved(p, ownerId);
 }
 
 async function pages(p, user) {
   const { ownerId, draft } = await begin(p, { kind: "example", slug: "cafe" }, user);
   await go(p, "menu");
-  await p.locator(".gm-mode button").last().click();
-  const row = p.locator('[data-menu-input="about"]').locator("xpath=ancestor::li[1]");
-  await row.locator("button[aria-expanded]").click();
-  await row.locator(".gm-options select").selectOption("projects");
-  await row.locator(".gm-target").click();
-  await step(p, "about");
-  const part = (id) => p.locator('.work-canvas [data-part="' + id + '"]');
-  await part("projects").waitFor();
-  assert.ok(!(await part("services").isVisible()));
+  const label = await labelTools(p, "about");
+  const header = p.locator(".work-canvas .fo-header");
+  const about = header.locator('[data-menu="about"]');
+  await label.locator(".strip-visibility").click();
+  assert.equal(await about.count(), 0);
+  await label.getByRole("button", { name: "위로 이동" }).click();
+  await label.locator(".strip-done").click();
+  await go(p, "about", false);
   await p.locator(".work-bar .button").click();
-  const nav = p.locator(".work-canvas .fo-header");
-  await nav.locator('[data-menu="services"]').click();
-  await part("services").waitFor();
-  assert.ok(!(await part("about").isVisible()));
-  assert.equal(await nav.locator('[data-menu="about"]').count(), 0);
-  await nav.locator('[data-menu="projects"]').click();
-  await part("about").waitFor();
-  assert.ok(await part("projects").isVisible());
+  const sections = p.locator(".work-canvas [data-part]");
+  assert.equal(await header.count(), 1);
+  assert.equal(await about.count(), 0);
+  const expected = ["hero", "services", "about", "projects", "contact"];
+  assert.deepEqual(await sections.evaluateAll((rows) => rows.map((s) => s.dataset.part)), expected);
+  for (const id of ["projects", "services", "contact"]) {
+    await header.locator('[data-menu="' + id + '"]').click();
+    assert.ok(await p.locator('.work-canvas [data-part="about"]').isVisible());
+    assert.equal(await p.locator(".work-canvas [data-tabs=true]").count(), 0);
+  }
   await p.locator(".work-bar .button").click();
   await step(p, "about");
   const doc = await saved(p, ownerId);
-  assert.equal(doc.draft.navigation.groups.about, "projects");
+  assert.equal(doc.draft.navigation.mode, "scroll");
+  assert.ok(doc.draft.navigation.menuHidden.includes("about"));
   assert.equal(doc.draft.about, draft.about);
   assert.deepEqual(doc.draft.projects, draft.projects);
-
-  // Keep the same grouping and visibility controls when switching modes.
-  await p.locator(".gs-free:visible,.gs-toggle:visible").first().click();
-  await p.locator(".sidebar-tabs").getByText("구성", { exact: true }).click();
-  const about = p.locator("#arrange-about");
-  await about.locator("button[aria-expanded]").click();
-  const select = about.getByLabel("표시할 페이지");
-  assert.equal(await select.inputValue(), "projects");
-  await select.selectOption("services");
-  assert.equal((await saved(p, ownerId)).draft.navigation.groups.about, "services");
-  await select.selectOption("about");
-  await about.getByLabel("상단 메뉴에도 표시").uncheck();
-  assert.equal(await nav.locator('[data-menu="about"]').count(), 0);
-  await p.locator(".gs-toggle").click();
   await go(p, "menu");
-  assert.match(await row.locator(".gm-target").textContent(), /메뉴 숨김/);
-  await row.locator(".gm-name button").first().click();
-  await nav.locator('[data-menu="about"]').waitFor();
+  await (await labelTools(p, "about")).locator(".strip-visibility").click();
+  await about.waitFor();
   const result = await saved(p, ownerId);
-  assert.equal(result.draft.navigation.groups.about, undefined);
-  assert.deepEqual(result.draft.about, draft.about);
+  assert.ok(!result.draft.navigation.menuHidden.includes("about"));
   assert.deepEqual(result.draft.projects, draft.projects);
 }
 
 // Simulate the prior release of the client. A legacy record must open
-// as-is, including when the owner returns after trying the optional guide.
+// without a write on open. The current slide should persist after editing.
 async function legacy(p, user) {
   await p.goto("/examples/workshop");
   await p.locator(".example-use").click();
@@ -374,8 +363,7 @@ async function legacy(p, user) {
   await p.reload();
   await p.locator(".studio:not([data-guided]) .work-canvas").waitFor();
   assert.deepEqual((await saved(p, site.ownerId)).draft, site.draft);
-  await p.locator(".gs-toggle").click();
-  await step(p, "overview");
+  await step(p, "hero");
   await go(p, "hero");
   const tagline = "기존 공방의 새 문구";
   await field(p, "tagline", tagline);
@@ -384,7 +372,6 @@ async function legacy(p, user) {
   assert.deepEqual(changed.draft, { ...site.draft, tagline });
   await p.reload();
   await step(p, "about");
-  await p.locator(".gs-free:visible,.gs-toggle:visible").first().click();
   await p.locator(".studio:not([data-guided])").waitFor();
   assert.deepEqual((await saved(p, site.ownerId)).draft, changed.draft);
 }
@@ -429,8 +416,8 @@ async function noPhotos(p, user) {
   assert.equal(first.draft.hero, null);
   await go(p, "menu");
   await field(p, "name", "바다를 보는 영어 교실");
-  await advance(p, "hero");
-  await advance(p, "about", "skip");
+  await go(p, "hero");
+  await go(p, "about");
   await field(p, "about", "함께 떠나는 영어 이야기");
   await go(p, "contact");
   await field(p, "email", "class@example.test");
@@ -448,7 +435,8 @@ async function noPhotos(p, user) {
   await p.locator(".work-bar .button").click();
   await go(p, "review");
   const doc = await saved(p, uid, "review");
-  assert.ok(doc.guide.later.includes("hero"));
+  assert.equal(doc.draft.hero, null);
+  assert.equal(doc.guide.mode, "free");
   assert.equal(doc.draft.businessInfo, "수업 운영 팀");
   assert.equal(doc.draft.email, "class@example.test");
   assert.equal(doc.draft.coverArt, first.draft.coverArt);
@@ -474,7 +462,7 @@ async function interruptedStart(p, user) {
   await p.locator(".ts-decision .button").last().click();
   await p.locator(".ts-decision").getByText("다시 시도", { exact: true }).click();
   await p.locator(".ts-decision").getByText("저장된 초안 확인", { exact: true }).click();
-  await step(p, "overview");
+  await step(p, "hero");
   assert.deepEqual(await saved(p, created.ownerId), created);
   assert.equal(created.revision, 1);
 }
@@ -501,7 +489,7 @@ async function branding(p, user) {
     assert.equal(logoDoc.guide.current, "menu");
     assert.deepEqual(logoDoc.draft.hero, draft.hero);
   }
-  await advance(p, "hero");
+  await go(p, "hero");
   await p.locator(".sidebar-body").getByRole("button", { name: "대표 사진 구도 조절" }).click();
   await p.locator(".crop-actions button").last().waitFor();
   await p.getByLabel("사진 확대 비율").fill("1.5");
@@ -572,13 +560,12 @@ async function items(p, user) {
   assert.equal(reviews.length, j + 1);
   assert.deepEqual(reviews.slice(0, j), draft.reviews);
   await go(p, "menu");
-  const reviewMenu = panel.locator('[data-menu-input="reviews"]').locator("xpath=ancestor::li[1]");
-  await reviewMenu.locator("[aria-expanded]").click();
+  const reviewMenu = await labelTools(p, "reviews");
   await reviewMenu.getByRole("button", { name: "해당 영역 삭제하기" }).click();
   await reviewMenu.waitFor({ state: "detached" });
   assert.deepEqual((await getDraft("menu")).reviews, reviews);
-  assert.equal(await p.locator('.work-canvas [data-part="reviews"]').count(), 0);
-  await panel.locator('[data-restore="reviews"]').click();
+  assert.equal(await p.locator('.work-canvas [data-menu="reviews"]').count(), 0);
+  await (await openMap(p)).locator('[data-restore="reviews"]').click();
   await go(p, "reviews");
   await field(p, "reviews." + j + ".author", "수강생");
   await remove(j);
@@ -614,6 +601,7 @@ async function items(p, user) {
   for (const [k, v] of Object.entries(event)) assert.equal(row[k], v);
   await p.reload();
   await step(p, "schedule");
+  await inspector(p);
   await p.locator(".schedule-builder button").filter({ hasText: event.title }).click();
   assert.equal(await form.getByLabel("신청·안내 링크").inputValue(), event.url);
   await form.getByRole("button", { name: "삭제", exact: true }).click();
@@ -644,10 +632,10 @@ async function google(p, user) {
   const initial = await response.json();
   assert.equal(calls, 1);
   await compareSource(initial, { kind: "example", slug: "trainer" });
-  await step(p, "overview");
-  await advance(p, "menu");
+  await step(p, "hero");
+  await go(p, "menu");
   await field(p, "name", "동네 운동 모임");
-  await advance(p, "hero");
+  await go(p, "hero");
   const data = await saved(p, initial.ownerId, "hero");
   assert.deepEqual(data.draft, { ...initial.draft, name: "동네 운동 모임" });
   await p.reload();

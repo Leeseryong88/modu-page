@@ -139,6 +139,8 @@ export function ScheduleEditor({
     <div className="schedule-builder">
       <button
         className="builder-add"
+        data-field="addEvent"
+        data-open-on-edit="true"
         disabled={disabled || entries.length >= MAX_EVENTS}
         onClick={() => open(blankEvent())}
       >

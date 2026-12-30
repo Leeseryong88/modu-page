@@ -335,7 +335,7 @@ function Interview({ source, mode, initialIdentity, initialPhotos, owner, close,
           if (!pending.current) opener.current?.focus({ preventScroll: true });
         }}
         onPointerDownOutside={e => { if (started || locked) e.preventDefault(); }}>
-        <DialogDescription className="sr-only">직업이나 업종에 맞춰 한 단계씩 내 홈페이지를 만들어요.</DialogDescription>
+        <DialogDescription className="sr-only">직업이나 업종에 맞는 홈페이지를 골라 원하는 부분을 자유롭게 수정하세요.</DialogDescription>
         {picking ? (
           <IndustryPicker choose={choose} keepDesign={fromExample}
             selected={started || fromExample || initialIdentity?.specialty ? job : undefined}

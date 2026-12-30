@@ -37,8 +37,8 @@ try {
   await p.locator(".example-use").click();
   await button("새로 시작").click();
   await button("기존 초안 보관 후 시작").click();
-  await step(p, "overview");
-  const replacement = await saved(p, ownerId, "overview");
+  await step(p, "hero");
+  const replacement = await saved(p, ownerId, "hero");
   assert.deepEqual(await publicRecord(), live);
   const samples = replacement.draft.schedule;
   assert.ok(samples.length > 0 && samples.every((s) => !original.some((row) => row.id === s.id)));
@@ -100,8 +100,8 @@ try {
   assert.deepEqual(deleted.draft, replacement.draft);
   assert.deepEqual((await publicRecord()).content, live.content);
   await p.goto("/dashboard/editor");
-  await step(p, "overview");
-  const restored = await saved(p, ownerId, "overview");
+  await step(p, "hero");
+  const restored = await saved(p, ownerId, "hero");
   assert.deepEqual(restored.draft, replacement.draft);
   assert.deepEqual(restored.published, site.published);
   assert.deepEqual(errors, []);

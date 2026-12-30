@@ -1,0 +1,67 @@
+import { ImagePlus, X } from "lucide-react";
+import { mediaUrl } from "@/lib/media";
+import type { SiteContent } from "@/lib/schema";
+import type { ChangeSite } from "./site-builder";
+import type { BadgeFor } from "./guide-panels";
+
+export function SiteIdentity({
+  content: c,
+  owner,
+  badge,
+  disabled,
+  change,
+  logo,
+  compact,
+}: {
+  content: SiteContent;
+  owner: string;
+  badge: BadgeFor;
+  disabled: boolean;
+  change: ChangeSite;
+  logo: () => void;
+  compact: boolean;
+}) {
+  return (
+    <fieldset disabled={disabled} className="gm-form">
+      <label className="cp-field">
+        <span>
+          홈페이지 이름<small>필수</small>
+          {badge("hero", "name", c.name)}
+        </span>
+        <input
+          value={c.name}
+          data-field="name"
+          maxLength={30}
+          placeholder="상호 또는 이름"
+          onChange={(e) => {
+            const name = e.target.value;
+            change((old) => ({ ...old, name }));
+          }}
+        />
+      </label>
+      <div className="gm-logo">
+        <button type="button" onClick={logo}>
+          {c.logo ? (
+            <img alt="" src={mediaUrl(owner, c.logo, undefined, "thumb")} />
+          ) : (
+            <ImagePlus size={18} />
+          )}
+          로고 {c.logo ? "교체" : "추가"} <small>선택</small>
+        </button>
+        {c.logo && (
+          <button
+            type="button"
+            aria-label="로고 삭제"
+            onClick={() => change((old) => ({ ...old, logo: null }))}
+          >
+            <X size={17} />
+          </button>
+        )}
+      </div>
+      <p>
+        위 메뉴를 눌러 이름을 바꿀 수 있어요. 순서는 {compact ? "전체 슬라이드에서" : "왼쪽 미리보기에서"}{" "}
+        끌어서 바꿔 주세요.
+      </p>
+    </fieldset>
+  );
+}

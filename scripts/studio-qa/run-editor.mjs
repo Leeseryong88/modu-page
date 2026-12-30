@@ -74,6 +74,7 @@ async function runWithServer() {
     const editor = [
       "redesign",
       "entry",
+      "slides",
       "removal",
       "delayed-save",
       "free",

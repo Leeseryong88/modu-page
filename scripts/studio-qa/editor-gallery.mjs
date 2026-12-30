@@ -42,7 +42,7 @@ try {
     ids.add((await response.json()).id);
   }
   assert.equal(ids.size, 60);
-  await p.locator(".gs-bottom .gs-next").click();
+  await go(p, "projects");
   await p.waitForFunction(() => document.querySelectorAll(".sidebar-body .cp-row").length === 60);
   stage = "library";
   const full = await saved(p, site.ownerId, "projects");

@@ -108,7 +108,7 @@ try {
   await go(p, "menu");
   await field(p, "name", "관악산 자락의 작은 로스터리와 차를 마시는 곳");
   await go(p, "hero");
-  await p.locator(".assembly-header .gs-toggle").click();
+  await ribbon.waitFor();
   await tool("사진 넣기").click();
   await p.locator(".library-grid button").first().waitFor();
   await inspect("library");

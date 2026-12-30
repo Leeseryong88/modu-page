@@ -14,7 +14,7 @@ type Target = { node: HTMLElement; field: CanvasField };
 function targetOf(node: HTMLElement): Target | undefined {
   const part = node.closest<HTMLElement>("[data-part]")?.dataset.part as SitePart | undefined;
   const path = node.dataset.path;
-  if (!part || !path || node.closest("a,button,form,summary,[hidden]")) return;
+  if (!part || !path || node.closest("a,button,form,[hidden]")) return;
   if (node.matches(".fo-eyebrow") && path.endsWith("Title")) return;
   const field = canvasField(part, path);
   if (!field) return;
@@ -26,7 +26,14 @@ function targetOf(node: HTMLElement): Target | undefined {
   return { node, field };
 }
 
-function PageInput({ input, value, change, done, cancel, step }: {
+function PageInput({
+  input,
+  value,
+  change,
+  done,
+  cancel,
+  step,
+}: {
   input: Selection;
   value: string;
   change: (v: string) => void;
@@ -44,7 +51,10 @@ function PageInput({ input, value, change, done, cancel, step }: {
       const rect = el.getBoundingClientRect();
       const view = el.closest(".work-canvas")?.getBoundingClientRect();
       if (view && (rect.top < view.top + 78 || rect.bottom > view.bottom - 18))
-        el.scrollIntoView({ block: rect.height > view.height * 0.7 ? "start" : "center", behavior: "instant" });
+        el.scrollIntoView({
+          block: rect.height > view.height * 0.7 ? "start" : "center",
+          behavior: "instant",
+        });
     });
     return () => cancelAnimationFrame(frame);
   }, []);
@@ -63,8 +73,14 @@ function PageInput({ input, value, change, done, cancel, step }: {
         onChange={(e) => change(input.multiline ? e.target.value : e.target.value.replace(/\n/g, " "))}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-          if (e.key === "Escape") { e.preventDefault(); cancel(); }
-          if (e.key === "Enter" && (!input.multiline || e.metaKey || e.ctrlKey)) { e.preventDefault(); done(); }
+          if (e.key === "Escape") {
+            e.preventDefault();
+            cancel();
+          }
+          if (e.key === "Enter" && (!input.multiline || e.metaKey || e.ctrlKey)) {
+            e.preventDefault();
+            done();
+          }
           if (e.key === "Tab" && !e.altKey && !e.ctrlKey && !e.metaKey) {
             e.preventDefault();
             step(e.shiftKey ? -1 : 1);
@@ -83,14 +99,19 @@ export function useCanvasWriting(
 ) {
   const [selection, setSelection] = useState<Selection>();
   const close = () => setSelection(undefined);
-  const value = selection ? readCanvasText(content, selection) ?? selection.fallback : "";
+  const value = selection ? (readCanvasText(content, selection) ?? selection.fallback) : "";
   function activate({ node, field }: Target) {
     const initial = readCanvasText(content, field);
     begin(field.part);
     setSelection({
-      ...field, initial,
-      fallback: field.path === "heroTitle" ? content.name :
-        field.path.startsWith("headings.") ? node.textContent?.trim() ?? "" : "",
+      ...field,
+      initial,
+      fallback:
+        field.path === "heroTitle"
+          ? content.name
+          : field.path.startsWith("headings.")
+            ? (node.textContent?.trim() ?? "")
+            : "",
     });
   }
   function write(next: string | undefined) {
@@ -112,18 +133,26 @@ export function useCanvasWriting(
     for (const element of frame.current?.querySelectorAll<HTMLElement>("[data-part] [data-path]") ?? []) {
       const target = targetOf(element);
       if (!target || !target.node.getClientRects().length) continue;
-      if (target.field.path === "name" && target.field.part !== "hero" &&
-          !(selection?.path === "name" && selection.part === target.field.part)) continue;
+      if (
+        target.field.path === "name" &&
+        target.field.part !== "hero" &&
+        !(selection?.path === "name" && selection.part === target.field.part)
+      )
+        continue;
       list.push(target);
     }
-    const index = list.findIndex(({field}) => field.part === selection?.part && field.path === selection?.path);
-    const next = selection ? list[index + delta] : list.find(({field}) => field.path === "name") ?? list[0];
+    const index = list.findIndex(
+      ({ field }) => field.part === selection?.part && field.path === selection?.path,
+    );
+    const next = selection
+      ? list[index + delta]
+      : (list.find(({ field }) => field.path === "name") ?? list[0]);
     if (next) activate(next);
     else finish();
   }
   function click(e: MouseEvent<HTMLDivElement>) {
     const el = e.target as HTMLElement;
-    if (el.closest("input,textarea,select,label,button,a,summary,.canvas-writing")) return;
+    if (el.closest("input,textarea,select,label,button,a,.canvas-writing")) return;
     const node = el.closest<HTMLElement>("[data-path]");
     const hit = node && targetOf(node);
     if (!hit) return;
@@ -131,22 +160,56 @@ export function useCanvasWriting(
     e.stopPropagation();
     activate(hit);
   }
+  // A freshly added row has no DOM node yet. Activate its text field in
+  // the same update that inserts it, including on touch screens.
+  function startField(part: SitePart, path: string) {
+    const field = canvasField(part, path);
+    if (!field) return;
+    begin(part);
+    setSelection({ ...field, initial: "", fallback: "" });
+  }
   const inline = selection && {
     part: selection.part,
     path: selection.path,
-    editor: <PageInput key={selection.part + ":" + selection.path} input={selection} value={value}
-      change={write} done={finish} cancel={cancel} step={step} />,
+    editor: (
+      <PageInput
+        key={selection.part + ":" + selection.path}
+        input={selection}
+        value={value}
+        change={write}
+        done={finish}
+        cancel={cancel}
+        step={step}
+      />
+    ),
   };
   const toolbar = selection ? (
     <div className="writing-tools" role="group" aria-label="바로 쓰기">
       <b>{selection.label}</b>
-      <small>{value.length} / {selection.limit}</small>
-      <button type="button" aria-label="이전 문구" title="이전 문구 (Shift+Tab)" onClick={() => step(-1)}><ArrowLeft /></button>
-      <button type="button" aria-label="다음 문구" title="다음 문구 (Tab)" onClick={() => step(1)}><span>다음 문구</span><ArrowRight /></button>
-      <button type="button" aria-label="방금 쓴 문구 취소" title="문구 취소 (Esc)" onClick={cancel}><X /></button>
-      <button type="button" className="write-done" onClick={finish}><Check />완료</button>
+      <small>
+        {value.length} / {selection.limit}
+      </small>
+      <button type="button" aria-label="이전 문구" title="이전 문구 (Shift+Tab)" onClick={() => step(-1)}>
+        <ArrowLeft />
+      </button>
+      <button type="button" aria-label="다음 문구" title="다음 문구 (Tab)" onClick={() => step(1)}>
+        <span>다음 문구</span>
+        <ArrowRight />
+      </button>
+      <button type="button" aria-label="방금 쓴 문구 취소" title="문구 취소 (Esc)" onClick={cancel}>
+        <X />
+      </button>
+      <button type="button" className="write-done" onClick={finish}>
+        <Check />
+        완료
+      </button>
     </div>
   ) : null;
-  const start = <button className="writing-start" onClick={() => step(1)}><PencilLine size={16} />문구 바꾸기</button>;
-  return { inline, click, close, start, toolbar };
+  const start = (
+    <button className="writing-start" onClick={() => step(1)}>
+      <PencilLine size={16} />
+      문구 바꾸기
+    </button>
+  );
+  return { inline, click, close, start, startField, toolbar };
 }

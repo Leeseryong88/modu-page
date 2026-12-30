@@ -66,9 +66,9 @@ async function fill(selector, text) {
   assert.ok(value === text, "Input mismatch");
 }
 const field = (key) => '.sidebar-body [data-field="' + key + '"]';
-const step = (id) => exists('.studio[data-guided="' + id + '"]');
+const step = (id) => exists('.studio[data-slide="' + id + '"]');
 async function next(id) {
-  await click(".gs-bottom .gs-next");
+  await click('.studio-map [data-step="' + id + '"]');
   await step(id);
   log(id);
 }
@@ -109,7 +109,7 @@ try {
   await click(".mp-consent .mp-primary:enabled");
   log("confirm");
   await click(".ts-decision .button:last-child");
-  await step("overview");
+  await step("hero");
   const { uid } = await auth.getUserByEmail(user.email);
   const read = async () => (await db.doc("sites/" + uid).get()).data();
   const original = await read();
@@ -122,10 +122,12 @@ try {
   }
   await next("menu");
   const name = "오후의 꽃바구니";
-  await fill(field("name"), name);
+  await fill('.gm-form [data-field="name"]', name);
   assert.deepEqual(await saved("menu"), { ...original.draft, name });
   const first = catalog.menuSections(original.draft)[0];
+  await click('[data-rename="' + first + '"]');
   await fill('[data-menu-input="' + first + '"]', "꽃 선물");
+  await click(".strip-done");
   await next("hero");
   const tagline = "오늘 만나는 꽃과 향기";
   await fill(field("tagline"), tagline);
@@ -143,6 +145,7 @@ try {
   log("reopen");
   await command("/refresh", {});
   await step("hero");
+  await exists(field("tagline"));
   assert.equal(await js("return document.querySelector(arguments[0]).value", field("tagline")), tagline);
   assert.deepEqual(await saved("hero"), changed);
   // Resize the real, authenticated editor. Its outer document supplies only
@@ -158,7 +161,7 @@ try {
   `);
   const child = (code, ...args) =>
     js("const w=document.getElementById('qa-size')?.contentWindow; const doc=w?.document;" + code, ...args);
-  await until(() => child("return !!doc?.querySelector('.studio[data-guided=hero] .work-canvas')"));
+  await until(() => child("return !!doc?.querySelector('.studio[data-slide=hero] .work-canvas')"));
   for (const mode of ["editor", "preview"]) {
     if (mode === "preview") {
       await child("doc.querySelector('.work-bar .button').click()");

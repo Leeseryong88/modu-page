@@ -22,7 +22,7 @@ const lists = {
   career: { title: ["활동 이름", 100], period: ["기간", 30], detail: ["활동 내용", 300, true] },
   reviews: { author: ["작성자", 45], role: ["작성자 소개", 60], quote: ["후기", 450, true] },
   highlights: { label: ["항목 이름", 36], value: ["핵심 정보", 20] },
-  faq: { answer: ["답변", 800, true] },
+  faq: { question: ["질문", 100], answer: ["답변", 800, true] },
 } as const;
 type List = keyof typeof lists;
 function rule(path: string): Rule | undefined {
@@ -32,6 +32,11 @@ function rule(path: string): Rule | undefined {
     return ["영역 제목", path === "headings.contactTitle" ? 80 : 60];
   if (/^headings\.(services|career|projects|reviews|faq|schedule|contact)Intro$/.test(path))
     return ["영역 설명", path === "headings.contactIntro" ? 200 : 300, true];
+  if(path==="headings.contactActionTitle")return ["연락 버튼 제목",40];
+  if(path==="headings.contactActionText")return ["연락 버튼 설명",100];
+  if(path==="headings.inquiryKicker")return ["양식 작은 제목",30];
+  if(path==="headings.inquiryTitle")return ["양식 제목",80];
+  if(path==="headings.inquiryIntro")return ["양식 안내",200,true];
   const row = /^(\w+)\.(\d+)\.(\w+)$/.exec(path);
   if (!row || !Object.hasOwn(lists, row[1])) return;
   const fields: Record<string, Rule> = lists[row[1] as List];

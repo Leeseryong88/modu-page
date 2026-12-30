@@ -1,31 +1,9 @@
 "use client";
 import { useMemo, type ReactNode } from "react";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Trash2,
-  Clock3,
-  Eye,
-  Image as Picture,
-  Layers,
-  MousePointer2,
-  PencilLine,
-  Plus,
-  X,
-} from "lucide-react";
-import { careerFields, type EditorStep, type GuideState, stepTitle, editorSteps } from "@/lib/editor-guide";
-import {
-  kindFor,
-  labelFor,
-  navigationFor,
-  pageFor,
-  sectionsFor,
-  type SectionId,
-  type SitePart,
-} from "@/lib/page-model";
+import { Check, ChevronRight, Trash2, Clock3, Eye, PencilLine, X } from "lucide-react";
+import { type GuideState, stepTitle } from "@/lib/editor-guide";
+import type { Slide } from "@/lib/editor-slides";
+import { kindFor, type SectionId, type SitePart } from "@/lib/page-model";
 import {
   imageIds,
   type SiteContent,
@@ -33,8 +11,6 @@ import {
   type SiteRecord,
   type ValidationIssue,
 } from "@/lib/schema";
-import { plans } from "@/lib/industry-guides";
-import { isIndustryTitle, recipes } from "@/lib/site-recipes";
 import {
   fieldState,
   remainingExamples,
@@ -66,7 +42,7 @@ export function useFieldBadges(
     [originals, samples],
   );
   return function fieldBadge(part, path, value) {
-    if (guide?.mode !== "guided") return null;
+    if (!guide) return null;
     const item = fields.get(part + "/" + path);
     if (!item) return null;
     const state = fieldState(item, value, guide);
@@ -79,233 +55,33 @@ export function useFieldBadges(
   };
 }
 
-type GuideProps = {
-  content: SiteContent;
-  state: GuideState;
-  go: (step: EditorStep, mark?: "done" | "later") => void;
-  disabled: boolean;
-};
-
-export function GuideIntro({ content: c }: { content: SiteContent }) {
-  return (
-    <div className="gs-welcome">
-      <div className="gs-icon">
-        <Layers size={24} />
-      </div>
-      <h2>
-        선택하신 홈페이지를 <br />
-        준비했어요.
-      </h2>
-      <p>이제 위에서부터 하나씩 내 홈페이지로 바꿔볼까요?</p>
-      <div className="gs-intro-summary">
-        <strong>{c.name || "내 홈페이지"}</strong>
-        {navigationFor(c).mode === "tabs" ? "여러 페이지" : "한 페이지"} · {sectionsFor(c, false).length + 1}
-        개 영역
-      </div>
-      <ul>
-        <li>
-          <MousePointer2 size={17} />
-          원하는 곳을 눌러 바로 이동할 수 있어요.
-        </li>
-        <li>
-          <Picture size={17} />
-          사진이 없으면 나중에 바꿔도 돼요.
-        </li>
-        <li>
-          <Check size={17} />
-          변경 내용은 비공개로 자동 저장돼요.
-        </li>
-      </ul>
-    </div>
-  );
-}
-
-export function StepHeading({
-  content: c,
-  state,
-  industry,
-  back,
-  open,
-  toggle,
-}: {
-  content: SiteContent;
-  state: GuideState;
-  industry?: string;
-  back?: () => void;
-  open: boolean;
-  toggle: () => void;
-}) {
-  const id = state.current;
-  const order = editorSteps(c);
-  const page =
-    id === "menu" || id === "hero" || id === "overview" || id === "review" ? undefined : pageFor(c, id);
-  const pageLabel = page && page !== id ? labelFor(c, page) + " 페이지 · " : "";
-  return (
-    <div className="gs-head">
-      {back ? (
-        <button type="button" onClick={back}>
-          <ArrowLeft size={17} />
-          {stepTitle(c, id)} 편집으로 돌아가기
-        </button>
-      ) : (
-        <>
-          <div>
-            <span>
-              {pageLabel}
-              {id === "overview" ? "시작하기" : order.indexOf(id) + " / " + (order.length - 1) + " 단계"}
-              {industry && " · " + industry}
-            </span>
-            <h2>{stepTitle(c, id)}</h2>
-          </div>
-          <button
-            aria-expanded={open}
-            type="button"
-            onClick={toggle}
-            aria-label={open ? "도구 접기" : "도구 펼치기"}
-          >
-            <ChevronDown size={20} />
-          </button>
-        </>
-      )}
-    </div>
-  );
-}
-
-export function stepTip(c: SiteContent, id: EditorStep, industry?: string) {
-  if (id === "overview" || id === "review") return "";
-  if (id === "menu") return "이름과 메뉴를 먼저 바꿔보세요. 메뉴를 누르면 연결된 곳을 확인할 수 있어요.";
-  const plan = industry && isIndustryTitle(industry) ? plans[industry] : undefined;
-  const recipe = recipes.find((r) => r.title === industry);
-  switch (kindFor(c, id)) {
-    case "hero":
-      return "대표 사진이나 제목을 눌러 바꿔보세요. 버튼을 누르면 연결할 곳을 정할 수 있어요.";
-    case "projects":
-      return plan?.photo || "바꾸고 싶은 사진을 누르세요. 사진마다 설명과 보이는 위치를 정할 수 있어요.";
-    case "services":
-      return plan?.question || "목록에서 한 항목씩 이름과 설명, 가격을 바꿔보세요.";
-    case "career":
-      switch (careerFields(id === "career" ? industry : undefined).item) {
-        case "구성원":
-          return "함께하는 분의 이름과 담당 분야를 적어주세요. 소개할 분을 더 추가할 수 있어요.";
-        case "단계":
-          return "처음부터 끝까지 어떤 순서로 진행되는지 한 단계씩 적어주세요.";
-        case "작업":
-          return "참여한 작업과 직접 맡은 일을 적어주세요.";
-        default:
-          return "소개하고 싶은 경력과 활동을 시간 순서대로 적어주세요.";
-      }
-    case "schedule":
-      return "일정을 눌러 날짜와 시간, 장소를 바꿔보세요. 신청 링크도 넣을 수 있어요.";
-    case "contact":
-      return recipe?.ask || "연락받을 방법과 운영 정보를 적어주세요. 예시 연락처는 꼭 지워주세요.";
-    case "reviews":
-      return "실제 후기로 바꾸거나 이 영역을 삭제해 주세요.";
-    case "faq":
-      return "자주 받는 질문과 답변을 하나씩 열어 수정하세요.";
-    case "about":
-      return plan?.intro || "누구에게 어떤 일을 하는지 소개해 보세요.";
-  }
-}
-
-export function GuideFooter({
-  content: c,
-  state,
-  go,
+export function ReviewActions({
   disabled,
   save,
   publishLabel,
-  openSettings,
   saving,
   blocked,
-  back,
   extra,
-}: GuideProps & {
+  pending,
+}: {
+  disabled: boolean;
   save: () => void;
   publishLabel: string;
-  openSettings?: () => void;
   saving: boolean;
   blocked: boolean;
-  back?: () => void;
   extra?: ReactNode;
+  pending: boolean;
 }) {
-  const order = editorSteps(c);
-  const current = state.current;
-  const i = order.indexOf(current);
-  const next = order[i + 1];
   return (
-    <div className="gs-bottom" data-final={(current === "review" && !back) || undefined}>
+    <div className="gs-bottom" data-final="true">
       {extra}
-      {back ? (
-        <button className="gs-next" disabled={disabled} onClick={back}>
-          편집으로 돌아가기
-        </button>
-      ) : (
-        <>
-          {i > 0 && (
-            <button
-              type="button"
-              disabled={disabled}
-              className="gs-prev"
-              aria-label="이전 단계"
-              onClick={() => go(order[i - 1])}
-            >
-              <ArrowLeft size={17} />
-              이전
-            </button>
-          )}
-          {current === "review" ? (
-            <>
-              {/* Reviewing a pending deletion does not write to the server.
-                  Keep that click available even while autosave is in flight. */}
-              <button
-                type="button"
-                disabled={disabled || (saving && !c.navigation?.pendingRemoval?.length)}
-                onClick={save}
-              >
-                비공개 저장
-              </button>
-              {openSettings ? (
-                <button
-                  key="settings"
-                  type="button"
-                  className="gs-next"
-                  onClick={openSettings}
-                  disabled={disabled}
-                >
-                  공개 설정 열기
-                </button>
-              ) : (
-                <button
-                  key="publish"
-                  type="submit"
-                  form="publish-site"
-                  className="gs-next"
-                  disabled={disabled || saving || blocked}
-                >
-                  {saving ? "저장 중…" : publishLabel}
-                </button>
-              )}
-            </>
-          ) : (
-            <>
-              {i > 0 && (
-                <button
-                  type="button"
-                  className="gs-skip"
-                  disabled={disabled}
-                  onClick={() => go(next, "later")}
-                >
-                  건너뛰기
-                </button>
-              )}
-              <button type="button" className="gs-next" disabled={disabled} onClick={() => go(next, "done")}>
-                {i === 0 ? "이름과 메뉴부터 시작하기" : <span>다음 · {stepTitle(c, next)}</span>}
-                <ArrowRight size={17} />
-              </button>
-            </>
-          )}
-        </>
-      )}
+      {/* Opening the deletion review must remain possible while autosave is in flight. */}
+      <button type="button" disabled={disabled || (saving && !pending)} onClick={save}>
+        비공개 저장
+      </button>
+      <button type="submit" form="publish-site" className="gs-next" disabled={disabled || saving || blocked}>
+        {saving ? "저장 중…" : publishLabel}
+      </button>
     </div>
   );
 }
@@ -317,7 +93,7 @@ const categories: [ReviewKind, string][] = [
   ["copy", "제목과 소개 문구"],
 ];
 
-export function GuideReview({
+export function FinalReview({
   content,
   state,
   go,
@@ -332,7 +108,11 @@ export function GuideReview({
   versions,
   required,
   focusField,
-}: GuideProps & {
+}: {
+  content: SiteContent;
+  state: GuideState;
+  go: (id: Slide) => void;
+  disabled: boolean;
   required: ValidationIssue[];
   focusField: (path: string) => void;
   owner: string;
@@ -369,7 +149,7 @@ export function GuideReview({
         <details>
           <summary>나중에 하기로 한 곳 · {state.later.length}개</summary>
           {state.later.map((id) => (
-            <button key={id} onClick={() => go(id)}>
+            <button key={id} onClick={() => go(id === "overview" ? "hero" : id)}>
               {stepTitle(content, id)} <ChevronRight size={14} />
             </button>
           ))}
@@ -441,23 +221,6 @@ export function GuideReview({
         <Clock3 size={16} />
         이전 버전 보기
       </button>
-    </div>
-  );
-}
-
-export function GuideSectionActions({ add, remove }: { add: () => void; remove?: () => void }) {
-  return (
-    <div className="gs-section-actions">
-      <button type="button" onClick={add}>
-        <Plus size={15} />
-        다음에 영역 추가
-      </button>
-      {remove && (
-        <button type="button" onClick={remove}>
-          <Trash2 size={15} />
-          해당 영역 삭제하기
-        </button>
-      )}
     </div>
   );
 }

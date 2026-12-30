@@ -12,7 +12,7 @@ import {
   identity,
   sizes,
 } from "./editor-fixtures.mjs";
-import { advance, assertLayout, capture, field, saved, step } from "./editor-actions.mjs";
+import { assertLayout, capture, field, go, saved, step } from "./editor-actions.mjs";
 
 const label = process.env.QA_RUN || "entry";
 assert.match(label, /^[a-z0-9-]{1,40}$/);
@@ -94,11 +94,11 @@ async function start(p, user, i) {
   assert.equal(calls.length, 1);
   assert.deepEqual(calls[0].template, selected);
   await compareSource(site, selected);
-  await step(p, "overview");
-  await advance(p, "menu");
+  await step(p, "hero");
+  await go(p, "menu");
   const name = "첫 화면부터 " + width;
   await field(p, "name", name);
-  await advance(p, "hero");
+  await go(p, "hero");
   assert.deepEqual((await saved(p, site.ownerId, "hero")).draft, { ...site.draft, name });
   // Re-enter from the home page, this time as an existing signed-in owner.
   await p.goto("/");

@@ -1,33 +1,3 @@
-.studio .guide-trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  gap: 7px;
-  padding: 7px 11px;
-  border-radius: 9px;
-  color: #35363b;
-  font-size: 13px;
-  font-weight: 620;
-  min-height: 40px;
-  white-space: nowrap;
-  background: #fff;
-  box-shadow: 0 0 0 1px #e0e1e6;
-}
-.guide-trigger b {
-  color: #ad3b14;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.studio .guide-trigger:not(:disabled):hover {
-  background: var(--ui-tint);
-}
-.studio .work-bar:has(.guide-trigger) > span {
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .studio .studio-save small {
   display: none;
 }
@@ -36,18 +6,6 @@
   color: #ac3a11;
   font-weight: 650;
 }
-.dialog-content.studio-guide {
-  width: min(460px, calc(100vw - 22px));
-  max-height: 90dvh;
-  overflow: auto;
-  padding: 26px;
-}
-.studio-guide > h2 {
-  font-size: 21px;
-  font-weight: 740;
-  margin: 0 30px 8px 0;
-}
-.studio-guide > p,
 .sample-review > p {
   font-size: 14px;
   line-height: 1.55;
@@ -55,41 +13,6 @@
   word-break: keep-all;
   margin: 0;
 }
-.studio-guide .guide-count {
-  display: flex;
-  justify-content: space-between;
-  margin: 22px 0 2px;
-  font-size: 13px;
-  font-weight: 650;
-  color: #aa390e;
-}
-.studio-guide progress {
-  appearance: none;
-  border: none;
-  display: block;
-  width: 100%;
-  height: 6px;
-  border-radius: 99px;
-  overflow: hidden;
-  color: #e65324;
-  background: #f1f2f3;
-  margin: 8px 0 10px;
-}
-.studio-guide progress::-webkit-progress-value {
-  background: #e65324;
-}
-.studio-guide progress::-webkit-progress-bar {
-  background: #f1f2f3;
-}
-.studio-guide progress::-moz-progress-bar {
-  background: #e65324;
-}
-.studio-guide ol {
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-.studio-guide li > button,
 .sample-scroll button {
   display: flex;
   width: 100%;
@@ -102,39 +25,9 @@
   font-weight: 610;
   padding: 7px 6px;
 }
-.studio-guide li > button:hover,
-.guide-actions button:hover,
 .sample-scroll button:hover {
   background: #f5f5f6;
 }
-.studio-guide li button > svg {
-  margin-left: auto;
-  color: #777980;
-}
-.studio-guide li button > span {
-  display: grid;
-  place-items: center;
-  background: #edeef1;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  font-size: 12px;
-}
-.studio-guide li button > span[data-done="true"] {
-  background: #e4f3ec;
-  color: #11603d;
-}
-.studio-guide small {
-  color: #646770;
-  font-size: 12px;
-}
-.guide-actions {
-  margin-top: 18px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.guide-actions button,
 .studio .guided-command {
   display: inline-flex;
   gap: 7px;
@@ -146,7 +39,6 @@
   font-size: 14px;
   font-weight: 600;
 }
-.guide-actions svg,
 .studio .guided-command svg {
   width: 17px;
   height: 17px;
@@ -363,56 +255,11 @@
     min-height: 44px;
   }
 }
-@media (max-width: 700px) {
-  .studio .work-bar:has(.guide-trigger) > span {
-    position: absolute;
-    clip-path: inset(50%);
-    width: 1px;
-    height: 1px;
-  }
-  .studio .guide-trigger {
-    margin-inline: auto;
-  }
-  .studio .studio-guide,
-  .dialog-content.studio-guide {
-    padding: 22px 18px;
-  }
-}
 @media (max-width: 375px) {
-  .studio .guide-trigger {
-    gap: 4px;
-    padding-inline: 6px;
-    font-size: 12px;
-  }
-  .studio .guide-trigger > svg {
-    display: none;
-  }
-  .guide-actions button {
-    font-size: 13px;
-    gap: 5px;
-  }
-  .dialog-content.studio-guide {
-    padding: 20px 13px;
-  }
   .studio .sidebar-heading:has(.single-expand) h2 {
     max-width: 38vw;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-}
-@media (max-height: 630px) {
-  .dialog-content.studio-guide {
-    max-height: 96dvh;
-    padding-block: 14px;
-  }
-  .studio-guide .guide-count {
-    margin-top: 10px;
-  }
-  .studio-guide li > button {
-    min-height: 44px;
-  }
-  .studio-guide .guide-actions {
-    margin-top: 12px;
   }
 }

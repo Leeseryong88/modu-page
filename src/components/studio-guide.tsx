@@ -1,20 +1,9 @@
 "use client";
-import { useRef, useState } from "react";
-import {
-  ChevronRight,
-  Check,
-  ListChecks,
-  PanelsTopLeft,
-  Sparkles,
-  Columns2,
-  ImagePlus,
-  History,
-} from "lucide-react";
+import { useState } from "react";
 import { labelFor, type SitePart } from "@/lib/page-model";
 import { mediaUrl } from "@/lib/media";
-import type { SiteContent, SiteRecord } from "@/lib/schema";
+import type { SiteContent } from "@/lib/schema";
 import type { SampleItem } from "@/lib/sample-review";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "./ui/dialog";
 import "./studio-guide.css";
 
 function sampleText({ text, exampleName }: SampleItem, focusName: boolean) {
@@ -24,9 +13,14 @@ function sampleText({ text, exampleName }: SampleItem, focusName: boolean) {
   // Keep the beginning of short captions. For long descriptions, start at
   // the nearest word boundary so the name remains in view on small screens.
   const limit = focusName ? 16 : 6;
-  const start = before.length > limit
-    ? "…" + before.slice(-limit).join("").replace(/^\S+\s+/, "")
-    : before.join("");
+  const start =
+    before.length > limit
+      ? "…" +
+        before
+          .slice(-limit)
+          .join("")
+          .replace(/^\S+\s+/, "")
+      : before.join("");
   return (
     <>
       {start}
@@ -55,9 +49,10 @@ export function SampleReview({
   const mixed = photos > 0 && photos < items.length;
   const available = kind === "name" ? names.length > 0 : mixed;
   const active = available ? kind : "all";
-  const rows = active === "name"
-    ? names
-    : items.filter((item) => active === "all" || !!item.image === (active === "photo"));
+  const rows =
+    active === "name"
+      ? names
+      : items.filter((item) => active === "all" || !!item.image === (active === "photo"));
   const groups = parts
     .map((part) => ({
       part,
@@ -127,158 +122,5 @@ export function SampleReview({
         ))}
       </div>
     </details>
-  );
-}
-
-type Props = {
-  content: SiteContent;
-  site: SiteRecord;
-  samples: SampleItem[];
-  disabled: boolean;
-  changed: boolean;
-  edit: (part: SitePart, path?: string) => void;
-  preview: () => void;
-  publish: () => void;
-  design: () => void;
-  photos: () => void;
-  map: () => void;
-  polish: () => void;
-  compare: () => void;
-  versions: () => void;
-};
-export function StudioGuide({
-  content: c,
-  site,
-  samples,
-  disabled,
-  changed,
-  edit,
-  preview,
-  publish,
-  design,
-  photos,
-  map,
-  polish,
-  compare,
-  versions,
-}: Props) {
-  const [open, setOpen] = useState(false);
-  const afterClose = useRef<(() => void) | undefined>(undefined);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const hasLive = !!(site.published && site.status === "published");
-  const own = (path: "name" | "tagline" | "hero") => !!c[path] && !samples.some((row) => row.path === path);
-  const contact =
-    !c.navigation?.hidden.includes("contact") &&
-    (c.inquiryEnabled || !!c.phone || !!c.kakao || c.links.some((l) => !!l.url));
-  const steps = [
-    {
-      title: "이름과 한 줄 소개",
-      done: own("name") && own("tagline"),
-      start: () => edit("hero", own("name") ? "tagline" : "name"),
-    },
-    {
-      title: "대표 사진 또는 글 표지",
-      done: own("hero") || !!(!c.hero && c.textCover),
-      start: () => edit("hero", !c.hero ? undefined : "hero"),
-    },
-    { title: "디자인 선택", done: !!c.layout?.top, start: design },
-    { title: "연락 방법 확인", done: contact, optional: true, start: () => edit("contact") },
-    { title: hasLive ? "최신 내용 공개" : "사이트 공개", done: hasLive && !changed, start: publish },
-  ];
-  const count = steps.filter((s) => s.done).length;
-  const total = steps.filter((s) => s.done || !s.optional).length;
-  function run(action: () => void) {
-    afterClose.current = action;
-    setOpen(false);
-  }
-  return (
-    <>
-      <button
-        type="button"
-        className="guide-trigger"
-        ref={trigger}
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-        disabled={disabled}
-      >
-        <ListChecks size={17} />
-        <span>제작 안내</span>
-        <b>
-          {count}/{total}
-        </b>
-      </button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent
-          className="studio-guide"
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            const next = afterClose.current;
-            afterClose.current = undefined;
-            if (next) next();
-            else trigger.current?.focus({ preventScroll: true });
-          }}
-        >
-          <DialogTitle>내 홈페이지 만들기</DialogTitle>
-          <DialogDescription>
-            원하는 항목부터 시작하세요. 공개 전까지 수정한 내용은 나에게만 보여요.
-          </DialogDescription>
-          <div className="guide-count">
-            <span>제작 안내</span> {count} / {total}
-          </div>
-          <progress max={total} value={count} aria-label="제작 진행 상황" />
-          <ol>
-            {steps.map(({ title, start, done, optional }, i) => (
-              <li key={title}>
-                <button type="button" onClick={() => run(start)}>
-                  <span data-done={done}>
-                    {done ? (
-                      <>
-                        <Check size={15} />
-                        <span className="sr-only">완료</span>
-                      </>
-                    ) : optional ? (
-                      "–"
-                    ) : (
-                      Math.min(i + 1, total)
-                    )}
-                  </span>
-                  {title}
-                  {optional && <small>선택</small>}
-                  <ChevronRight size={17} />
-                </button>
-              </li>
-            ))}
-          </ol>
-          <SampleReview
-            content={c}
-            items={samples}
-            ownerId={site.ownerId}
-            edit={(part, path) => run(() => edit(part, path))}
-          />
-          <div className="guide-actions">
-            <button onClick={() => run(photos)}>
-              <ImagePlus />
-              사진 자동 배치
-            </button>
-            <button onClick={() => run(polish)}>
-              <Sparkles />
-              디자인 다듬기
-            </button>
-            <button onClick={() => run(map)}>
-              <PanelsTopLeft />
-              전체 구성 보기
-            </button>
-            <button onClick={() => run(hasLive ? compare : preview)}>
-              <Columns2 />
-              {hasLive ? "공개본과 비교" : "미리보기"}
-            </button>
-            <button onClick={() => run(versions)}>
-              <History />
-              이전 버전
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </>
   );
 }

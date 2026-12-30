@@ -13,7 +13,7 @@ import {
 import type { CanvasObject, SiteContent, SiteImage } from "@/lib/schema";
 import type { SitePart } from "@/lib/page-model";
 import type { ChangeSite } from "@/components/site-builder";
-import { objectPosition, type EditLayer } from "@/components/canvas-layer";
+import type { EditLayer } from "@/components/canvas-layer";
 import { FreeFrame } from "@/components/free-frame";
 import { ObjectTools } from "@/components/object-tools";
 
@@ -38,7 +38,6 @@ type Options = {
   change: ChangeSite;
   notify: (message: string) => void;
   onSelect: (item: CanvasObject, inspect: boolean) => void;
-  enableFree: (item: CanvasObject) => void;
   pasteImage: (file: File, place: (image: SiteImage) => void) => void;
   onClear: () => void;
   onCrop: (item: PhotoObject, ratio: number) => void;
@@ -53,7 +52,6 @@ export function useFreeObjects({
   change,
   notify,
   onSelect,
-  enableFree,
   pasteImage,
   onClear,
   onCrop,
@@ -103,7 +101,6 @@ export function useFreeObjects({
   }
   function inspect(item: CanvasObject) {
     if (locked) return;
-    if (!enabled) enableFree(item);
     choose(item, false, true);
     reveal(item);
   }
@@ -191,34 +188,6 @@ export function useFreeObjects({
     choose(next);
     notify("선택한 사진만 교체했어요.");
   }
-  const guidedLayer: EditLayer = (item, face) => (
-    <div
-      role="button"
-      key={item.id}
-      className="layer-box open-placement"
-      data-object={item.id}
-      tabIndex={locked ? -1 : 0}
-      aria-label={
-        (item.type === "image" ? "사진 " + item.alt : "글상자 " + item.text.slice(0, 25)) +
-        " 자유편집으로 열기"
-      }
-      title="자유편집으로 열기"
-      style={objectPosition(item)}
-      onClick={(e) => {
-        e.stopPropagation();
-        inspect(item);
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          e.stopPropagation();
-          inspect(item);
-        }
-      }}
-    >
-      {item.type === "text" && !item.text ? <span className="layer-placeholder">글을 입력하세요</span> : face}
-    </div>
-  );
   const layer: EditLayer = (item, face) => (
     <FreeFrame
       key={item.id}
@@ -226,7 +195,7 @@ export function useFreeObjects({
       selected={active?.id === item.id}
       typing={!!selection?.typing}
       disabled={locked}
-      choose={(type) => choose(item, type)}
+      choose={(type, inspect) => choose(item, type, inspect)}
       clear={clear}
       update={update}
       duplicate={() => duplicate(item)}
@@ -260,7 +229,6 @@ export function useFreeObjects({
     onPaste,
     inspect,
     parts,
-    guidedLayer,
     active,
     typing: !!active && !!selection?.typing,
     layer,

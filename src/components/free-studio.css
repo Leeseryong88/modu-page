@@ -43,9 +43,6 @@
     align-items: center;
     overflow: visible;
   }
-  .studio.new-workspace[data-free] .sidebar-open .sidebar-tabs:has(.canvas-layout) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
   .studio.new-workspace[data-free] .sidebar-open .sidebar-tabs button {
     min-height: 52px;
     border: 0;
@@ -106,9 +103,6 @@
   }
   .studio[data-free] .work-bar .work-size {
     gap: 0;
-  }
-  .studio[data-free] .work-bar .guide-trigger span {
-    display: none;
   }
   .studio[data-free] .work-bar {
     gap: 5px;
@@ -557,9 +551,6 @@
   .studio[data-free] .editor-sidebar .sidebar-tabs {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .studio[data-free] .editor-sidebar .sidebar-tabs:has(.canvas-layout) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
   .studio[data-free] .editor-sidebar .sidebar-tabs button {
     min-width: 0;
     min-height: 48px;
@@ -653,15 +644,6 @@
     padding-block: 9px;
     min-height: 38px;
   }
-}
-
-.studio[data-guided] .open-placement {
-  pointer-events: auto;
-  cursor: pointer;
-}
-.studio[data-guided] .open-placement:is(:hover, :focus-visible) {
-  outline: 3px solid var(--ui-orange);
-  outline-offset: -3px;
 }
 .insert-ribbon button.pick-objects b {
   color: #9a3812;
@@ -829,9 +811,9 @@
   }
   .studio.new-workspace[data-free] .assembly-main .editor-workspace-page {
     grid-area: canvas;
-    padding: 0 8px 6px;
+    padding: 0 8px 3px;
   }
-  .studio.new-workspace[data-free]:is([data-writing], [data-tray]) .assembly-main .editor-workspace-page {
+  .studio.new-workspace[data-free][data-writing] .assembly-main .editor-workspace-page {
     grid-column: 1 / -1;
   }
   .studio[data-free] .assembly-header {
@@ -839,8 +821,8 @@
     min-height: 46px;
   }
   .studio[data-free] .assembly-main .work-bar {
-    min-height: 46px;
-    padding: 2px 0;
+    min-height: 44px;
+    padding: 0;
     gap: 4px;
   }
   .studio[data-free] .work-size,
@@ -852,15 +834,9 @@
     font-size: 12px;
     padding-inline: 8px;
   }
-  .studio[data-free] .work-bar .guide-trigger {
-    padding-inline: 6px;
-  }
-  .studio[data-free] .work-bar .guide-trigger span {
-    position: absolute;
-    clip-path: inset(50%);
-  }
   .studio[data-free] .assembly-main .insert-ribbon {
-    margin-bottom: 4px;
+    padding-block: 0;
+    margin-bottom: 3px;
   }
   .studio[data-free] .work-canvas:is(.tablet, .desktop) > .business-site {
     width: 100%;

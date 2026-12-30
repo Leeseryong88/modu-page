@@ -38,10 +38,13 @@ export function Reviews({rows,spotlight,editing}:{
   </div>;
 }
 
-export function Questions({rows,inline}:{rows:NonNullable<SiteContent["faq"]>;inline?:LiveEditing["inline"]}) {
+export function Questions({rows,inline,editing}:{editing?:boolean;rows:NonNullable<SiteContent["faq"]>;inline?:LiveEditing["inline"]}) {
   return <div className="fo-questions">{rows.map((row,i)=>
-    <details key={i}>
-      <summary data-path={`faq.${i}.question`}>{row.question || "질문을 입력하세요."}<Plus aria-hidden size={21}/></summary>
-      <p data-path={`faq.${i}.answer`}>{inline?.path === `faq.${i}.answer` ? inline.editor : row.answer || "답변을 입력하세요."}</p>
+    <details key={i} open={editing ? true : undefined}>
+      <summary data-path={editing ? undefined : `faq.${i}.question`}>
+        {editing ? <span data-path={`faq.${i}.question`}>{inline?.path===`faq.${i}.question`?inline.editor:row.question || "질문을 입력하세요."}</span> : row.question}
+        <Plus aria-hidden size={21}/>
+      </summary>
+      <p data-path={`faq.${i}.answer`}>{inline?.path === `faq.${i}.answer` ? inline.editor : row.answer || (editing && "답변을 입력하세요.")}</p>
     </details>)}</div>;
 }

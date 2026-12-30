@@ -3,6 +3,7 @@ import { copyObject, MAX_OBJECTS } from "./canvas-objects";
 import type { GuideState } from "./editor-guide";
 import {
   illustrationFor,
+  editorSections,
   isBlock,
   kindFor,
   labelFor,
@@ -86,7 +87,7 @@ export function insertSection(
   const order = sectionOrder(c);
   order.splice(after === "hero" ? 0 : order.indexOf(after) + 1, 0, id);
   const label = copy ? labelFor(c, copy) : labels[kind];
-  const used = new Set(sectionOrder(c).map((part) => labelFor(c, part)));
+  const used = new Set(editorSections(c).map((part) => labelFor(c, part)));
   let suffix = copy ? " 복사" : "";
   let name = label.slice(0, 12 - suffix.length) + suffix;
   for (let n = 2; used.has(name); n++) {

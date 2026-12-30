@@ -11,17 +11,12 @@ async function verify(size) {
   const ctx = await contextAt(size),
     p = await ctx.newPage(),
     user = identity();
-  const mobile = width <= 900,
-    compact = width < 1024;
+  const mobile = width <= 900;
   const canvas = p.locator(".work-canvas");
   const ribbon = p.locator(".insert-ribbon");
   const tool = (name) => ribbon.getByRole("button", { name, exact: true });
   const props = p.locator(".object-tools");
   const frame = canvas.locator(".free-frame[data-active=true]");
-  const mode = async () => {
-    if (compact) await p.locator(".gs-jump").click();
-    await p.locator(".mode-slider .gs-toggle").click();
-  };
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.name));
   const copy = "보이지 않던 제목";
@@ -29,8 +24,7 @@ async function verify(size) {
   try {
     const site = await begin(p, { kind: "example", slug: "cafe" }, user);
     const uid = site.ownerId;
-    await go(p, "hero");
-    await mode();
+    await go(p, "hero", false);
     await tool("글상자").click();
     const input = frame.locator("textarea");
     await input.fill(copy);
@@ -76,13 +70,17 @@ async function verify(size) {
     const moved = await saved(p, uid, "about");
     assert.deepEqual(moved.draft.objects, [after[1], { ...reordered[1], part: "about" }]);
     await tool("완료").click();
-    await mode();
     await step(p, "about");
-    stage = "click layer while editing sequentially";
-    const overlay = canvas.locator("[data-part=about] .open-placement");
+    stage = "edit only the moved object from its new slide";
+    const overlay = canvas.locator("[data-part=about] .free-frame");
+    assert.equal(await canvas.locator(".free-frame").count(), 1);
     await overlay.scrollIntoViewIfNeeded();
     if (mobile) await overlay.tap();
     else await overlay.click();
+    const inline = overlay.locator("textarea");
+    assert.equal(await inline.inputValue(), "다시 고친 제목");
+    await inline.press("Control+Enter");
+    await tool("글자 서식").click();
     await props.waitFor();
     assert.equal(await frame.getAttribute("data-object"), first.id);
     const body = props.getByLabel("글상자 문구");
@@ -120,13 +118,13 @@ async function verify(size) {
           { text, file },
         );
       await paste(null, null);
-      assert.equal(await canvas.locator(".free-frame").count(), 2);
+      assert.equal(await canvas.locator(".free-frame").count(), 1);
       await paste("오늘은 여섯 시에 문을 닫습니다", null);
-      await canvas.locator(".free-frame").nth(2).waitFor();
+      await canvas.locator(".free-frame").nth(1).waitFor();
       assert.equal((await saved(p, uid)).draft.objects[2].text, "오늘은 여섯 시에 문을 닫습니다");
       await tool("완료").click();
       await paste(null, (await readFile(photos[3])).toString("base64"));
-      await canvas.locator(".free-frame").nth(3).waitFor();
+      await canvas.locator(".free-frame").nth(2).waitFor();
       const picture = (await saved(p, uid)).draft.objects[3];
       assert.equal(picture.type, "image");
       stage = "copy a picture across sections";
@@ -136,7 +134,7 @@ async function verify(size) {
       await canvas.locator('[data-part="' + destination + '"].fo-selected').waitFor();
       await canvas.focus();
       await p.keyboard.press("Control+v");
-      await canvas.locator(".free-frame").nth(4).waitFor();
+      await canvas.locator(".free-frame").nth(1).waitFor();
       const copied = (await saved(p, uid)).draft.objects;
       assert.notEqual(copied[4].id, picture.id);
       assert.deepEqual(copied[3], picture);
@@ -151,7 +149,10 @@ async function verify(size) {
     await ribbon.waitFor();
     const restored = await saved(p, uid);
     assert.deepEqual(restored.draft, current.draft);
-    assert.equal(await canvas.locator(".free-frame").count(), restored.draft.objects.length);
+    assert.equal(
+      await canvas.locator(".free-frame").count(),
+      restored.draft.objects.filter((item) => item.part === restored.guide.current).length,
+    );
     await assertLayout(p, "object picker reload");
     assert.deepEqual(errors, []);
     console.log("PASS layers", width, mobile ? "touch" : "clipboard");

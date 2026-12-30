@@ -2,7 +2,7 @@
 // measurements use the same draft as its name, menu and step change.
 import assert from "node:assert/strict";
 import { begin, catalog, cleanup, closeQA, contextAt, identity } from "./editor-fixtures.mjs";
-import { capture, field, go, saved } from "./editor-actions.mjs";
+import { capture, field, go, saved, openMap, closeMap } from "./editor-actions.mjs";
 import { layoutIssues } from "./editor-layout.mjs";
 
 const widths = [
@@ -21,7 +21,8 @@ p.on("pageerror", (e) => errors.push(e.name));
 try {
   const model = await begin(p, { kind: "example", slug: "diver" }, user);
   for (const stage of catalog.editorSteps(model.draft)) {
-    if (stage !== "overview") await go(p, stage);
+    if (stage === "overview") continue;
+    await go(p, stage);
     if (stage === "menu") {
       await field(p, "name", "해녀와 함께하는 제주 프리다이빙 교육센터");
       await field(p, "menu.services", "처음 시작하는 강습");
@@ -38,17 +39,20 @@ try {
           ),
       );
       const issues = await p.evaluate(layoutIssues);
-      if (stage === "overview" || stage === "review") {
-        const hitTargets = await p.locator(".go-frame:not(.go-map) .go-board").evaluate((board) => {
-          const menu = board.querySelector('[data-region="menu"]');
-          const cover = board.querySelector('[data-region="hero"]');
-          const a = menu.getBoundingClientRect();
-          const b = cover.getBoundingClientRect();
-          const topHit = (box) =>
-            document.elementFromPoint(box.left + 8, box.top + 8)?.closest("[data-region]");
-          return a.height >= 39.9 && a.bottom <= b.top + 0.1 && topHit(a) === menu && topHit(b) === cover;
+      if (stage === "hero") {
+        const map = await openMap(p);
+        issues.push(...(await p.evaluate(layoutIssues)));
+        const hitTargets = await map.evaluate((board) => {
+          const menu = board.querySelector('[data-step="menu"]');
+          const cover = board.querySelector('[data-step="hero"]');
+          const a = menu.getBoundingClientRect(),
+            b = cover.getBoundingClientRect();
+          const hit = (box) =>
+            document.elementFromPoint(box.left + 8, box.top + box.height / 2)?.closest("[data-step]");
+          return a.height >= 39.9 && a.bottom <= b.top + 0.1 && hit(a) === menu && hit(b) === cover;
         });
         if (!hitTargets) issues.push("menu or cover hit test");
+        await closeMap(p);
       }
       count++;
       if (issues.length) {

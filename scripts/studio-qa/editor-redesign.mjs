@@ -17,7 +17,7 @@ import {
   base,
 } from "./editor-fixtures.mjs";
 import {
-  advance,
+  openMap,
   assertLayout,
   capture,
   changeStructure,
@@ -61,6 +61,8 @@ function compareDraft(actual, expected, stage) {
   const differences = [...new Set([...Object.keys(actual), ...Object.keys(expected)])].filter(
     (key) => !isDeepStrictEqual(actual[key], expected[key]),
   );
+  if (differences.includes("navigation"))
+    assert.deepEqual(actual.navigation, expected.navigation, stage + " changed navigation");
   assert.deepEqual(differences, [], stage + " changed " + differences.join(", "));
 }
 
@@ -80,13 +82,9 @@ async function create(index, choice, viewport, user, result, progress) {
   });
   try {
     const original = await begin(p, choice, user, progress);
-    // Request dispatched to the first interactive overview. Not a production
-    // benchmark or a measure of decoding every off-screen image.
+    // From template request to the first editable object in this demo environment.
     assert.ok(startRequest);
-    await p.locator('.go-frame:not(.go-map) [data-region="hero"]').click({
-      trial: true,
-      position: { x: 8, y: 8 },
-    });
+    await p.locator('.work-canvas [data-part="hero"] h1').click({ trial: true });
     result.openMs = Math.round(performance.now() - startRequest);
     const { ownerId, draft } = original;
     progress("source");
@@ -94,18 +92,21 @@ async function create(index, choice, viewport, user, result, progress) {
     const order = catalog.editorSteps(draft);
     const sections = order.slice(3, -1);
     assert.equal(sections.at(-1), "contact");
-    const regions = await p
-      .locator(".go-frame:not(.go-map) [data-region]")
+    await step(p, "hero");
+    const map = await openMap(p);
+    const regions = await map
+      .locator(".strip-zone")
       .evaluateAll((nodes) => nodes.map((el) => el.dataset.region));
     assert.deepEqual(regions, order.slice(1, -1));
-    await step(p, "overview");
-    const widths = await p
-      .locator(".go-sheet")
-      .evaluateAll((sheets) => sheets.map((sheet) => sheet.offsetWidth));
-    assert.deepEqual(widths, [viewport[0], viewport[0]], "overview and map match the visitor width");
-    await p.locator('.go-zoom [aria-label="확대"]').click();
-    await p.locator('.go-zoom [aria-label="축소"]').click();
-    await advance(p, "menu");
+    assert.deepEqual(
+      await map
+        .locator("g[data-link] path")
+        .evaluateAll((nodes) => nodes.map((n) => n.parentNode.dataset.link)),
+      regions,
+    );
+    assert.equal(await map.locator(".go-sheet").evaluate((el) => el.offsetWidth), viewport[0]);
+    await map.locator('[data-step="menu"]').click();
+    await step(p, "menu");
 
     progress("name");
     const name =
@@ -124,14 +125,14 @@ async function create(index, choice, viewport, user, result, progress) {
     assert.equal(structured.draft.navigation.names[first], menuName);
     assert.deepEqual(catalog.editorSteps(structured.draft), order);
     expected.navigation = structured.draft.navigation;
-    const addition=structured.draft.blocks.at(-1);
-    assert.equal(addition.kind,"about");
-    assert.equal(addition.data.about,"작성 중인 임시 안내 "+index);
-    assert.deepEqual(expected.navigation.pendingRemoval,[addition.id]);
+    const addition = structured.draft.blocks.at(-1);
+    assert.equal(addition.kind, "about");
+    assert.equal(addition.data.about, "작성 중인 임시 안내 " + index);
+    assert.deepEqual(expected.navigation.pendingRemoval, [addition.id]);
     assert.ok(expected.navigation.hidden.includes(addition.id));
-    expected.blocks=[...(expected.blocks??[]),addition];
+    expected.blocks = [...(expected.blocks ?? []), addition];
     compareDraft(structured.draft, expected, "menu");
-    await advance(p, "hero");
+    await go(p, "hero");
 
     progress("hero");
     const purpose = p.locator(".sidebar-body [data-field=industry]");
@@ -169,7 +170,7 @@ async function create(index, choice, viewport, user, result, progress) {
     await field(p, "subtitle", "오늘부터 함께하는 이야기");
     expected.subtitle = "오늘부터 함께하는 이야기";
     const hero = p.locator('.sidebar-body [data-placement="hero"]');
-    const picture = p.locator(".work-canvas .gs-picture");
+    const picture = p.locator(".work-canvas .slide-change-photo,.work-canvas .fo-add-hero").first();
     progress("photo");
     const photo1 = await upload(p, picture, index);
     const photo2 = await upload(p, hero, index + 3);
@@ -178,11 +179,11 @@ async function create(index, choice, viewport, user, result, progress) {
     if (expected.textCover) expected.textCover = false;
     const cover = await saved(p, ownerId, "hero");
     compareDraft(cover.draft, expected, "hero photo");
-    await advance(p, sections[0]);
-    await advance(p, "hero", "prev");
+    await go(p, sections[0]);
+    await go(p, "hero");
     await field(p, "tagline", tagline + "!");
     expected.tagline = tagline + "!";
-    await advance(p, sections[0]);
+    await go(p, sections[0]);
     result.uploads = 2;
 
     for (const [i, id] of sections.entries()) {
@@ -223,7 +224,7 @@ async function create(index, choice, viewport, user, result, progress) {
         result.uploads++;
       }
       await assertLayout(p, id + " edited");
-      await advance(p, sections[i + 1] || "review");
+      await go(p, sections[i + 1] || "review");
     }
     progress("review");
     result.sections = sections;
@@ -243,7 +244,9 @@ async function create(index, choice, viewport, user, result, progress) {
     const before = await saved(p, ownerId, "review");
     compareDraft(before.draft, expected, "section edits");
     assert.equal(before.published, null);
-    assert.deepEqual(before.guide.done, order.slice(0, -1));
+    assert.equal(before.guide.mode, "free");
+    assert.equal(before.guide.current, "review");
+    assert.deepEqual(before.guide.done, []);
     progress("preview");
     await view(p, name);
     await step(p, "review");

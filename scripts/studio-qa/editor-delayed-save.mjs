@@ -2,7 +2,7 @@
 // deletion is always possible. Committing it must wait for the server.
 import assert from "node:assert/strict";
 import { begin, cleanup, closeQA, contextAt, identity, sizes } from "./editor-fixtures.mjs";
-import { capture, go, saved } from "./editor-actions.mjs";
+import { manage, capture, go, saved } from "./editor-actions.mjs";
 
 async function check(size) {
   const ctx = await contextAt(size),
@@ -18,7 +18,7 @@ async function check(size) {
   try {
     const site = await begin(p, { kind: "industry", title: "사진작가", specialty: "" }, user);
     await go(p, "about");
-    await p.getByRole("button", { name: "해당 영역 삭제하기", exact: true }).click();
+    await manage(p, "해당 영역 삭제하기");
     const initial = await saved(p, site.ownerId);
     assert.deepEqual(initial.draft.navigation.pendingRemoval, ["about"]);
     await p.route("**/api/site", async (route) => {

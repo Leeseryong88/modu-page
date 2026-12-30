@@ -3,59 +3,55 @@ import { positionKey } from "@/lib/editor-recovery";
 import { newSlugError } from "@/lib/domains";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { StudioGuide } from "./studio-guide";
+import {
+  freePosition,
+  insertSlide,
+  nextItem,
+  slideTools,
+  moveSlide,
+  onePage,
+  renameSlide,
+  toggleMenuLabel,
+  type Slide,
+  type SlideLabel,
+} from "@/lib/editor-slides";
+import { StudioSettings, SlideActions } from "./slide-actions";
 import { StudioMap, MapDrawer } from "./studio-map";
 import { ObjectPicker } from "./object-picker";
 import { RemovalSummary } from "./section-removal";
-import { GuideMenu } from "./guide-menu";
-import { GuideOverview } from "./guide-overview";
-import {
-  GuideFooter,
-  GuideIntro,
-  GuideReview,
-  GuideSectionActions,
-  StepHeading,
-  stepTip,
-  useFieldBadges,
-} from "./guide-panels";
+import { SiteIdentity } from "./slide-identity";
+import { FinalReview, ReviewActions, useFieldBadges } from "./guide-panels";
 import {
   editorSteps,
-  guideFor,
   guideSchema,
   missingDestinations,
   newGuide,
   retainEmptySections,
   stepPart,
   stepTitle,
-  visitStep,
-  type EditorStep,
   type GuideState,
 } from "@/lib/editor-guide";
 import { useFreeObjects } from "@/hooks/use-free-objects";
 import { usePublishPlan } from "@/hooks/use-publish-plan";
 import { rememberReview, hasCheckoutReview } from "@/lib/checkout-review";
 import { CONTENT_POLICY } from "@/lib/content-policy";
-import {
-  confirmExamples,
-  reviewKind,
-  pendingExamples,
-  remainingExamples,
-  usesGuideReview,
-} from "@/lib/sample-review";
+import { confirmExamples, reviewKind, pendingExamples, remainingExamples } from "@/lib/sample-review";
 import type { ReviewRequest } from "./studio-review";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Type,
-  ImagePlus,
   Plus,
+  ImagePlus,
   SlidersHorizontal,
   Copy,
   Trash2,
   Undo2,
   Redo2,
   Eye,
-  Camera,
+  Settings2,
+  LayoutTemplate,
+  ChevronDown,
   Monitor,
   Pencil,
   Tablet,
@@ -64,7 +60,6 @@ import {
   Clock3,
   CloudOff,
   LoaderCircle,
-  Share2,
   ArrowLeft,
   ArrowRight,
 } from "lucide-react";
@@ -72,14 +67,12 @@ import { useDraftSave, downloadDraft } from "@/hooks/use-draft-save";
 import {
   defaultCoverAction,
   appendPhotos,
-  applyStudioDesign,
   kindFor,
-  isBlock,
   partFor,
   sectionView,
   type SitePart,
   type SectionId,
-  type Repeatable,
+  type PageSection,
 } from "@/lib/site-structure";
 
 import { suggestedAddress } from "@/lib/personalize";
@@ -98,7 +91,6 @@ import {
 import { DEFAULT_LAYOUT } from "@/lib/section-layouts";
 import {
   galleryTarget,
-  insertSection,
   moveSection,
   markForRemoval,
   finishSections,
@@ -123,20 +115,21 @@ import { IMAGE_DRAG_TYPE, defaultCrop, placeImage, type ImageTarget } from "@/li
 import { mediaUrl } from "@/lib/media";
 import { SharingPreview } from "./sharing";
 import { CARD_RATIO } from "@/lib/sharing";
-import { CanvasTools, AddSectionDialog, type Design, type ChangeSite } from "./site-builder";
+import { AddSectionDialog, type Design, type ChangeSite } from "./site-builder";
 import { PublishDialog } from "./publish-dialog";
 import { DraftFiles } from "./draft-files";
 import { PublicationResult } from "./publication-result";
 
 import "./studio.css";
 import { useCanvasWriting } from "./canvas-writing";
-import { LayoutTray } from "./layout-tray";
+import { SlideComparison, type CompareRequest } from "./slide-comparison";
 import "./canvas-editor.css";
 import "./guided-editor.css";
 import "./studio-map.css";
 import "./free-studio.css";
+import "./slide-studio.css";
+import "./slide-comparison.css";
 const StudioReview = dynamic(() => import("./studio-review").then((mod) => mod.StudioReview));
-const PageMap = dynamic(() => import("./page-map").then((mod) => mod.PageMap));
 const VersionDialog = dynamic(() => import("./version-dialog").then((mod) => mod.VersionDialog));
 const previewWidths = { mobile: 390, tablet: 768, desktop: 1280 };
 function deviceFor(width: number): keyof typeof previewWidths {
@@ -145,7 +138,7 @@ function deviceFor(width: number): keyof typeof previewWidths {
 }
 
 function withLayout(content: SiteContent): SiteContent {
-  return { ...content, layout: { ...DEFAULT_LAYOUT, ...content.layout } };
+  return onePage({ ...content, layout: { ...DEFAULT_LAYOUT, ...content.layout } });
 }
 function inputIssues(content: SiteContent) {
   const result = contentSchema.safeParse(content);
@@ -230,15 +223,10 @@ function EditorWorkspace({
   // Use the visitor's natural layout for the current screen. Simulate a
   // different device only when requested, without stretching phone content.
   const renderWidth = device === deviceFor(viewport) ? viewport : previewWidths[device];
-  // Comparing a design temporarily shows the free editor. Keep the saved
-  // mode and step until the owner applies it or navigates to another step.
-  const [comparisonGuide] = useState<GuideState | undefined>(() =>
-    initialDesign && initial.guide ? { ...initial.guide, mode: "free" } : undefined,
-  );
+  // A legacy position is read without rewriting the original site on open.
   const [progress, setProgress] = useState<GuideState | undefined>(() => {
-    if (comparisonGuide) return comparisonGuide;
-    if (usesGuideReview(initial) && new URLSearchParams(window.location.search).get("step") === "5")
-      return { ...(initial.guide ?? newGuide()), mode: "guided", current: "review" };
+    if (new URLSearchParams(window.location.search).get("step") === "5")
+      return { ...(initial.guide ?? newGuide()), mode: "free", current: "review" };
     if (started || !initial.guide) return initial.guide;
     try {
       const cached = JSON.parse(localStorage.getItem(positionKey(initial.ownerId)) ?? "null");
@@ -250,10 +238,15 @@ function EditorWorkspace({
     }
     return initial.guide;
   });
-  const guide = useMemo(() => progress && guideFor(content, progress), [content, progress]);
-  const guided = guide?.mode === "guided";
-  const step = guide?.current ?? "overview";
-  const [menuFocus, setMenuFocus] = useState<{ id: SectionId | "name" }>();
+  const guide = useMemo(() => freePosition(content, progress), [content, progress]);
+  const step = guide.current;
+  const [settings, showSettings] = useState(false);
+  const [galleryInsert, setGalleryInsert] = useState(false);
+  const [rename, setRename] = useState<SlideLabel>();
+  const [comparison, compare] = useState<CompareRequest | undefined>(
+    initialDesign ? { kind: "design", suggestion: initialDesign } : undefined,
+  );
+  const [reviewIndex, setReviewIndex] = useState(0);
   const [folded, fold] = useState(false);
   const [preview, setPreview] = useState(false);
   // On a phone the device picker is only available inside full preview.
@@ -272,9 +265,6 @@ function EditorWorkspace({
     return () => window.removeEventListener("resize", onChange);
   }, [preview]);
   const [confirmRemoval, setConfirmRemoval] = useState(false);
-  const [publishOpen, setPublishOpen] = useState(
-    () => !usesGuideReview(initial) && new URLSearchParams(window.location.search).get("step") === "5",
-  );
   const [checkoutContent] = useState(() => (hasCheckoutReview(initial) ? content : null));
   const reviewedOnReturn = checkoutContent === content;
   const [accepted, setAccepted] = useState(false);
@@ -289,28 +279,18 @@ function EditorWorkspace({
       : "",
   );
   const [success, setSuccess] = useState<"published" | "updated" | null>(null);
-  const [sidebarTab, setSidebarTab] = useState<SidebarTab>(
-    initialDesign ? "templates" : guided ? "content" : "images",
-  );
-  const [reviewIndex, setReviewIndex] = useState(0);
-  const [selectedPart, selectPart] = useState<SitePart>(() => (initialDesign ? "hero" : stepPart(step)));
-  function setCurrent(id: SitePart) {
-    selectPart(id);
-    if (!preview) setProgress((old) => old && visitStep(old, id));
+  const [sidebarTab, setSidebarTab] = useState<SidebarTab>("content");
+  const [sidebarOpen, setSidebarOpen] = useState(viewport > 900);
+  function setCurrent(id: Slide) {
+    setProgress((old) => ({ ...(old ?? newGuide()), mode: "free", current: id }));
   }
-  const current = guided
-    ? stepPart(step)
-    : (isBlock(selectedPart) && !content.blocks?.some((b) => b.id === selectedPart)) ||
-        (selectedPart !== "hero" && content.navigation?.hidden.includes(selectedPart))
-      ? "hero"
-      : selectedPart;
-  const [sidebarOpen, setSidebarOpen] = useState(!!initialDesign || (!guided && viewport > 900));
+  const current = stepPart(step);
+  const available = slideTools(content, current);
+  const item = nextItem(content, current);
   const [picking, setPicking] = useState<{ target: ImageTarget; label: string } | null>(null);
-  const [layoutPart, showLayout] = useState<SitePart>();
-  const [candidate, compare] = useState<Design | undefined>(initialDesign);
+
   const [after, setAfter] = useState<SitePart>();
   const [review, setReview] = useState<ReviewRequest>();
-  const [showMap, setShowMap] = useState(false);
   const [versionsOpen, showVersions] = useState(false);
   const [arranging, setArranging] = useState(false);
   const [solo, setSolo] = useState<string>();
@@ -324,8 +304,9 @@ function EditorWorkspace({
   const returnFocus = useRef<HTMLElement | null>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
-  const draftGuide = comparisonGuide && progress === comparisonGuide ? initial.guide : guide;
-  const draft = useDraftSave(initial, content, slug, !!uploads || publishOpen, started, draftGuide);
+  const draftGuide =
+    progress === initial.guide && progress?.mode !== "free" ? progress : progress ? guide : undefined;
+  const draft = useDraftSave(initial, content, slug, !!uploads, started, draftGuide);
   const { site, dirty, saving, failure, offline } = draft;
   const busy = draft.mode === "publishing" || draft.mode === "finishing";
   const hasRemovals = !!content.navigation?.pendingRemoval?.length;
@@ -343,15 +324,14 @@ function EditorWorkspace({
   const [knownExamples, setKnownExamples] = useState<string[]>(() => [
     ...new Set([...(initial.exampleOrigin?.images ?? []), ...(previous?.exampleOrigin?.images ?? [])]),
   ]);
-  const checkingSamples = usesGuideReview(site, content) || !!guide;
   const samples = useMemo(
-    () => remainingExamples(content, { ...site, guide: guide ?? site.guide }, knownExamples),
+    () => remainingExamples(content, { ...site, guide }, knownExamples),
     [content, site, guide, knownExamples],
   );
   const badge = useFieldBadges(site.exampleOrigin, samples, guide);
-  const unconfirmed = checkingSamples ? pendingExamples(samples, guide?.kept) : [];
+  const unconfirmed = pendingExamples(samples, guide.kept);
   const hasLive = !!(site.status === "published" && site.published);
-  const plan = usePublishPlan(site.ownerId, hasLive, publishOpen || (guided && step === "review"));
+  const plan = usePublishPlan(site.ownerId, hasLive, step === "review");
   const liveChanges = useMemo(
     () => !!(site.status === "published" && site.published && unpublishedChanges(content, site.published)),
     [content, site],
@@ -370,7 +350,7 @@ function EditorWorkspace({
     setIssues([]);
   }
   function setContent(update: Parameters<ChangeSite>[0]) {
-    if (!guided || step !== "review") setAccepted(false);
+    setAccepted(false);
     const focused = document.activeElement;
     const key =
       focused instanceof HTMLTextAreaElement ||
@@ -381,10 +361,10 @@ function EditorWorkspace({
     const group = key && key === lastChange.current.key && time - lastChange.current.time < 900;
     lastChange.current = { key, time };
     setHistory((old) => {
-      const next = update(old.current);
+      const next = onePage(update(old.current));
       if (next === old.current) return old;
       return {
-        current: progress ? retainEmptySections(old.current, next) : next,
+        current: retainEmptySections(old.current, next),
         before: group ? old.before : [...old.before.slice(-59), old.current],
         after: [],
       };
@@ -392,11 +372,10 @@ function EditorWorkspace({
     changed();
   }
   const writing = useCanvasWriting(canvas, content, setContent, (part) => {
-    showLayout(undefined);
     objects.dismiss();
     setCurrent(part);
     setPicking(null);
-    setSidebarOpen(false);
+    if (viewport <= 900) setSidebarOpen(false);
     setSidebarTab("content");
     setArranging(false);
     requestFocus(undefined);
@@ -405,40 +384,38 @@ function EditorWorkspace({
   });
   function finishEditing() {
     objects.dismiss();
+    setGalleryInsert(false);
     writing.close();
-    showLayout(undefined);
   }
   function openPhoto(part: SitePart, target: ImageTarget) {
-    if (preview || candidate || sharing || locked) return;
+    if (preview || comparison || sharing || locked) return;
     finishEditing();
-    setCurrent(part);
+    if (target !== "logo" || step !== "menu") setCurrent(part);
     setSolo(undefined);
     setArranging(false);
     setSidebarTab("images");
     setSidebarOpen(true);
-    setPicking({ target, label: target === "hero" ? "대표 사진" : "사진" });
+    setPicking({ target, label: target === "hero" ? "대표 사진" : target === "logo" ? "로고" : "사진" });
     fold(false);
     setNotice("");
   }
-  function openLayout(part: SitePart) {
-    if (locked || candidate) return;
-    finishEditing();
-    setPicking(null);
-    setSolo(undefined);
-    setSidebarOpen(false);
-    setSidebarTab("content");
-    showLayout(part);
-    choose(part);
+  function addSlideItem() {
+    if (!item || locked) return;
+    if (item.field === "addPhotos") {
+      openTool("images");
+      setGalleryInsert(true);
+    } else if (item.append) {
+      const append = item.append;
+      setContent((c) => updateSection(c, current, append));
+      if (available.kind === "reviews") setReviewIndex(sectionView(content, current).reviews?.length ?? 0);
+      writing.startField(current, item.field);
+    } else edit(current, item.field, false);
   }
-  function layoutInView() {
-    const frame = canvas.current;
-    if (!frame) return;
-    const rect = frame.getBoundingClientRect();
-    const active = frame.querySelector<HTMLElement>(".fo-selected")?.getBoundingClientRect();
-    const visible = active && Math.min(rect.bottom, active.bottom) - Math.max(rect.top + 70, active.top);
-    const center = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height * 0.45);
-    const part = center?.closest<HTMLElement>("[data-part]")?.dataset.part as SitePart | undefined;
-    openLayout(visible && visible > rect.height * 0.33 ? current : (part ?? "hero"));
+  function showComparison(request: CompareRequest) {
+    if (locked) return;
+    finishEditing();
+    setRename(undefined);
+    compare(request);
   }
   function restore(back: boolean) {
     const previous = back ? history.before.at(-1) : history.after[0];
@@ -538,20 +515,8 @@ function EditorWorkspace({
     }
     const { target } = picking;
     putImage(current, target, image);
-    if (!guided && target !== "share") {
-      setSidebarTab("images");
-      setSidebarOpen(viewport > 900);
-      setNotice("사진을 교체했어요.");
-      return;
-    }
     setSidebarTab(target === "share" ? "sharing" : "content");
-    if (target !== "share")
-      requestAnimationFrame(() => {
-        const field = root.current?.querySelector<HTMLElement>(
-          '[data-placement="' + CSS.escape(target) + '"]',
-        );
-        if (field) focusInput(field);
-      });
+    setSidebarOpen(target === "share" || viewport > 900);
     setNotice("사진을 교체했어요.");
   }
   const locked = busy || uploads > 0 || cropTarget !== null;
@@ -560,30 +525,35 @@ function EditorWorkspace({
     part: current,
     canvas,
     locked,
-    enabled: !guided && !preview && !candidate && sidebarTab !== "sharing",
+    enabled:
+      !preview &&
+      !comparison &&
+      !arranging &&
+      (sidebarTab === "content" || sidebarTab === "images") &&
+      step !== "menu" &&
+      step !== "review",
     change: setContent,
     notify: setNotice,
-    enableFree: (item) => setProgress({ ...visitStep(guide ?? newGuide(), item.part), mode: "free" }),
     pasteImage: (file, place) => {
       openTool("images");
       requestAnimationFrame(() => fileDrop.current?.([file], place));
     },
     onSelect: (item, inspect) => {
       writing.close();
-      showLayout(undefined);
+
       compare(undefined);
       setPicking(null);
       setArranging(false);
       setSolo(undefined);
       requestFocus(undefined);
-      selectPart(item.part);
-      setProgress((old) => visitStep(old ?? { ...newGuide(), mode: "free" }, item.part));
+      setCurrent(item.part);
+      setGalleryInsert(false);
       setSidebarTab(item.type === "image" ? "images" : "content");
       setSidebarOpen(viewport > 900 || inspect);
       setNotice("");
     },
     onClear: () => {
-      setSidebarTab("images");
+      setSidebarTab("content");
       setSidebarOpen(viewport > 900);
     },
     onCrop: (item, ratio) => {
@@ -624,22 +594,10 @@ function EditorWorkspace({
   function choose(part: SitePart) {
     setCurrent(part);
     setReviewIndex(0);
-    moveCanvas(part);
-  }
-  function moveCanvas(part: SitePart) {
-    requestAnimationFrame(() => {
-      const frame = canvas.current;
-      if (!frame) return;
-      const target = frame.querySelector<HTMLElement>('[data-part="' + part + '"]');
-      if (part === "hero") frame.scrollTop = 0;
-      else target?.scrollIntoView({ block: "start", behavior: "instant" });
-      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-        target?.animate([{ opacity: 0.56 }, { opacity: 1 }], { duration: 260 });
-    });
   }
   useLayoutEffect(() => {
-    if (guided && !preview && step !== "overview" && step !== "review") moveCanvas(stepPart(step));
-  }, [step, guided, preview]);
+    if (!preview) canvas.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [step, preview]);
   function focusInput(input: HTMLElement) {
     let parent = input.closest("details");
     while (parent) {
@@ -659,7 +617,7 @@ function EditorWorkspace({
     setCurrent(path === "name" || path === "region" ? "hero" : part);
     setArranging(false);
     fold(false);
-    const mobile = !guided && single && window.matchMedia("(max-width:900px)").matches;
+    const mobile = single && window.matchMedia("(max-width:900px)").matches;
 
     if (path === "addAction") {
       const index = content.actions?.length ?? 0;
@@ -667,7 +625,7 @@ function EditorWorkspace({
       if (index < 2 && suggested) setContent((c) => ({ ...c, actions: [...(c.actions ?? []), suggested] }));
       path = "actions." + Math.min(index, 1) + ".label";
     }
-    if (path === "addHero") path = "hero";
+    if (path === "addHero") return openPhoto("hero", "hero");
     requestFocus(path ? { field: path } : undefined);
     setSolo(mobile ? path : undefined);
   }
@@ -677,14 +635,6 @@ function EditorWorkspace({
     if (!focusRequest) return;
     const { field } = focusRequest;
     const frame = requestAnimationFrame(() => {
-      if (field === "layout") {
-        const layout = root.current?.querySelector<HTMLDetailsElement>(".section-layout");
-        if (layout) {
-          layout.open = true;
-          focusInput(layout.querySelector("summary")!);
-        }
-        return;
-      }
       const input = root.current?.querySelector<HTMLElement>(
         '.content-panel [data-field="' + CSS.escape(field) + '"]',
       );
@@ -706,14 +656,12 @@ function EditorWorkspace({
       const id = path.split(".")[1];
       const object = content.objects?.find((item) => item.id === id);
       if (!object) return;
-      setPublishOpen(false);
       setPreview(false);
       objects.inspect(object);
       return;
     }
     if (part === "schedule") path = path?.replace(/\.url$/, "");
     setPreview(false);
-    setPublishOpen(false);
     if (path?.startsWith("sharing.")) {
       openSharing();
       return;
@@ -780,12 +728,11 @@ function EditorWorkspace({
 
   function focusField(path: string) {
     if (path === "slug") {
-      if (!(guided && step === "review")) setPublishOpen(true);
+      if (step !== "review") navigateMap("review");
       requestAnimationFrame(() => document.getElementById("field-slug")?.focus());
       return;
     }
     setPreview(false);
-    setPublishOpen(false);
     if (path.startsWith("sharing.")) {
       openSharing();
       return;
@@ -800,22 +747,13 @@ function EditorWorkspace({
   }
   function openSharing() {
     compare(undefined);
-    setPublishOpen(false);
     setPreview(false);
     setPicking(null);
     openTool("sharing");
   }
   function openPublish() {
-    if (checkingSamples || hasRemovals) {
-      goStep("review");
-      return;
-    }
-    finishEditing();
     rememberFocus();
-    setIssues([]);
-    setError("");
-    if (!slug && !site.slug) setSlug(suggestedAddress(content.name, crypto.randomUUID()));
-    setPublishOpen(true);
+    navigateMap("review");
   }
   async function publish(trial?: string, checkout?: "live" | "test") {
     const ready = finishSections(content);
@@ -848,7 +786,6 @@ function EditorWorkspace({
     const saved = await draft.save({ publish: true, trial });
     if (saved) {
       acceptRemovals(saved);
-      setPublishOpen(false);
       plan.retry();
       setSuccess(site.status === "published" ? "updated" : "published");
     }
@@ -860,7 +797,7 @@ function EditorWorkspace({
     lastChange.current.key = "";
     setHistory({ current: withLayout(saved.draft), before: [], after: [] });
     setProgress(saved.guide);
-    selectPart(stepPart(saved.guide?.current ?? "hero"));
+    setSidebarTab("content");
   }
   async function finishPrivate() {
     if (saving || locked) return;
@@ -872,18 +809,22 @@ function EditorWorkspace({
     }
     setNotice(hasLive ? "공개본은 그대로 두고 수정한 초안을 저장했어요." : "비공개 초안을 저장했어요.");
   }
-  function insert(kind: Repeatable, where: SitePart, copy?: SectionId) {
+  function insert(kind: PageSection, where: SitePart, copy?: SectionId) {
     try {
-      const next = insertSection(content, kind, where, copy);
+      const next = insertSlide(content, kind, where, copy);
       setContent(() => next.content);
       setAfter(undefined);
-      jump(next.id);
-      setNotice(copy ? "따로 편집할 수 있는 복사본을 만들었어요." : "새 영역에 내용을 넣어 주세요.");
+      navigateMap(next.id);
+      setNotice(copy ? "슬라이드를 복제했어요." : "슬라이드를 추가했어요.");
     } catch (e) {
       setError((e as Error).message);
     }
   }
   const sharing = !preview && (sidebarTab === "sharing" || picking?.target === "share");
+  const globalTool = sharing || arranging || sidebarTab === "files";
+  const reviewing = step === "review" && !preview && !globalTool;
+  const menuSlide = step === "menu" && !preview && !globalTool;
+  const focusSlide = !preview && !globalTool && !reviewing && !menuSlide;
   const allIssues = failure?.issues ?? issues;
   const problem = failure?.message || error || (offline ? "오프라인 · 연결되면 다시 저장해요." : "");
   const feedback = problem && (
@@ -943,61 +884,27 @@ function EditorWorkspace({
             : dirty
               ? "저장 대기"
               : "저장 완료";
-  function goStep(id: EditorStep, mark?: "done" | "later") {
+  function navigateMap(id: Slide) {
     if (locked) return;
     finishEditing();
     setPreview(false);
-    setPublishOpen(false);
     setPicking(null);
     setSidebarTab("content");
-    setSidebarOpen(false);
+    setSidebarOpen(viewport > 900);
     setArranging(false);
     setSolo(undefined);
     requestFocus(undefined);
     compare(undefined);
     setReviewIndex(0);
-    setMenuFocus(undefined);
+    setRename(undefined);
     setNotice("");
     fold(false);
     if (id === "review" && !slug && !site.slug) setSlug(suggestedAddress(content.name, crypto.randomUUID()));
-    selectPart(stepPart(id));
-    setProgress({ ...visitStep(guide ?? newGuide(), id, mark), mode: "guided" });
-    if (id !== "overview" && id !== "review") moveCanvas(stepPart(id));
+    setCurrent(id);
   }
   function openMenu(id: SectionId | "name") {
-    if (guided) goStep("menu");
-    else {
-      openTool("menu");
-      setCurrent("hero");
-      moveCanvas("hero");
-    }
-    setMenuFocus({ id });
-  }
-  function navigateMap(id: EditorStep) {
-    if (locked || candidate) return;
-    if (guided || id === "review") return goStep(id);
-    if (id === "menu") return openMenu("name");
-    if (id === "overview") return setShowMap(true);
     finishEditing();
-    setPicking(null);
-    setSolo(undefined);
-    setArranging(false);
-    setSidebarTab(sidebarTab === "images" ? "images" : "content");
-    setSidebarOpen(viewport > 900);
-    setNotice("");
-    choose(id);
-  }
-  function switchMode() {
-    if (!guided) return goStep(sidebarTab === "menu" ? "menu" : (guide?.current ?? "overview"));
-    finishEditing();
-    setProgress({ ...guide, mode: "free" });
-    setPicking(null);
-    setSidebarOpen(viewport > 900);
-    setSidebarTab("images");
-    setSolo(undefined);
-    setNotice("");
-    selectPart(current);
-    moveCanvas(current);
+    setRename(id === "name" ? "menu" : id);
   }
   function removePart(part: SitePart) {
     if (locked || part === "hero") return;
@@ -1005,21 +912,17 @@ function EditorWorkspace({
     const index = before.indexOf(part);
     if (index < 0) return;
     setContent((c) => markForRemoval(c, part));
-    if (guided && step === part) goStep(before[index + 1] ?? "review");
-    else if (!guided && current === part) {
+    if (step === part) {
       const next = before[index + 1];
-      const selected = next === "review" ? before[index - 1] : next;
-      choose(stepPart(selected));
-      setPicking(null);
+      navigateMap(stepPart(next === "review" ? before[index - 1] : next));
     }
-    setNotice("삭제 예정이에요. 최종 저장 전까지 전체 구성에서 복구할 수 있어요.");
+    setNotice("최종 저장 전까지 슬라이드 목록에서 복구할 수 있어요.");
   }
   function restorePart(part: SectionId) {
     if (locked) return;
     setAccepted(false);
     setContent((c) => restoreSection(c, part));
-    if (guided && step !== "menu" && step !== "review") goStep(part);
-    if (!guided && sidebarTab !== "structure" && sidebarTab !== "menu") navigateMap(part);
+    if (step !== "menu" && step !== "review") navigateMap(part);
     setNotice("원래 위치에 복구했어요.");
   }
   function clearContact() {
@@ -1033,26 +936,25 @@ function EditorWorkspace({
       return clean;
     });
   }
-  const shown = candidate ? applyStudioDesign(content, candidate) : content;
+
   function togglePreview() {
     finishEditing();
     if (preview && viewport < 1024) setDevice(deviceFor(viewport));
     setPreview(!preview);
     setArranging(false);
     setSolo(undefined);
-    setSidebarOpen(preview && !guided && viewport > 900);
+    if (preview) setSidebarOpen(viewport > 900);
     setPicking(null);
     setNotice("");
     if (sharing) setSidebarTab("content");
     if (!preview) requestAnimationFrame(() => canvas.current?.scrollTo({ top: 0 }));
   }
-  const overview = guided && !preview && !sharing && (step === "overview" || step === "review");
   // The canvas may be narrower than the device the owner selected. Scale
   // a true desktop/tablet layout instead of showing the same mobile layout.
   useLayoutEffect(() => {
     const frame = canvas.current;
-    if (!frame || overview || sharing || device === "mobile") return;
-    const width = preview || !guided || device === "tablet" ? renderWidth : 1024;
+    if (!frame || sharing || device === "mobile") return;
+    const width = renderWidth;
     const resize = () => {
       const fit = Math.min(1, frame.clientWidth / width);
       frame.style.setProperty("--visitor-fit", String(fit));
@@ -1066,18 +968,18 @@ function EditorWorkspace({
       frame.style.removeProperty("--visitor-fit");
       frame.style.removeProperty("--visitor-width");
     };
-  }, [device, overview, sharing, preview, guided, renderWidth]);
+  }, [device, sharing, preview, renderWidth, step]);
   const required = useMemo(() => {
-    if (!guided || step !== "review") return [];
+    if (step !== "review") return [];
     const ready = finishSections(content);
     const parsed = contentSchema.safeParse(ready);
     const draft = parsed.success ? parsed.data : ready;
     return [
       ...(!parsed.success ? inputIssues(ready) : []),
       ...publishIssues(draft),
-      ...(checkingSamples ? missingDestinations(draft) : []),
+      ...missingDestinations(draft),
     ];
-  }, [content, guided, step, checkingSamples]);
+  }, [content, step]);
   const unsafeSample = unconfirmed.some((item) => reviewKind(item) === "replace");
   const reviewReady = !required.length && !unconfirmed.length && !failure?.conflict;
   const reviewAction = unsafeSample
@@ -1100,60 +1002,55 @@ function EditorWorkspace({
       (target.closest("label") ?? target).scrollIntoView({ block: "center" });
     });
   }
-  const display =
-    guided && step === "review" && reviewReady && !guide.done.includes("review")
-      ? { ...guide, done: [...guide.done, step] }
-      : guide;
-  const common = { content, state: display ?? newGuide(), go: goStep, disabled: locked };
   const mapProps = {
-    ...common,
-    current: guided ? step : sidebarTab === "menu" ? ("menu" as const) : current,
-    state: display ?? { ...newGuide(), mode: "free" as const },
-    disabled: locked || !!candidate,
+    content,
+    current: step,
+    disabled: locked || !!comparison,
     go: navigateMap,
     restore: restorePart,
-    switchMode,
+    insert: setAfter,
+    preview: togglePreview,
     width: renderWidth,
     ownerId: site.ownerId,
-    canvas,
+    design: () => showComparison({ kind: "design" }),
+    rename,
+    editLabel: (id?: SlideLabel) => {
+      finishEditing();
+      setRename(id);
+    },
+    name: (id: SlideLabel, title: string) => setContent((old) => renameSlide(old, id, title)),
+    hide: (id: SectionId) => setContent((old) => toggleMenuLabel(old, id)),
+    move: (id: SectionId, target: SectionId) => {
+      if (locked) return;
+      setContent((old) => moveSlide(old, id, target));
+      setNotice("슬라이드 순서를 바꿨어요.");
+    },
+    remove: removePart,
+    duplicate: (id: SectionId) => insert(kindFor(content, id) as PageSection, id, id),
   };
   const menuPanel = (
-    <GuideMenu
+    <SiteIdentity
       content={content}
       badge={badge}
       owner={site.ownerId}
       change={setContent}
-      jump={navigateMap}
+      compact={viewport < 1024}
       disabled={locked}
-      focus={menuFocus}
-      remove={removePart}
-      restore={restorePart}
-      logo={() => {
-        setPicking({ target: "logo", label: "로고" });
-        setSidebarTab("images");
-        setSidebarOpen(true);
-      }}
+      logo={() => openPhoto("hero", "logo")}
     />
   );
-  const back = sidebarTab !== "content" ? () => goStep(step) : undefined;
-  const inline = guided && step === "review" && !publishOpen && !preview && !sharing;
-  const publication = (inline || publishOpen) && (
+  const publication = reviewing && (
     <PublishDialog
       site={site}
       plan={plan}
       reviewedOnReturn={reviewedOnReturn}
       rights={accepted}
       setRights={setAccepted}
-      inline={
-        inline
-          ? {
-              needsReview: unconfirmed.some((item) => reviewKind(item) !== "replace"),
-              unresolved: required.length > 0 || unsafeSample,
-              onReview: (checked) =>
-                setProgress({ ...guide, kept: confirmExamples(guide.kept, samples, checked) }),
-            }
-          : undefined
-      }
+      inline={{
+        needsReview: unconfirmed.some((item) => reviewKind(item) !== "replace"),
+        unresolved: required.length > 0 || unsafeSample,
+        onReview: (checked) => setProgress({ ...guide, kept: confirmExamples(guide.kept, samples, checked) }),
+      }}
       content={content}
       slug={slug}
       onAddressChange={(change) => {
@@ -1166,135 +1063,109 @@ function EditorWorkspace({
       }}
       busy={busy}
       saving={saving}
-      close={() => setPublishOpen(false)}
+      close={() => navigateMap("hero")}
       restoreFocus={() => returnFocus.current?.focus({ preventScroll: true })}
       share={openSharing}
       submit={(trial) => void publish(trial)}
       checkout={(live) => void publish(undefined, live ? "live" : "test")}
-      feedback={inline ? null : feedback}
+      feedback={null}
       focusField={focusField}
-      samples={checkingSamples ? unconfirmed : samples}
+      samples={unconfirmed}
       editSample={openItem}
       compareLive={
         hasLive
           ? () => {
-              setPublishOpen(false);
-              setReview({ mode: "compare", returnToPublish: !inline });
+              setReview({ mode: "compare", returnToPublish: false });
             }
           : undefined
       }
     />
   );
-  const guidedPane = guided
-    ? {
-        step,
-        title: stepTitle(content, step),
-        badge,
-        industry: site.exampleOrigin?.industry,
-        top: (
-          <StepHeading
-            state={guide}
-            content={content}
-            industry={site.exampleOrigin?.industry}
-            open={!folded}
-            toggle={() => fold(!folded)}
-            back={back}
-          />
-        ),
-        tip: stepTip(content, step, site.exampleOrigin?.industry),
-        body:
-          step === "overview" ? (
-            <GuideIntro content={content} />
-          ) : step === "menu" ? (
-            menuPanel
-          ) : step === "review" ? (
-            <>
-              <GuideReview
-                {...common}
-                owner={site.ownerId}
-                samples={checkingSamples ? samples : []}
-                preview={togglePreview}
-                edit={openItem}
-                required={required}
-                focusField={focusField}
-                clearContact={clearContact}
-                remove={removePart}
-                restore={restorePart}
-                versions={() => showVersions(true)}
-              />
-              {inline && publication}
-            </>
-          ) : undefined,
-        after:
-          !overview && step !== "menu" ? (
-            <GuideSectionActions
-              remove={current !== "hero" ? () => removePart(current) : undefined}
-              add={() => setAfter(current)}
-            />
-          ) : undefined,
-        bottom: (
-          <GuideFooter
-            {...common}
-            back={back}
-            publishLabel={plan.label}
-            openSettings={folded ? showReviewAction : undefined}
-            extra={
-              inline &&
-              !back &&
-              !folded &&
-              reviewAction &&
-              !failure?.conflict &&
-              plan.route !== "restricted" ? (
-                <button
-                  type="button"
-                  className="review-shortcut"
-                  onClick={showReviewAction}
-                  disabled={locked}
-                >
-                  {reviewAction.text} <ArrowRight size={16} />
-                </button>
-              ) : null
-            }
-            blocked={plan.blocked || !reviewReady || offline}
-            saving={saving}
-            save={() => (hasRemovals ? setConfirmRemoval(true) : void finishPrivate())}
-          />
-        ),
-      }
-    : undefined;
+  const reviewPane = reviewing && (
+    <aside className="editor-sidebar slide-final sidebar-open" aria-label="최종 확인">
+      <div className="slide-final-heading">
+        <h2>최종 확인</h2>
+        <button
+          type="button"
+          aria-expanded={!folded}
+          onClick={() => fold(!folded)}
+          aria-label={folded ? "최종 확인 펼치기" : "최종 확인 접기"}
+        >
+          <ChevronDown size={18} />
+        </button>
+      </div>
+      <div className="sidebar-body" hidden={folded} role="group" tabIndex={-1} aria-label="최종 확인 항목">
+        <FinalReview
+          content={content}
+          state={guide}
+          disabled={locked}
+          go={navigateMap}
+          owner={site.ownerId}
+          samples={samples}
+          preview={togglePreview}
+          edit={openItem}
+          required={required}
+          focusField={focusField}
+          clearContact={clearContact}
+          remove={removePart}
+          restore={restorePart}
+          versions={() => showVersions(true)}
+        />
+        {publication}
+      </div>
+      {!folded && (
+        <ReviewActions
+          disabled={locked}
+          publishLabel={plan.label}
+          pending={hasRemovals}
+          extra={
+            reviewAction && !failure?.conflict && plan.route !== "restricted" ? (
+              <button type="button" className="review-shortcut" onClick={showReviewAction} disabled={locked}>
+                {reviewAction.text}
+                <ArrowRight size={16} />
+              </button>
+            ) : null
+          }
+          blocked={plan.blocked || !reviewReady || offline}
+          saving={saving}
+          save={() => (hasRemovals ? setConfirmRemoval(true) : void finishPrivate())}
+        />
+      )}
+    </aside>
+  );
   return (
     <div
       className="assembly-editor new-workspace studio"
-      data-guided={guided && !preview ? step : undefined}
-      data-free={!guided && !preview ? "" : undefined}
+      data-slide={!preview ? step : undefined}
+      data-free={!preview ? "" : undefined}
+      data-reviewing={reviewing ? "" : undefined}
+      data-menu-page={menuSlide ? "" : undefined}
+      data-tool={sidebarTab}
       data-folded={folded || undefined}
       data-full-preview={preview || undefined}
       data-writing={writing.inline ? "" : undefined}
       data-selecting={objects.active?.type}
-      data-tray={layoutPart ? "" : undefined}
       ref={root}
       onCopy={objects.onCopy}
       onPaste={objects.onPaste}
       onClickCapture={(e) => {
         // A keyboard or assistive-technology activation has no pointer
         // clicks. Start Tab at the new tools without opening a phone keyboard.
-        if (
-          e.detail === 0 &&
-          (e.target as Element).closest(
-            ".gs-bottom, .studio-map [data-step], .studio-map [data-region], .go-board [data-region], .gm-target",
-          )
-        ) {
+        if (e.detail === 0 && (e.target as Element).closest(".studio-map [data-step]")) {
           requestAnimationFrame(() => {
-            const next = root.current?.dataset.guided;
-            if (next && next !== step)
-              root.current?.querySelector<HTMLElement>(".editor-sidebar .sidebar-body[role=group]")?.focus({
-                preventScroll: true,
-              });
+            const next = root.current?.dataset.slide;
+            if (!next || next === step || !root.current) return;
+            const tool = root.current.querySelector<HTMLElement>(
+              next === "menu"
+                ? ".gm-form input[data-field=name]"
+                : ".editor-sidebar .sidebar-body[role=group], .slide-tabs button:not([aria-expanded=true]):first-child",
+            );
+            (tool ?? canvas.current)?.focus({ preventScroll: true });
           });
         }
-        if (!writing.inline && !layoutPart) return;
+        if (!writing.inline) return;
         const el = e.target as Element;
-        if (el.closest('.canvas-writing,.writing-tools,.layout-tray,[role="dialog"],.work-history')) return;
+        if (el.closest('.canvas-writing,.writing-tools,[role="dialog"],.work-history')) return;
         if (el.closest(".work-canvas [data-path]")) return;
         finishEditing();
       }}
@@ -1324,7 +1195,7 @@ function EditorWorkspace({
           !(e.target as Element).closest('[role="dialog"],.canvas-writing')
         ) {
           if (objects.active) objects.clear();
-          else if (writing.inline || layoutPart) finishEditing();
+          else if (writing.inline) finishEditing();
           else if (sidebarOpen && !locked) {
             setSidebarOpen(false);
             setSolo(undefined);
@@ -1337,7 +1208,6 @@ function EditorWorkspace({
         if (
           !(e.ctrlKey || e.metaKey) ||
           locked ||
-          publishOpen ||
           e.nativeEvent.isComposing ||
           (e.target as HTMLElement).closest('[role="dialog"]')
         )
@@ -1384,56 +1254,56 @@ function EditorWorkspace({
               <small className={liveChanges ? "draft-pending" : ""}>{visibility}</small> {stateText}
             </span>
           </button>
-          {!preview && viewport < 1024 && (
-            <button type="button" className="gs-toggle" disabled={locked || !!candidate} onClick={switchMode}>
-              {guided ? "자유편집" : "순차편집"}
+          {!preview && (
+            <button
+              type="button"
+              className="studio-share"
+              onClick={() => {
+                finishEditing();
+                showSettings(true);
+              }}
+              disabled={locked || !!comparison}
+              aria-label="홈페이지 설정"
+              title="홈페이지 설정"
+            >
+              <Settings2 />
+              <span>홈페이지 설정</span>
             </button>
           )}
-          <button
-            className="studio-share"
-            onClick={openSharing}
-            disabled={locked || !!candidate}
-            aria-label="공유 설정"
-            title="공유 설정 및 검색 정보"
-          >
-            <Share2 />
-            <span>공유 설정</span>
-          </button>
           <Button
             className="studio-publish"
             size="sm"
-            onClick={guided ? () => goStep("review") : openPublish}
-            disabled={locked || !!candidate || !!failure?.conflict}
+            onClick={reviewing ? showReviewAction : openPublish}
+            disabled={locked || !!comparison || !!failure?.conflict}
           >
-            {guided ? "완료" : plan.label}
+            {reviewing ? "공개 설정" : plan.label}
           </Button>
         </div>
       </header>
       <main
         id="main"
-        className={`assembly-main sidebar-workspace ${preview ? "workspace-preview" : sidebarOpen ? "tools-open" : "canvas-first"}`}
+        className={`assembly-main sidebar-workspace ${preview ? "workspace-preview" : menuSlide && !picking ? "menu-wide" : reviewing || sidebarOpen ? "tools-open" : "canvas-first"}`}
       >
         {!preview && viewport >= 1024 && (
           <aside className="gs-rail" aria-label="홈페이지 축소 미리보기">
             <StudioMap {...mapProps} />
           </aside>
         )}
-        {!preview && (
+        {reviewPane}
+        {!preview && !reviewing && (!menuSlide || picking) && (
           <EditorSidebar
-            guide={guidedPane}
-            menu={menuPanel}
+            badge={badge}
+            industry={site.exampleOrigin?.industry}
+            galleryInsert={galleryInsert}
             key={pickerKey}
-            writing={!!writing.inline}
+            writing={!!writing.inline && viewport <= 900}
             objectTools={objects.tools}
             objectType={objects.active?.type}
-            layout={layoutInView}
             solo={solo}
             expand={() => setSolo(undefined)}
             arranging={arranging}
             setArranging={setArranging}
             reviewArrangement={(selection) => setReview({ mode: "arrange", selection })}
-            polish={() => setReview({ mode: "polish" })}
-            showPage={() => setShowMap(true)}
             content={content}
             ownerId={site.ownerId}
             tab={sidebarTab}
@@ -1458,47 +1328,20 @@ function EditorWorkspace({
                 }}
               />
             }
-            tools={{
-              part: current,
-              sampleImages: knownExamples,
-              add: setAfter,
-              remove: removePart,
-              restore: restorePart,
-              duplicate: (id) => insert(kindFor(content, id) as Repeatable, id, id),
-            }}
-            design={{
-              candidate,
-              compare: (d) => {
-                // Trying or cancelling a design is a preview. Don't change the
-                // saved step or revision while the owner compares options.
-                compare(d);
-                selectPart("hero");
-                moveCanvas("hero");
-              },
-              apply: () => {
-                if (candidate) {
-                  setContent((c) => applyStudioDesign(c, candidate));
-                  setCurrent("hero");
-                }
-                compare(undefined);
-                setNotice("디자인을 적용했어요.");
-              },
-            }}
-            setTab={(tab) => {
-              if (tab !== "templates") compare(undefined);
-              openTool(tab);
-            }}
+            sampleImages={knownExamples}
+            setTab={(tab) => openTool(tab)}
             cancelPick={() => {
-              setSidebarTab(picking?.target === "share" ? "sharing" : guided ? "content" : "images");
+              setSidebarTab(picking?.target === "share" ? "sharing" : "content");
               setPicking(null);
             }}
-            open={guided ? !folded : sidebarOpen}
+            open={sidebarOpen}
             setOpen={(open) => {
               setSidebarOpen(open);
               if (!open) {
                 compare(undefined);
                 setPicking(null);
-                if (sidebarTab === "sharing" || picking?.target === "share") setSidebarTab("content");
+                setGalleryInsert(false);
+                if (globalTool || picking || galleryInsert) setSidebarTab("content");
                 setSolo(undefined);
                 setArranging(false);
               }
@@ -1513,6 +1356,7 @@ function EditorWorkspace({
               pick: (target, label) => {
                 fold(false);
                 setArranging(false);
+                setGalleryInsert(target === null && available.gallery);
                 setPicking(target ? { target, label } : null);
                 setSidebarTab("images");
                 setSidebarOpen(true);
@@ -1535,7 +1379,6 @@ function EditorWorkspace({
             onSelect={selectPhoto}
             onUpload={(image) => setLibrary((old) => [image, ...old])}
             onJump={jump}
-            choose={choose}
             change={setContent}
             addPhotos={(photos) => {
               const target = galleryTarget(content, current);
@@ -1558,7 +1401,7 @@ function EditorWorkspace({
                 <button
                   aria-label="실행 취소"
                   title="실행 취소"
-                  disabled={locked || !!candidate || !history.before.length}
+                  disabled={locked || !!comparison || !history.before.length}
                   onClick={() => restore(true)}
                 >
                   <Undo2 />
@@ -1566,49 +1409,17 @@ function EditorWorkspace({
                 <button
                   aria-label="다시 실행"
                   title="다시 실행"
-                  disabled={locked || !!candidate || !history.after.length}
+                  disabled={locked || !!comparison || !history.after.length}
                   onClick={() => restore(false)}
                 >
                   <Redo2 />
                 </button>
               </div>
             )}
-            {!guided && !preview && !candidate && !sharing && (
-              <StudioGuide
-                site={site}
-                content={content}
-                changed={liveChanges}
-                disabled={locked || !!failure?.conflict}
-                samples={samples}
-                edit={openItem}
-                preview={togglePreview}
-                publish={openPublish}
-                design={() => openTool("templates")}
-                photos={() => openTool("images", true)}
-                map={() => setShowMap(true)}
-                polish={() => setReview({ mode: "polish" })}
-                compare={() => setReview({ mode: "compare" })}
-                versions={() => showVersions(true)}
-              />
+            {!writing.inline && !preview && (
+              <strong className="slide-name">{sharing ? "공유 설정" : stepTitle(content, step)}</strong>
             )}
-            <span role="status">
-              {candidate
-                ? candidate.name + " 디자인 미리보기"
-                : preview
-                  ? "방문자 화면"
-                  : notice ||
-                    (sharing
-                      ? "공유 및 검색 미리보기"
-                      : guided
-                        ? step === "review"
-                          ? "공개 전 확인"
-                          : step === "overview"
-                            ? "전체 모습"
-                            : "사진과 글을 눌러 바꿔보세요"
-                        : site.sample
-                          ? "예시 · 바꿀 글이나 사진을 눌러 보세요"
-                          : "글과 사진을 눌러 바로 수정하세요")}
-            </span>
+            <span role="status">{preview ? "방문자 화면" : notice}</span>
             {!sharing && (
               <div className="work-size">
                 {(
@@ -1641,7 +1452,7 @@ function EditorWorkspace({
               {preview ? "편집으로 돌아가기" : sharing ? "홈페이지 보기" : "미리보기"}
             </Button>
           </div>
-          {!guided && !preview && !candidate && !sharing && !writing.inline && !layoutPart && (
+          {focusSlide && !writing.inline && (
             <div className="insert-ribbon" role="group" aria-label="자유편집 도구">
               {objects.active ? (
                 <>
@@ -1677,14 +1488,20 @@ function EditorWorkspace({
                     <ImagePlus />
                     사진 넣기
                   </button>
-                  <button type="button" disabled={locked} onClick={() => setAfter(current)}>
-                    <Plus />
-                    영역 추가
-                  </button>
+                  {current !== "hero" && (
+                    <SlideActions
+                      content={content}
+                      part={current}
+                      disabled={locked}
+                      remove={() => removePart(current)}
+                      move={(to) => setContent((c) => moveSection(c, current, to))}
+                      duplicate={() => insert(available.kind as PageSection, current, current)}
+                    />
+                  )}
                   <ObjectPicker
                     owner={site.ownerId}
                     content={content}
-                    parts={objects.parts}
+                    parts={[current]}
                     disabled={locked}
                     select={objects.inspect}
                   />
@@ -1693,16 +1510,16 @@ function EditorWorkspace({
               )}
             </div>
           )}
-          {!publishOpen && feedback}
+          {feedback}
           <div
             ref={canvas}
             role="region"
             aria-label={preview ? "홈페이지 전체 미리보기" : "홈페이지 작업 화면"}
-            tabIndex={!guided && !preview && !sharing && !candidate ? 0 : undefined}
-            className={`work-canvas ${overview ? "gs-overview" : sharing ? "work-sharing" : device}`}
+            tabIndex={!preview && !sharing && !comparison ? 0 : undefined}
+            className={`work-canvas ${sharing ? "work-sharing" : device}`}
             onClickCapture={(e) => {
-              if (overview || preview || candidate || sharing || locked) return;
-              if ((e.target as Element).closest(".free-frame, .open-placement")) return;
+              if (preview || reviewing || globalTool || locked) return;
+              if ((e.target as Element).closest(".free-frame")) return;
               if (objects.active) objects.clear();
               const image = (e.target as Element).closest<HTMLElement>("[data-picture]");
               const target = image?.dataset.picture as ImageTarget | undefined;
@@ -1717,7 +1534,7 @@ function EditorWorkspace({
               if (event.dataTransfer.types.includes("Files")) event.preventDefault();
             }}
             onDropCapture={(event) => {
-              if (locked || preview || candidate || sharing || guided || overview) return;
+              if (locked || !focusSlide) return;
               const el = event.target as HTMLElement;
               const layer = el.closest<HTMLElement>("[data-object]")?.dataset.object;
               const section = el.closest<HTMLElement>("[data-part]");
@@ -1748,7 +1565,7 @@ function EditorWorkspace({
             onDrop={(e) => {
               if (!e.dataTransfer.files.length) return;
               e.preventDefault();
-              if (locked || preview || candidate || sharing) return;
+              if (locked || preview || globalTool || reviewing) return;
               finishEditing();
               const element = e.target as HTMLElement;
               const part = (element.closest<HTMLElement>("[data-part]")?.dataset.part as SitePart) ?? "hero";
@@ -1764,7 +1581,7 @@ function EditorWorkspace({
                 setNotice("여러 장은 갤러리 위에 놓아 주세요.");
                 return;
               }
-              setCurrent(part);
+              if (!menuSlide) setCurrent(part);
               setSolo(undefined);
               setArranging(false);
               setSidebarTab("images");
@@ -1778,115 +1595,102 @@ function EditorWorkspace({
               requestAnimationFrame(() => fileDrop.current?.(files, destination));
             }}
           >
-            {overview ? (
-              <GuideOverview
-                content={content}
-                ownerId={site.ownerId}
-                width={renderWidth}
-                go={goStep}
-                showMap={viewport < 1024}
-              />
-            ) : sharing ? (
+            {sharing ? (
               <SharingPreview content={content} ownerId={site.ownerId} slug={slug} />
             ) : (
               <BusinessTemplate
-                key={preview ? "visitor" : "editing"}
-                content={shown}
+                key={preview ? "visitor" : reviewing ? "review" : globalTool ? "settings" : "slide-" + step}
+                content={content}
                 ownerId={site.ownerId}
                 preview
-                current={preview ? undefined : current}
-                onSection={(part) => {
-                  if (locked || preview) return;
-                  finishEditing();
-                  setCurrent(part);
-                  if (!preview && !candidate) {
-                    setSolo(undefined);
-                    setArranging(false);
-                    setSidebarTab("content");
-                    setPicking(null);
-                    setSidebarOpen(false);
-                  }
-                }}
+                current={focusSlide ? current : undefined}
+                onSection={focusSlide ? navigateMap : undefined}
                 editing={
-                  preview || candidate
+                  !focusSlide && !menuSlide
                     ? undefined
                     : {
+                        slide: menuSlide ? "menu" : current,
                         menu: openMenu,
-                        layer: guided ? objects.guidedLayer : objects.layer,
-                        separateTitle: !!guide,
-                        open: (part, path) =>
-                          path === "layout" && !guided ? openLayout(part) : edit(part, path),
+                        layer: objects.layer,
+                        separateTitle: true,
+                        open: (part, path) => edit(part, path === "layout" ? undefined : path),
                         inline: writing.inline,
                         reviewIndex,
                         setReviewIndex,
-                        controls: (part) =>
-                          guided ? (
-                            part === "hero" &&
-                            step === "hero" && (
+                        controls: (part) => (
+                          <div className="slide-corner-tools">
+                            {available.layout && (
                               <button
                                 type="button"
-                                className="gs-picture"
                                 disabled={locked}
-                                aria-label={content.hero ? "대표 사진 교체" : "대표 사진 추가"}
+                                className="slide-layout"
+                                onClick={() => showComparison({ kind: "layout", part })}
+                              >
+                                <LayoutTemplate size={16} />
+                                배치
+                              </button>
+                            )}
+                            {part === "hero" && !!content.hero && (
+                              <button
+                                type="button"
+                                className="slide-change-photo"
+                                disabled={locked}
                                 onClick={() => openPhoto("hero", "hero")}
                               >
-                                <Camera size={17} />
-                                {content.hero ? "사진 교체" : "사진 추가"}
+                                <ImagePlus size={16} />
+                                사진 교체
                               </button>
-                            )
-                          ) : (
-                            <CanvasTools
-                              id={part}
-                              c={content}
-                              disabled={locked}
-                              edit={() => edit(part)}
-                              editCover={() => openPhoto("hero", "hero")}
-                              layout={() => openLayout(part)}
-                              add={() => setAfter(part)}
-                              remove={removePart}
-                              move={(to) => {
-                                if (part !== "hero") {
-                                  setContent((c) => moveSection(c, part, to));
-                                  choose(part);
-                                }
-                              }}
-                            />
-                          ),
+                            )}
+                          </div>
+                        ),
                         drop: (part, target, id) => {
                           const image = images.find((i) => i.id === id);
                           if (!locked && image) {
                             finishEditing();
                             putImage(part, target, image);
-                            setCurrent(part);
+                            if (!menuSlide) setCurrent(part);
                           }
                         },
                       }
                 }
               />
             )}
+            {focusSlide && item && (
+              <button type="button" disabled={locked} className="slide-add-item" onClick={addSlideItem}>
+                {available.gallery ? <ImagePlus size={18} /> : <Plus size={17} />}
+                {item.label}
+              </button>
+            )}
+            {menuSlide && <div className="slide-menu-form">{menuPanel}</div>}
           </div>
-          {layoutPart && !preview && !sharing && !candidate && (
-            <LayoutTray
-              part={layoutPart}
-              content={content}
-              ownerId={site.ownerId}
-              change={setContent}
-              close={() => showLayout(undefined)}
-            />
-          )}
         </div>
       </main>
-      {showMap && (
-        <PageMap
+      {comparison && (
+        <SlideComparison
+          request={comparison}
           content={content}
-          ownerId={site.ownerId}
-          current={current}
-          close={() => setShowMap(false)}
-          jump={jump}
-          move={(id, to) => {
-            setContent((c) => moveSection(c, id, to));
-            choose(id);
+          owner={site.ownerId}
+          width={renderWidth}
+          close={() => compare(undefined)}
+          apply={(next) => {
+            if (locked) return;
+            setContent(() => next);
+            if (comparison.kind === "design") navigateMap("hero");
+            compare(undefined);
+            setNotice(comparison.kind === "design" ? "디자인을 적용했어요." : "배치를 적용했어요.");
           }}
+        />
+      )}
+      {settings && (
+        <StudioSettings
+          polish={() => setReview({ mode: "polish" })}
+          close={() => showSettings(false)}
+          openTool={openTool}
+          menu={() => navigateMap("menu")}
+          versions={() => showVersions(true)}
+          photos={() => openTool("images", true)}
+          hasLive={hasLive}
+          compare={() => setReview({ mode: "compare" })}
         />
       )}
       {versionsOpen && (
@@ -1903,7 +1707,6 @@ function EditorWorkspace({
               setSidebarOpen(false);
               setSidebarTab("content");
               setProgress(next.guide);
-              selectPart(stepPart(next.guide?.current ?? "hero"));
               setNotice("초안을 복원했어요. 공개 화면은 그대로예요.");
               showVersions(false);
             }
@@ -1917,7 +1720,7 @@ function EditorWorkspace({
           site={site}
           content={content}
           close={() => {
-            if (review.mode === "compare" && review.returnToPublish) setPublishOpen(true);
+            if (review.mode === "compare" && review.returnToPublish) openPublish();
             setReview(undefined);
           }}
           apply={(value, message) => {
@@ -1932,7 +1735,8 @@ function EditorWorkspace({
       )}
       {after && (
         <AddSectionDialog
-          pages={content.navigation?.mode === "tabs"}
+          content={content}
+          after={after}
           onClose={() => setAfter(undefined)}
           onAdd={(kind) => insert(kind, after)}
         />
@@ -2023,7 +1827,6 @@ function EditorWorkspace({
         />
       )}
 
-      {publishOpen && publication}
       {success && site.slug && site.published && (
         <PublicationResult
           slug={site.slug}

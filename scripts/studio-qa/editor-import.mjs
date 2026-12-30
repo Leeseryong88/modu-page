@@ -3,7 +3,17 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { begin, catalog, cleanup, closeQA, contextAt, identity } from "./editor-fixtures.mjs";
-import { assertLayout, capture, field, go, publish, review, saved, step } from "./editor-actions.mjs";
+import {
+  assertLayout,
+  capture,
+  field,
+  go,
+  publish,
+  review,
+  saved,
+  settings,
+  step,
+} from "./editor-actions.mjs";
 
 const label = process.env.QA_RUN || "import";
 assert.match(label, /^[a-z0-9-]{1,40}$/);
@@ -47,14 +57,13 @@ async function check(p, user, source, legacy) {
     );
   }
   await button("기존 초안 보관 후 시작").click();
-  if (legacy) await p.locator(".studio:not([data-guided]) .work-canvas").waitFor();
-  else await step(p, "overview");
+  await step(p, "hero");
   const target = await saved(p, ownerId);
   if (legacy) {
     assert.equal(target.guide, undefined);
     assert.equal(target.exampleOrigin, undefined);
-  } else await p.locator(".gs-free:visible,.gs-toggle:visible").first().click();
-  if (!(await p.locator(".draft-files-trigger").isVisible())) await p.locator(".sidebar-tabs").getByRole("button", { name: "사진",exact:true }).click();
+  }
+  await settings(p, "초안 파일");
   await p.locator(".draft-files-trigger").click();
   await saved(p, ownerId);
   await p
@@ -76,7 +85,6 @@ async function check(p, user, source, legacy) {
   assert.equal(imported.guide?.mode, "free");
   assert.deepEqual(imported.guide.kept, []);
   assert.deepEqual(imported.exampleOrigin.images.sort(), catalog.imageIds(original).sort());
-  await p.locator(".gs-toggle").click();
   await go(p, "review");
   await saved(p, ownerId, "review");
   await p.reload();

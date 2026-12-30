@@ -12,9 +12,10 @@ import {
 import { CanvasLayer, type EditLayer } from "./canvas-layer";
 import { Schedule } from "./schedule";
 import { ArrowUpRight, ArrowUp, ArrowRight, Menu, MessageCircle, Pencil, Phone, Plus, X } from "lucide-react";
+import { ImagePlus } from "lucide-react";
 import { BRAND, COLORS, SITE_ORIGIN } from "@/lib/brand";
 import { phoneHref } from "@/lib/utils";
-import { menuSections } from "@/lib/page-model";
+import { isBlock, menuSections } from "@/lib/page-model";
 import { type SiteContent, type SiteImage } from "@/lib/schema";
 import { coverSource, mediaUrl, responsiveSource } from "@/lib/media";
 import { DEFAULT_LAYOUT } from "@/lib/section-layouts";
@@ -43,6 +44,7 @@ const SiteDialogs = lazy(() => import("./site-dialogs"));
 export { mediaUrl } from "@/lib/media";
 
 export type LiveEditing = {
+  slide?: SitePart | "menu";
   layer?: EditLayer;
   inline?: { part: SitePart; path: string; editor: ReactNode };
   reviewIndex: number;
@@ -64,6 +66,8 @@ export function BusinessTemplate({
   onSection,
   editing,
   allPages,
+  outline = false,
+  previewPart,
 }: {
   content: SiteContent;
   ownerId: string;
@@ -74,8 +78,13 @@ export function BusinessTemplate({
   onSection?: (id: SitePart) => void;
   editing?: LiveEditing;
   allPages?: boolean;
+  outline?: boolean;
+  previewPart?: SitePart;
 }) {
   const c = preview ? onlyVisible(content) : content;
+  // Isolate the editor only. The map, full preview and visitor still use
+  // this template and the full list of destinations for menus and links.
+  const slide = editing?.slide ?? previewPart;
   const cover = editing?.inline?.part === "hero" ? editing.inline : undefined;
   const titlePath = editing?.separateTitle || c.heroTitle !== undefined ? "heroTitle" : "name";
   const layout = { ...DEFAULT_LAYOUT, ...c.layout };
@@ -88,7 +97,7 @@ export function BusinessTemplate({
   const signature = hasProfileCover({ ...c, layout });
   const brand = signature ? initialsFor(c.name, c.designVersion) : c.name || "Home";
   const imageSource = (image: SiteImage, thumb = false) =>
-    exampleImages?.[image.id] || mediaUrl(ownerId, image, slug, thumb ? "thumb" : undefined);
+    exampleImages?.[image.id] || mediaUrl(ownerId, image, slug, thumb || outline ? "thumb" : undefined);
   const instance = useId();
   const anchor = (name: string) => (preview ? `preview-${instance.replace(/:/g, "")}-${name}` : name);
   const [menu, setMenu] = useState(false);
@@ -108,9 +117,9 @@ export function BusinessTemplate({
     c,
     preview,
     anchor,
-    current,
+    current ?? previewPart,
     onSection,
-    !!editing,
+    !!editing || !!previewPart || outline,
   );
   const [limits, setLimits] = useState<Record<string, number>>({});
   const menuIds = menuSections(
@@ -204,13 +213,26 @@ export function BusinessTemplate({
     alt = "",
     small = false,
   ) {
+    // A new slide can start from an empty photo slot. Do not insert large
+    // placeholders into existing text-only compositions.
+    if (
+      editing?.slide && editing.slide !== "menu" && editing.slide !== "hero" && !image &&
+      (isBlock(editing.slide) || !hasContent(c, editing.slide)) &&
+      (target === "about" || target === "career" || target === "schedule" || target.startsWith("service:"))
+    ) {
+      return (
+        <button type="button" className="slide-image-slot" data-picture={target} data-path={path}>
+          <ImagePlus aria-hidden size={22} />사진 추가
+        </button>
+      );
+    }
     return (
       image && (
         <div className="fo-photo" data-path={path} data-picture={target}>
           <img
             src={imageSource(image, small)}
             alt={alt}
-            srcSet={exampleImages ? undefined : responsiveSource(ownerId, image, slug)}
+            srcSet={exampleImages || outline ? undefined : responsiveSource(ownerId, image, slug)}
             sizes="auto, (max-width: 700px) 100vw, 45vw"
             style={imageStyle(image)}
             loading="lazy"
@@ -279,7 +301,7 @@ export function BusinessTemplate({
           <div>
             {title("about", h.aboutKicker ?? "ABOUT", h.aboutTitle ?? copy.about)}
             <p className="fo-bio" data-path="about">
-              {at("about") ?? c.about}
+              {at("about") ?? (c.about || (editing?.slide && <span className="slide-placeholder">눌러서 소개글을 입력하세요</span>))}
             </p>
             {(c.region || at("region")) && (
               <p className="fo-location">
@@ -339,12 +361,12 @@ export function BusinessTemplate({
                 <div>
                   <span className="fo-num">{numbers(i + 1)}</span>
                   <h3>{at(`services.${i}.title`) ?? (s.title || (editing && "새 항목"))}</h3>
-                  {(s.meta || at(`services.${i}.meta`)) && (
-                    <strong data-path={`services.${i}.meta`}>{at(`services.${i}.meta`) ?? s.meta}</strong>
+                  {(s.meta || (editing && isBlock(part)) || at(`services.${i}.meta`)) && (
+                    <strong data-path={`services.${i}.meta`}>{at(`services.${i}.meta`) ?? (s.meta || (editing?.slide && <span className="slide-placeholder">가격 · 정보 입력</span>))}</strong>
                   )}
-                  {(s.description || at(`services.${i}.description`)) && (
+                  {(s.description || (editing && isBlock(part)) || at(`services.${i}.description`)) && (
                     <p data-path={`services.${i}.description`}>
-                      {at(`services.${i}.description`) ?? s.description}
+                      {at(`services.${i}.description`) ?? (s.description || (editing?.slide && <span className="slide-placeholder">설명 입력</span>))}
                     </p>
                   )}
                   {offerAction(s.title)}
@@ -389,7 +411,7 @@ export function BusinessTemplate({
               <img
                 style={imageStyle(p.image)}
                 src={imageSource(p.image, c.gallery !== "feature" && (c.gallery !== "classic" || i > 0))}
-                srcSet={exampleImages ? undefined : responsiveSource(ownerId, p.image, slug)}
+                srcSet={exampleImages || outline ? undefined : responsiveSource(ownerId, p.image, slug)}
                 sizes="auto, (max-width: 700px) 100vw, 50vw"
                 width={p.image.width}
                 height={p.image.height}
@@ -496,7 +518,7 @@ export function BusinessTemplate({
       faq: () => (
         <>
           {title("faq", "FAQ", h.faqTitle ?? "자주 묻는 질문", h.faqIntro)}
-          <Questions rows={c.faq ?? []} inline={slot} />
+          <Questions rows={c.faq ?? []} inline={slot} editing={!!editing?.slide}/>
           {linkTo("contact", c.navigation?.names.contact || "문의하기")}
         </>
       ),
@@ -512,10 +534,10 @@ export function BusinessTemplate({
               )}
               {(c.phone || c.kakao) && (
                 <div className="fo-contact-buttons">
-                  {h.contactActionTitle && (
-                    <h3 data-path="headings.contactActionTitle">{h.contactActionTitle}</h3>
+                  {(h.contactActionTitle || at("headings.contactActionTitle")) && (
+                    <h3 data-path="headings.contactActionTitle">{at("headings.contactActionTitle") ?? h.contactActionTitle}</h3>
                   )}
-                  {h.contactActionText && <p data-path="headings.contactActionText">{h.contactActionText}</p>}
+                  {(h.contactActionText || at("headings.contactActionText")) && <p data-path="headings.contactActionText">{at("headings.contactActionText") ?? h.contactActionText}</p>}
                   {c.phone &&
                     action(
                       phoneHref(c.phone),
@@ -576,9 +598,9 @@ export function BusinessTemplate({
               mode={isExample ? "example" : preview ? "preview" : "public"}
               anchorId={anchor("inquiry")}
               intro={{
-                kicker: h.inquiryKicker ?? "INQUIRY",
-                title: h.inquiryTitle ?? "문의 남기기",
-                text: h.inquiryIntro ?? "내용을 확인한 뒤 남겨주신 연락처로 답변드릴게요.",
+                kicker: at("headings.inquiryKicker") ?? h.inquiryKicker ?? "INQUIRY",
+                title: at("headings.inquiryTitle") ?? h.inquiryTitle ?? "문의 남기기",
+                text: at("headings.inquiryIntro") ?? h.inquiryIntro ?? "내용을 확인한 뒤 남겨주신 연락처로 답변드릴게요.",
               }}
             />
           )}
@@ -621,7 +643,7 @@ export function BusinessTemplate({
             {heading} 편집
           </button>
         )}
-        {empty && editing ? (
+        {empty && outline ? <div className="slide-empty-map">{heading}</div> : empty && editing && !slide ? (
           <button className="fo-empty" onClick={() => editing.open(part)}>
             <Plus size={28} />
             <b>{heading} 추가</b>내용을 채우면 사이트에 표시됩니다.
@@ -636,6 +658,7 @@ export function BusinessTemplate({
   return (
     <>
       <div
+        data-slide-view={slide}
         data-edition={c.designVersion}
         data-align={c.heroAlign}
         data-dim={c.heroShade !== undefined ? "" : undefined}
@@ -677,7 +700,7 @@ export function BusinessTemplate({
             }
           }}
         >
-          <header className="fo-header" ref={header} data-compact={compact}>
+          {(!slide || slide === "menu") && <header className="fo-header" ref={header} data-compact={compact}>
             <a
               className="fo-brand"
               data-long-name={!c.logo && brand.length > 8 ? true : undefined}
@@ -734,15 +757,15 @@ export function BusinessTemplate({
                 {menu ? <X /> : <Menu />}
               </button>
             )}
-          </header>
-          {block(
+          </header>}
+          {(!slide || slide === "hero") && block(
             "hero",
             <>
               {signature ? (
                 <ProfileCover
                   {...actionProps}
                   src={c.hero ? imageSource(c.hero) : undefined}
-                  srcSet={exampleImages ? undefined : coverSource(ownerId, c, slug)}
+                  srcSet={exampleImages || outline ? undefined : coverSource(ownerId, c, slug)}
                   priority
                   editing={!!editing}
                   titlePath={titlePath}
@@ -806,7 +829,7 @@ export function BusinessTemplate({
                       {c.hero && (
                         <img
                           src={imageSource(c.hero)}
-                          srcSet={exampleImages ? undefined : coverSource(ownerId, c, slug)}
+                          srcSet={exampleImages || outline ? undefined : coverSource(ownerId, c, slug)}
                           sizes="100vw"
                           fetchPriority="high"
                           width={c.hero.width}
@@ -823,17 +846,17 @@ export function BusinessTemplate({
             </>,
           )}
           {sections.map(({ id }) => {
-            if (!allPages && !visible(id) && id !== "contact") return null;
+            if (slide ? id !== slide : !allPages && !visible(id) && id !== "contact") return null;
             const node = block(id, sectionContent(id, sectionView(c, id)));
             return id === "contact" ? (
-              <div key={id} hidden={!allPages && !visible(id)}>
+              <div key={id} hidden={!slide && !allPages && !visible(id)}>
                 {node}
               </div>
             ) : (
               node
             );
           })}
-          <footer className="fo-footer">
+          {!slide && <footer className="fo-footer">
             <strong>{c.name}</strong>
             {preview ? (
               <button onClick={() => showDestination("/")}>{BRAND.name}로 만든 홈페이지</button>
@@ -863,7 +886,7 @@ export function BusinessTemplate({
             <a href={"#" + anchor("business-top")} aria-label="맨 위로">
               <ArrowUp size={18} />
             </a>
-          </footer>
+          </footer>}
         </PageTag>
         {preview && !editing && c.phone && (
           <div className="business-mobile-contact" aria-hidden={lightbox !== null ? true : undefined}>

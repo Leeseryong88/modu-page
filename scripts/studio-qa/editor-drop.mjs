@@ -43,7 +43,7 @@ async function verify() {
     const first = await begin(p, { kind: "example", slug: "cafe" }, user);
     const uid = first.ownerId;
     await go(p, "hero");
-    await p.locator(".mode-slider .gs-toggle").click();
+    await p.locator(".insert-ribbon").getByRole("button", { name: "사진 넣기" }).click();
     await grid.nth(3).waitFor();
     await fileDrop(p.locator(".library-upload"), [5, 6, 7]);
     await p.getByText("보관함에 3장 등록", { exact: true }).waitFor();

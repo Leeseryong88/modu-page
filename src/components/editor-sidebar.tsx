@@ -1,28 +1,11 @@
 "use client";
 import { useImperativeHandle, type Ref, type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import {
-  ImagePlus,
-  Layers3,
-  PencilLine,
-  LayoutList,
-  Upload,
-  X,
-  PanelsTopLeft,
-  LayoutTemplate,
-  Crop,
-  Sparkles,
-  Images,
-} from "lucide-react";
-import {
-  DesignPresets,
-  SiteBuilder,
-  type ChangeSite,
-  type DesignTools,
-  type SectionTools,
-} from "./site-builder";
+import { ImagePlus, PencilLine, Upload, X, Crop, Images } from "lucide-react";
+import type { ChangeSite } from "./site-builder";
 import { SharingSettings } from "./sharing";
 import type { BadgeFor } from "./guide-panels";
 import { ContentPanel, type MediaTools } from "./content-panel";
+import { slideTools } from "@/lib/editor-slides";
 import { galleryTarget, photoCount, restoreSection } from "@/lib/section-edit";
 import { MAX_PHOTOS, labelFor, sectionView, illustrationFor, type SitePart } from "@/lib/site-structure";
 import { IMAGE_DRAG_TYPE, type ImageTarget } from "@/lib/image-layout";
@@ -32,7 +15,7 @@ import { uploadLibraryImage } from "@/lib/upload-image";
 import type { SiteContent, SiteImage } from "@/lib/schema";
 import { Button } from "./ui/button";
 
-export type SidebarTab = "menu" | "templates" | "images" | "structure" | "content" | "sharing";
+export type SidebarTab = "images" | "content" | "sharing" | "files";
 export type DropDestination = "gallery" | ((image: SiteImage) => void);
 
 function placedPhoto(c: SiteContent, target: ImageTarget) {
@@ -47,11 +30,11 @@ function placedPhoto(c: SiteContent, target: ImageTarget) {
 }
 
 export function EditorSidebar({
-  guide,
-  menu,
+  badge,
+  industry,
+  galleryInsert,
   objectTools,
   objectType,
-  layout,
   writing,
   content,
   ownerId,
@@ -71,15 +54,13 @@ export function EditorSidebar({
   onUpload,
   onJump,
   change,
-  choose,
   addPhotos,
   onBusy,
   loading,
   libraryError,
   hasMore,
   loadMore,
-  tools,
-  design,
+  sampleImages,
   fileDrop,
   draftFiles,
   solo,
@@ -87,35 +68,20 @@ export function EditorSidebar({
   arranging,
   setArranging,
   reviewArrangement,
-  polish,
-  showPage,
 }: {
-  menu: ReactNode;
-  guide?: {
-    badge: BadgeFor;
-    top: ReactNode;
-    step: string;
-    title: string;
-    industry?: string;
-    body?: ReactNode;
-    tip: string;
-    after?: ReactNode;
-    bottom: ReactNode;
-  };
+  badge: BadgeFor;
+  industry?: string;
+  galleryInsert: boolean;
   writing: boolean;
   objectTools?: ReactNode;
   objectType?: "text" | "image";
-  layout: () => void;
   solo?: string;
   expand: () => void;
   arranging: boolean;
   setArranging: (next: boolean) => void;
   reviewArrangement: (selection: SiteImage[]) => void;
-  polish: () => void;
-  showPage: () => void;
   draftFiles: ReactNode;
-  tools: SectionTools & { sampleImages?: string[] };
-  design: DesignTools;
+  sampleImages: string[];
   fileDrop: Ref<(files: File[], destination?: DropDestination) => void>;
   content: SiteContent;
   ownerId: string;
@@ -134,7 +100,6 @@ export function EditorSidebar({
   onSelect: (image: SiteImage) => void;
   onUpload: (image: SiteImage) => void;
   onJump: (id: SitePart, path?: string) => void;
-  choose: (id: SitePart) => void;
   change: ChangeSite;
   addPhotos: (images: SiteImage[]) => void;
   onBusy: (delta: number) => void;
@@ -148,19 +113,16 @@ export function EditorSidebar({
     if (panel.current) panel.current.scrollTop = 0;
     const body = panel.current?.querySelector(".sidebar-body");
     if (body) body.scrollTop = 0;
-  }, [tab, part, guide?.step, picking, solo]);
+  }, [tab, part, picking, solo, objectType, galleryInsert]);
   // Reuse the exact same controlled field in compact and full editing modes.
   // Keeping it mounted preserves IME composition and the caret.
   useLayoutEffect(() => {
     const box = panel.current?.querySelector<HTMLElement>(".content-panel");
     if (!box || !solo) return;
     const input = box.querySelector<HTMLElement>('[data-field="' + CSS.escape(solo) + '"]');
-    const target =
-      solo === "layout"
-        ? box.querySelector<HTMLElement>(".section-layout")
-        : input?.closest<HTMLElement>(
-            /^(actions|links)\./.test(solo) ? ".cp-row" : ".cp-field,.cp-photo,.cp-check,.cp-select",
-          );
+    const target = input?.closest<HTMLElement>(
+      /^(actions|links)\./.test(solo) ? ".cp-row" : ".cp-field,.cp-photo,.cp-check,.cp-select",
+    );
     if (!target) return;
     const branches: HTMLElement[] = [];
     for (let parent = target.parentElement; parent && box.contains(parent); parent = parent.parentElement) {
@@ -175,10 +137,15 @@ export function EditorSidebar({
       for (const ancestor of branches) delete ancestor.dataset.soloBranch;
     };
   }, [solo, part, tab, content]);
+  const available = slideTools(content, part);
   const gallery = galleryTarget(content, part);
   const galleryContent = sectionView(content, gallery);
   const privatePane =
-    tab === "images" && !picking && gallery !== "hero" && content.navigation?.hidden.includes(gallery)
+    tab === "images" &&
+    (available.gallery || arranging) &&
+    !picking &&
+    gallery !== "hero" &&
+    content.navigation?.hidden.includes(gallery)
       ? gallery
       : null;
   const [uploading, setUploading] = useState(false);
@@ -190,16 +157,24 @@ export function EditorSidebar({
   const [choosingPhotos, setBulk] = useState(false);
   // Suspend multiple selection while replacing a single photo. Keep the
   // owner's selection available when returning to the gallery.
-  const bulk = choosingPhotos && !objectTools && !picking && !privatePane && !guide && !arranging;
+  const bulk =
+    available.gallery &&
+    choosingPhotos &&
+    !objectTools &&
+    !picking &&
+    !privatePane &&
+    !galleryInsert &&
+    !arranging;
   const [chosen, setChosen] = useState<SiteImage[]>([]);
   const [retry, setRetry] = useState<File[]>([]);
   const scope = part + ":" + (pickTarget ?? (arranging ? "arrange" : "gallery"));
   const [lastScope, setLastScope] = useState("");
-  const [direct, setDirect] = useState(false);
+  const [addToGallery, setDirect] = useState(false);
+  const direct = addToGallery && available.gallery && !objectTools && !picking;
   const [retryPlace, setRetryPlace] = useState<DropDestination>();
   const used = new Set(galleryContent.projects.map((row) => row.image?.id));
   const space = MAX_PHOTOS - photoCount(content);
-  const sampleIds = new Set(tools.sampleImages);
+  const sampleIds = new Set(sampleImages);
   const selectable = arranging ? images.filter((image) => !sampleIds.has(image.id)) : images;
   const pending = arranging
     ? chosen.filter((image) => !sampleIds.has(image.id))
@@ -216,7 +191,7 @@ export function EditorSidebar({
       !privatePane &&
       !place &&
       !objectTools &&
-      (destination === "gallery" || direct || !!guide);
+      (destination === "gallery" || direct || galleryInsert);
     if (disabled || uploadLock.current || !files.length) return;
     setLastScope(scope);
     if (picking && files.length > 1) {
@@ -330,8 +305,8 @@ export function EditorSidebar({
         </p>
       ) : (
         <>
-          {guide && <p className="sidebar-help">사진을 고르거나 여러 장을 한 번에 올리세요.</p>}
-          {!privatePane && !guide && (
+          {galleryInsert && <p className="sidebar-help">사진을 고르거나 여러 장을 한 번에 올리세요.</p>}
+          {available.gallery && !privatePane && !galleryInsert && (
             <label className="direct-upload">
               <input
                 type="checkbox"
@@ -342,7 +317,7 @@ export function EditorSidebar({
               ‘{labelFor(content, gallery)}’에 바로 추가
             </label>
           )}
-          {(direct || guide || bulk) && (
+          {(direct || galleryInsert || bulk) && (
             <p className="upload-space">
               전체 갤러리 {photoCount(content)}/{MAX_PHOTOS}장 · 남은 칸을 넘는 사진은 보관함에만 저장됩니다.
             </p>
@@ -352,120 +327,97 @@ export function EditorSidebar({
     </>
   );
   const picked = pickTarget && placedPhoto(sectionView(content, part), pickTarget);
+  const standard = tab === "content" || tab === "images";
+  const showTabs = standard && !picking && !arranging && (!objectType || !open);
   return (
     <aside
       ref={panel}
       className={`editor-sidebar ${open ? "sidebar-open" : ""}`}
       aria-label="홈페이지 편집 도구"
     >
-      {guide?.top ?? (
-        <nav className="sidebar-tabs" aria-label="편집 도구 선택">
+      {showTabs && (
+        <nav className="sidebar-tabs slide-tabs" aria-label="현재 슬라이드 도구">
           {(
             [
-              ["images", "사진", ImagePlus],
               ["content", "내용", PencilLine],
-              ["structure", "구성", LayoutList],
-              ["templates", "디자인", Layers3],
+              ["images", "사진", ImagePlus],
             ] as const
-          ).map(([value, label, Icon]) => (
-            <button
-              type="button"
-              key={value}
-              aria-pressed={open && tab === value}
-              aria-expanded={open && tab === value}
-              disabled={disabled || uploading}
-              onClick={() => {
-                setTab(value);
-                setOpen(tab !== value || !open || !!picking);
-              }}
-            >
-              <Icon size={18} />
-              {label}
-            </button>
-          ))}
-          {!design.candidate && !picking && tab !== "sharing" && (
-            <button className="canvas-layout" type="button" disabled={disabled} onClick={layout}>
-              <LayoutTemplate />
-              배치
-            </button>
+          ).map(([value, label, Icon]) =>
+            value === "images" && !available.images && tab !== "images" ? null : (
+              <button
+                type="button"
+                key={value}
+                aria-pressed={open && tab === value}
+                aria-expanded={open && tab === value}
+                disabled={disabled || uploading}
+                onClick={() => {
+                  setTab(value);
+                  setOpen(tab !== value || !open);
+                }}
+              >
+                <Icon size={18} />
+                {label}
+              </button>
+            ),
           )}
-          <button className="canvas-map" type="button" disabled={disabled} onClick={showPage}>
-            <PanelsTopLeft />
-            전체 보기
-          </button>
         </nav>
       )}
-      {open && (!writing || guide) && (
+      {open && !writing && (
         <div
           className="sidebar-body"
-          key={tab + (tab === "content" ? (guide?.step ?? part) : "") + picking + (objectType ?? "")}
-          {...(guide &&
-            tab === "content" && {
-              role: "group",
-              tabIndex: -1,
-              "aria-label": guide.title + " 편집",
-              "aria-describedby": guide.tip ? "guide-step-tip" : undefined,
-            })}
+          key={tab + part + picking + (objectType ?? "") + (galleryInsert ? "gallery" : "")}
+          role="group"
+          tabIndex={-1}
+          aria-label={labelFor(content, part) + " 편집"}
         >
-          {guide && tab === "content" && guide.tip && (
-            <p className="gs-tip" id="guide-step-tip">
-              {guide.tip}
-            </p>
-          )}
-          {!guide && (
-            <div className="sidebar-heading">
-              <div>
-                <span>사이트 편집</span>
-                <h2>
-                  {objectType === "text"
-                    ? "선택한 글상자"
-                    : objectType === "image"
-                      ? "선택한 사진"
-                      : tab === "templates"
-                        ? "디자인 고르기"
-                        : tab === "images"
-                          ? picking
-                            ? picking + " 선택"
-                            : "사진 보관함"
-                          : tab === "structure"
-                            ? "페이지 구성"
-                            : tab === "sharing"
-                              ? "공유 및 검색 설정"
-                              : tab === "menu"
-                                ? "이름과 메뉴"
-                                : labelFor(content, part) + " 편집"}
-                </h2>
-              </div>
-              {objectType === "image" && (
-                <button
-                  type="button"
-                  className="object-replace"
-                  disabled={disabled}
-                  onClick={() => {
-                    const upload = panel.current?.querySelector<HTMLElement>(".library-upload");
-                    upload?.querySelector("button")?.focus({ preventScroll: true });
-                    upload?.scrollIntoView({ block: "start" });
-                  }}
-                >
-                  <ImagePlus size={16} /> 사진 교체
-                </button>
-              )}
-              {solo && tab === "content" && (
-                <button className="single-expand" onClick={expand}>
-                  영역 전체
-                </button>
-              )}
-              <button
-                className="sidebar-close"
-                disabled={uploading}
-                data-solo={solo && tab === "content" ? "" : undefined}
-                onClick={() => setOpen(false)}
-                aria-label={solo && tab === "content" ? "편집 완료" : "편집 도구 접기"}
-              >
-                {solo && tab === "content" ? "완료" : <X size={20} />}
-              </button>
+          <div className="sidebar-heading">
+            <div>
+              <span>사이트 편집</span>
+              <h2>
+                {objectType === "text"
+                  ? "선택한 글상자"
+                  : objectType === "image"
+                    ? "선택한 사진"
+                    : tab === "images"
+                      ? picking
+                        ? picking + " 선택"
+                        : "사진 보관함"
+                      : tab === "sharing"
+                        ? "공유 및 검색 설정"
+                        : tab === "files"
+                          ? "초안 파일"
+                          : labelFor(content, part) + " 편집"}
+              </h2>
             </div>
-          )}
+            {objectType === "image" && (
+              <button
+                type="button"
+                className="object-replace"
+                disabled={disabled}
+                onClick={() => {
+                  const upload = panel.current?.querySelector<HTMLElement>(".library-upload");
+                  upload?.querySelector("button")?.focus({ preventScroll: true });
+                  upload?.scrollIntoView({ block: "start" });
+                }}
+              >
+                <ImagePlus size={16} /> 사진 교체
+              </button>
+            )}
+            {solo && tab === "content" && (
+              <button className="single-expand" onClick={expand}>
+                영역 전체
+              </button>
+            )}
+            <button
+              className="sidebar-close"
+              disabled={uploading}
+              data-solo={solo && tab === "content" ? "" : undefined}
+              onClick={() => setOpen(false)}
+              aria-label={solo && tab === "content" ? "편집 완료" : "편집 도구 접기"}
+            >
+              {solo && tab === "content" ? "완료" : <X size={20} />}
+            </button>
+          </div>
           {objectTools}
           {privatePane && !arranging && !objectTools && (
             <div className="sidebar-private">
@@ -495,45 +447,27 @@ export function EditorSidebar({
               change={change}
             />
           )}
-          {tab === "menu" && menu}
-          {tab === "content" &&
-            !objectTools &&
-            (guide?.body ?? (
-              <ContentPanel
-                guided={!!guide}
-                badge={guide?.badge}
-                industry={guide?.industry}
-                content={content}
-                ownerId={ownerId}
-                part={part}
-                disabled={disabled}
-                issues={issues}
-                media={media}
-                change={change}
-                jump={onJump}
-              />
-            ))}
-          {tab === "templates" && (
-            <fieldset disabled={disabled} className="sidebar-fieldset">
-              <button className="guided-command" disabled={!!design.candidate} onClick={polish}>
-                <Sparkles />
-                디자인 다듬기
-              </button>
-              <DesignPresets
-                design={design}
-                content={content}
-                ownerId={ownerId}
-                change={change}
-                choose={choose}
-              />
-            </fieldset>
+          {tab === "files" && draftFiles}
+          {tab === "content" && !objectTools && (
+            <ContentPanel
+              badge={badge}
+              industry={industry}
+              content={content}
+              ownerId={ownerId}
+              part={part}
+              disabled={disabled}
+              issues={issues}
+              media={media}
+              change={change}
+              jump={onJump}
+            />
           )}
           {tab === "images" && (
             <>
               {picking ? (
                 <>
                   <p className="sidebar-help">새 사진 한 장을 올리거나 보관함에서 골라주세요.</p>
-                  {picked && pickTarget && !guide && (
+                  {picked && pickTarget && !galleryInsert && (
                     <button
                       className="edit-crop"
                       disabled={disabled}
@@ -549,7 +483,7 @@ export function EditorSidebar({
                 </>
               ) : objectType === "image" ? (
                 <p className="sidebar-help">아래 사진을 누르면 선택한 사진만 바뀌어요.</p>
-              ) : guide || arranging ? (
+              ) : galleryInsert || arranging ? (
                 galleryTools
               ) : (
                 <div className="shelf-options">
@@ -560,7 +494,7 @@ export function EditorSidebar({
                         ? "갤러리에 넣을 사진을 선택하세요."
                         : "사진을 누르거나 원하는 곳에 끌어 놓으세요."}
                   </p>
-                  {!bulk && (
+                  {available.gallery && !bulk && (
                     <details>
                       <summary>갤러리 · 자동 배치</summary>
                       {galleryTools}
@@ -594,7 +528,7 @@ export function EditorSidebar({
                   disabled={disabled || uploading}
                   onClick={() => fileInput.current?.click()}
                 >
-                  {guide || picking
+                  {galleryInsert || picking
                     ? "사진 업로드"
                     : direct && !objectTools && !privatePane
                       ? "갤러리에 올리기"
@@ -667,6 +601,8 @@ export function EditorSidebar({
                         : "모두 선택"}
                   </button>
                 ) : (
+                  available.gallery &&
+                  !galleryInsert &&
                   !picking &&
                   !privatePane &&
                   !objectTools && (
@@ -721,7 +657,7 @@ export function EditorSidebar({
                         !picking &&
                         !arranging &&
                         !privatePane &&
-                        (bulk || direct || !!guide) &&
+                        (bulk || direct || galleryInsert) &&
                         (used.has(image.id) || !space))
                     }
                     draggable={!disabled && !bulk && !arranging}
@@ -731,7 +667,7 @@ export function EditorSidebar({
                       if (
                         picking ||
                         objectTools ||
-                        (!guide && !arranging && (privatePane || (!bulk && !direct)))
+                        (!galleryInsert && !arranging && (privatePane || (!bulk && !direct)))
                       ) {
                         onSelect(image);
                         return;
@@ -791,29 +727,10 @@ export function EditorSidebar({
                   사진을 불러오고 있어요…
                 </p>
               )}
-              {!picking && !arranging && !objectTools && draftFiles}
             </>
           )}
-          {tab === "structure" && (
-            <button className="guided-command" disabled={disabled} onClick={showPage}>
-              <PanelsTopLeft />
-              전체 구성 보기
-            </button>
-          )}
-          {tab === "structure" && (
-            <SiteBuilder
-              tools={tools}
-              content={content}
-              disabled={disabled}
-              change={change}
-              choose={choose}
-              jump={onJump}
-            />
-          )}
-          {tab === "content" && guide?.after}
         </div>
       )}
-      {guide?.bottom}
     </aside>
   );
 }

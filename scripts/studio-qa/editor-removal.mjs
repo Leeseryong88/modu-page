@@ -1,7 +1,7 @@
 // Deletion is a reversible draft state, until the server confirms the final save.
 import assert from "node:assert/strict";
 import { begin, cases, cleanup, closeQA, contextAt, identity, sizes, base } from "./editor-fixtures.mjs";
-import { capture, saved, field, go, assertLayout, step } from "./editor-actions.mjs";
+import { manage, capture, saved, field, go, assertLayout, step } from "./editor-actions.mjs";
 
 const dir = ".local/modu-qa/editor";
 const choice = cases.find((c) => c.kind === "industry" && c.title === "카페");
@@ -24,10 +24,7 @@ async function verify(viewport) {
     await assertLayout(p, "overview " + viewport[0]);
     if (viewport[0] === 1440) await capture(p, "strip-overview");
     let map = await strip(p);
-    assert.equal(
-      await map.getByRole("button", { name: "순차편집", exact: true }).getAttribute("aria-pressed"),
-      "true",
-    );
+    assert.equal(await map.locator(".mode-slider,.gs-toggle").count(), 0);
     assert.ok((await map.locator(".strip-zone").count()) >= 4);
     await map.locator('.strip-zone[data-region="about"]').click();
     await step(p, "about");
@@ -36,8 +33,8 @@ async function verify(viewport) {
     map = await strip(p);
     await map.locator(".go-sheet").getByText(copy, { exact: false }).first().waitFor({ state: "attached" });
     if (viewport[0] < 1024) await p.keyboard.press("Escape");
-    await p.getByRole("button", { name: "해당 영역 삭제하기", exact: true }).click();
-    await p.locator(".studio:not([data-guided=about])").waitFor();
+    await manage(p, "해당 영역 삭제하기");
+    await p.locator(".studio:not([data-slide=about])").waitFor();
     const staged = await saved(p, first.ownerId);
     assert.equal(staged.draft.about, copy);
     assert.deepEqual(staged.draft.navigation.pendingRemoval, ["about"]);
@@ -51,8 +48,8 @@ async function verify(viewport) {
     if ([375, 1440].includes(viewport[0])) await capture(p, "strip-restore-" + viewport[0]);
     await undo.click();
     await step(p, "about");
-    assert.equal(await p.locator('.sidebar-body [data-field="about"]').inputValue(), copy);
-    await p.getByRole("button", { name: "해당 영역 삭제하기", exact: true }).click();
+    assert.ok((await p.locator('.work-canvas [data-path="about"]').textContent()).includes(copy));
+    await manage(p, "해당 영역 삭제하기");
     await go(p, "review");
     await saved(p, first.ownerId, "review");
     const finish = p.getByRole("button", { name: "비공개 저장", exact: true });
@@ -77,7 +74,7 @@ async function verify(viewport) {
       await pending.locator("[data-restore=about]").click();
       await go(p, "about");
       assert.equal(await p.locator('.sidebar-body [data-field="about"]').inputValue(), copy);
-      await p.getByRole("button", { name: "해당 영역 삭제하기", exact: true }).click();
+      await manage(p, "해당 영역 삭제하기");
       await go(p, "review");
       await saved(p, first.ownerId, "review");
     }

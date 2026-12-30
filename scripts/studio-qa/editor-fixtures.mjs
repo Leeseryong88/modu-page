@@ -120,8 +120,10 @@ export async function begin(p, choice, user, progress = () => {}) {
   assert.equal(site.revision, 1);
   assert.equal(site.status, "draft");
   assert.equal(site.published, null);
-  assert.equal(site.guide.current, "overview");
-  await p.locator('.studio[data-guided="overview"] .go-board [data-region="hero"]').first().waitFor();
+  assert.equal(site.guide.current, "hero");
+  assert.equal(site.guide.mode, "free");
+  await p.locator('.studio[data-slide="hero"] .work-canvas .fo-selected[data-part="hero"]').waitFor();
+  assert.equal(await p.locator(".mode-slider,.gs-toggle,[data-guided],.gs-skip").count(), 0);
   return site;
 }
 

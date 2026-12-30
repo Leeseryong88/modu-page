@@ -4,11 +4,12 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { begin, cleanup, closeQA, contextAt, identity, db, base, sizes } from "./editor-fixtures.mjs";
 import {
-  advance,
   assertLayout,
   capture,
   field,
   go,
+  labelTools,
+  closeMap,
   publish,
   review,
   saved,
@@ -41,14 +42,14 @@ async function design(p, user) {
   p.on("request", (req) => {
     if (req.url().startsWith(base + "/api/public/inquiries/")) demoMessages.push(req.method());
   });
-  await advance(p, "menu");
+  await go(p, "menu");
   await field(p, "name", company);
-  await p.locator(".gm-mode button").last().click();
-  const details = p.locator('[data-menu-input="about"]').locator("xpath=ancestor::li[1]");
-  await details.locator("[aria-expanded]").click();
-  await details.locator(".gm-options select").selectOption("projects");
+  const tools = await labelTools(p, "about");
+  await tools.locator(".strip-visibility").click();
+  await tools.locator(".strip-done").click();
+  await closeMap(p);
   await field(p, "menu.projects", "찻집 풍경");
-  await advance(p, "hero");
+  await go(p, "hero");
   await p.locator('.work-canvas [data-path="actions.0.label"]').click();
   await field(p, "actions.0.label", "안으로 들어가기", { expectFocus: true });
   await p.locator('.sidebar-body [data-field="actions.0.target"]').selectOption("about");
@@ -70,7 +71,8 @@ async function design(p, user) {
   await step(p, "review");
   await review(p);
   const { site } = await publish(p, uid);
-  assert.equal(site.published.navigation.groups.about, "projects");
+  assert.equal(site.published.navigation.mode, "scroll");
+  assert.ok(site.published.navigation.menuHidden.includes("about"));
   return site;
 }
 
@@ -93,7 +95,16 @@ async function visit(p, site) {
     await part("about").waitFor();
     assert.equal(new URL(p.url()).hash, "#about");
     assert.ok(await part("projects").isVisible());
-    assert.equal(await p.locator("[aria-current=page]").getAttribute("data-menu"), "projects");
+    assert.equal(await p.locator(".fo-page[data-tabs=true]").count(), 0);
+    assert.deepEqual(
+      await p.locator("[data-part]").evaluateAll((rows) => rows.map((row) => row.dataset.part)),
+      [
+        "hero",
+        ...site.published.navigation.order.filter((id) =>
+          ["about", "projects", "services", "contact"].includes(id),
+        ),
+      ],
+    );
     await assertLayout(p, "group " + width);
     await part("projects").locator(".fo-frame").first().click();
     const dialog = p.getByRole("dialog");
@@ -112,7 +123,8 @@ async function visit(p, site) {
     await assertLayout(p, "footer " + width);
     await menu(p, "services");
     await part("services").waitFor();
-    assert.equal(await part("projects").count(), 0);
+    assert.equal(await part("projects").count(), 1);
+    assert.equal(new URL(p.url()).hash, "#services");
     console.log("PASS local publication", width);
   }
   await p.goto(path + "#about");

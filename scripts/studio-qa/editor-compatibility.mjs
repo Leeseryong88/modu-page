@@ -172,19 +172,24 @@ async function check(index) {
     }
     await p.goto("/dashboard/editor");
     await authenticate(p, user, false);
-    await p.locator(".studio:not([data-guided]) .work-canvas").waitFor();
+    await step(p, "hero");
     const opened = await saved(p, before.ownerId);
     assert.equal(opened.revision, before.revision);
     assert.deepEqual(opened.draft, before.draft);
     assert.deepEqual(opened.published, before.published);
-    await p.locator(".gs-toggle").click();
-    await step(p, "overview");
+    await p.locator(".work-bar .button").click();
+    assert.equal(await p.locator(".work-canvas .fo-page[data-tabs=true]").count(), 0);
+    await p.locator(".work-canvas [data-part=contact]").waitFor();
+    await p.locator(".work-bar .button").click();
     await go(p, "hero");
     const tagline = "비공개 초안에서 한 줄만 고쳤어요.";
     await field(p, "tagline", tagline);
     await go(p, "about");
     const changed = await saved(p, before.ownerId, "about");
-    assert.deepEqual(changed.draft, { ...before.draft, tagline });
+    const expected = { ...catalog.onePage(before.draft), tagline };
+    assert.equal(expected.navigation?.mode ?? "scroll", "scroll");
+    assert.deepEqual(catalog.menuSections(expected), catalog.menuSections(before.draft));
+    assert.deepEqual(changed.draft, expected);
     assert.deepEqual(changed.published, before.published);
     assert.equal(changed.slug, before.slug);
     assert.equal(changed.accessUntil, before.accessUntil);

@@ -45,25 +45,27 @@ async function comparison(p, user, width) {
     await button("내 내용으로 디자인 보기").waitFor();
     await assertLayout(p, "compare " + width);
     await button("내 내용으로 디자인 보기").click();
-    await p.locator(".compare-actions").waitFor();
-    await p.locator(".work-canvas .theme-" + design.layout.top).waitFor();
-    assert.ok((await p.locator(".work-canvas .business-site").textContent()).includes(name));
+    await p.locator(".comparison-actions").waitFor();
+    await p.locator(".comparison-pane[data-version=after] .theme-" + design.layout.top).waitFor();
+    assert.ok(
+      (await p.locator(".comparison-pane[data-version=after] .business-site").textContent()).includes(name),
+    );
     await assertLayout(p, "own design " + width);
     assert.deepEqual(await read(), before);
   };
   await tryDesign();
-  await p.locator(".compare-actions button").first().click();
+  await p.locator(".comparison-actions").getByRole("button", { name: "취소" }).click();
   await p.locator(".work-canvas .theme-" + before.draft.layout.top).waitFor();
   assert.deepEqual(await saved(p, site.ownerId, "about"), before);
   await p.reload();
-  await p.locator('.studio[data-guided="about"]').waitFor();
+  await p.locator('.studio[data-slide="about"]').waitFor();
   assert.deepEqual(await saved(p, site.ownerId, "about"), before);
   await open();
   await button("기존 초안과 비교").click();
   await button("내 내용으로 디자인 보기").click();
-  await p.locator(".compare-actions").waitFor();
+  await p.locator(".comparison-actions").waitFor();
   assert.deepEqual(await read(), before);
-  await p.locator(".compare-actions button").last().click();
+  await p.locator(".comparison-actions .apply-appearance").click();
   const applied = await saved(p, site.ownerId, "hero");
   assert.deepEqual(applied.draft, {
     ...before.draft,

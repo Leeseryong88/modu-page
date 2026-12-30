@@ -58,9 +58,10 @@ try {
     await p.locator(s).fill(v);
     assert.equal(await p.$eval(s, (el) => el.value), v);
   };
-  const step = (id) => show('.studio[data-guided="' + id + '"]');
+  const step = (id) => show('.studio[data-slide="' + id + '"]');
   const next = async (id) => {
-    await click(".gs-bottom .gs-next");
+    await click(".gs-jump");
+    await click('.studio-map [data-step="' + id + '"]');
     await step(id);
     log(id);
   };
@@ -88,7 +89,7 @@ try {
     (await p.$$(".ts-decision .button")).at(-1).click(),
   ]);
   assert.equal(response.status(), 200);
-  await step("overview");
+  await step("hero");
   const uid = (await response.json()).ownerId;
   const readSite = async () => (await db.doc("sites/" + uid).get()).data();
   const site = await readSite();
@@ -101,11 +102,20 @@ try {
   };
   await next("menu");
   const name = "파이어폭스 동네 카페";
-  await fill('.sidebar-body [data-field="name"]', name);
+  await fill('.gm-form [data-field="name"]', name);
   assert.deepEqual(await waitForSave("menu"), { ...site.draft, name });
   const first = catalog.menuSections(site.draft)[0];
+  await click(".gs-jump");
+  await click('[data-rename="' + first + '"]');
   await fill('[data-menu-input="' + first + '"]', "매장 안내");
+  await click(".strip-done");
+  await click(".studio-map-dialog .dialog-close");
   await next("hero");
+  const inspector = async () => {
+    if (!(await p.$(".sidebar-body .content-panel"))) await click(".slide-tabs button:first-child");
+    await show(".sidebar-body .content-panel");
+  };
+  await inspector();
   const tagline = "주말에 만나는 신메뉴";
   await fill('.sidebar-body [data-field="tagline"]', tagline);
   const photo = '.sidebar-body [data-placement="hero"]';
@@ -118,7 +128,8 @@ try {
   ]);
   assert.ok(upload.ok());
   const pic = await upload.json();
-  await show(".sidebar-body .content-panel");
+  await p.waitForSelector(".library-upload", { hidden: true });
+  await inspector();
   const after = await waitForSave("hero");
   assert.equal(after.navigation.names[first], "매장 안내");
   assert.equal(after.tagline, tagline);
@@ -127,6 +138,7 @@ try {
   log("reload");
   await p.reload();
   await step("hero");
+  await inspector();
   assert.equal(await p.$eval('.sidebar-body [data-field="tagline"]', (el) => el.value), tagline);
   assert.deepEqual(await waitForSave("hero"), after);
   async function checkView(stage) {

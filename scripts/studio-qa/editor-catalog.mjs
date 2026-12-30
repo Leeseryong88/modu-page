@@ -16,6 +16,7 @@ const bundle = await build({
       "export { editorSteps,stepTitle } from './src/lib/editor-guide';",
       "export { finishSections } from './src/lib/section-edit';",
       "export { contentSchema,imageIds } from './src/lib/schema';",
+      "export { onePage } from './src/lib/editor-slides';",
       "export { menuSections,sectionsFor } from './src/lib/page-model';",
       "export { default as professions } from './src/lib/industry-professions.json';",
     ].join("\n"),

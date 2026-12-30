@@ -27,7 +27,7 @@ type Props = {
   selected: boolean;
   typing: boolean;
   disabled: boolean;
-  choose: (type: boolean) => void;
+  choose: (type: boolean, inspect?: boolean) => void;
   update: (item: CanvasObject) => void;
   clear: () => void;
   duplicate: () => void;
@@ -142,7 +142,7 @@ export function FreeFrame({
       clear();
     } else if (e.key === "Backspace" || e.key === "Delete") remove();
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d") duplicate();
-    else if (e.key === "Enter" || e.key === " ") choose(item.type === "text");
+    else if (e.key === "Enter" || e.key === " ") choose(item.type === "text", item.type === "image");
     else if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
       const pixels = e.shiftKey ? 10 : 1;
       const bounds = frame.current?.parentElement?.getBoundingClientRect();
@@ -183,7 +183,8 @@ export function FreeFrame({
         onClick={(e) => {
           e.stopPropagation();
           if (disabled || suppressClick.current || e.target === input.current) return;
-          choose(item.type === "text" && !(e.target as HTMLElement).closest("[data-handle]"));
+          const handle = (e.target as HTMLElement).closest("[data-handle]");
+          choose(item.type === "text" && !handle, item.type === "image" && !handle);
         }}
       >
         {editing && !box ? (

@@ -38,10 +38,6 @@ async function workspace(size) {
   const frame = p.locator(".work-canvas");
   const tools = p.locator(".insert-ribbon");
   const tool = (name) => tools.getByRole("button", { name, exact: true });
-  const mode = async () => {
-    if (width < 1024) await p.locator(".gs-jump").click();
-    await p.locator(".mode-slider .gs-toggle").click();
-  };
   async function selectionInView(stage) {
     const metrics = await frame.evaluate((el) => {
       const box = el.querySelector(".free-frame[data-active=true]").getBoundingClientRect();
@@ -74,10 +70,10 @@ async function workspace(size) {
     await go(p, "menu");
     await field(p, "name", "동네의 커피와 구움과자");
     await go(p, "hero");
-    await mode();
     await tools.waitFor();
     await check("ribbon");
     if (mobile) await tool("사진 넣기").tap();
+    else await tool("사진 넣기").click();
     const grid = p.locator(".library-grid");
     await grid.locator("button").first().waitFor();
     await capture(p, "free-library-" + width);
@@ -114,7 +110,7 @@ async function workspace(size) {
     await p.locator('.work-history [aria-label="다시 실행"]').click();
     assert.deepEqual((await saved(p, uid)).draft.objects, [sized]);
     await image.click();
-    if (mobile) await tool("사진 편집").click();
+    if (mobile) await p.locator(".object-tools").waitFor();
     const props = p.locator(".object-tools");
     await props.getByRole("button", { name: "둥글게" }).click();
     await selectionInView("edit photo");
@@ -174,7 +170,6 @@ async function workspace(size) {
     const restored = await saved(p, uid);
     assert.deepEqual(restored.draft.objects, [replacement, shifted]);
     assert.deepEqual(restored.draft.projects, first.draft.projects);
-    await mode();
     await step(p, "hero");
     await go(p, "review");
     for (const name of ["후기 영역 삭제하기", "예시 연락처만 지우기"]) {

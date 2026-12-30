@@ -2,7 +2,7 @@
 // represent the space occupied by a software keyboard in a headless browser.
 import assert from "node:assert/strict";
 import { begin, cleanup, closeQA, contextAt, identity, sizes } from "./editor-fixtures.mjs";
-import { capture, go, saved, step, upload } from "./editor-actions.mjs";
+import { capture, go, saved, step, upload, closeMap } from "./editor-actions.mjs";
 
 async function keyboard(p, height) {
   await p.evaluate(async (height) => {
@@ -17,7 +17,7 @@ async function keyboard(p, height) {
 async function verifyPosition(input) {
   const geometry = await input.evaluate((el) => {
     const box = el.getBoundingClientRect();
-    const bounds = el.closest(".sidebar-body,.work-canvas").getBoundingClientRect();
+    const bounds = el.closest(".sidebar-body,.work-canvas,.strip-editor").getBoundingClientRect();
     const view = visualViewport;
     const x = box.left + box.width / 2;
     const y = box.top + box.height / 2;
@@ -40,7 +40,8 @@ async function verifyPosition(input) {
 async function run(p, user, [width, height]) {
   const { ownerId, draft } = await begin(p, { kind: "example", slug: "diver" }, user);
   const work = p.locator(".work-canvas");
-  await work.locator('.go-frame:not(.go-map) [data-region="menu"]').tap();
+  await p.locator(".gs-jump").tap();
+  await p.locator('.studio-map-dialog [data-step="menu"]').tap();
   await step(p, "menu");
   const title = p.locator('.gm-form [data-field="name"]');
   const viewport = Math.floor(height * 0.55);
@@ -50,9 +51,10 @@ async function run(p, user, [width, height]) {
   await title.fill("함께하는 바다 " + width);
   await keyboard(p, 0);
   await title.blur();
-  await p.locator(".gs-bottom .gs-next").tap();
+  await p.locator(".gs-jump").tap();
+  await p.locator('.studio-map-dialog [data-step="hero"]').tap();
   await step(p, "hero");
-  const photo = await upload(p, work.locator(".gs-picture"), width, { touch: true });
+  const photo = await upload(p, work.locator(".slide-change-photo"), width, { touch: true });
   const target = work.locator('[data-path="heroTitle"]');
   await target.tap();
   const inline = work.locator(".canvas-writing textarea");
@@ -65,6 +67,7 @@ async function run(p, user, [width, height]) {
   await inline.press("Enter");
   await keyboard(p, 0);
   assert.equal(await target.textContent(), "바다에서의 하루");
+  await go(p, "menu");
   const header = work.locator(".fo-header");
   if (await header.locator(".fo-toggle").isVisible()) {
     await header.locator(".fo-toggle").tap();
@@ -87,7 +90,8 @@ async function run(p, user, [width, height]) {
   await verifyPosition(menu);
   await menu.fill("상담하기");
   await keyboard(p, 0);
-  await menu.blur();
+  await menu.press("Enter");
+  await closeMap(p);
   await go(p, "contact");
   const info = p.locator('.sidebar-body [data-field="businessInfo"]');
   await info.tap();
@@ -96,10 +100,10 @@ async function run(p, user, [width, height]) {
   await verifyPosition(info);
   await keyboard(p, 0);
   await info.blur();
-  await p.locator('.gs-head button[aria-expanded="true"]').tap();
-  await p.locator(".studio[data-folded]").waitFor();
-  await p.locator('.gs-head button[aria-expanded="false"]').tap();
   await go(p, "review");
+  await p.locator('.slide-final-heading button[aria-expanded="true"]').tap();
+  await p.locator(".studio[data-folded]").waitFor();
+  await p.locator('.slide-final-heading button[aria-expanded="false"]').tap();
   const doc = await saved(p, ownerId);
   assert.equal(doc.draft.hero.id, photo.id);
   assert.deepEqual(doc.draft.projects, draft.projects);

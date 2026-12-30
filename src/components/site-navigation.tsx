@@ -14,7 +14,7 @@ export function useSiteNavigation(
   const config = navigationFor(c);
   const tabs = config.mode === "tabs";
   const keys = sectionOrder(c).filter(
-    (id) => !config.hidden.includes(id) && (hasContent(c, id) || (editing && (current === id || isBlock(id) || config.included?.includes(id)))),
+    (id) => !config.hidden.includes(id) && (hasContent(c, id) || (editing && (current === id || id === "contact" || isBlock(id) || config.included?.includes(id)))),
   );
   const [section, setSection] = useState<SitePart>("hero");
   const focused = keys.find((key) => key === (current ?? section)) ?? keys[0];

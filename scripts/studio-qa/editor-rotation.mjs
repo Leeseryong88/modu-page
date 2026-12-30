@@ -2,7 +2,7 @@
 // bottom sheet was folded before moving to the landscape layout.
 import assert from "node:assert/strict";
 import { begin, cleanup, closeQA, contextAt, db, identity } from "./editor-fixtures.mjs";
-import { assertLayout, capture, go, saved, step } from "./editor-actions.mjs";
+import { assertLayout, capture, go, saved, step, inspector } from "./editor-actions.mjs";
 
 const label = process.env.QA_RUN || "rotation";
 assert.match(label, /^[a-z0-9-]{1,40}$/);
@@ -41,15 +41,15 @@ async function landscape(width, height, stage) {
 
 try {
   const original = await begin(page, { kind: "example", slug: "diver" }, user);
-  await landscape(568, 320, "overview");
+  await inspector(page);
+  await landscape(568, 320, "hero");
   await resize(320, 568);
   await go(page, "menu");
   const title = page.locator('.gm-form [data-field="name"]');
   await title.tap();
   await title.fill("함께 걷는 바다");
-  await page.getByRole("button", { name: "도구 접기" }).tap();
-  await title.waitFor({ state: "hidden" });
-  await landscape(568, 320, "menu");
+  await resize(568, 320);
+  await step(page, "menu");
   assert.equal(await title.inputValue(), "함께 걷는 바다");
   await title.tap();
   const name = "바다의 시간";
@@ -57,9 +57,9 @@ try {
   await resize(320, 568);
   await title.waitFor();
   assert.equal(await title.inputValue(), name);
-  await page.locator(".gs-bottom .gs-next").tap();
+  await go(page, "hero");
   await step(page, "hero");
-  const photo = page.locator(".work-canvas .gs-picture");
+  const photo = page.locator(".work-canvas .slide-change-photo");
   const tagline = page.locator('.sidebar-body [data-field="tagline"]');
   let line;
   for (const [width, height] of [
@@ -74,7 +74,8 @@ try {
     const metrics = await landscape(width, height, "hero");
     if (width === 568 || width === 844) await capture(page, label + "-" + width);
     await photo.tap();
-    const back = page.locator(".gs-head button").filter({ hasText: "돌아가기" });
+    const back = page.locator(".share-cancel-pick");
+    await page.locator(".library-upload").waitFor();
     await back.waitFor();
     await assertLayout(page, "사진 보관함 " + width);
     await back.tap();
@@ -83,6 +84,14 @@ try {
     line = "함께한 물속의 순간 " + width;
     await tagline.fill(line);
     await resize(height, width);
+    await page
+      .locator(
+        '.sidebar-heading button[aria-label="편집 도구 접기"], .editor-sidebar button[aria-label="편집 도구 접기"]',
+      )
+      .first()
+      .tap();
+    await tagline.waitFor({ state: "hidden" });
+    await inspector(page);
     await step(page, "hero");
     assert.equal(await tagline.inputValue(), line);
     assert.ok((await page.locator(".work-canvas").textContent()).includes(line));

@@ -116,6 +116,9 @@ export function hasContent(c: SiteContent, id: SectionId) {
   if (c.objects?.some((o)=>o.part===id && (o.type==="image" || o.text.trim()))) return true;
   const view = sectionView(c, id);
   const kind = kindFor(c, id);
+  // An explicitly inserted photo-and-text slide can contain just a photo.
+  // Borrowed template illustrations must never create a new public section.
+  if (kind === "about" && isBlock(id) && (view.sectionPhotos?.about || view.headings?.aboutTitle?.trim())) return true;
   if (kind === "contact") {
     return (
       !view.designVersion ||

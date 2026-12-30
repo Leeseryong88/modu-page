@@ -14,7 +14,7 @@ import {
   out,
   sizes,
 } from "./editor-fixtures.mjs";
-import { advance, assertLayout, capture, field, go, publish, review, saved } from "./editor-actions.mjs";
+import { assertLayout, capture, field, go, publish, review, saved } from "./editor-actions.mjs";
 
 const run = process.env.QA_RUN || "publication";
 assert.match(run, /^[a-z0-9-]{1,40}$/);
@@ -27,7 +27,7 @@ assert.ok(Number.isInteger(workers) && workers >= 1 && workers <= 5);
 async function localCopy(p, user, choice) {
   const first = await begin(p, choice, user);
   await compareSource(first, choice);
-  await advance(p, "menu");
+  await go(p, "menu");
   await field(p, "name", "우리 " + first.draft.name.slice(0, 22));
   await go(p, "contact");
   const email = "contact@example.test";

@@ -14,7 +14,17 @@ import {
   photos,
   sizes,
 } from "./editor-fixtures.mjs";
-import { advance, assertLayout, capture, field, go, saved, step, upload } from "./editor-actions.mjs";
+import {
+  openMap,
+  closeMap,
+  assertLayout,
+  capture,
+  field,
+  go,
+  saved,
+  step,
+  upload,
+} from "./editor-actions.mjs";
 
 const dir = out + "/walkthrough";
 await mkdir(dir, { recursive: true });
@@ -42,7 +52,7 @@ async function start(p, trigger, choice) {
   ]);
   assert.equal(response.status(), 200);
   const site = await response.json();
-  await step(p, "overview");
+  await step(p, "hero");
   await compareSource(site, choice);
   return site;
 }
@@ -84,26 +94,27 @@ async function cafe(p, user) {
   await shot(p, "confirm");
   const { ownerId, draft } = await start(p, startButton, { kind: "example", slug: "cafe" });
   await shot(p, "overview");
-  await p.locator(".go-zoom button").nth(1).click();
-  await p.locator('.go-board[data-labels="true"]').waitFor();
+  const map = await openMap(p);
+  await map.locator('[data-rename="hero"]').click();
   await shot(p, "map");
-  await advance(p, "menu");
+  await map.locator(".strip-done").click();
+  await go(p, "menu");
   const name = "오전의 정원";
   await field(p, "name", name);
   const change = await saved(p, ownerId);
   assert.deepEqual(change.draft, { ...draft, name });
   await shot(p, "after-name");
   await field(p, "menu.services", "커피와 빵");
-  await advance(p, "hero");
+  await go(p, "hero");
   await field(p, "tagline", "매일 아침, 갓 구운 빵과 커피를 준비해요.");
   await saved(p, ownerId);
   await shot(p, "hero");
-  await advance(p, "services");
+  await go(p, "services");
   await field(p, "services.0.title", "오늘의 커피");
   await field(p, "services.0.meta", "4,500원");
   await saved(p, ownerId);
   await shot(p, "services");
-  await advance(p, "projects");
+  await go(p, "projects");
   const image = photos.findIndex((path) => path.endsWith("/bread-1.webp"));
   assert.ok(image >= 0);
   const picture = p.locator(
@@ -114,9 +125,9 @@ async function cafe(p, user) {
   const gallery = await saved(p, ownerId);
   assert.deepEqual(gallery.draft.projects[0].image, copy);
   assert.deepEqual(gallery.draft.projects.slice(1), draft.projects.slice(1));
-  await advance(p, "about");
-  await advance(p, "contact");
-  await advance(p, "review");
+  await go(p, "about");
+  await go(p, "contact");
+  await go(p, "review");
   await saved(p, ownerId);
   await shot(p, "review");
   await go(p, "hero");
@@ -153,12 +164,14 @@ async function academy(p, user) {
   await shot(p, "industry");
   const choice = { kind: "industry", title: "영어학원", specialty: "영어 강사" };
   const { ownerId } = await start(p, p.locator('[data-template="영어학원"]'), choice);
+  await openMap(p);
   await shot(p, "phone-overview");
-  await advance(p, "menu");
+  await closeMap(p);
+  await go(p, "menu");
   await field(p, "name", "천천히 읽는 영어교실");
   await saved(p, ownerId);
   await shot(p, "phone-menu");
-  await advance(p, "hero");
+  await go(p, "hero");
   await saved(p, ownerId);
   await shot(p, "phone-hero");
   await p.locator(".gs-jump").click();
@@ -171,7 +184,7 @@ async function academy(p, user) {
   await go(p, "projects");
   await saved(p, ownerId);
   await shot(p, "phone-photos");
-  await go(p, "overview");
+  await go(p, "hero", false);
   await p.setViewportSize({ width: 1440, height: 900 });
   await p.getByRole("button", { name: "데스크톱 화면", exact: true }).click();
   await saved(p, ownerId);

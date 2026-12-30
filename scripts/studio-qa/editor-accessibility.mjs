@@ -2,7 +2,7 @@
 import { accessibilityIssues } from "./editor-axe.mjs";
 import { writeFile } from "node:fs/promises";
 import { begin, cleanup, closeQA, contextAt, identity, out, sizes } from "./editor-fixtures.mjs";
-import { assertLayout, go, saved, step } from "./editor-actions.mjs";
+import { assertLayout, go, saved, step, openMap, closeMap, labelTools } from "./editor-actions.mjs";
 
 const report = [];
 async function check(p, label) {
@@ -26,9 +26,9 @@ async function testFree(p, user) {
       await p.locator(".gs-jump").click();
       await check(p, "map-drawer");
     }
-    await p.locator(".mode-slider .gs-toggle").click();
+    await closeMap(p);
     await ribbon.waitFor();
-    if (width <= 900) await ribbon.getByRole("button", { name: "사진 넣기" }).click();
+    await ribbon.getByRole("button", { name: "사진 넣기" }).click();
     const image = p.locator(".library-grid button").first();
     await image.waitFor();
     await check(p, "free-library");
@@ -44,8 +44,7 @@ async function testFree(p, user) {
     await ribbon.getByRole("button", { name: "글자 서식" }).click();
     await check(p, "free-text");
     await ribbon.getByRole("button", { name: "삭제" }).click();
-    if (width < 1024) await p.locator(".gs-jump").click();
-    await p.locator(".mode-slider .gs-toggle").click();
+
     await step(p, "hero");
     await saved(p, site.ownerId, "hero");
   }
@@ -61,22 +60,30 @@ async function test(p, user) {
   const site = await begin(p, { kind: "example", slug: "cafe" }, user);
   for (const [width, height] of sizes) {
     await p.setViewportSize({ width, height });
-    await go(p, "overview");
+    const rail = await openMap(p);
     await check(p, "overview");
-    await p.locator(".go-zoom button").nth(1).click();
-    await p.locator('.go-board[data-labels="true"]').first().waitFor();
-    await check(p, "scale");
+    await rail.locator(".strip-add").click();
+    await check(p, "gaps");
+    await rail.locator(".strip-add").click();
+    await rail.locator(".strip-design").click();
+    await p.locator(".slide-comparison").waitFor();
+    await check(p, "design");
+    await p.locator(".slide-comparison .dialog-close").click();
     await go(p, "menu");
-    await p.locator(".gm-mode button").last().click();
-    await p.locator(".gm-name [aria-expanded]").first().click();
     await check(p, "menu");
-    await p.locator(".gm-mode button").first().click();
+    const label = await labelTools(p, "services");
+    await check(p, "label");
+    await label.locator(".strip-done").click();
+    await closeMap(p);
     await go(p, "hero");
     await check(p, "hero");
     await p.locator('.sidebar-body [data-field="hero"]').click();
     await p.locator(".library-upload").waitFor();
     await check(p, "photos");
-    await p.locator(".gs-bottom .gs-next").click();
+    await go(p, "about", false);
+    await p.locator(".slide-layout").click();
+    await check(p, "layout");
+    await p.locator(".slide-comparison .dialog-close").click();
     for (const id of ["services", "projects", "contact", "review"]) {
       await go(p, id);
       await check(p, id);
