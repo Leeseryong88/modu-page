@@ -31,6 +31,7 @@ type Failure = {
 type Mode = "idle" | "saving" | "publishing" | "finishing";
 type SaveOptions = {
   publish?: boolean;
+  publishAsIs?: true;
   trial?: string;
   beforeCheckout?: boolean;
   finish?: boolean;
@@ -194,6 +195,7 @@ export function useDraftSave(
   const save = useCallback(
     async ({
       publish = false,
+      publishAsIs,
       trial,
       beforeCheckout = false,
       finish = false,
@@ -275,7 +277,7 @@ export function useDraftSave(
               guide: sentGuide,
               revision,
               ...(publish
-                ? { slug, trial, rights: CONTENT_POLICY }
+                ? { slug, trial, rights: CONTENT_POLICY, publishAsIs }
                 : { draftSlug: slug, writeId: write?.writeId }),
             }),
           },

@@ -81,45 +81,6 @@
   width: 17px;
   height: 17px;
 }
-.studio.new-workspace[data-free] .assembly-main .editor-sidebar.slide-final {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-.studio.new-workspace[data-free] .slide-final .sidebar-body {
-  padding-block: 12px 22px;
-  overscroll-behavior: contain;
-  scroll-padding: 12px;
-  min-height: 0;
-  line-height: 1.5;
-  letter-spacing: -0.035em;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-.slide-final .sidebar-body[hidden] {
-  display: none;
-}
-.slide-final-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 56px;
-  padding-inline: 18px;
-  border-bottom: 1px solid #ebecef;
-  flex-shrink: 0;
-}
-.slide-final-heading h2 {
-  font-size: 17px;
-  font-weight: 680;
-  letter-spacing: -0.04em;
-}
-.slide-final-heading > button {
-  display: none;
-}
-.slide-final .gs-bottom {
-  flex: none;
-  padding: 10px 12px max(10px, env(safe-area-inset-bottom));
-}
 .studio[data-menu-page] .work-canvas > .business-site {
   position: sticky;
   top: 0;
@@ -296,28 +257,6 @@
   .studio[data-free] .assembly-main .work-bar > .button {
     margin-left: auto;
   }
-  .studio.new-workspace[data-free] .slide-final .sidebar-body {
-    max-height: 36dvh;
-  }
-  .studio.new-workspace[data-free] .slide-final-heading {
-    min-height: 44px;
-    padding-inline: 14px 6px;
-  }
-  .slide-final-heading h2 {
-    font-size: 15px;
-  }
-  .slide-final-heading button {
-    display: grid;
-    place-items: center;
-    width: 46px;
-    height: 44px;
-  }
-  .slide-final-heading button[aria-expanded="false"] svg {
-    transform: rotate(180deg);
-  }
-  .slide-final .gs-bottom {
-    padding-block: 6px max(6px, env(safe-area-inset-bottom));
-  }
   .slide-menu-form {
     margin: 10px auto;
     padding: 14px;
@@ -329,9 +268,6 @@
 @media (min-width: 540px) and (max-width: 900px) and (max-height: 500px) {
   .studio.new-workspace[data-free] .assembly-main.sidebar-workspace.menu-wide {
     grid-template-columns: minmax(0, 1fr) 0;
-  }
-  .studio.new-workspace[data-free] .assembly-main .editor-sidebar.slide-final .sidebar-body {
-    max-height: none;
   }
   .studio.new-workspace[data-free] .canvas-first .editor-sidebar .slide-tabs {
     flex-direction: column;
@@ -347,18 +283,6 @@
   }
   .studio.new-workspace[data-free] .tools-open .editor-sidebar .sidebar-tabs.slide-tabs button {
     flex: 1 1 0;
-  }
-  .slide-final-heading button {
-    display: none;
-  }
-  .slide-final .gs-bottom {
-    padding-inline: 4px;
-  }
-  .studio[data-free] .slide-final .gs-bottom button {
-    font-size: 12px;
-    white-space: normal;
-    line-height: 1.25;
-    word-break: keep-all;
   }
 }
 @media (max-width: 480px) {

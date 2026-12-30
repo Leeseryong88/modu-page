@@ -113,6 +113,7 @@ export default function TestCheckout() {
               slug,
               accept: POLICY,
               rights: CONTENT_POLICY,
+              publishAsIs: true,
             }),
           );
         }

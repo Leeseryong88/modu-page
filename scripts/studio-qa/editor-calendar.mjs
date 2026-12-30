@@ -15,6 +15,7 @@ import {
   review,
   saved,
   step,
+  clearExamples,
 } from "./editor-actions.mjs";
 import { accessibilityIssues } from "./editor-axe.mjs";
 
@@ -178,10 +179,7 @@ async function check(size, hasCalendar = false) {
       await go(p, "contact");
       await field(p, "email", "contact@example.test");
       await go(p, "review");
-      for (const name of ["후기 영역 삭제하기", "예시 연락처만 지우기"]) {
-        const clear = p.getByRole("button", { name, exact: true });
-        if (await clear.count()) await clear.click();
-      }
+      await clearExamples(p);
       await review(p);
       const { site: publicSite } = await publish(p, uid);
       const visitor = await contextAt(size);

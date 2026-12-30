@@ -87,6 +87,7 @@ async function runWithServer() {
       "objects",
       "free-resize",
       "drop",
+      "publication-modal",
       "billing",
       "safety",
       "receipt",

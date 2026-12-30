@@ -409,6 +409,16 @@ export function reviewKind(item: SampleItem): ReviewKind {
   return "copy";
 }
 
+// Public rendering needs field locations only, never the template baseline,
+// review history, contact values or any other private draft metadata.
+export function sampleNotices(items: SampleItem[]) {
+  return [
+    ...new Set(
+      items.filter((item) => reviewKind(item) === "replace").map((item) => item.part + "." + item.path),
+    ),
+  ];
+}
+
 export function pendingExamples(items: SampleItem[], kept: string[] = []) {
   const allowed = new Set(kept);
   return items.filter((item) => reviewKind(item) === "replace" || !allowed.has(sampleKey(item)));

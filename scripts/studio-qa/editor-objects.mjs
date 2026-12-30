@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { accessibilityIssues } from "./editor-axe.mjs";
 import { readFile } from "node:fs/promises";
 import { begin, cleanup, closeQA, contextAt, identity, photos, sizes } from "./editor-fixtures.mjs";
-import { capture, go, saved, assertLayout, step } from "./editor-actions.mjs";
+import { capture, exampleDetails, go, saved, assertLayout, step } from "./editor-actions.mjs";
 
 async function verify(size) {
   const [width] = size;
@@ -88,8 +88,8 @@ async function verify(size) {
     stage = "identify a demo contact inside a placement";
     await body.fill("문의 방법\n전화 010 0000 0000");
     await go(p, "review");
-    const mandatory = p.locator('.gs-check[data-mandatory="true"]');
-    const problem = mandatory.locator(".gs-item button").filter({ hasText: "자유편집 글상자" });
+    const contacts = await exampleDetails(p);
+    const problem = contacts.locator(".gs-item button").filter({ hasText: "자유편집 글상자" });
     await problem.waitFor();
     assert.equal(await p.locator(".gs-bottom .gs-next").isDisabled(), true);
     await problem.click();

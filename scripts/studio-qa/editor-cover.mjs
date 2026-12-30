@@ -11,6 +11,7 @@ import {
   review,
   saved,
   step,
+  clearExamples,
 } from "./editor-actions.mjs";
 
 const user = identity();
@@ -105,10 +106,7 @@ try {
   await go(p, "contact");
   await field(p, "email", "cover@example.test");
   await go(p, "review");
-  for (const name of ["후기 영역 삭제하기", "예시 연락처만 지우기"]) {
-    const clear = p.getByRole("button", { name, exact: true });
-    if (await clear.count()) await clear.click();
-  }
+  await clearExamples(p);
   await review(p);
   const { site } = await publish(p, uid);
   assert.deepEqual(site.published.layout, edited.layout);

@@ -1,18 +1,20 @@
 // Deletion is a reversible draft state, until the server confirms the final save.
 import assert from "node:assert/strict";
 import { begin, cases, cleanup, closeQA, contextAt, identity, sizes, base } from "./editor-fixtures.mjs";
-import { restoreSlide, manage, capture, saved, field, go, assertLayout, step } from "./editor-actions.mjs";
+import {
+  openMap,
+  restoreSlide,
+  manage,
+  capture,
+  saved,
+  field,
+  go,
+  assertLayout,
+  step,
+} from "./editor-actions.mjs";
 
 const dir = ".local/modu-qa/editor";
 const choice = cases.find((c) => c.kind === "industry" && c.title === "카페");
-async function strip(p) {
-  const compact = await p.locator(".gs-jump").isVisible();
-  if (compact) await p.locator(".gs-jump").click();
-  const panel = p.locator(compact ? ".gs-dialog .studio-map" : ".gs-rail .studio-map");
-  await panel.waitFor();
-  return panel;
-}
-
 async function verify(viewport) {
   const user = identity(),
     context = await contextAt(viewport);
@@ -23,14 +25,14 @@ async function verify(viewport) {
     const first = await begin(p, choice, user);
     await assertLayout(p, "overview " + viewport[0]);
     if (viewport[0] === 1440) await capture(p, "strip-overview");
-    let map = await strip(p);
+    let map = await openMap(p);
     assert.equal(await map.locator(".mode-slider,.gs-toggle").count(), 0);
     assert.ok((await map.locator(".strip-zone").count()) >= 4);
     await map.locator('.strip-zone[data-region="about"]').click();
     await step(p, "about");
     const copy = "복구할 소개 " + viewport[0];
     await field(p, "about", copy);
-    map = await strip(p);
+    map = await openMap(p);
     await map.locator(".go-sheet").getByText(copy, { exact: false }).first().waitFor({ state: "attached" });
     if (viewport[0] < 1024) await p.keyboard.press("Escape");
     await manage(p, "해당 영역 삭제하기");
@@ -40,7 +42,7 @@ async function verify(viewport) {
     assert.deepEqual(staged.draft.navigation.pendingRemoval, ["about"]);
     await p.reload();
     await step(p, staged.guide.current);
-    map = await strip(p);
+    map = await openMap(p);
     const undo = map.locator('[data-removed="about"]');
     assert.equal(await undo.locator("del").count(), 1);
     assert.equal(await map.locator('.strip-zone[data-region="about"]').count(), 0);
@@ -92,7 +94,7 @@ async function verify(viewport) {
     assert.deepEqual(done.draft.projects, first.draft.projects);
     await p.reload();
     await step(p, "review");
-    map = await strip(p);
+    map = await openMap(p);
     assert.equal(await map.locator('[data-removed="about"]').count(), 0);
     assert.equal(await map.locator('[data-step="about"]').count(), 0);
     assert.deepEqual(errors, []);

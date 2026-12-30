@@ -538,6 +538,7 @@ export type SiteRecord = {
   publishedAt: string | null;
 };
 export type PublicSite = {
+  exampleFields?: string[];
   accessUntil?: number;
   statsEnabled?: boolean;
   ownerId: string;

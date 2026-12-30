@@ -7,6 +7,7 @@ import { CARD_WIDTH, CARD_HEIGHT, shareInfo, shareImageFile } from "@/lib/sharin
 import { coverSizes, coverSource, mediaUrl } from "@/lib/media";
 import { publicSiteUrl } from "@/lib/brand";
 import { getPublicSite } from "@/lib/server/public-site";
+import { visitorView } from "@/lib/visitor-view";
 import type { PublicSite } from "@/lib/schema";
 
 // This address is a complete document. It has no client-side route transitions.
@@ -31,7 +32,7 @@ export const getServerSideProps: GetServerSideProps<Props, { slug: string }> = a
   }
   return {
     props: {
-      site,
+      site: { ...site, content: visitorView(site.content, site.exampleFields) },
       analytics: !!process.env.VERCEL,
       visits: site.statsEnabled ? viewPermit(site.slug) : null,
     },
@@ -75,7 +76,8 @@ export default function PublicPage({ site, analytics, visits }: Props) {
         {assets?.imports.map((href) => (
           <link key={href} rel="modulepreload" href={href} fetchPriority="low" />
         ))}
-        <title>{title}</title>
+        {site.exampleFields?.length ? <meta name="format-detection" content="telephone=no,email=no,address=no" /> : null}
+        <title>{title || content.heroTitle || slug}</title>
         <meta name="description" content={description} />
         <link rel="canonical" href={url} />
         <meta property="og:type" content="website" />

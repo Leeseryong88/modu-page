@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, type ClipboardEvent, type RefObject } from "react";
+import { useRef, type ClipboardEvent, type RefObject } from "react";
 import { editorSteps } from "@/lib/editor-guide";
 import {
   copyObject,
@@ -29,7 +29,11 @@ function acceptsPaste(e: ClipboardEvent) {
   );
 }
 
+export type ObjectSelection = { id: string; typing: boolean };
+
 type Options = {
+  selection?: ObjectSelection;
+  select: (selection?: ObjectSelection) => void;
   enabled: boolean;
   locked: boolean;
   content: SiteContent;
@@ -44,6 +48,8 @@ type Options = {
 };
 
 export function useFreeObjects({
+  selection,
+  select,
   enabled,
   locked,
   content,
@@ -60,7 +66,6 @@ export function useFreeObjects({
   const parts = editorSteps(content).filter(
     (id): id is SitePart => id !== "overview" && id !== "menu" && id !== "review",
   );
-  const [selection, select] = useState<{ id: string; typing: boolean }>();
   const active = enabled
     ? content.objects?.find((item) => item.id === selection?.id && item.part === part)
     : undefined;

@@ -7,7 +7,7 @@ import { CONTENT_POLICY } from "@/lib/content-policy";
 import { AppError } from "@/lib/server/firebase";
 import { assertOrigin, errorResponse, jsonBody, noStore, requireUser } from "@/lib/server/http";
 import { actOnTest, beginTest, finishTest, readTest } from "@/lib/server/toss-test";
-import { getSite, saveSite } from "@/lib/server/sites";
+import { commitSite, getSite } from "@/lib/server/sites";
 import { testConfig } from "@/lib/server/toss-test-api";
 
 export const maxDuration = 120;
@@ -38,6 +38,7 @@ const command = z.union([
     .object({
       action: z.literal("publish"),
       rights: z.literal(CONTENT_POLICY),
+      publishAsIs: z.literal(true).optional(),
       version,
       accept: z.literal(POLICY),
       revision: version,
@@ -82,19 +83,13 @@ export async function POST(req: NextRequest) {
         const site = await getSite(uid);
         if (!cmd.revision || site.revision !== cmd.revision || cmd.slug !== (site.slug || site.draftSlug))
           throw new AppError(409, "저장한 초안이나 주소가 바뀌었어요. 편집기에서 다시 확인해 주세요.");
-        const saved = await saveSite(
-          uid,
-          site.draft,
-          site.revision,
-          cmd.slug,
-          undefined,
-          undefined,
-          false,
-          undefined,
-          POLICY,
-          cmd.version,
-          cmd.rights,
-        );
+        const saved = await commitSite(uid, site.draft, site.revision, {
+          publishSlug: cmd.slug,
+          trial: POLICY,
+          checkoutVersion: cmd.version,
+          rights: cmd.rights,
+          publishAsIs: cmd.publishAsIs,
+        });
         return NextResponse.json({ slug: saved.slug, end: saved.accessUntil }, { headers: noStore });
       } else if ("version" in cmd) await actOnTest(subject, cmd.action, cmd.version);
       res = NextResponse.json(await readTest(subject), { headers: noStore });

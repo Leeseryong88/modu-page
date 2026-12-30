@@ -2,7 +2,17 @@
 // live homepage. Explicit calendar changes affect only the chosen event.
 import assert from "node:assert/strict";
 import { base, begin, cleanup, closeQA, contextAt, db, identity } from "./editor-fixtures.mjs";
-import { assertLayout, capture, field, go, publish, review, saved, step } from "./editor-actions.mjs";
+import {
+  assertLayout,
+  capture,
+  field,
+  go,
+  publish,
+  review,
+  saved,
+  step,
+  exampleDetails,
+} from "./editor-actions.mjs";
 const label = process.env.QA_RUN || "schedule";
 assert.match(label, /^[a-z0-9-]{1,40}$/);
 const user = identity();
@@ -26,6 +36,7 @@ try {
   await go(p, "menu");
   await field(p, "name", "우리 바다 학교");
   await go(p, "review");
+  await exampleDetails(p);
   await button("후기 영역 삭제하기").click();
   await review(p);
   const { site, live } = await publish(p, ownerId);

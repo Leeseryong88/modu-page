@@ -16,6 +16,7 @@ import {
 } from "./editor-fixtures.mjs";
 import {
   openMap,
+  exampleDetails,
   restoreSlide,
   closeMap,
   labelTools,
@@ -41,10 +42,10 @@ async function previous(p, user) {
   await go(p, "menu");
   await field(p, "name", home);
   await go(p, "review");
-  const blocked = p.locator(".gs-bottom .gs-next");
-  await review(p);
-  assert.ok(await blocked.isDisabled(), "placeholder links remain blocked");
+  assert.ok(await p.locator(".gs-bottom .gs-next").isDisabled(), "unconfirmed publication");
+  await exampleDetails(p);
   await p.getByRole("button", { name: "예시 연락처만 지우기" }).click();
+  await review(p);
   const { site, live } = await publish(p, uid);
   assert.ok(!live.content.phone && !live.content.kakao);
   console.log("Published a reviewed local trial without sample destinations");
@@ -387,13 +388,15 @@ async function required(p, user) {
   await go(p, "about");
   await field(p, "about", "");
   await go(p, "review");
-  const buttons = p.locator(".gs-required button");
+  const buttons = p.locator(".gs-suggestions button");
+  await p.locator(".gs-suggestions summary").click();
   assert.equal(await buttons.count(), 2);
   await buttons.filter({ hasText: "한 줄 소개" }).click();
   await step(p, "hero");
   await p.waitForFunction(() => document.activeElement.dataset.field === "tagline");
   await field(p, "tagline", draft.tagline + " 오늘의 소식");
   await go(p, "review");
+  await p.locator(".gs-suggestions summary").click();
   await buttons.filter({ hasText: "버튼" }).click();
   await step(p, "hero");
   await p.waitForFunction(() => document.activeElement.dataset.field === "actions.0.target");
@@ -690,7 +693,7 @@ async function visibility(p, user) {
     const back = await saved(p, first.ownerId, "review");
     assert.equal(back.slug, site.slug);
     assert.deepEqual(back.draft, site.draft);
-    const dialog = p.locator(".inline-publish");
+    const dialog = p.locator(".publication-dialog");
     await dialog.waitFor();
     assert.equal(await dialog.locator("#field-slug").inputValue(), site.slug);
     assert.ok(await dialog.locator("#field-slug").isDisabled());

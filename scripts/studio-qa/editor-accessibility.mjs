@@ -88,7 +88,7 @@ async function test(p, user) {
       await go(p, id);
       await check(p, id);
     }
-    await p.locator(".work-bar .button").click();
+    await p.locator(".gs-review-preview").click();
     await p.locator(".studio[data-full-preview]").waitFor();
     await p
       .getByRole("button", {

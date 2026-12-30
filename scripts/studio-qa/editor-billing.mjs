@@ -2,7 +2,7 @@
 // never load any payment SDK or issue a provider request.
 import assert from "node:assert/strict";
 import { begin, base, catalog, cleanup, closeQA, contextAt, db, identity } from "./editor-fixtures.mjs";
-import { assertLayout, capture, field, go, review, saved, step } from "./editor-actions.mjs";
+import { assertLayout, capture, exampleDetails, field, go, review, saved, step } from "./editor-actions.mjs";
 
 async function verify(variant, size) {
   const ctx = await contextAt(size);
@@ -106,27 +106,21 @@ async function verify(variant, size) {
         ? "공개 제한"
         : "구독하고 공개하기";
     await action.filter({ hasText: label }).waitFor();
-    const shortcut = p.locator(".review-shortcut");
-    if (variant !== "restricted") {
-      await shortcut.click();
-      await p.locator(".gs-check[data-mandatory=true] summary:focus").waitFor();
-    }
+    await exampleDetails(p);
     await p.getByRole("button", { name: "후기 영역 삭제하기" }).click();
-    if (variant !== "restricted") {
-      await shortcut.click();
-      await p.locator("#publish-site .content-check input:focus").waitFor();
-    }
-    await review(p);
+    if (variant !== "restricted") await review(p);
     if (variant === "first") {
       await p.locator(".gs-review-preview").click();
       await p.getByRole("button", { name: "편집으로 돌아가기", exact: true }).click();
       assert.ok(await p.locator("#publish-site .content-check input").isChecked());
-      await p.getByRole("button", { name: "도구 접기" }).click();
-      await p.getByRole("button", { name: "공개 설정 열기" }).click();
+      await p.locator(".publication-dialog > .dialog-close").click();
+      await step(p, "menu");
+      await p.locator(".studio-publish").click();
+      await step(p, "review");
       assert.ok(await p.locator("#publish-site .content-check input").isChecked());
     }
     await saved(p, uid, "review");
-    assert.equal(await p.locator(".inline-publish input[type=checkbox]").count(), 1, "one content check");
+    assert.equal(await p.locator(".publication-dialog input[type=checkbox]").count(), 1, "one content check");
     await assertLayout(p, "review " + variant);
     await capture(p, "billing-" + variant);
     if (variant === "restricted") {
@@ -215,7 +209,7 @@ async function verify(variant, size) {
     if (fresh) assert.match(commands[1].firstChargeAt, /^\d{4}-\d\d-\d\d$/);
     else assert.equal(commands[1].firstChargeAt, null);
     await action.filter({ hasText: "공개하기" }).waitFor();
-    assert.equal(await action.innerText(), "공개하기");
+    assert.equal(await action.innerText(), "현재 상태로 공개하기");
     assert.equal(
       await p.locator("#publish-site input").count(),
       0,

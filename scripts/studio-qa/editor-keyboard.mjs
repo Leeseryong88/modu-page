@@ -9,6 +9,10 @@ async function test(p, user) {
   const site = await begin(p, { kind: "example", slug: "cafe" }, user);
   const compact = await p.locator(".gs-jump").isVisible();
   async function strip() {
+    if (await p.locator(".publication-dialog").isVisible()) {
+      await p.keyboard.press("Escape");
+      await p.locator(".publication-dialog").waitFor({ state: "detached" });
+    }
     const jump = p.locator(".gs-jump");
     if (compact && (await jump.getAttribute("aria-expanded")) !== "true") await jump.press("Enter");
     const map = p.locator(".studio-map");
@@ -20,7 +24,10 @@ async function test(p, user) {
     await map.locator('[data-step="' + id + '"]').press(key);
     await step(p, id);
     await p.waitForFunction(
-      () => !!document.activeElement?.closest(".sidebar-body,.gm-form,.work-canvas,.slide-tabs,.slide-final"),
+      () =>
+        !!document.activeElement?.closest(
+          ".sidebar-body,.gm-form,.work-canvas,.slide-tabs,.publication-dialog",
+        ),
       null,
       { timeout: 2500 },
     );

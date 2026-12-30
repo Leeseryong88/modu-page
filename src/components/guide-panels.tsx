@@ -49,45 +49,14 @@ export function useFieldBadges(
     const replace = reviewKind(item) === "replace" && (state === "example" || state === "later");
     return (
       <small className="gs-badge" data-state={replace ? "replace" : state}>
-        {replace ? "예시 · 교체 필요" : states[state]}
+        {replace ? "예시 · 확인" : states[state]}
       </small>
     );
   };
 }
 
-export function ReviewActions({
-  disabled,
-  save,
-  publishLabel,
-  saving,
-  blocked,
-  extra,
-  pending,
-}: {
-  disabled: boolean;
-  save: () => void;
-  publishLabel: string;
-  saving: boolean;
-  blocked: boolean;
-  extra?: ReactNode;
-  pending: boolean;
-}) {
-  return (
-    <div className="gs-bottom" data-final="true">
-      {extra}
-      {/* Opening the deletion review must remain possible while autosave is in flight. */}
-      <button type="button" disabled={disabled || (saving && !pending)} onClick={save}>
-        비공개 저장
-      </button>
-      <button type="submit" form="publish-site" className="gs-next" disabled={disabled || saving || blocked}>
-        {saving ? "저장 중…" : publishLabel}
-      </button>
-    </div>
-  );
-}
-
 const categories: [ReviewKind, string][] = [
-  ["replace", "바꾸거나 지워주세요"],
+  ["replace", "연락처·링크·후기 등"],
   ["facts", "상호·가격·이력 등"],
   ["photos", "사진과 로고"],
   ["copy", "제목과 소개 문구"],
@@ -107,6 +76,9 @@ export function FinalReview({
   restore,
   versions,
   required,
+  suggestions,
+  accepted,
+  compact,
   focusField,
 }: {
   content: SiteContent;
@@ -114,6 +86,9 @@ export function FinalReview({
   go: (id: Slide) => void;
   disabled: boolean;
   required: ValidationIssue[];
+  suggestions: ValidationIssue[];
+  accepted: boolean;
+  compact: boolean;
   focusField: (path: string) => void;
   owner: string;
   samples: SampleItem[];
@@ -125,19 +100,47 @@ export function FinalReview({
   versions: () => void;
 }) {
   const pending = pendingExamples(samples, state.kept);
+  const hasContact = samples.some(({ path }) => /^(phone|email|kakao)$|\.url$/.test(path));
+  const hasExamples = samples.some(({ path }) => /^(reviews\.|address|businessInfo)|\.replace$/.test(path));
+  const note =
+    hasContact && hasExamples
+      ? "예시 정보는 표시를 붙이고, 예시 연락처와 링크는 연결하지 않아요."
+      : hasContact
+        ? "예시 연락처와 외부 링크는 연결하지 않아요."
+        : hasExamples
+          ? "방문자가 구분할 수 있게 예시 표시를 붙여요."
+          : "";
   return (
     <div className="gs-review">
-      <button className="gs-review-preview" onClick={preview}>
-        <Eye size={17} />
-        방문자 화면으로 확인
-      </button>
+      <div className="review-tools">
+        <button type="button" className="gs-review-preview" onClick={preview}>
+          <Eye size={17} /> 방문자 화면으로 확인
+        </button>
+        <button type="button" onClick={versions} disabled={disabled}>
+          <Clock3 size={16} /> 이전 버전 보기
+        </button>
+      </div>
       <RemovalSummary content={content} disabled={disabled} restore={restore} />
       {!!required.length && (
         <details open className="gs-required">
           <summary>
-            공개 전에 고칠 곳<span>{required.length}</span>
+            저장할 수 없는 입력<span>{required.length}</span>
           </summary>
           {required.map(({ message, path }, i) => (
+            <button type="button" key={path + i} onClick={() => focusField(path)}>
+              {message}
+              <ChevronRight size={16} />
+            </button>
+          ))}
+        </details>
+      )}
+      {!!suggestions.length && (
+        <details className="gs-suggestions">
+          <summary>
+            비어 있거나 연결되지 않은 곳 <span>{suggestions.length}개</span>
+          </summary>
+          <p>그대로 공개해도 돼요. 내용이 없는 항목과 연결할 곳이 없는 버튼은 보이지 않을 수 있어요.</p>
+          {suggestions.map(({ message, path }, i) => (
             <button type="button" key={path + i} onClick={() => focusField(path)}>
               {message}
               <ChevronRight size={16} />
@@ -155,72 +158,74 @@ export function FinalReview({
           ))}
         </details>
       )}
-      {!!samples.length && (
+      {samples.length ? (
+        <>
+          {note && <p className="sample-caution">{note}</p>}
+          <details className="review-list" open={!compact}>
+            <summary>
+              남아 있는 예시 {samples.length}개<span>항목 보기</span>
+            </summary>
+            <div className="review-groups">
+              <p>항목을 펼쳐서 원하는 내용만 수정하세요.</p>
+              {categories.map(([kind, label]) => {
+                const rows = samples.filter((row) => reviewKind(row) === kind);
+                if (!rows.length) return null;
+                const needed = pending.filter((row) => reviewKind(row) === kind);
+                const affected = [...new Set(rows.map((row) => row.part))];
+                const done = accepted || !needed.length;
+                return (
+                  <details key={kind} className="gs-check" data-category={kind} data-reviewed={done}>
+                    <summary>
+                      {label}
+                      <span>{done ? "확인함" : rows.length + "개"}</span>
+                    </summary>
+                    {affected.map((part) => (
+                      <div key={part}>
+                        <strong>{stepTitle(content, part)}</strong>
+                        {rows
+                          .filter((row) => row.part === part)
+                          .map((row) => (
+                            <div className="gs-item" key={sampleKey(row)}>
+                              <button onClick={() => edit(row.part, row.path)} title="이 항목 수정">
+                                {row.image && <img alt="" src={mediaUrl(owner, row.image) + "?size=thumb"} />}
+                                <span>
+                                  <small>{row.label}</small>
+                                  {row.text}
+                                </span>
+                                <PencilLine size={14} />
+                              </button>
+                            </div>
+                          ))}
+                        {kind === "replace" && kindFor(content, part) === "reviews" && (
+                          <button onClick={() => remove(part)}>
+                            <Trash2 size={15} />
+                            후기 영역 삭제하기
+                          </button>
+                        )}
+                        {kind === "replace" &&
+                          part === "contact" &&
+                          rows.some((row) => row.part === part && !row.path.startsWith("objects.")) && (
+                            <button onClick={clearContact}>
+                              <X size={15} />
+                              예시 연락처만 지우기
+                            </button>
+                          )}
+                      </div>
+                    ))}
+                  </details>
+                );
+              })}
+            </div>
+          </details>
+        </>
+      ) : (
         <div className="gs-summary">
           <h3>
-            {!pending.length && <Check size={16} />}남아 있는 예시 {samples.length}개
+            <Check size={17} />
+            남아 있는 예시가 없어요
           </h3>
-          <p>목록을 펼치면 원문을 보고 수정할 수 있어요. 정확한 내용과 사용 가능한 사진만 남겨 주세요.</p>
         </div>
       )}
-      {categories.map(([kind, label]) => {
-        const rows = samples.filter((row) => reviewKind(row) === kind);
-        if (!rows.length) return null;
-        const needed = pending.filter((row) => reviewKind(row) === kind);
-        const affected = [...new Set(rows.map((row) => row.part))];
-        const done = !needed.length;
-        return (
-          <details
-            key={kind}
-            className="gs-check"
-            data-mandatory={kind === "replace"}
-            data-reviewed={done}
-            open={!done && kind === "replace"}
-          >
-            <summary>
-              {label}
-              <span>{done ? "확인함" : needed.length}</span>
-            </summary>
-            {affected.map((part) => (
-              <div key={part}>
-                <strong>{stepTitle(content, part)}</strong>
-                {rows
-                  .filter((row) => row.part === part)
-                  .map((row) => (
-                    <div className="gs-item" key={sampleKey(row)}>
-                      <button onClick={() => edit(row.part, row.path)} title="이 항목 수정">
-                        {row.image && <img alt="" src={mediaUrl(owner, row.image) + "?size=thumb"} />}
-                        <span>
-                          <small>{row.label}</small>
-                          {row.text}
-                        </span>
-                        <PencilLine size={14} />
-                      </button>
-                    </div>
-                  ))}
-                {kind === "replace" && kindFor(content, part) === "reviews" && (
-                  <button onClick={() => remove(part)}>
-                    <Trash2 size={15} />
-                    후기 영역 삭제하기
-                  </button>
-                )}
-                {kind === "replace" &&
-                  part === "contact" &&
-                  rows.some((row) => row.part === part && !row.path.startsWith("objects.")) && (
-                    <button onClick={clearContact}>
-                      <X size={15} />
-                      예시 연락처만 지우기
-                    </button>
-                  )}
-              </div>
-            ))}
-          </details>
-        );
-      })}
-      <button onClick={versions} disabled={disabled}>
-        <Clock3 size={16} />
-        이전 버전 보기
-      </button>
     </div>
   );
 }

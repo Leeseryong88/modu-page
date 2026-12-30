@@ -15,7 +15,16 @@ import {
   out,
   sizes,
 } from "./editor-fixtures.mjs";
-import { assertLayout, capture, field, go, publish, review, saved } from "./editor-actions.mjs";
+import {
+  assertLayout,
+  capture,
+  field,
+  go,
+  publish,
+  review,
+  saved,
+  clearExamples,
+} from "./editor-actions.mjs";
 
 const run = process.env.QA_RUN || "publication";
 assert.match(run, /^[a-z0-9-]{1,40}$/);
@@ -36,15 +45,12 @@ async function localCopy(p, user, choice) {
   await go(p, "review");
   const next = p.locator(".gs-bottom .gs-next");
   assert.ok(await next.isDisabled());
-  for (const name of ["후기 영역 삭제하기", "예시 연락처만 지우기"]) {
-    const clear = p.getByRole("button", { name, exact: true });
-    if (await clear.count()) await clear.click();
-  }
+  await clearExamples(p);
   await review(p);
   const checked = await saved(p, first.ownerId, "review");
   assert.equal(checked.draft.email, email);
   assert.ok(!checked.draft.phone && !checked.draft.kakao);
-  assert.ok(await next.isEnabled(), "review did not unlock after required replacements");
+  assert.ok(await next.isEnabled(), "review did not unlock after the single acknowledgement");
   const { site } = await publish(p, first.ownerId);
   assert.ok(!site.published.reviews?.length);
   assert.equal(site.published.email, email);

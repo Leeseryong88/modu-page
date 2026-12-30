@@ -1,0 +1,480 @@
+.dialog-content.publication-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(936px, calc(100% - 36px));
+  max-width: none;
+  max-height: min(840px, calc(100dvh - 56px));
+  padding: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  color: #202629;
+  line-height: 1.55;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.publication-dialog > .dialog-close {
+  top: 16px;
+  right: 17px;
+  min-height: 44px;
+  min-width: 44px;
+}
+.publication-dialog[aria-busy="true"] > .dialog-close {
+  visibility: hidden;
+}
+.publication-dialog :is(button, a, summary, label:has(input[type="checkbox"])) {
+  cursor: pointer;
+}
+.publication-dialog :is(button, a, summary, input, select):focus-visible {
+  outline: 2px solid #96370e;
+  outline-offset: 1px;
+}
+.publication-head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 24px 68px 20px 28px;
+  border-bottom: 1px solid #e6e8eb;
+}
+.publication-head > svg {
+  flex: none;
+  box-sizing: content-box;
+  padding: 10px;
+  border-radius: 14px;
+  background: #fff0e6;
+  color: #ae400b;
+}
+.publication-head h2 {
+  font-size: 23px;
+  font-weight: 700;
+  outline: none;
+  line-height: 1.35;
+}
+.publication-head p {
+  margin-top: 4px;
+  color: #565e68;
+  font-size: 14px;
+}
+.publication-body {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 30px;
+  padding: 22px 28px 26px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 18px;
+  scrollbar-gutter: stable;
+}
+.publication-dialog .gs-review {
+  gap: 9px;
+  min-width: 0;
+}
+.publication-dialog .review-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.publication-dialog .review-tools button {
+  gap: 7px;
+  padding-inline: 12px;
+  min-height: 44px;
+}
+.publication-dialog .gs-review-preview {
+  flex: 1;
+  border-color: #cbd1d8;
+}
+.publication-dialog .gs-review .gs-summary {
+  margin: 7px 0 4px;
+}
+.publication-dialog .gs-summary h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+.publication-dialog .gs-summary p {
+  margin: 0;
+  font-size: 14px;
+}
+.publication-dialog .gs-review .sample-caution {
+  margin-top: 6px;
+  color: #884024;
+  font-size: 13px;
+}
+.publication-dialog .gs-review details {
+  padding: 0 14px;
+  background: #fff;
+}
+.publication-dialog .gs-review summary {
+  min-height: 45px;
+  line-height: 1.6;
+}
+.publication-dialog .gs-review summary span {
+  color: #555c67;
+  background: #f2f4f6;
+}
+.publication-dialog .gs-review [data-reviewed="true"] summary span {
+  color: #155b40;
+  background: #e3f4eb;
+}
+.publication-dialog .gs-review .review-list[open] {
+  border: 0;
+  padding: 0;
+}
+.publication-dialog .review-list[open] > summary {
+  padding: 6px 0 4px;
+  min-height: 38px;
+  font-size: 16px;
+}
+.publication-dialog .review-list[open] > summary span {
+  display: none;
+}
+.publication-dialog .review-groups {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.publication-dialog .review-groups > p {
+  margin: 0 0 2px;
+  font-size: 13px;
+}
+.publication-dialog .review-groups .gs-check {
+  min-width: 0;
+}
+.publication-dialog .gs-review .sample-caution {
+  margin: 3px 0;
+}
+.publication-dialog .gs-review .gs-required {
+  border-color: #d58867;
+}
+.publication-dialog .gs-review .gs-required summary {
+  color: #a33110;
+}
+.publication-dialog .gs-suggestions button {
+  width: 100%;
+  text-align: left;
+  justify-content: space-between;
+}
+.publication-dialog .gs-suggestions svg {
+  flex: none;
+}
+.publication-dialog .gs-item button {
+  min-width: 0;
+  gap: 8px;
+  line-height: 1.55;
+  padding-block: 10px;
+}
+.publication-dialog .gs-item span {
+  min-width: 0;
+  white-space: pre-wrap;
+}
+.publication-dialog .gs-item small {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
+  color: #5e6670;
+}
+.publication-dialog .gs-item img {
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.publication-dialog .gs-check > div > button {
+  color: #9b3813;
+}
+.publication-dialog .editor-fieldset {
+  margin: 0;
+  padding: 0;
+  display: block;
+  min-width: 0;
+  border: 0;
+}
+.publication-settings,
+.publication-settings .field,
+.publication-settings .slug-input {
+  min-width: 0;
+}
+.publication-dialog .field > label {
+  font-size: 16px;
+  font-weight: 650;
+}
+.publication-dialog .field .field-hint,
+.publication-dialog .field p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.publication-dialog .field .slug-preview {
+  font-size: 14px;
+}
+.publication-dialog .field {
+  margin-bottom: 8px;
+}
+.publication-dialog .publish-extras {
+  font-size: 14px;
+  margin: 6px 0;
+}
+.publication-dialog .publish-extras summary {
+  font-weight: 600;
+  min-height: 44px;
+  padding: 10px 0;
+}
+.publication-dialog .preview-link {
+  font-size: 14px;
+  min-height: 44px;
+}
+.publication-dialog .mp-publish {
+  padding: 16px 18px;
+  background: #f6f7f8;
+  border: 0;
+  border-radius: 12px;
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: #444d57;
+  line-height: 1.6;
+}
+.publication-dialog .mp-publish strong {
+  font-size: 16px;
+  color: #212a30;
+}
+.publication-dialog .mp-publish select {
+  padding: 6px;
+  min-height: 40px;
+  border-radius: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.publication-footer {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 18px 28px;
+  border-top: 1px solid #e6e8eb;
+  background: #fff;
+}
+.publication-footer > :is(p, .editor-errors) {
+  flex: 1 0 100%;
+  font-size: 13px;
+}
+.publication-footer .editor-errors {
+  max-height: 15dvh;
+  overflow: auto;
+  color: #9b3613;
+}
+.publication-footer .editor-errors h2 {
+  font-size: 15px;
+}
+.publication-footer > [role="status"] {
+  color: #206348;
+}
+.publication-dialog #publish-site {
+  flex: 1 1 340px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.publication-dialog .content-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.publication-dialog .content-check label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 600;
+}
+.publication-dialog .content-check label:has(input:checked) {
+  color: #13553b;
+}
+.publication-dialog .content-check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #166044;
+}
+.publication-dialog .content-check a {
+  display: flex;
+  flex: none;
+  min-height: 44px;
+  align-items: center;
+  color: #535962;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 13px;
+}
+.publication-footer .gs-bottom {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  gap: 8px;
+}
+.publication-footer .gs-bottom button {
+  flex: none;
+  min-height: 48px;
+  border: 1px solid #dce0e4;
+  padding: 8px 16px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.publication-footer .gs-bottom button.gs-next {
+  flex: 1 0 auto;
+  font-size: 15px;
+  color: white;
+  background: #25282c;
+  border-color: transparent;
+}
+.publication-footer .gs-bottom button.gs-next:enabled:hover {
+  background: #3b3f45;
+}
+.publication-dialog button:disabled {
+  cursor: default;
+}
+.publication-footer .gs-bottom button.gs-next:disabled {
+  background: #e8eaed;
+  color: #565d65;
+  opacity: 1;
+}
+@media (max-width: 820px) {
+  .publication-body {
+    padding: 18px 20px;
+    gap: 20px;
+  }
+  .publication-footer {
+    padding: 12px 20px;
+  }
+  .publication-footer .gs-bottom button {
+    padding-inline: 12px;
+  }
+  .publication-dialog .review-tools button {
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 700px) {
+  .dialog-content.publication-dialog {
+    width: calc(100% - 20px);
+    max-height: calc(100dvh - 24px);
+    border-radius: 16px;
+  }
+  .publication-dialog > .dialog-close {
+    top: 7px;
+    right: 5px;
+  }
+  .publication-head {
+    padding: 14px 43px 12px 16px;
+  }
+  .publication-head > svg {
+    display: none;
+  }
+  .publication-head h2 {
+    font-size: 20px;
+  }
+  .publication-head p {
+    font-size: 13px;
+  }
+  .publication-body {
+    display: block;
+    padding: 16px;
+    scrollbar-gutter: auto;
+  }
+  .publication-settings {
+    border-top: 1px solid #e5e8eb;
+    margin-top: 16px;
+    padding-top: 14px;
+  }
+  .publication-dialog .review-tools {
+    gap: 4px;
+  }
+  .publication-dialog .review-tools button {
+    gap: 5px;
+    padding-inline: 4px;
+  }
+  .publication-footer {
+    padding: 10px 14px max(12px, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  .publication-dialog .content-check {
+    gap: 8px;
+    justify-content: space-between;
+  }
+  .publication-dialog .content-check label {
+    gap: 8px;
+    font-size: 13px;
+  }
+  .publication-dialog .content-check a {
+    font-size: 12px;
+  }
+  .publication-footer .gs-bottom {
+    width: 100%;
+    gap: 6px;
+  }
+  .publication-footer .gs-bottom button {
+    padding-inline: 11px;
+    min-height: 46px;
+  }
+}
+@media (max-width: 360px) {
+  .publication-body {
+    padding: 12px;
+  }
+  .publication-footer {
+    padding-inline: 10px;
+  }
+  .publication-dialog .gs-review {
+    gap: 6px;
+  }
+  .publication-dialog .review-tools button {
+    font-size: 12px;
+  }
+  .publication-footer .gs-bottom button {
+    font-size: 13px;
+  }
+  .publication-footer .gs-bottom button.gs-next {
+    font-size: 14px;
+  }
+}
+@media (max-height: 480px) {
+  .dialog-content.publication-dialog {
+    max-height: calc(100dvh - 10px);
+  }
+  .publication-head {
+    padding-block: 10px;
+  }
+  .publication-head h2 {
+    font-size: 18px;
+  }
+  .publication-head > svg {
+    display: none;
+  }
+  .publication-dialog > .dialog-close {
+    top: 4px;
+  }
+  .publication-footer {
+    padding-block: 6px;
+    gap: 3px;
+  }
+  .publication-footer .gs-bottom button {
+    min-height: 42px;
+  }
+  .publication-body {
+    padding-block: 9px;
+  }
+}
+.dialog-content.publication-dialog[style*="--start-height"] {
+  top: var(--start-center);
+  max-height: var(--start-height);
+  overflow: auto;
+}
+.publication-dialog[style*="--start-height"] .publication-body {
+  flex: none;
+  overflow: visible;
+}

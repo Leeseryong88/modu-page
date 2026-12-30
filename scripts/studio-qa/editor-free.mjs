@@ -1,7 +1,17 @@
 // Real pointer/touch gestures, the media library, and a published local copy.
 import assert from "node:assert/strict";
 import { begin, cleanup, closeQA, contextAt, identity, photos, sizes } from "./editor-fixtures.mjs";
-import { capture, field, go, review, publish, saved, step, assertLayout } from "./editor-actions.mjs";
+import {
+  capture,
+  field,
+  go,
+  review,
+  publish,
+  saved,
+  step,
+  assertLayout,
+  clearExamples,
+} from "./editor-actions.mjs";
 
 async function gesture(p, el, dx, dy, touch) {
   await el.scrollIntoViewIfNeeded();
@@ -172,10 +182,7 @@ async function workspace(size) {
     assert.deepEqual(restored.draft.projects, first.draft.projects);
     await step(p, "hero");
     await go(p, "review");
-    for (const name of ["후기 영역 삭제하기", "예시 연락처만 지우기"]) {
-      const button = p.getByRole("button", { name, exact: true });
-      if (await button.count()) await button.click();
-    }
+    await clearExamples(p);
     await review(p);
     await check("review");
     if (width === 1440 || width === 390) await capture(p, "free-review-" + width);

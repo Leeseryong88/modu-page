@@ -17,7 +17,9 @@ async function keyboard(p, height) {
 async function verifyPosition(input) {
   const geometry = await input.evaluate((el) => {
     const box = el.getBoundingClientRect();
-    const bounds = el.closest(".sidebar-body,.work-canvas,.strip-editor").getBoundingClientRect();
+    const bounds = el
+      .closest(".sidebar-body,.work-canvas,.strip-editor,.publication-dialog")
+      .getBoundingClientRect();
     const view = visualViewport;
     const x = box.left + box.width / 2;
     const y = box.top + box.height / 2;
@@ -101,9 +103,17 @@ async function run(p, user, [width, height]) {
   await keyboard(p, 0);
   await info.blur();
   await go(p, "review");
-  await p.locator('.slide-final-heading button[aria-expanded="true"]').tap();
-  await p.locator(".studio[data-folded]").waitFor();
-  await p.locator('.slide-final-heading button[aria-expanded="false"]').tap();
+  const dialog = p.locator(".publication-dialog");
+  const slug = dialog.locator("#field-slug");
+  await slug.tap();
+  await keyboard(p, viewport);
+  await verifyPosition(slug);
+  await keyboard(p, 0);
+  await slug.blur();
+  await dialog.locator(":scope > .dialog-close").tap();
+  await step(p, "contact");
+  await p.locator(".studio-publish").tap();
+  await step(p, "review");
   const doc = await saved(p, ownerId);
   assert.equal(doc.draft.hero.id, photo.id);
   assert.deepEqual(doc.draft.projects, draft.projects);

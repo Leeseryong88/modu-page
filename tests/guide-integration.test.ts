@@ -9,6 +9,8 @@ import { markForRemoval } from "@/lib/section-edit";
 import { EMPTY_CONTENT, imageIds } from "@/lib/schema";
 import { resolveTemplate } from "@/lib/template-catalog";
 import { POLICY } from "@/lib/subscription";
+import { CONTENT_POLICY } from "@/lib/content-policy";
+import { visitorView } from "@/lib/visitor-view";
 
 beforeAll(() => {
   if (
@@ -21,7 +23,32 @@ beforeAll(() => {
   process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS = "true";
 });
 
-describe("순차편집과 자유편집의 비공개 문서", () => {
+describe("기존 문서와 자유편집 초안의 공개", () => {
+  it("명시적으로 확인한 이번 요청에서만 예시 정보와 비어 있는 소개를 그대로 공개한다", async () => {
+    const uid = "owner-" + crypto.randomUUID();
+    const slug = "as-is-" + crypto.randomUUID().slice(0, 7);
+    try {
+      const first = await startSite(uid, null, 0, false, undefined, false, [], {kind:"example",slug:"moving"});
+      const draft = {...first.draft, tagline:""};
+      const publish = {publishSlug:slug,trial:POLICY,guide:first.guide};
+      await expect(commitSite(uid,draft,first.revision,{...publish,publishAsIs:true})).rejects.toMatchObject({status:400});
+      await expect(commitSite(uid,draft,first.revision,{...publish,rights:CONTENT_POLICY})).rejects.toMatchObject({status:400});
+      expect(await getPublicSite(slug)).toBeNull();
+      const saved = await commitSite(uid,draft,first.revision,{...publish,rights:CONTENT_POLICY,publishAsIs:true});
+      expect(saved.draft).toEqual(draft);
+      const live = (await getPublicSite(slug))!;
+      expect(live.content).toEqual(draft);
+      expect(live.exampleFields).toContain("contact.phone");
+      expect(visitorView(live.content,live.exampleFields)).toMatchObject({phone:"",kakao:""});
+      expect(live).not.toHaveProperty("guide");
+      expect(live).not.toHaveProperty("exampleOrigin");
+      await expect(commitSite(uid,draft,saved.revision,{publishSlug:slug,rights:CONTENT_POLICY})).rejects.toMatchObject({status:400});
+      await expect(commitSite(uid,draft,first.revision,{publishSlug:slug,rights:CONTENT_POLICY,publishAsIs:true})).rejects.toMatchObject({status:409});
+      expect(await getPublicSite(slug)).toEqual(live);
+    } finally {
+      await deleteSite(uid, (await getSite(uid)).revision);
+    }
+  },60000);
   it("기존 초안의 글상자에 붙인 예시 연락처는 안내 기록이 없어도 공개를 막고 원본을 보존한다", async () => {
     const uid = "owner-" + crypto.randomUUID();
     const slug = "box-" + crypto.randomUUID().slice(0, 7);

@@ -13,7 +13,15 @@ import { canvasObjectSchema, contentSchema, imageIds, type SiteRecord } from "@/
 import { newGuide, editorSteps, guideSchema } from "@/lib/editor-guide";
 import { finishSections, insertSection, markForRemoval, restoreSection } from "@/lib/section-edit";
 import { onlyVisible, sectionsFor } from "@/lib/page-model";
-import { confirmExamples, pendingExamples, remainingExamples, usesGuideReview } from "@/lib/sample-review";
+import {
+  confirmExamples,
+  pendingExamples,
+  remainingExamples,
+  sampleNotices,
+  usesGuideReview,
+} from "@/lib/sample-review";
+import { visitorView } from "@/lib/visitor-view";
+import { blankEvent } from "@/lib/schedule";
 import { resolveTemplate } from "@/lib/template-catalog";
 import { checkoutRevision, publicationPlan } from "@/lib/publication";
 import { hasCheckoutReview, rememberReview } from "@/lib/checkout-review";
@@ -134,7 +142,7 @@ describe("자유편집의 사진과 글상자", () => {
     expect(copy).toMatchObject({ ...picture, id: copy.id, part: "hero" });
     expect(copy.type === "image" && picture.type === "image" && copy.image !== picture.image).toBe(true);
   });
-  it("복제한 예시 사진을 포함해 한 번에 확인하더라도 가상 후기와 예시 연락처는 통과시키지 않는다", () => {
+  it("일반 예시 유지 기록은 공개 전 연락처와 후기 안내를 대신하지 않는다", () => {
     const moving = resolveTemplate({ kind: "example", slug: "moving" })!.content;
     const trainer = resolveTemplate({ kind: "example", slug: "trainer" })!.content;
     const draft = {
@@ -158,6 +166,58 @@ describe("자유편집의 사진과 글상자", () => {
       trainer.reviews![0].quote,
     ]);
     expect(confirmExamples(kept, items, false)).toEqual([]);
+  });
+});
+
+describe("현재 상태로 공개할 때의 방문자 화면", () => {
+  const moving = resolveTemplate({ kind: "example", slug: "moving" })!.content;
+  const trainer = resolveTemplate({ kind: "example", slug: "trainer" })!.content;
+  const guide = newGuide();
+  it("기존 공개본을 바꾸지 않고 예시 연락처와 외부 링크만 분리한다", () => {
+    const url = moving.kakao;
+    const own = { id: crypto.randomUUID(), label: "예약", url: "https://owner.example.test/booking" };
+    const draft = {
+      ...moving,
+      email: "owner@example.test",
+      links: [{ id: crypto.randomUUID(), label: "예시 채널", url }, own],
+      actions: [
+        { target: "about" as const, label: "소개" },
+        { target: "external" as const, label: "예시 링크", url },
+      ],
+      schedule: [{ ...blankEvent("2031-08-02"), title: "정기 모임", url }],
+      objects: [{ ...text, text: moving.phone }],
+    };
+    const before = structuredClone(draft);
+    expect(visitorView(draft)).toBe(draft);
+    const view = onlyVisible(markForRemoval(draft, "about"));
+    const fields = sampleNotices(remainingExamples(view, { guide }));
+    const visible = visitorView(view, fields);
+    expect(visible.phone).toBe("");
+    expect(visible.kakao).toBe("");
+    expect(visible.email).toBe(draft.email);
+    expect(visible.inquiryEnabled).toBe(draft.inquiryEnabled);
+    expect(visible.links).toEqual([own]);
+    expect(visible.actions).toEqual([]);
+    expect(visible.schedule?.[0].url).toBe("");
+    expect(visible.objects?.[0]).toMatchObject({ text: "예시 · " + moving.phone });
+    expect(visible.projects).toBe(draft.projects);
+    expect(fields).toContain("hero.actions.0.url");
+    expect(fields.every((key) => !key.includes("@") && !key.includes("|"))).toBe(true);
+    expect(draft).toEqual(before);
+  });
+
+  it("복제한 예시 후기와 실제 후기를 구분하고 작성 중인 빈 행은 숨긴다", () => {
+    const { id, content } = insertSection(trainer, "reviews", "hero", "reviews");
+    const own = { quote: "여행 가기 전에 잘 배웠습니다.", author: "참가자 42", role: "" };
+    const draft = { ...content, reviews: [own, { quote: "", author: "", role: "" }] };
+    const fields = sampleNotices(remainingExamples(draft, { guide }));
+    const visible = visitorView(draft, fields);
+    expect(visible.reviews).toEqual([own]);
+    expect(visible.blocks?.find((b) => b.id === id)?.data.reviews?.[0].quote).toBe(
+      "예시 후기 · " + trainer.reviews![0].quote,
+    );
+    expect(draft.blocks?.find((b) => b.id === id)?.data.reviews).toEqual(trainer.reviews);
+    expect(draft.reviews).toHaveLength(2);
   });
 });
 

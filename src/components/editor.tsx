@@ -22,7 +22,7 @@ import { ScheduleItemDialog } from "./schedule-editor";
 import { ObjectPicker } from "./object-picker";
 import { RemovalSummary, RemovedSlideDialog } from "./section-removal";
 import { SiteIdentity } from "./slide-identity";
-import { FinalReview, ReviewActions, useFieldBadges } from "./guide-panels";
+import { FinalReview, useFieldBadges } from "./guide-panels";
 import {
   editorSteps,
   guideSchema,
@@ -33,11 +33,11 @@ import {
   stepTitle,
   type GuideState,
 } from "@/lib/editor-guide";
-import { useFreeObjects } from "@/hooks/use-free-objects";
+import { useFreeObjects, type ObjectSelection } from "@/hooks/use-free-objects";
 import { usePublishPlan } from "@/hooks/use-publish-plan";
 import { rememberReview, hasCheckoutReview } from "@/lib/checkout-review";
-import { CONTENT_POLICY } from "@/lib/content-policy";
-import { confirmExamples, reviewKind, pendingExamples, remainingExamples } from "@/lib/sample-review";
+import { visitorView } from "@/lib/visitor-view";
+import { confirmExamples, sampleNotices, remainingExamples } from "@/lib/sample-review";
 import type { ReviewRequest } from "./studio-review";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -53,7 +53,6 @@ import {
   Eye,
   Settings2,
   LayoutTemplate,
-  ChevronDown,
   Monitor,
   Pencil,
   Tablet,
@@ -63,11 +62,11 @@ import {
   CloudOff,
   LoaderCircle,
   ArrowLeft,
-  ArrowRight,
 } from "lucide-react";
 import { useDraftSave, downloadDraft } from "@/hooks/use-draft-save";
 import {
   defaultCoverAction,
+  onlyVisible,
   appendPhotos,
   kindFor,
   labelFor,
@@ -251,7 +250,7 @@ function EditorWorkspace({
     initialDesign ? { kind: "design", suggestion: initialDesign } : undefined,
   );
   const [reviewIndex, setReviewIndex] = useState(0);
-  const [folded, fold] = useState(false);
+  const returnSlide = useRef<SlideLabel>("hero");
   const [preview, setPreview] = useState(false);
   // On a phone the device picker is only available inside full preview.
   // Opening a narrow window or rotating must not leave tiny PC links in the editor.
@@ -261,7 +260,6 @@ function EditorWorkspace({
       const next = deviceFor(window.innerWidth);
       if (!preview && current !== next) setDevice(next);
       // A landscape split view has no bottom-sheet toggle.
-      if (window.innerHeight <= 500 || window.innerWidth > 900) fold(false);
       current = next;
       setViewport(window.innerWidth);
     };
@@ -349,7 +347,7 @@ function EditorWorkspace({
     [content, site, guide, knownExamples],
   );
   const badge = useFieldBadges(site.exampleOrigin, samples, guide);
-  const unconfirmed = pendingExamples(samples, guide.kept);
+  const acknowledged = accepted || reviewedOnReturn;
   const hasLive = !!(site.status === "published" && site.published);
   const plan = usePublishPlan(site.ownerId, hasLive, step === "review");
   const liveChanges = useMemo(
@@ -391,8 +389,9 @@ function EditorWorkspace({
     });
     changed();
   }
+  const [selection, selectObject] = useState<ObjectSelection>();
   const writing = useCanvasWriting(canvas, content, setContent, (part) => {
-    objects.dismiss();
+    selectObject(undefined);
     setCurrent(part);
     setPicking(null);
     if (viewport <= 900) setSidebarOpen(false);
@@ -416,7 +415,6 @@ function EditorWorkspace({
     setSidebarTab("images");
     setSidebarOpen(true);
     setPicking({ target, label: target === "hero" ? "대표 사진" : target === "logo" ? "로고" : "사진" });
-    fold(false);
     setNotice("");
   }
   function addSlideItem() {
@@ -440,6 +438,7 @@ function EditorWorkspace({
   function restore(back: boolean) {
     const previous = back ? history.before.at(-1) : history.after[0];
     if (!previous) return;
+    setAccepted(false);
     finishEditing();
     setHistory(
       back
@@ -541,6 +540,8 @@ function EditorWorkspace({
   }
   const locked = busy || uploads > 0 || cropTarget !== null;
   const objects = useFreeObjects({
+    selection,
+    select: selectObject,
     content,
     part: current,
     canvas,
@@ -560,7 +561,6 @@ function EditorWorkspace({
     },
     onSelect: (item, inspect) => {
       writing.close();
-
       compare(undefined);
       setPicking(null);
       setArranging(false);
@@ -636,7 +636,6 @@ function EditorWorkspace({
     setSidebarOpen(true);
     setCurrent(path === "name" || path === "region" ? "hero" : part);
     setArranging(false);
-    fold(false);
     const mobile = single && window.matchMedia("(max-width:900px)").matches;
 
     if (path === "addAction") {
@@ -695,7 +694,6 @@ function EditorWorkspace({
     setSolo(undefined);
     setArranging(automatic);
     if (automatic) setPickerKey((key) => key + 1);
-    fold(false);
     setSidebarTab(tab);
     setSidebarOpen(true);
   }
@@ -772,12 +770,22 @@ function EditorWorkspace({
     openTool("sharing");
   }
   function openPublish() {
-    rememberFocus();
     navigateMap("review");
   }
+  function closePublish() {
+    const last = returnSlide.current;
+    navigateMap(editorSteps(content).includes(last) ? last : "hero");
+    requestAnimationFrame(() => {
+      const target = returnFocus.current;
+      (target?.isConnected ? target : root.current?.querySelector<HTMLElement>(".studio-publish"))?.focus({
+        preventScroll: true,
+      });
+    });
+  }
   async function publish(trial?: string, checkout?: "live" | "test") {
+    if (!acknowledged || locked || offline || failure?.conflict || draft.recovery || saving) return;
     const ready = finishSections(content);
-    const found = [...inputIssues(ready), ...publishIssues(ready)];
+    const found = inputIssues(ready);
     const message = site.slug ? slugError(slug) : newSlugError(slug);
     if (message) found.push({ path: "slug", message, step: 4 });
     setIssues(found);
@@ -803,9 +811,10 @@ function EditorWorkspace({
       );
       return;
     }
-    const saved = await draft.save({ publish: true, trial });
+    const saved = await draft.save({ publish: true, publishAsIs: true, trial });
     if (saved) {
       acceptRemovals(saved);
+      setAccepted(false);
       plan.retry();
       setSuccess(site.status === "published" ? "updated" : "published");
     }
@@ -921,6 +930,10 @@ function EditorWorkspace({
               : "저장 완료";
   function navigateMap(id: Slide) {
     if (locked) return;
+    if (id === "review" && step !== "review") {
+      returnSlide.current = step;
+      rememberFocus();
+    }
     finishEditing();
     setPreview(false);
     setPicking(null);
@@ -933,7 +946,6 @@ function EditorWorkspace({
     setReviewIndex(0);
     setRename(undefined);
     setNotice("");
-    fold(false);
     if (id === "review" && !automaticSlug && customSlug === null)
       setAutomaticSlug(suggestedAddress(content.name, crypto.randomUUID()));
     setCurrent(id);
@@ -1005,39 +1017,22 @@ function EditorWorkspace({
       frame.style.removeProperty("--visitor-width");
     };
   }, [device, sharing, preview, renderWidth, step]);
-  const required = useMemo(() => {
-    if (step !== "review") return [];
-    const ready = finishSections(content);
-    const parsed = contentSchema.safeParse(ready);
-    const draft = parsed.success ? parsed.data : ready;
-    return [
-      ...(!parsed.success ? inputIssues(ready) : []),
-      ...publishIssues(draft),
-      ...missingDestinations(draft),
-    ];
+  const { required, suggestions } = useMemo(() => {
+    if (step !== "review") return { required: [], suggestions: [] };
+    const candidate = finishSections(content);
+    const parsed = contentSchema.safeParse(candidate);
+    const draft = parsed.success ? parsed.data : candidate;
+    return {
+      required: parsed.success ? [] : inputIssues(candidate),
+      suggestions: [...publishIssues(draft), ...missingDestinations(draft)],
+    };
   }, [content, step]);
-  const unsafeSample = unconfirmed.some((item) => reviewKind(item) === "replace");
-  const reviewReady = !required.length && !unconfirmed.length && !failure?.conflict;
-  const reviewAction = unsafeSample
-    ? { text: "예시 연락처·후기 확인하기", selector: '.gs-check[data-mandatory="true"] summary' }
-    : required.length
-      ? { text: "필수 정보 " + required.length + "곳 확인하기", selector: ".gs-required summary" }
-      : unconfirmed.length ||
-          (!accepted && !reviewedOnReturn && site.publicationCheck?.policy !== CONTENT_POLICY)
-        ? { text: "공개 내용과 게시 권한 확인하기", selector: "#publish-site .content-check input" }
-        : undefined;
-  function showReviewAction() {
-    fold(false);
-    requestAnimationFrame(() => {
-      const target = root.current?.querySelector<HTMLElement>(
-        reviewAction?.selector ?? ".inline-publish #field-slug",
-      );
-      if (!target) return;
-      target.closest("details")?.setAttribute("open", "");
-      target.focus({ preventScroll: true });
-      (target.closest("label") ?? target).scrollIntoView({ block: "center" });
-    });
-  }
+  const visibleContent = useMemo(() => {
+    if (!preview || step !== "review") return content;
+    // Published actions are reindexed after hidden destinations disappear.
+    const visible = onlyVisible(content);
+    return visitorView(visible, sampleNotices(remainingExamples(visible, { ...site, guide }, knownExamples)));
+  }, [preview, step, content, site, guide, knownExamples]);
   const mapProps = {
     content,
     current: step,
@@ -1080,18 +1075,39 @@ function EditorWorkspace({
       logo={() => openPhoto("hero", "logo")}
     />
   );
-  const publication = reviewing && (
+  // Resolve a locally saved draft first. Two dialogs mounting on reload
+  // would compete for focus and could leave the recovery choices covered.
+  const reviewPane = reviewing && !draft.recovery && (
     <PublishDialog
       site={site}
       plan={plan}
       reviewedOnReturn={reviewedOnReturn}
       rights={accepted}
-      setRights={setAccepted}
-      inline={{
-        needsReview: unconfirmed.some((item) => reviewKind(item) !== "replace"),
-        unresolved: required.length > 0 || unsafeSample,
-        onReview: (checked) => setProgress({ ...guide, kept: confirmExamples(guide.kept, samples, checked) }),
+      setRights={(checked) => {
+        setAccepted(checked);
+        setProgress({ ...guide, kept: confirmExamples(guide.kept, samples, checked) });
       }}
+      review={
+        <FinalReview
+          content={content}
+          state={guide}
+          accepted={acknowledged}
+          compact={viewport <= 700}
+          disabled={locked}
+          go={navigateMap}
+          owner={site.ownerId}
+          samples={samples}
+          preview={togglePreview}
+          edit={openItem}
+          suggestions={suggestions}
+          required={required}
+          focusField={focusField}
+          clearContact={clearContact}
+          remove={removePart}
+          restore={restorePart}
+          versions={() => showVersions(true)}
+        />
+      }
       content={content}
       slug={slug}
       onAddressChange={(change) => {
@@ -1102,77 +1118,20 @@ function EditorWorkspace({
         setSlug(v);
         changed();
       }}
-      busy={busy}
+      busy={locked}
       saving={saving}
-      close={() => navigateMap("hero")}
-      restoreFocus={() => returnFocus.current?.focus({ preventScroll: true })}
+      pending={hasRemovals}
+      needsInput={required.length > 0}
+      blocked={!!failure?.conflict || offline || !!draft.recovery}
+      save={() => (hasRemovals ? setConfirmRemoval(true) : void finishPrivate())}
+      close={closePublish}
       share={openSharing}
       submit={(trial) => void publish(trial)}
       checkout={(live) => void publish(undefined, live ? "live" : "test")}
-      feedback={null}
-      focusField={focusField}
-      samples={unconfirmed}
-      editSample={openItem}
-      compareLive={
-        hasLive
-          ? () => {
-              setReview({ mode: "compare", returnToPublish: false });
-            }
-          : undefined
-      }
+      feedback={feedback}
+      notice={notice}
+      compareLive={hasLive ? () => setReview({ mode: "compare", returnToPublish: false }) : undefined}
     />
-  );
-  const reviewPane = reviewing && (
-    <aside className="editor-sidebar slide-final sidebar-open" aria-label="최종 확인">
-      <div className="slide-final-heading">
-        <h2>최종 확인</h2>
-        <button
-          type="button"
-          aria-expanded={!folded}
-          onClick={() => fold(!folded)}
-          aria-label={folded ? "최종 확인 펼치기" : "최종 확인 접기"}
-        >
-          <ChevronDown size={18} />
-        </button>
-      </div>
-      <div className="sidebar-body" hidden={folded} role="group" tabIndex={-1} aria-label="최종 확인 항목">
-        <FinalReview
-          content={content}
-          state={guide}
-          disabled={locked}
-          go={navigateMap}
-          owner={site.ownerId}
-          samples={samples}
-          preview={togglePreview}
-          edit={openItem}
-          required={required}
-          focusField={focusField}
-          clearContact={clearContact}
-          remove={removePart}
-          restore={restorePart}
-          versions={() => showVersions(true)}
-        />
-        {publication}
-      </div>
-      {!folded && (
-        <ReviewActions
-          disabled={locked}
-          publishLabel={plan.label}
-          pending={hasRemovals}
-          extra={
-            reviewAction && !failure?.conflict && plan.route !== "restricted" ? (
-              <button type="button" className="review-shortcut" onClick={showReviewAction} disabled={locked}>
-                {reviewAction.text}
-                <ArrowRight size={16} />
-              </button>
-            ) : null
-          }
-          blocked={plan.blocked || !reviewReady || offline}
-          saving={saving}
-          save={() => (hasRemovals ? setConfirmRemoval(true) : void finishPrivate())}
-        />
-      )}
-    </aside>
   );
   return (
     <div
@@ -1182,7 +1141,6 @@ function EditorWorkspace({
       data-reviewing={reviewing ? "" : undefined}
       data-menu-page={menuSlide ? "" : undefined}
       data-tool={sidebarTab}
-      data-folded={folded || undefined}
       data-full-preview={preview || undefined}
       data-writing={writing.inline ? "" : undefined}
       data-selecting={objects.active?.type}
@@ -1195,7 +1153,7 @@ function EditorWorkspace({
         if (e.detail === 0 && (e.target as Element).closest(".studio-map [data-step]")) {
           requestAnimationFrame(() => {
             const next = root.current?.dataset.slide;
-            if (!next || next === step || !root.current) return;
+            if (!next || next === step || next === "review" || !root.current) return;
             const tool = root.current.querySelector<HTMLElement>(
               next === "menu"
                 ? ".gm-form input[data-field=name]"
@@ -1314,10 +1272,11 @@ function EditorWorkspace({
           <Button
             className="studio-publish"
             size="sm"
-            onClick={reviewing ? showReviewAction : openPublish}
+            onClick={openPublish}
+            aria-haspopup="dialog"
             disabled={locked || !!comparison || !!failure?.conflict}
           >
-            {reviewing ? "공개 설정" : plan.label}
+            {plan.label}
           </Button>
         </div>
       </header>
@@ -1395,7 +1354,6 @@ function EditorWorkspace({
             picking={picking?.label ?? ""}
             media={{
               pick: (target, label) => {
-                fold(false);
                 setArranging(false);
                 setGalleryInsert(target === null && available.gallery);
                 setPicking(target ? { target, label } : null);
@@ -1551,7 +1509,7 @@ function EditorWorkspace({
               )}
             </div>
           )}
-          {feedback}
+          {!reviewing && feedback}
           <div
             ref={canvas}
             role="region"
@@ -1641,7 +1599,7 @@ function EditorWorkspace({
             ) : (
               <BusinessTemplate
                 key={preview ? "visitor" : reviewing ? "review" : globalTool ? "settings" : "slide-" + step}
-                content={content}
+                content={visibleContent}
                 ownerId={site.ownerId}
                 preview
                 current={focusSlide ? current : undefined}

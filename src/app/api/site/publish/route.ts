@@ -17,12 +17,14 @@ export async function POST(req: NextRequest) {
         slug: z.string().max(30),
         trial: z.string().max(30).optional(),
         rights: z.literal(CONTENT_POLICY),
+        publishAsIs: z.literal(true).optional(),
       })
       .strict()
       .parse(await jsonBody(req));
     return NextResponse.json(
       await commitSite(user.uid, body.content, body.revision, {
         publishSlug: body.slug, trial: body.trial, rights: body.rights, guide: body.guide,
+        publishAsIs: body.publishAsIs,
       }),
       { headers: noStore },
     );

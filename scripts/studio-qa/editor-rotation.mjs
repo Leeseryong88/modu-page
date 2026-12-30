@@ -26,6 +26,13 @@ async function resize(width, height) {
 async function landscape(width, height, stage) {
   await resize(width, height);
   await step(page, stage);
+  if (stage === "review") {
+    const dialog = page.locator(".publication-dialog");
+    assert.ok((await dialog.boundingBox()).width > width * 0.8);
+    await dialog.locator(".gs-next").scrollIntoViewIfNeeded();
+    assert.ok(await dialog.locator(".gs-next").isVisible());
+    return;
+  }
   const metrics = await page.evaluate(() => {
     const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
     const canvas = rect(".work-canvas");
@@ -135,7 +142,10 @@ try {
     );
     await second.setOffline(false);
     await desktop.reload();
+    await desktop.locator(".recovery-dialog").waitFor();
+    assert.equal(await desktop.locator(".publication-dialog").count(), 0);
     await desktop.locator(".recovery-dialog").getByRole("button", { name: "이어서 편집하기" }).click();
+    await step(desktop, "review");
     assert.equal(await input.inputValue(), address);
     const recovered = await saved(desktop, original.ownerId, "review");
     assert.equal(recovered.draftSlug, address);

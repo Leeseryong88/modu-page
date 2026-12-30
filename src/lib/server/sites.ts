@@ -1,4 +1,5 @@
 import "server-only";
+import { CONTENT_POLICY } from "@/lib/content-policy";
 import { newSlugError } from "@/lib/domains";
 import { inPeriod } from "@/lib/subscription";
 import { publishAccess } from "./subscriptions";
@@ -9,7 +10,7 @@ import { scheduleHidden, type ScheduleChange } from "@/lib/schedule";
 import { FieldPath } from "firebase-admin/firestore";
 import { EMPTY_CONTENT, imageIds, publishIssues, slugError, type SiteContent, type SiteRecord, type PublicSite } from "@/lib/schema";
 import { guideFor, missingDestinations, newGuide, type GuideState } from "@/lib/editor-guide";
-import { pendingExamples, remainingExamples, usesGuideReview } from "@/lib/sample-review";
+import { pendingExamples, remainingExamples, sampleNotices, usesGuideReview } from "@/lib/sample-review";
 import { admin, AppError } from "./firebase";
 import { archive, type SavedVersion } from "./versions";
 function effective(site: SiteRecord): SiteRecord {
@@ -37,6 +38,8 @@ type CommitOptions = {
   trial?: string;
   checkoutVersion?: number;
   rights?: string;
+  // Explicit approval of this submitted revision. Never inherited from an earlier draft.
+  publishAsIs?: true;
   guide?: GuideState;
   writeId?: string;
   // Internal to start-site. Never accept an origin or baseline in a client PUT.
@@ -46,6 +49,7 @@ type CommitOptions = {
 export async function commitSite(uid: string, content: SiteContent, revision: number, options: CommitOptions) {
   const { publishSlug, draftSlug, personalized = false, restore, trial, checkoutVersion, rights, template, guide } = options;
   const sample = template?.slug ?? options.sample;
+  const asIs = options.publishAsIs === true && rights === CONTENT_POLICY && publishSlug !== undefined;
   // A payment handoff saves the recoverable draft first. Only publication
   // commits staged removals, including a publish from the checkout route.
   const staged = publishSlug !== undefined && content.navigation?.pendingRemoval ? content : undefined;
@@ -55,7 +59,7 @@ export async function commitSite(uid: string, content: SiteContent, revision: nu
   if (publishSlug !== undefined) {
     const error = slugError(publishSlug);
     if (error) throw new AppError(400, error, [{ path: "slug", message: error, step: 4 }]);
-    const issues = publishIssues(content);
+    const issues = asIs ? [] : publishIssues(content);
     if (issues.length) throw new AppError(400, "공개 전에 아래 항목을 확인해주세요.", issues);
     screenPublication(onlyVisible(content));
   }
@@ -132,14 +136,18 @@ export async function commitSite(uid: string, content: SiteContent, revision: nu
       else delete updated.exampleOrigin;
     }
     if (sample===null || publishSlug!==undefined) delete updated.sample;
-    // Apply the same check for a direct publish and subscription checkout.
-    // Neither dismissing the editor nor switching modes bypasses it.
-    if (publishSlug !== undefined && usesGuideReview(updated)) {
-      const missing = missingDestinations(content);
-      if (missing.length) throw new AppError(400,"대표 버튼이 연결될 곳을 확인해 주세요.",missing);
-      const remaining = pendingExamples(remainingExamples(content, updated), updated.guide?.kept);
-      if (remaining.length) {
-        throw new AppError(400, "최종 확인에서 예시 정보와 사진 사용 권한을 확인해 주세요.");
+    // Both the editor and checkout require explicit consent for as-is publication.
+    // Keep checking the address, policy, ownership, revision, media and subscription.
+    let exampleFields: string[] = [];
+    if (publishSlug !== undefined) {
+      const samples = remainingExamples(asIs ? onlyVisible(content) : content, updated);
+      if (asIs) {
+        exampleFields = sampleNotices(samples);
+      } else if (usesGuideReview(updated)) {
+        const missing = missingDestinations(content);
+        if (missing.length) throw new AppError(400, "대표 버튼이 연결될 곳을 확인해 주세요.", missing);
+        if (pendingExamples(samples, updated.guide?.kept).length)
+          throw new AppError(400, "최종 확인에서 예시 정보와 사진 사용 권한을 확인해 주세요.");
       }
     }
     const until = publishSlug!==undefined ? await publishAccess(tx,uid,site,trial,checkoutVersion) : undefined;
@@ -158,6 +166,7 @@ export async function commitSite(uid: string, content: SiteContent, revision: nu
       if(rights) updated.publicationCheck = { policy:rights, at:now, revision:updated.revision };
       if(until)updated.accessUntil=until;
       const publicSite: PublicSite = { ...(until && {accessUntil:until}), ...(site.statsEnabled && { statsEnabled:true }), ownerId: uid, slug: publishSlug, content: updated.published, firstPublishedAt: updated.firstPublishedAt, publishedAt: now };
+      if (asIs && (exampleFields.length || publishIssues(content).length)) publicSite.exampleFields = exampleFields;
       tx.set(db.doc(`slugs/${publishSlug}`), { ownerId: uid });
       tx.set(db.doc(`publicSites/${publishSlug}`), publicSite);
     }
@@ -205,7 +214,15 @@ export async function changeSchedule(uid:string, change:ScheduleChange):Promise<
       next.published={...site.published,schedule};
       next.publishedAt=now;
       if(change.action==="save"&&change.rights)next.publicationCheck={policy:change.rights,at:now,revision:next.revision};
-      tx.update(publicRef,{"content.schedule":schedule,publishedAt:now});
+      // Editing the time or title alone must not activate a sample link.
+      const fields = (current.data() as PublicSite).exampleFields;
+      const changedLink = change.action === "delete" ||
+        change.entry.url !== site.published.schedule?.find((entry) => entry.id === id)?.url;
+      tx.update(publicRef, {
+        "content.schedule": schedule,
+        publishedAt: now,
+        ...(fields && changedLink && { exampleFields: fields.filter((key) => key !== "schedule.schedule." + id + ".url") }),
+      });
     }
     tx.update(ref,{draft:next.draft,revision:next.revision,savedAt:now,
       ...(applyLive ? {published:next.published,publishedAt:now} : {}),

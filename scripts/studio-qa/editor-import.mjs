@@ -10,6 +10,7 @@ import {
   go,
   publish,
   review,
+  exampleDetails,
   saved,
   settings,
   step,
@@ -103,11 +104,11 @@ async function check(p, user, source, legacy) {
   if (original.phone) checkText(original.phone);
   if (original.kakao) checkText(original.kakao);
   if (original.reviews?.length) checkText(original.reviews[0].quote);
-  await review(p);
   if (original.phone || original.reviews?.length) {
-    assert.ok(await next.isDisabled(), "unreviewed contact or testimonial must block publication");
+    await exampleDetails(p);
     await button(original.phone ? "예시 연락처만 지우기" : "후기 영역 삭제하기").click();
   }
+  await review(p);
   const { site } = await publish(p, ownerId);
   assert.ok(!site.published.reviews?.length && !site.published.phone && !site.published.kakao);
   assert.equal(site.published.email, email);

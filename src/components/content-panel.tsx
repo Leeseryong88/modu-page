@@ -74,10 +74,9 @@ export function ContentPanel({
     const error = issues.find(
       (i) => i.path === (blockIndex === -1 ? path : `blocks.${blockIndex}.data.${path}`),
     )?.message;
-    const required = requiredForPublication(path);
+    const recommended = requiredForPublication(path);
     const props = {
       "data-field": path,
-      "aria-required": required || undefined,
       "aria-label": label,
       inputMode:
         path === "phone"
@@ -96,7 +95,7 @@ export function ContentPanel({
       <label className="cp-field" key={path}>
         <span>
           {label}
-          {required && <small> 필수</small>}
+          {recommended && <small> 권장</small>}
           {path === "heroTitle" && !value?.trim() && <small className="gs-optional">선택</small>}
           {path === "heroTitle" && c.name && !c.heroTitle && (
             <small className="gs-optional">이름과 같이 표시 중</small>
@@ -162,7 +161,7 @@ export function ContentPanel({
           <span>
             {label} {image ? "교체" : "추가"}
             {(requiredForPublication(path) || (path === "hero" && !c.textCover && !image)) && (
-              <small> 필수</small>
+              <small> 권장</small>
             )}
             {badge?.(id, path, image)}
           </span>
@@ -429,10 +428,9 @@ export function ContentPanel({
             </label>
           </details>
           <label className="cp-field">
-            <span>페이지 용도{<small> 필수</small>}</span>
+            <span>페이지 용도<small> 권장</small></span>
             <select
               aria-label="페이지 용도"
-              aria-required
               data-field="industry"
               value={c.industry}
               onChange={(event) => {

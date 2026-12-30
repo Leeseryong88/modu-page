@@ -25,7 +25,7 @@ export function SiteIdentity({
     <fieldset disabled={disabled} className="gm-form">
       <label className="cp-field">
         <span>
-          홈페이지 이름<small>필수</small>
+          홈페이지 이름<small>권장</small>
           {badge("hero", "name", c.name)}
         </span>
         <input
