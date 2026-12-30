@@ -3,7 +3,7 @@ import { CONTENT_POLICY } from "./content-policy";
 import type { SiteContent, SiteRecord } from "./schema";
 import { sectionsFor } from "./page-model";
 import { inPeriod } from "./subscription";
-import { eventSchema, type SiteEvent } from "./site-structure";
+import { eventSchema, MAX_EVENTS, type SiteEvent } from "./site-structure";
 
 import { byDate, dayInKorea } from "./schedule-dates";
 export * from "./schedule-dates";
@@ -46,14 +46,31 @@ export function liveSchedule(site: SiteRecord) {
   return site.status === "published" && !!site.slug && inPeriod(site) && hasSchedule(site.published);
 }
 
-export function scheduleRestriction(site: SiteRecord) {
-  if (site.status !== "published" || !site.slug || !site.published || !inPeriod(site))
-    return "홈페이지를 먼저 공개해 주세요. 일정 영역이 있는 공개 사이트에만 일정을 추가할 수 있어요.";
+// Saving a draft depends on its own calendar. Only an explicit publication
+// needs a matching active calendar in the visitor's version.
+export function scheduleRestriction(site: SiteRecord, publish = false) {
   if (!hasSchedule(site.draft))
-    return "편집기에서 ‘일정(달력)’ 슬라이드를 추가하거나 복구한 뒤 홈페이지를 업데이트해 주세요.";
+    return "이 기능을 사용하려면 홈페이지에 달력을 추가해 주세요.";
+  if (!publish) return "";
+  if (site.status !== "published" || !site.slug || !site.published || !inPeriod(site))
+    return "홈페이지를 먼저 공개해 주세요. 지금은 초안에 저장할 수 있어요.";
   if (!hasSchedule(site.published))
-    return "공개된 홈페이지에 일정 영역이 없어요. 편집기에서 일정 영역을 포함해 홈페이지를 업데이트해 주세요.";
+    return "공개된 홈페이지에 달력이 없어요. 편집기에서 달력을 포함해 홈페이지를 업데이트해 주세요.";
   return "";
+}
+
+export function scheduleAccess(site: SiteRecord) {
+  const restriction = scheduleRestriction(site);
+  const full = (site.draft.schedule?.length ?? 0) >= MAX_EVENTS;
+  const canSeeLive = liveSchedule(site);
+  return {
+    restriction,
+    full,
+    canSeeDraft: !restriction,
+    canSeeLive,
+    canAdd: !restriction && !full,
+    canPublish: !restriction && canSeeLive,
+  };
 }
 
 // A pending removal in the full editor must still be manageable while visitors see it.

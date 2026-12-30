@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   CalendarCheck2,
@@ -25,20 +24,10 @@ import {
   type BookingChange,
 } from "@/lib/bookings";
 import { bookingStarted, type BookingDate } from "@/lib/booking-details";
-import { MAX_EVENTS } from "@/lib/site-structure";
-import {
-  blankEvent,
-  copyEvent,
-  hasSchedule,
-  liveSchedule,
-  offersBookings,
-  scheduleRestriction,
-  scheduleRows,
-  type ScheduleChange,
-} from "@/lib/schedule";
+import { blankEvent, copyEvent, scheduleAccess, scheduleRows, type ScheduleChange } from "@/lib/schedule";
 import type { SiteRecord } from "@/lib/schema";
 import { ManagementFrame } from "./management-frame";
-import { EventDialog, type Operation } from "./schedule-manager";
+import { CalendarNotice, EventDialog, type Operation } from "./schedule-manager";
 import { SchedulePreview } from "./schedule-preview";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "./ui/dialog";
@@ -98,13 +87,20 @@ function Manager({
   const [problem, setProblem] = useState("");
 
   const uid = site.ownerId;
-  const restriction = scheduleRestriction(site);
-  const enabled =
-    offersBookings(site.draft) || (site.status === "published" && offersBookings(site.published));
-  const canAdd = enabled && !restriction && (site.draft.schedule?.length ?? 0) < MAX_EVENTS;
+  const { canAdd, canPublish, canSeeLive: live, canSeeDraft } = scheduleAccess(site);
   const rows = scheduleRows(site).filter((row) => row.entry.bookingCapacity || row.live?.bookingCapacity);
-  const missing = !enabled && !rows.length;
-  const live = liveSchedule(site);
+  const [recent, setRecent] = useState<string>();
+  function target(row: (typeof rows)[number]) {
+    const inDraft = canSeeDraft && !row.onlyPublic && !!row.entry.bookingCapacity;
+    const inPublic = live && !!row.live?.bookingCapacity;
+    if (!inDraft && !inPublic) return;
+    return { id: row.entry.id, draft: inDraft && (!inPublic || row.changed) };
+  }
+  const focused =
+    rows.find((row) => row.entry.id === recent && target(row)) ??
+    rows.find((row) => target(row) && !bookingStarted(row.entry)) ??
+    rows.find((row) => target(row));
+  const overview = focused ? target(focused) : canSeeDraft || live ? { draft: !live } : undefined;
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
@@ -152,6 +148,7 @@ function Manager({
         uid,
       );
       save(next);
+      setRecent(change.action === "save" ? change.entry.id : undefined);
       operate(undefined);
       show("schedule");
       reload("all");
@@ -171,7 +168,14 @@ function Manager({
     }
   }
 
-  return (
+  const showHistory = !!(
+    canSeeDraft ||
+    live ||
+    rows.length ||
+    failed ||
+    (page && Object.values(page.stats).some(Boolean))
+  );
+  const heading = (
     <>
       <header className="plan-header">
         <div>
@@ -179,6 +183,12 @@ function Manager({
           <p>신청을 확인하고 예약자에게 확정 여부를 직접 알려 주세요.</p>
         </div>
         <div className="plan-buttons">
+          {overview && (
+            <Button variant="outline" onClick={() => setPreview(overview)}>
+              <Eye size={18} aria-hidden />
+              예약 미리보기
+            </Button>
+          )}
           <Button
             disabled={!canAdd}
             onClick={() => open({ mode: "add", entry: blankEvent(undefined, "booking") })}
@@ -188,24 +198,19 @@ function Manager({
           </Button>
         </div>
       </header>
-      {!canAdd && (
-        <div className="plan-info">
-          <p>
-            {missing
-              ? "예약을 받으려면 일정에서 ‘예약 받기’를 선택해 주세요."
-              : restriction || "달력에는 일정을 50개까지 등록할 수 있어요."}{" "}
-            <Link href={restriction ? "/dashboard/editor" : "/dashboard/schedule"}>
-              {restriction ? "홈페이지 편집하기" : "일정 관리"}
-            </Link>
-          </p>
-        </div>
-      )}
+      <CalendarNotice site={site} booking />
       {notice && (
         <p className="plan-saved" role="status">
           <Check size={16} aria-hidden />
           {notice}
         </p>
       )}
+    </>
+  );
+  if (!showHistory) return heading;
+  return (
+    <>
+      {heading}
       <div className="bm-toolbar">
         <div role="group" aria-label="예약 보기">
           <button
@@ -270,7 +275,7 @@ function Manager({
                 <div className="bm-empty">
                   <CalendarCheck2 size={34} aria-hidden />
                   <h2>{filter === "all" ? "아직 신청한 분이 없어요" : "해당하는 신청이 없어요"}</h2>
-                  {filter === "all" && (
+                  {filter === "all" && canSeeDraft && (
                     <p>
                       {!rows.length
                         ? "예약 일정을 추가하고 홈페이지에 반영하면 여기에서 신청을 확인할 수 있어요."
@@ -334,7 +339,7 @@ function Manager({
             const publicEntry = live ? row.live : undefined;
             const capacity = publicEntry?.bookingCapacity;
             const reserved = page?.seats[e.id] ?? 0;
-            const showLive = !!publicEntry && (!row.changed || row.onlyPublic);
+            const previewTarget = target(row);
             const state = !capacity
               ? "초안"
               : publicEntry.status !== "open" || bookingStarted(publicEntry)
@@ -374,8 +379,8 @@ function Manager({
                   >
                     신청자 보기
                   </button>
-                  {(showLive || (!row.onlyPublic && hasSchedule(site.draft))) && (
-                    <button onClick={() => setPreview({ id: e.id, draft: !showLive })}>
+                  {previewTarget && (
+                    <button onClick={() => setPreview(previewTarget)}>
                       <Eye size={15} aria-hidden />
                       미리보기
                     </button>
@@ -410,7 +415,7 @@ function Manager({
           bookingOnly
           action={operation}
           revision={site.revision}
-          canPublish={!restriction}
+          canPublish={canPublish}
           error={problem}
           busy={saving}
           conflict={conflict}
@@ -419,7 +424,15 @@ function Manager({
           commit={saveEvent}
         />
       )}
-      {preview && <SchedulePreview site={site} target={preview} close={() => setPreview(undefined)} />}
+      {preview && (
+        <SchedulePreview
+          site={site}
+          target={preview}
+          booking
+          seats={page?.seats}
+          close={() => setPreview(undefined)}
+        />
+      )}
       {selected && (
         <BookingDetail
           item={selected}

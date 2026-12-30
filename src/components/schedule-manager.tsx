@@ -5,7 +5,7 @@ import { ArrowUpRight, CalendarDays, Check, Copy, Eye, Link2, MapPin, Pencil, Pl
 import { useSite } from "@/hooks/use-site";
 import { api, ApiError } from "@/lib/api-client";
 import { publicSiteUrl } from "@/lib/brand";
-import { blankEvent, copyEvent, dateLabel, dayInKorea, includesDate, hasSchedule, liveSchedule, scheduleRestriction, scheduleRows, statuses, type ScheduleChange } from "@/lib/schedule";
+import { blankEvent, copyEvent, dateLabel, dayInKorea, includesDate, scheduleAccess, scheduleRows, statuses, type ScheduleChange } from "@/lib/schedule";
 import { CONTENT_POLICY } from "@/lib/content-policy";
 import type { SiteRecord } from "@/lib/schema";
 import { eventSchema, MAX_EVENTS, type SiteEvent } from "@/lib/site-structure";
@@ -30,11 +30,34 @@ export function ScheduleManager() {
   return <ManagementFrame current="schedule" className="planner">
     {loading ? <div className="state-panel" role="status">일정을 불러오고 있어요…</div>
     : error || !site ? <div className="state-panel" role="alert"><p>{error}</p><Button onClick={reload}>다시 시도</Button></div>
-    : !site.revision ? <div className="plan-empty"><CalendarDays size={35}/><h1>일정 관리</h1>
-      <p>편집기에서 ‘일정(달력)’ 슬라이드를 추가하고 홈페이지를 공개하면 일정을 등록할 수 있어요.</p>
-      <Button asChild><Link href="/dashboard/editor">홈페이지 만들기</Link></Button></div>
     : <Agenda site={site} onSaved={setSite} reload={reload}/>}
   </ManagementFrame>;
+}
+
+export function CalendarNotice({site,booking = false}:{site:SiteRecord;booking?:boolean}) {
+  const {restriction, full, canPublish}=scheduleAccess(site);
+  if (restriction) {
+    const removed = site.draft.navigation?.pendingRemoval?.includes("schedule");
+    return <div className="plan-info plan-calendar-help" role="note">
+      <CalendarDays size={28} aria-hidden/>
+      <div>
+        <strong>{restriction}</strong>
+        <p>{removed
+          ? "편집기에서 삭제한 일정 옆의 톱니바퀴를 눌러 복구해 주세요."
+          : "편집기에서 ‘슬라이드 추가’를 누르고 ‘일정(달력)’을 선택하세요."}</p>
+      </div>
+      <Button asChild><Link href="/dashboard/editor">{site.revision ? "홈페이지 편집하기" : "홈페이지 만들기"}</Link></Button>
+    </div>;
+  }
+  if (full) return <div className="plan-info" role="note">
+    일정과 예약은 합쳐서 {MAX_EVENTS}개까지 등록할 수 있어요. 지난 일정을 삭제하면 새 일정을 추가할 수 있어요.
+  </div>;
+  if (canPublish) return null;
+  return <div className="plan-info" role="note">
+    {booking ? "예약 일정은 초안에 저장돼요. 달력이 있는 홈페이지를 공개하면 예약을 받을 수 있어요."
+      : "일정은 초안에 저장돼요. 달력이 있는 홈페이지를 공개하면 방문자에게 보여요."}{" "}
+    <Link href="/dashboard/editor">홈페이지 편집하기</Link>
+  </div>;
 }
 
 function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)=>void;reload:()=>void}) {
@@ -53,12 +76,7 @@ function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)
   const [preview,setPreview]=useState<{ id?: string; draft:boolean }>();
   const [calendarOpen,setCalendarOpen]=useState(false);
   const rows=scheduleRows(site);
-  const full=(site.draft.schedule?.length??0)>=MAX_EVENTS;
-  const restriction=scheduleRestriction(site);
-  const canPublish=!restriction;
-  const canAdd=canPublish && !full;
-  const canSeeLive=liveSchedule(site);
-  const canSeeDraft=hasSchedule(site.draft);
+  const {canAdd,canPublish,canSeeLive,canSeeDraft}=scheduleAccess(site);
   const publicLink=canSeeLive && site.slug ? publicSiteUrl(site.slug)+"#schedule" : "";
   const query=search.trim().toLowerCase();
   const matches=rows.filter(({entry})=>!query || [entry.title,entry.place,entry.detail].some(t=>t.toLowerCase().includes(query)));
@@ -123,13 +141,10 @@ function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)
       </div>
     </div>
     {manual && publicLink && <p className="notice" role="status">주소를 선택해 복사해 주세요. <span className="selectable">{publicLink}</span></p>}
-    {(!canPublish || full) && <div className="plan-info">
-      {full && <p>일정을 최대 {MAX_EVENTS}개까지 등록했어요. 지난 일정을 삭제하면 새 일정을 추가할 수 있어요.</p>}
-      {restriction && <p>{restriction} <Link href="/dashboard/editor">홈페이지 편집하기</Link></p>}
-    </div>}
+    <CalendarNotice site={site}/>
     {notice && <div className="plan-saved" role="status"><Check size={17}/>{notice}<button aria-label="알림 닫기" onClick={()=>setNotice("")}><X size={16}/></button></div>}
 
-    <div className="plan-layout">
+    {(canSeeDraft || canSeeLive || rows.length>0) && <div className="plan-layout">
       <aside className="plan-side" aria-label="날짜 선택">
         <button className="plan-calendar-toggle" aria-expanded={calendarOpen} onClick={()=>setCalendarOpen(!calendarOpen)}>
           <CalendarDays size={17}/>{day?day.replaceAll("-","."):"날짜 선택"}<span>{calendarOpen?"접기":"달력 보기"}</span>
@@ -186,7 +201,7 @@ function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)
           </article>;
         })}</div>}
       </section>
-    </div>
+    </div>}
     {preview && <SchedulePreview site={site} target={preview} close={()=>setPreview(undefined)}/>}
     {modal && <EventDialog action={modal} revision={site.revision} canPublish={canPublish} error={error}
       busy={busy} conflict={conflict} reload={reload} close={()=>setModal(null)} commit={commit}/>}

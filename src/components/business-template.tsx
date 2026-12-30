@@ -85,6 +85,7 @@ export function BusinessTemplate({
   outline = false,
   previewPart,
   previewPath,
+  previewSeats,
 }: {
   content: SiteContent;
   ownerId: string;
@@ -98,6 +99,7 @@ export function BusinessTemplate({
   outline?: boolean;
   previewPart?: SitePart;
   previewPath?: string;
+  previewSeats?: Readonly<Record<string, number>>;
 }) {
   const c = preview ? onlyVisible(content) : content;
   // Isolate the editor only. The map, full preview and visitor still use
@@ -517,6 +519,7 @@ export function BusinessTemplate({
             entries={c.schedule ?? []}
             siteName={c.name}
             bookingSlug={preview || isExample || editing ? undefined : slug}
+            previewSeats={previewSeats}
             startWithCalendar={c.scheduleView === "calendar"}
             shareUrl={preview && slug ? publicSiteUrl(slug) + "#schedule" : undefined}
             previewDate={previewPath?.startsWith("schedule.")

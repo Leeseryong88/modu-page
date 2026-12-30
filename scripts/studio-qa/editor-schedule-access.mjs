@@ -22,7 +22,7 @@ async function test(size, without = false) {
   };
   const manager = async () => {
     await p.goto("/dashboard/schedule");
-    await p.locator(".plan-layout").waitFor();
+    await p.locator(".plan-header").waitFor();
     await assertLayout(p, "plan layout");
   };
   let stage = "editor";
@@ -35,9 +35,72 @@ async function test(size, without = false) {
     }
     stage = "unpublished";
     await manager();
-    assert.equal(await btn("일정 추가").isDisabled(), true);
-    await p.getByText(/홈페이지를 먼저 공개/).waitFor();
-    assert.equal(await p.locator(".plan-calendar [aria-label*='일정 추가']").count(), 0);
+    if (without) {
+      assert.ok(await btn("일정 추가").isDisabled());
+      assert.equal(await btn("일정 미리보기").count(), 0);
+      await p
+        .locator(".plan-info")
+        .getByText(/홈페이지에 달력을 추가/)
+        .waitFor();
+      await p.goto("/dashboard/bookings");
+      await p
+        .locator(".booking-manager .plan-info")
+        .getByText(/홈페이지에 달력을 추가/)
+        .waitFor();
+      assert.ok(await btn("예약 일정 추가").isDisabled());
+      assert.equal(await btn("예약 미리보기").count(), 0);
+      assert.equal(await p.locator(".plan-info a").getAttribute("href"), "/dashboard/editor");
+      await assertLayout(p, "missing calendar");
+      await p.locator(".manager-account > div span").evaluateAll((nodes) =>
+        nodes.forEach((n) => {
+          n.textContent = "내 계정";
+        }),
+      );
+      await capture(p, "calendar-required-" + width);
+    } else {
+      assert.ok(await btn("일정 추가").isEnabled());
+      await tap(btn("일정 추가"));
+      const modal = p.locator(".event-dialog");
+      await modal.getByLabel("일정 이름").fill("공개 전 연습");
+      await modal.getByLabel("시작일").fill("2031-03-05");
+      assert.equal(await btn("저장하고 공개", modal).count(), 0);
+      await tap(btn("초안 저장", modal));
+      await modal.waitFor({ state: "hidden" });
+      await p.reload();
+      await tap(btn("공개 전 연습 미리보기"));
+      await preview.locator(".event-row[data-plan-focus]").getByText("공개 전 연습").waitFor();
+      assert.equal(await btn("공개 화면", preview).count(), 0);
+      await close();
+      await tap(btn("공개 전 연습 삭제"));
+      await tap(btn("일정 삭제", p.locator(".plan-dialog")));
+      await p.locator(".plan-dialog").waitFor({ state: "hidden" });
+      assert.equal(patches.length, 2);
+      // A calendar configured to share information also accepts an individual appointment.
+      await p.goto("/dashboard/bookings");
+      await tap(btn("예약 일정 추가"));
+      await modal.getByLabel("일정 이름").fill("예약 연습");
+      await modal.getByLabel("시작일").fill("2031-03-09");
+      await modal.getByLabel("예약 정원").fill("7");
+      await tap(btn("초안 저장", modal));
+      await modal.waitFor({ state: "hidden" });
+      await tap(btn("예약 미리보기"));
+      await preview
+        .locator(".event-row[data-plan-focus]")
+        .getByText(/7명 남음/)
+        .waitFor();
+      await close();
+      const offer = p.locator(".bm-plan").filter({ hasText: "예약 연습" });
+      await tap(btn("삭제", offer));
+      await tap(btn("일정 삭제", p.locator(".plan-dialog")));
+      await p.locator(".plan-dialog").waitFor({ state: "hidden" });
+      const draftSite = (await db.doc("sites/" + uid).get()).data();
+      assert.equal(draftSite.status, "draft");
+      assert.equal(draftSite.draft.schedulePurpose, "share");
+      assert.deepEqual(draftSite.draft.schedule, []);
+      assert.equal(draftSite.published, null);
+      assert.equal(patches.length, 4);
+      patches.length = 0;
+    }
     assert.deepEqual(patches, []);
     stage = "publish";
     await p.goto("/dashboard/editor");
@@ -52,7 +115,14 @@ async function test(size, without = false) {
       await p.getByText(/일정\(달력\)/).waitFor();
       assert.equal(await btn("일정 미리보기").count(), 0);
       assert.deepEqual(patches, []);
-      console.log("PASS unpublished and missing calendar");
+      await p.goto("/dashboard/bookings");
+      await p
+        .locator(".plan-info")
+        .getByText(/홈페이지에 달력을 추가/)
+        .waitFor();
+      assert.ok(await btn("예약 일정 추가").isDisabled());
+      assert.deepEqual(errors, []);
+      console.log("PASS draft and published missing calendar", width);
       return;
     }
     stage = "empty calendar";
@@ -134,12 +204,23 @@ async function test(size, without = false) {
     await db.doc("sites/" + uid).update({ accessUntil: Date.now() - 1000 });
     await db.doc("publicSites/" + live.slug).update({ accessUntil: Date.now() - 1000 });
     await manager();
-    assert.ok(await btn("일정 추가").isDisabled());
-    assert.ok(await btn("다음 공개 때 바꿀 제목 복제").isDisabled());
+    assert.ok(await btn("일정 추가").isEnabled());
+    assert.ok(await btn("다음 공개 때 바꿀 제목 복제").isEnabled());
+    await tap(btn("다음 공개 때 바꿀 제목 복제"));
+    assert.equal(await btn("저장하고 공개", dialog).count(), 0);
+    await dialog.getByLabel("일정 이름").fill("공개 만료 후 복제");
+    await tap(btn("초안 저장", dialog));
+    await dialog.waitFor({ state: "hidden" });
+    await btn("공개 만료 후 복제 미리보기").waitFor();
+    assert.equal((await db.doc("publicSites/" + live.slug).get()).data().content.schedule.length, 1);
     assert.equal(await btn("다음 공개 때 바꿀 제목 수정").isEnabled(), true);
-    assert.equal(patches.length, 2);
+    assert.equal(patches.length, 3);
     assert.deepEqual(errors, []);
-    console.log("PASS schedule access", width, "unpublished, calendar, publish, compare, expiry, no copy");
+    console.log(
+      "PASS schedule access",
+      width,
+      "unpublished, share and booking, publish, compare, private copy after expiry",
+    );
   } catch (e) {
     console.error("FAIL schedule access", width, stage, e.message.slice(0, 330), errors);
     await capture(p, "schedule-access-failure-" + width).catch(() => {});
@@ -151,7 +232,10 @@ async function test(size, without = false) {
 }
 const selected = process.argv.slice(2).map(Number);
 try {
-  if (!selected.length || selected.includes(0)) await test([390, 844], true);
+  if (!selected.length || selected.includes(0)) {
+    await test([390, 844], true);
+    await test([1440, 900], true);
+  }
   for (const size of sizes) if (!selected.length || selected.includes(size[0])) await test(size);
 } finally {
   await closeQA();

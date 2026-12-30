@@ -200,19 +200,16 @@ export async function changeSchedule(uid:string, change:ScheduleChange):Promise<
     if (change.action==="delete" && !onSite && !inDraft)
       throw new AppError(404,"이미 삭제된 일정이에요.");
     const applyLive=change.action==="delete" ? onSite : change.publish;
-    // Saving a new draft or duplicating a row is also an addition. Existing
-    // private entries may still be corrected or removed without publishing.
-    const needsCalendar = change.action === "save" && (!inDraft || change.publish);
-    if (needsCalendar) {
-      const restriction = scheduleRestriction(site);
+    if (change.action === "save" && (!inDraft || change.publish)) {
+      const restriction = scheduleRestriction(site, change.publish);
       if (restriction) throw new AppError(400, restriction);
     }
-    const publicRef = live ? db.doc("publicSites/" + site.slug) : null;
-    const current = (needsCalendar || applyLive) && publicRef
-      ? (await tx.get(publicRef)).data() as PublicSite | undefined : undefined;
-    if ((needsCalendar || applyLive) &&
+    // Never read or mutate the public snapshot for a draft-only save.
+    const publicRef = applyLive && live ? db.doc("publicSites/" + site.slug) : null;
+    const current = publicRef ? (await tx.get(publicRef)).data() as PublicSite | undefined : undefined;
+    if (applyLive &&
         (!current || current.ownerId !== uid || current.slug !== site.slug || !inPeriod(current) ||
-         (needsCalendar && !hasSchedule(current.content))))
+         (change.action === "save" && !hasSchedule(current.content))))
       throw new AppError(409,"공개 상태가 바뀌었어요. 최신 일정을 불러와 주세요.");
     const now=new Date().toISOString();
     const next:SiteRecord={...site,draft:{...site.draft,schedule:update(site.draft.schedule)},revision:site.revision+1,savedAt:now};

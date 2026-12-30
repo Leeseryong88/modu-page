@@ -12,10 +12,14 @@ type Target = { id?: string; draft: boolean };
 export function SchedulePreview({
   site,
   target,
+  booking = false,
+  seats,
   close,
 }: {
   site: SiteRecord;
   target: Target;
+  booking?: boolean;
+  seats?: Readonly<Record<string, number>>;
   close: () => void;
 }) {
   const [draft, setDraft] = useState(target.draft);
@@ -27,6 +31,28 @@ export function SchedulePreview({
   const viewport = useRef<HTMLDivElement>(null);
   const canCompare = liveSchedule(site) && hasSchedule(site.draft);
   const content = draft ? site.draft : published;
+  const hasBookings = content?.schedule?.some((entry) => entry.bookingCapacity) ?? false;
+  const [counts, setCounts] = useState(seats);
+  const [unavailable, setUnavailable] = useState(false);
+  useEffect(() => {
+    if (!hasBookings) return;
+    const request = new AbortController();
+    const { signal } = request;
+    api<Record<string, number>>("/api/bookings?view=seats", { signal }, site.ownerId)
+      .then((result) => {
+        if (!signal.aborted) {
+          setCounts(result);
+          setUnavailable(false);
+        }
+      })
+      .catch(() => {
+        if (!signal.aborted) {
+          setCounts(undefined);
+          setUnavailable(true);
+        }
+      });
+    return () => request.abort();
+  }, [hasBookings, site.ownerId]);
   const selected = target.id && content?.schedule?.find((item) => item.id === target.id);
   useEffect(() => {
     if (draft || published) return;
@@ -79,11 +105,12 @@ export function SchedulePreview({
     >
       <DialogContent className="plan-preview">
         <header>
-          <DialogTitle>일정 미리보기</DialogTitle>
+          <DialogTitle>{booking ? "예약 미리보기" : "일정 미리보기"}</DialogTitle>
           <DialogDescription>
             {draft
               ? "저장한 초안이에요. 공개된 화면과 다를 수 있어요."
               : "방문자가 보는 현재 공개 일정이에요."}
+            {booking && " 여기서는 예약이 접수되지 않아요."}
           </DialogDescription>
         </header>
         <div className="plan-modes">
@@ -123,6 +150,9 @@ export function SchedulePreview({
         {content && target.id && !selected && (
           <p role="status">이 일정은 {draft ? "초안에" : "공개 화면에"} 없어요.</p>
         )}
+        {hasBookings && unavailable && (
+          <p role="status">남은 자리를 불러오지 못해 정원만 표시해요. 미리보기를 다시 열어 주세요.</p>
+        )}
         {notice && <p role="status">{notice}</p>}
         <div
           className="plan-viewport"
@@ -141,6 +171,7 @@ export function SchedulePreview({
               key={draft ? "draft" : "published"}
               preview
               previewPart="schedule"
+              previewSeats={counts}
               previewPath={selected ? "schedule." + selected.id : undefined}
               content={content}
               ownerId={site.ownerId}

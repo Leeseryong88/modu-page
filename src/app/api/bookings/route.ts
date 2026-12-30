@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { bookingFilter, bookingUpdate } from "@/lib/bookings";
-import { bookingMenu, changeBooking, listBookings } from "@/lib/server/bookings";
+import { bookedSeats, bookingMenu, changeBooking, listBookings } from "@/lib/server/bookings";
 import { assertOrigin, errorResponse, jsonBody, noStore, requireUser } from "@/lib/server/http";
 
 export const runtime = "nodejs";
@@ -8,6 +8,8 @@ export async function GET(req: NextRequest) {
   try {
     const { uid } = await requireUser(req);
     const params = req.nextUrl.searchParams;
+    if (params.get("view") === "seats")
+      return NextResponse.json(await bookedSeats(uid), { headers: noStore });
     const data =
       params.get("view") === "menu"
         ? await bookingMenu(uid)

@@ -26,6 +26,15 @@ async function scenario(size) {
   const tap = (loc) => (width <= 768 ? loc.tap() : loc.click());
   const btn = (name, root = p) => root.getByRole("button", { name, exact: true });
   const draft = p.locator(".event-dialog");
+  const preview = p.locator(".plan-preview");
+  async function shot(name) {
+    await p.locator(".manager-account > div span").evaluateAll((nodes) =>
+      nodes.forEach((n) => {
+        n.textContent = "내 계정";
+      }),
+    );
+    await capture(p, name + "-" + width);
+  }
   const openMenu = async () => {
     await p.locator(".manager-frame").waitFor();
     if (width < 1000) await tap(p.locator(".manager-trigger"));
@@ -70,8 +79,50 @@ async function scenario(size) {
     await link.waitFor();
     await tap(link);
     await p.locator(".booking-manager").waitFor();
-    assert.ok(await btn("예약 일정 추가").isDisabled());
-    assert.ok(await p.getByText(/먼저 공개해/).count());
+    await p.locator(".booking-manager .plan-header").waitFor();
+    assert.ok(await btn("예약 일정 추가").isEnabled());
+    await p
+      .locator(".plan-info")
+      .getByText(/예약 일정은 초안/)
+      .waitFor();
+    await tap(btn("예약 일정 추가"));
+    await draft.getByLabel("일정 이름").fill("점심 커피 수업");
+    await draft.getByLabel("예약 정원").fill("4");
+    await draft.getByLabel("시작일").fill(entry.date);
+    await draft.getByLabel("시작 시각").fill("12:00");
+    assert.equal(await btn("저장하고 공개", draft).count(), 0);
+    await tap(btn("초안 저장", draft));
+    await draft.waitFor({ state: "hidden" });
+    const privateOffer = p.locator(".bm-plan").filter({ hasText: "점심 커피 수업" });
+    await privateOffer.waitFor();
+    const unpublished = (await db.doc("sites/" + uid).get()).data();
+    assert.equal(unpublished.status, "draft");
+    assert.equal(unpublished.published, null);
+    assert.equal(
+      unpublished.draft.schedule.find((item) => item.title === "점심 커피 수업").bookingCapacity,
+      4,
+    );
+    await tap(btn("예약 미리보기"));
+    await preview.getByRole("heading", { name: "예약 미리보기" }).waitFor();
+    const focus = preview.locator(".event-row[data-plan-focus]");
+    await focus.getByText("점심 커피 수업").waitFor();
+    await focus.getByText(/4명 남음/).waitFor();
+    assert.ok(await btn("예약 신청", focus).isDisabled());
+    assert.equal(await btn("공개 화면", preview).count(), 0);
+    assert.equal(await preview.locator("a[href^='http']").count(), 0);
+    if (width >= 768) {
+      await tap(btn("모바일 화면", preview));
+      assert.ok((await preview.locator(".plan-viewport").boundingBox()).width <= 391);
+      await tap(btn("넓은 화면", preview));
+    }
+    await assertLayout(p, "private booking preview");
+    if ([390, 1440].includes(width)) await shot("booking-preview");
+    await tap(preview.locator(".dialog-close"));
+    await preview.waitFor({ state: "hidden" });
+    await p.reload();
+    await p.locator(".bm-toolbar button").filter({ hasText: "예약 일정" }).click();
+    await privateOffer.waitFor();
+    assert.equal(submissions.length, 0);
     stage = "publish";
     await p.goto("/dashboard/editor");
     await step(p, "schedule");
@@ -92,7 +143,7 @@ async function scenario(size) {
     const offer = p.locator(".bm-plan").filter({ hasText: "오후 커피 수업" });
     await offer.waitFor();
     await assertLayout(p, "booking plans");
-    if ([1440, 390].includes(width)) await capture(p, "booking-plans-" + width);
+    if ([1440, 390].includes(width)) await shot("booking-plans");
     await tap(btn("미리보기", offer));
     await p.locator(".plan-preview .event-row").filter({ hasText: "오후 커피 수업" }).waitFor();
     assert.equal(await p.locator(".plan-preview .booking-links button:enabled").count(), 0);
@@ -119,6 +170,13 @@ async function scenario(size) {
     assert.equal(submissions.length, 1);
     await tap(btn("확인", form));
     await row.getByText("정원 마감").waitFor();
+    // The owner tab is still open with the previous available-seat total.
+    // A new preview must read the latest count without exposing the guest.
+    await tap(btn("미리보기", offer));
+    await preview.locator(".event-row[data-plan-focus]").getByText("정원 마감").waitFor();
+    assert.equal(await preview.getByText(/테스트 예약자/).count(), 0);
+    await tap(preview.locator(".dialog-close"));
+    await preview.waitFor({ state: "hidden" });
     assert.equal(await btn("예약 신청", row).count(), 0);
     const ref = db.doc("publicSites/" + live.slug);
     assert.ok(!JSON.stringify((await ref.get()).data()).includes("테스트 예약자"));
@@ -136,6 +194,12 @@ async function scenario(size) {
     stage = "capacity";
     await p.locator(".bm-toolbar button").filter({ hasText: "예약 일정" }).click();
     await offer.getByText("정원 마감").waitFor();
+    await tap(btn("미리보기", offer));
+    await preview.locator(".event-row[data-plan-focus]").getByText("정원 마감").waitFor();
+    assert.equal(await preview.locator(".event-row[data-plan-focus] .booking-links button").count(), 0);
+    assert.equal(await preview.getByText(/테스트 예약자|운영자만 보는 확인 메모/).count(), 0);
+    await tap(preview.locator(".dialog-close"));
+    await preview.waitFor({ state: "hidden" });
     await tap(btn("신청자 보기", offer));
     await request.waitFor();
     await tap(request);
@@ -160,7 +224,7 @@ async function scenario(size) {
     console.log(
       "PASS booking",
       width,
-      "editor, draft, publish, offer, preview, request, full, confirm, note, cancel, reopened, delete",
+      "editor, unpublished offer, preview, restore, publish, request, full, confirm, note, cancel, reopened, delete",
     );
   } catch (e) {
     console.error("FAIL booking", width, stage, errors, bad);

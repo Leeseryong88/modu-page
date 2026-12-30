@@ -63,6 +63,11 @@ afterAll(async () => {
 });
 
 describe("예약 HTTP", () => {
+  it("사이트와 예약이 없어도 예약 관리 메뉴를 제공한다", async () => {
+    const menu = await send(dashboard + "?view=menu", "GET", undefined, other);
+    expect(menu.status).toBe(200);
+    expect(await menu.json()).toEqual({ enabled: true, pending: 0 });
+  });
   it("로그인하지 않아도 남은 자리만 보이고 소유자 경로는 보호한다", async () => {
     const response = await send(publicPath);
     expect(response.status).toBe(200);
@@ -87,6 +92,12 @@ describe("예약 HTTP", () => {
     expect((await send(publicPath, "POST", input)).status).toBe(200);
     const menu = await send(dashboard + "?view=menu", "GET", undefined, owner);
     expect(await menu.json()).toEqual({ enabled: true, pending: 1 });
+    const seats = dashboard + "?view=seats";
+    expect((await send(seats)).status).toBe(401);
+    const totals = await send(seats, "GET", undefined, owner);
+    expect(totals.headers.get("cache-control")).toContain("no-store");
+    expect(await totals.json()).toEqual({ [event.id]: input.people });
+    expect(await (await send(seats, "GET", undefined, other)).json()).toEqual({});
     const result = await (await send(dashboard, "GET", undefined, owner)).json();
     expect(result.items).toHaveLength(1);
     expect(result.items[0]).toMatchObject({ status: "pending", name: input.name });

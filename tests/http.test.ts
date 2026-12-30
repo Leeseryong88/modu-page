@@ -438,6 +438,25 @@ describe("브라우저가 사용하는 실제 HTTP 흐름", () => {
 });
 
 describe("일정 관리 API",()=>{
+  it("공개 전에도 달력에 공유 일정과 예약 일정을 함께 저장한다", async()=>{
+    const owner=await account(), path="/api/site/schedule";
+    const content={...EMPTY_CONTENT,scheduleView:"calendar",schedulePurpose:"share"};
+    const first=await request(owner,"/api/site","PUT",{content,revision:0});
+    expect(first.status).toBe(200);
+    const entry={id:crypto.randomUUID(),date:"2034-02-02",title:"방문 일정",place:"서울",status:"open",until:"",start:"",end:"",url:"",detail:""};
+    const save={action:"save",entry,revision:1,publish:false};
+    expect((await request(owner,path,"PATCH",save)).status).toBe(200);
+    const offer={...entry,id:crypto.randomUUID(),title:"방문 예약",bookingCapacity:6};
+    const withBooking={...save,entry:offer,revision:2};
+    expect((await request(owner,path,"PATCH",{...withBooking,publish:true,rights:CONTENT_POLICY})).status).toBe(400);
+    expect((await request(owner,path,"PATCH",withBooking)).status).toBe(200);
+    expect((await request(owner,path,"PATCH",withBooking)).status).toBe(409);
+    const site=await (await request(owner,"/api/site")).json();
+    expect(site.draft.schedule).toEqual([entry,offer]);
+    expect(site.published).toBeNull();
+    expect(site.slug).toBeNull();
+    expect((await request(owner,path)).status).toBe(409);
+  });
   it("인증과 요청 출처, 소유자, 수정 충돌을 확인하고 일정만 변경한다",async()=>{
     const owner=await account(), other=await account();
     const path="/api/site/schedule";

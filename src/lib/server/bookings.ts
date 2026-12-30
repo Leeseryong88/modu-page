@@ -17,8 +17,8 @@ import type {
   BookingPage,
   BookingStats,
 } from "@/lib/bookings";
-import { hasSchedule, offersBookings } from "@/lib/schedule";
-import type { SiteContent, SiteRecord } from "@/lib/schema";
+import { hasSchedule } from "@/lib/schedule";
+import type { SiteContent } from "@/lib/schema";
 import type { SiteEvent } from "@/lib/site-structure";
 import { admin, AppError } from "./firebase";
 import { inquiryHash } from "./inquiries";
@@ -52,33 +52,22 @@ function collection(uid: string) {
   return admin().db.collection("bookingBoxes").doc(uid);
 }
 
+function seatCounts(slots: Box["slots"]) {
+  return Object.fromEntries(Object.entries(slots).map(([id, value]) => [id, value.people]));
+}
+
+// A preview needs fresh totals even if an owner left the dashboard open.
+// Never load the guest list to render a calendar.
+export async function bookedSeats(uid: string): Promise<BookingPage["seats"]> {
+  const [summary] = await admin().db.getAll(collection(uid), { fieldMask: ["slots"] });
+  return seatCounts(summary.get("slots") ?? {});
+}
+
 export async function bookingMenu(uid: string): Promise<BookingMenu> {
-  const [siteSnap, summary] = await admin().db.getAll(admin().db.doc("sites/" + uid), collection(uid), {
-    fieldMask: [
-      "draft.navigation",
-      "draft.schedule",
-      "draft.scheduleView",
-      "draft.schedulePurpose",
-      "published.navigation",
-      "published.schedule",
-      "published.scheduleView",
-      "published.schedulePurpose",
-      "status",
-      "stats",
-    ],
-  });
-  const site = siteSnap.data() as SiteRecord | undefined;
-  const { stats } = readBox(summary.data());
-  return {
-    enabled: !!(
-      stats.pending ||
-      stats.confirmed ||
-      stats.cancelled ||
-      (site &&
-        (offersBookings(site.draft) || (site.status === "published" && offersBookings(site.published))))
-    ),
-    pending: stats.pending,
-  };
+  // Navigation is available to every owner, including first-time users.
+  // The badge needs only the count, not their site or their guests' details.
+  const [summary] = await admin().db.getAll(collection(uid), { fieldMask: ["stats.pending"] });
+  return { enabled: true, pending: summary.get("stats.pending") ?? 0 };
 }
 
 // Check both the one-event update and publication of a whole draft. Reading
@@ -208,7 +197,7 @@ export async function listBookings(uid: string, filter: BookingFilter): Promise<
   return {
     items,
     stats,
-    seats: Object.fromEntries(Object.entries(slots).map(([id, value]) => [id, value.people])),
+    seats: seatCounts(slots),
     cursor: docs.size > 20 && last ? last.createdAt + "|" + last.id : null,
   };
 }

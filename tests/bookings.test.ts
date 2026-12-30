@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { availability, bookingKey, bookingStarted } from "@/lib/booking-details";
 import { bookingInput, bookingUpdate } from "@/lib/bookings";
-import { blankEvent, copyEvent, offersBookings, scheduleRows } from "@/lib/schedule";
+import { blankEvent, copyEvent, offersBookings, scheduleAccess, scheduleRows } from "@/lib/schedule";
 import { contentSchema, EMPTY_CONTENT, type SiteRecord } from "@/lib/schema";
 import { eventSchema, navigationFor, onlyVisible } from "@/lib/site-structure";
 
@@ -54,6 +54,33 @@ describe("일정 공유와 예약 받기", () => {
     expect(offersBookings(draft)).toBe(false);
     expect(onlyVisible(draft).schedulePurpose).toBeUndefined();
     expect(onlyVisible(draft).schedule).toEqual([]);
+  });
+  it("달력이 있는 초안만 추가를 허용하며 공개본은 별도로 확인한다", () => {
+    const calendar = { ...EMPTY_CONTENT, scheduleView: "calendar" as const };
+    const site = { draft: calendar, published: null, status: "draft", slug: null } as SiteRecord;
+    expect(scheduleAccess(site)).toMatchObject({
+      canAdd: true,
+      canPublish: false,
+      canSeeDraft: true,
+      canSeeLive: false,
+    });
+    expect(scheduleAccess({ ...site, draft: EMPTY_CONTENT }).canAdd).toBe(false);
+    const live = { ...site, status: "published" as const, slug: "calendar", published: calendar };
+    expect(scheduleAccess(live)).toMatchObject({ canAdd: true, canPublish: true, canSeeLive: true });
+    expect(scheduleAccess({ ...live, published: EMPTY_CONTENT })).toMatchObject({
+      canAdd: true,
+      canPublish: false,
+    });
+    expect(scheduleAccess({ ...live, draft: EMPTY_CONTENT })).toMatchObject({
+      canAdd: false,
+      canPublish: false,
+      canSeeLive: true,
+    });
+    expect(scheduleAccess({ ...live, accessUntil: Date.now() - 1 })).toMatchObject({
+      canAdd: true,
+      canPublish: false,
+      canSeeLive: false,
+    });
   });
   it("예약을 공유 일정으로 바꾼 초안을 공개본과 다르게 표시한다", () => {
     const share = { ...appointment } as Partial<typeof appointment>;

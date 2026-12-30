@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { CalendarDays, Link2, ChevronLeft, ChevronRight, ArrowUpRight, List, Pencil } from "lucide-react";
 import { byDate, dateLabel, dayInKorea, includesDate, statuses } from "@/lib/schedule-dates";
-import { bookingKey } from "@/lib/booking-details";
+import { availability, bookingKey } from "@/lib/booking-details";
 import { bookingLabel, ReservationForm, useBookingSlots } from "./reservation-form";
 import { type SiteEvent } from "@/lib/site-structure";
 
@@ -78,6 +78,7 @@ export function MonthCalendar({
 export function Schedule({
   entries,
   bookingSlug,
+  previewSeats,
   siteName,
   startWithCalendar = false,
   previewDate,
@@ -91,6 +92,7 @@ export function Schedule({
 }: {
   entries: SiteEvent[];
   bookingSlug?: string;
+  previewSeats?: Readonly<Record<string, number>>;
   siteName?: string;
   startWithCalendar?: boolean;
   previewDate?: string;
@@ -104,9 +106,21 @@ export function Schedule({
 }) {
   const events = [...entries].sort(byDate);
   const [booking, setBooking] = useState<SiteEvent>();
-  const { slots, refresh, failed } = useBookingSlots(
-    !preview && events.some((e) => e.bookingCapacity) ? bookingSlug : undefined,
-  );
+  const {
+    slots: currentSlots,
+    refresh,
+    failed,
+  } = useBookingSlots(!preview && events.some((e) => e.bookingCapacity) ? bookingSlug : undefined);
+  // Use only the owner's aggregate counts in a booking preview. No guest
+  // records, requests to the public endpoint or submissions are needed.
+  const slots =
+    preview && previewSeats
+      ? Object.fromEntries(
+          events
+            .filter((e) => e.bookingCapacity)
+            .map((e) => [e.id, availability(e, previewSeats[e.id] ?? 0)]),
+        )
+      : currentSlots;
   const [calendar, setCalendar] = useState(startWithCalendar);
   const [chosenMonth, setMonth] = useState(previewDate?.slice(0, 7) ?? "");
   const [day, setDay] = useState(previewDate ?? "");
@@ -227,9 +241,7 @@ export function Schedule({
                 </button>
               ) : (
                 e.status === "open" &&
-                (preview ||
-                  !slots ||
-                  (slots[e.id]?.state === "open" && slots[e.id]?.eventKey === bookingKey(e))) && (
+                (!slots || (slots[e.id]?.state === "open" && slots[e.id]?.eventKey === bookingKey(e))) && (
                   <button
                     type="button"
                     aria-haspopup="dialog"

@@ -65,7 +65,9 @@ async function check(size) {
         right = await main.boundingBox();
       assert.ok(left.x + left.width <= right.x);
     }
-    assert.equal(await nav.locator("a").count(), 7);
+    assert.equal(await nav.locator("a").count(), 8);
+    assert.equal(await nav.locator('[data-view="schedule"]').count(), 1);
+    assert.equal(await nav.locator('[data-view="bookings"]').count(), 1);
     assert.equal(await nav.getByRole("link", { name: "SNS 공유설정" }).count(), 1);
   }
   async function visit(page, selector) {
@@ -180,7 +182,8 @@ async function check(size) {
       await tap(main.locator(".visit-enable"));
       await main.locator('.visit-enable[aria-pressed="false"]').waitFor();
     }
-    await visit("schedule", ".plan-layout");
+    await visit("schedule", ".plan-header");
+    await visit("bookings", ".plan-header");
     await visit("inquiries", ".inbox-heading");
     await visit("subscription", ".mp-card");
     await visit("settings", ".home-delete");
@@ -234,11 +237,23 @@ async function empty() {
   try {
     await p.goto("/login?next=" + encodeURIComponent("/dashboard"));
     await authenticate(p, user);
-    await p.goto(base + "/dashboard");
+    await p.waitForURL("**/dashboard");
     const make = p.getByRole("link", { name: "홈페이지 만들기", exact: true });
     await make.waitFor();
     assert.equal(await p.locator(".home-delete,.site-qr,.visit-stats").count(), 0);
     await capture(p, "dashboard-empty-390");
+    for (const [tab, add] of [
+      ["schedule", "일정 추가"],
+      ["bookings", "예약 일정 추가"],
+    ]) {
+      await p.getByRole("button", { name: "관리 메뉴 열기" }).tap();
+      await p.locator('.manager-drawer [data-view="' + tab + '"]').tap();
+      await p.locator(".manager-drawer").waitFor({ state: "detached" });
+      await p.locator(".plan-info").getByText(/홈페이지에 달력을 추가/).waitFor();
+      assert.ok(await p.getByRole("button", { name: add, exact: true }).isDisabled());
+      assert.equal(await make.getAttribute("href"), "/dashboard/editor");
+    }
+    await p.goto(base + "/dashboard");
     await make.tap();
     await p.waitForURL("**/dashboard/editor**");
     console.log("PASS dashboard new user");

@@ -132,25 +132,23 @@ function ManagementMenu({
         navigation(close)
       ) : (
         <nav className="manager-links" aria-label="관리 메뉴">
-          {items
-            .filter(([id]) => id !== "bookings" || bookings?.enabled || current === "bookings")
-            .map(([id, label, href, Icon]) => (
-              <Link
-                key={id}
-                href={href}
-                onClick={close}
-                data-view={id}
-                aria-current={current === id ? "page" : undefined}
-              >
-                <Icon size={19} strokeWidth={1.85} aria-hidden />
-                {label}
-                {id === "bookings" && !!bookings?.pending && (
-                  <b aria-label={"확인 대기 " + bookings.pending + "건"}>
-                    {bookings.pending > 99 ? "99+" : bookings.pending}
-                  </b>
-                )}
-              </Link>
-            ))}
+          {items.map(([id, label, href, Icon]) => (
+            <Link
+              key={id}
+              href={href}
+              onClick={close}
+              data-view={id}
+              aria-current={current === id ? "page" : undefined}
+            >
+              <Icon size={19} strokeWidth={1.85} aria-hidden />
+              {label}
+              {id === "bookings" && !!bookings?.pending && (
+                <b aria-label={"확인 대기 " + bookings.pending + "건"}>
+                  {bookings.pending > 99 ? "99+" : bookings.pending}
+                </b>
+              )}
+            </Link>
+          ))}
           {admin && (
             <Link href="/dashboard/admin" onClick={close}>
               <ShieldCheck size={19} aria-hidden />
