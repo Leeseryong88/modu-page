@@ -1,12 +1,9 @@
 "use client";
 import { publicSiteUrl } from "@/lib/brand";
 
-import Link from "next/link";
+import { useOperations } from "../operations-frame";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Mail, Phone, RefreshCw, ArrowLeft, Copy } from "lucide-react";
-import { useAuth } from "@/components/auth-provider";
-import { DashboardNav } from "@/components/dashboard-nav";
-import { SiteHeader } from "@/components/site-header";
+import { Mail, Phone, RefreshCw, Copy } from "lucide-react";
 import { api } from "@/lib/api-client";
 import {
   stageNames as quoteLabels,
@@ -18,11 +15,9 @@ import {
   type QuoteStage,
   type QuotePage,
 } from "@/lib/quotes";
-import "@/components/plans.css";
-import "../operations.css";
 import "./quotes.css";
 import { reviewStages } from "@/lib/content-policy";
-import { usePathname } from "next/navigation";
+
 
 const post = <T,>(data: object) => api<T>("/api/admin", { method: "POST", body: JSON.stringify(data) });
 const timestamp = new Intl.DateTimeFormat("ko-KR", {
@@ -213,11 +208,13 @@ function Inbox({ reports }: { reports: boolean }) {
   const [pending, setPending] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const { refresh, markDirty } = useOperations();
   const dirty = useRef(new Set<string>());
   const mark = useCallback((id: string, changed: boolean) => {
     if (changed) dirty.current.add(id);
     else dirty.current.delete(id);
-  }, []);
+    markDirty(id, changed);
+  }, [markDirty]);
   useEffect(() => {
     let active = true;
     read(reports)
@@ -259,6 +256,7 @@ function Inbox({ reports }: { reports: boolean }) {
         more && current ? { ...result, items: [...current.items, ...result.items] } : result,
       );
       setStage(filter);
+      if (!more) void refresh();
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -266,6 +264,7 @@ function Inbox({ reports }: { reports: boolean }) {
     }
   }
   async function saved(updated: Quote) {
+    void refresh();
     setPage(
       (old) =>
         old && {
@@ -279,9 +278,6 @@ function Inbox({ reports }: { reports: boolean }) {
   }
   return (
     <>
-      <Link className="qm-back" href="/dashboard/admin">
-        <ArrowLeft size={16} /> 운영 관리
-      </Link>
       <header className="ops-head">
         <h1>{reports ? "게시물 신고" : "제작 견적 문의"}</h1>
         <button className="mp-quiet" disabled={pending} onClick={() => load(stage)}>
@@ -336,19 +332,6 @@ function Inbox({ reports }: { reports: boolean }) {
   );
 }
 export default function QuotesPage() {
-  const reports = usePathname() === "/dashboard/admin/reports";
-  const { admin, user } = useAuth();
-  return (
-    <>
-      <SiteHeader />
-      <main className="mp-plan mp-manage ops qm" id="main">
-        <DashboardNav />
-        {admin ? (
-          <Inbox reports={reports} key={user?.uid + String(reports)} />
-        ) : (
-          <p role="alert">관리자만 이용할 수 있어요.</p>
-        )}
-      </main>
-    </>
-  );
+  const {area}=useOperations();
+  return <Inbox reports={area==="reports"} key={area} />;
 }

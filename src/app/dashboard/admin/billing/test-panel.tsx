@@ -1,11 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Clock3, CreditCard, RefreshCw } from "lucide-react";
-import { useAuth } from "@/components/auth-provider";
-import { SiteHeader } from "@/components/site-header";
+import { Clock3, CreditCard, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api-client";
 import { PRICE } from "@/lib/subscription";
 import type { TestStage, TestAction, TestView, Registration } from "@/lib/toss-test";
@@ -44,7 +41,7 @@ const request = <T = TestView,>(action: string, version?: number) =>
   });
 const message = (e: unknown) => (e instanceof Error ? e.message : "다시 시도해 주세요.");
 
-function TestPanel() {
+export default function TestPanel() {
   const [info, setInfo] = useState<TestView>();
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
@@ -143,15 +140,11 @@ function TestPanel() {
         onError={() => setSdk("failed")}
       />
       <div className="tb-title">
-        <Link href="/dashboard/admin">
-          <ArrowLeft size={17} />
-          운영 관리
-        </Link>
+        <h1>토스 결제 테스트</h1>
         <button onClick={() => run("status")} disabled={busy}>
           <RefreshCw size={16} /> 새로고침
         </button>
       </div>
-      <h1>토스 결제 테스트</h1>
       <p>관리자 전용 테스트입니다. 실제 청구, 회원 구독, 홈페이지 공개 상태에는 영향이 없어요.</p>
       <section className="tb-box" aria-busy={busy}>
         <div className="tb-title">
@@ -248,17 +241,6 @@ function TestPanel() {
           토스 API 연결 확인
         </button>
       </section>
-    </>
-  );
-}
-export default function TestPage() {
-  const { user, admin } = useAuth();
-  return (
-    <>
-      <SiteHeader />
-      <main className="toss-lab" id="main">
-        {admin ? <TestPanel key={user?.uid} /> : <p role="alert">관리자만 사용할 수 있어요.</p>}
-      </main>
     </>
   );
 }

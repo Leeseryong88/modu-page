@@ -49,8 +49,8 @@ export async function pageFor(width = 1440, height = 900, { hasTouch = width < 6
   });
   return p;
 }
-export async function login(p, where = "/dashboard/editor", name = "") {
-  if (where) await p.goto(where);
+export async function chooseGoogleAccount(p, name) {
+  if (!name || !/^[a-zA-Z0-9._-]+$/.test(name)) throw Error("Specify an emulator test name");
   const popup = p.waitForEvent("popup");
   await p.locator(".google-auth-button").click();
   const g = await popup;
@@ -58,7 +58,6 @@ export async function login(p, where = "/dashboard/editor", name = "") {
   await g.waitForLoadState("domcontentloaded");
   if (new URL(g.url()).origin !== "http://127.0.0.1:9099") throw Error("Emulator only");
   await g.waitForTimeout(350);
-  if (!name) throw Error("Specify an emulator test name");
   if (await g.getByText(name + "@example.test", { exact: true }).count()) {
     await g
       .getByText(name + "@example.test", { exact: true })
@@ -73,6 +72,11 @@ export async function login(p, where = "/dashboard/editor", name = "") {
     await g.locator("#display-name-input").fill("모두 연습");
     await g.locator("#sign-in").click();
   }
+  return g;
+}
+export async function login(p, where = "/dashboard/editor", name = "") {
+  if (where) await p.goto(where);
+  const g = await chooseGoogleAccount(p, name);
   try {
     await p.waitForURL("**/dashboard/editor**");
     if(process.env.MODU_UX_QA==="1"){

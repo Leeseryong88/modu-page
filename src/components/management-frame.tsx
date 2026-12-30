@@ -29,7 +29,12 @@ const items = [
 ] as const;
 type Page = (typeof items)[number][0];
 
-function ManagementMenu({ current, close }: { current: Page; close?: () => void }) {
+type MenuProps = {
+  current: Page | "admin";
+  navigation?: (close?: () => void) => ReactNode;
+};
+
+function ManagementMenu({ current, navigation, close }: MenuProps & { close?: () => void }) {
   const { user, admin, logout } = useAuth();
   const [error, setError] = useState("");
   const [leaving, setLeaving] = useState(false);
@@ -50,26 +55,30 @@ function ManagementMenu({ current, close }: { current: Page; close?: () => void 
       <div className="manager-brand">
         <BrandLogo />
       </div>
-      <nav className="manager-links" aria-label="관리 메뉴">
-        {items.map(([id, label, href, Icon]) => (
-          <Link
-            key={id}
-            href={href}
-            onClick={close}
-            data-view={id}
-            aria-current={current === id ? "page" : undefined}
-          >
-            <Icon size={19} strokeWidth={1.85} aria-hidden />
-            {label}
-          </Link>
-        ))}
-        {admin && (
-          <Link href="/dashboard/admin" onClick={close}>
-            <ShieldCheck size={19} aria-hidden />
-            운영 관리
-          </Link>
-        )}
-      </nav>
+      {navigation && admin ? (
+        navigation(close)
+      ) : (
+        <nav className="manager-links" aria-label="관리 메뉴">
+          {items.map(([id, label, href, Icon]) => (
+            <Link
+              key={id}
+              href={href}
+              onClick={close}
+              data-view={id}
+              aria-current={current === id ? "page" : undefined}
+            >
+              <Icon size={19} strokeWidth={1.85} aria-hidden />
+              {label}
+            </Link>
+          ))}
+          {admin && (
+            <Link href="/dashboard/admin" onClick={close}>
+              <ShieldCheck size={19} aria-hidden />
+              운영 관리
+            </Link>
+          )}
+        </nav>
+      )}
       <div className="manager-account">
         <div>
           <UserRound size={17} aria-hidden />
@@ -87,10 +96,10 @@ function ManagementMenu({ current, close }: { current: Page; close?: () => void 
 
 export function ManagementFrame({
   current,
+  navigation,
   className,
   children,
-}: {
-  current: Page;
+}: MenuProps & {
   className: string;
   children: ReactNode;
 }) {
@@ -98,20 +107,24 @@ export function ManagementFrame({
   return (
     <div className="manager-frame">
       <aside className="manager-rail">
-        <ManagementMenu current={current} />
+        <ManagementMenu current={current} navigation={navigation} />
       </aside>
       <header className="manager-mobile">
         <BrandLogo />
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <button className="manager-trigger" type="button" aria-label="관리 메뉴 열기">
+            <button
+              className="manager-trigger"
+              type="button"
+              aria-label={current === "admin" ? "운영 메뉴 열기" : "관리 메뉴 열기"}
+            >
               <Menu size={20} aria-hidden />
               메뉴
             </button>
           </DialogTrigger>
           <DialogContent className="manager-drawer" aria-describedby={undefined}>
-            <DialogTitle className="sr-only">관리 메뉴</DialogTitle>
-            <ManagementMenu current={current} close={() => setOpen(false)} />
+            <DialogTitle className="sr-only">{current === "admin" ? "운영 메뉴" : "관리 메뉴"}</DialogTitle>
+            <ManagementMenu current={current} navigation={navigation} close={() => setOpen(false)} />
           </DialogContent>
         </Dialog>
       </header>

@@ -158,6 +158,17 @@ try {
   assert.doesNotMatch(await page.locator("main").innerText(), /UID|ops-local-demo-admin/);
   await page.getByRole("link", { name: "운영 관리" }).click();
   await page.locator(".ops-stats").waitFor();
+  async function showMenu() {
+    const toggle=button("운영 메뉴 열기");
+    if (await toggle.isVisible() && !await page.locator(".manager-drawer").isVisible()) await toggle.click();
+    await page.locator(".ops-nav:visible").waitFor();
+  }
+  async function navigate(area) {
+    await showMenu();
+    await page.locator('.ops-nav:visible [data-view="'+area+'"]').click();
+    await page.locator('.manager-rail .ops-nav [data-view="'+area+'"][aria-current="page"]').waitFor({state:"attached"});
+    await page.locator(".manager-drawer").waitFor({state:"detached"});
+  }
   const quoteLink=page.getByRole("link",{name:/제작 견적 문의/});
   await quoteLink.getByText("신규 2건").waitFor();
   await quoteLink.click();
@@ -186,14 +197,14 @@ try {
   await button("상담 중").click();
   await emailEntry.locator("summary").click();
   assert.equal(await emailEntry.locator("textarea").inputValue(), "조건 안내 완료, 다음 주 재연락");
-  await page.locator(".qm-back").click();
+  await showMenu();
   await quoteLink.getByText("신규 1건").waitFor();
-  await button("회원 홈페이지 보기").click();
+  await navigate("sites");
   const publishedLink=page.getByRole("link",{name:/테스트 꽃집 홈페이지 보기/});
   await publishedLink.waitFor();
   assert.equal(await publishedLink.getAttribute("href"),base+"/"+reviewSlug);
   assert.doesNotMatch(await page.locator("main").innerText(),/비밀 초안/);
-  await page.getByRole("link",{name:/게시물 신고/}).click();
+  await navigate("reports");
   await button("우선 확인").click();
   await page.locator('button[aria-pressed="true"]').filter({hasText:"우선 확인"}).waitFor();
   await page.getByText(/신고 당시와 같은 공개본/).first().waitFor();
@@ -264,6 +275,7 @@ try {
   };
   await filter("7일 내 이용 기한");
   await row.waitFor();
+  await navigate("refunds");
   await filter("환불 검토");
   await row.click();
   await panel.waitFor();
@@ -280,6 +292,7 @@ try {
   await page.setViewportSize({ width: 320, height: 780 });
   await doAction("환불 지급 확인", "지급 확인 테스트");
   await close();
+  await navigate("members");
   await page.getByRole("searchbox").fill(account);
   await button("조회").click();
   await doAction("지원 이용권 지급", "서비스 점검 보상");

@@ -2,7 +2,7 @@
 import { publicSiteUrl } from "@/lib/brand";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { useOperations } from "./operations-frame";
 import {
   ArrowLeft,
   ArrowRight,
@@ -17,21 +17,10 @@ import {
   Ticket,
   Users,
 } from "lucide-react";
-import { useAuth } from "@/components/auth-provider";
-import { SiteHeader } from "@/components/site-header";
-import { DashboardNav } from "@/components/dashboard-nav";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { api } from "@/lib/api-client";
-import {
-  labels,
-  memberFilters,
-  type Directory,
-  type Member,
-  type MemberFilter,
-  type Overview,
-} from "@/lib/subscription";
+import { labels, memberFilters, type Directory, type Member, type MemberFilter } from "@/lib/subscription";
 import { MemberDetail } from "./member-detail";
-import "./operations.css";
 
 const metrics = [
   ["members", Users],
@@ -55,7 +44,6 @@ const request = <T,>(payload: object) =>
   api<T>("/api/admin", { method: "POST", body: JSON.stringify(payload) });
 const list = (filter: MemberFilter, cursor?: string, search = "") =>
   request<Directory>({ action: "list", filter, cursor, search });
-const readStats = () => request<Overview>({ action: "overview" }).catch(() => null);
 
 function MemberRow({ member: m, filter, open }: { member: Member; filter: MemberFilter; open: () => void }) {
   const refund = m.refund;
@@ -69,7 +57,8 @@ function MemberRow({ member: m, filter, open }: { member: Member; filter: Member
           <small>
             {m.admin ? "관리자 · " : ""}
             {m.publicName && m.publicName + " · "}
-            {m.slug ? publicSiteUrl(m.slug).replace(/^https?:\/\//, "") : "주소 없음"} · {m.live ? "공개 중" : "비공개"}
+            {m.slug ? publicSiteUrl(m.slug).replace(/^https?:\/\//, "") : "주소 없음"} ·{" "}
+            {m.live ? "공개 중" : "비공개"}
           </small>
         </span>
         <span>
@@ -116,11 +105,18 @@ function MemberRow({ member: m, filter, open }: { member: Member; filter: Member
   );
 }
 
-function Workspace() {
-  const [stats, setStats] = useState<Overview | null>();
+function DirectoryView() {
+  const { area, site, stats, refresh: refreshStats } = useOperations();
+  const refundView = area === "refunds";
+  const sitesView = area === "sites";
+  const initial = refundView ? "pending" : sitesView ? "sites" : "all";
+  const title = refundView ? "환불 관리" : sitesView ? "회원 홈페이지" : "회원 관리";
+  const filters = Object.entries(memberFilters).filter(
+    ([id]) => id !== "sites" && Object.hasOwn(refunds, id) === refundView,
+  );
   const [data, setData] = useState<Directory>();
   const [text, setText] = useState("");
-  const [filter, setFilter] = useState<MemberFilter>("all");
+  const [filter, setFilter] = useState<MemberFilter>(initial);
   const [pages, setPages] = useState<string[]>([]);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
@@ -133,15 +129,12 @@ function Workspace() {
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let active = true;
-    const site = new URLSearchParams(location.search).get("site");
     Promise.all([
-      readStats(),
-      list("all"),
+      list(initial),
       site && /^[a-z0-9-]{3,30}$/.test(site) ? list("all", undefined, "/" + site) : undefined,
     ])
-      .then(([counts, items, selected]) => {
+      .then(([items, selected]) => {
         if (active) {
-          setStats(counts);
           setData(items);
           if (selected?.items[0]) setMember(selected.items[0]);
           else if (selected) setError("현재 이 주소를 사용하는 회원이 없어요.");
@@ -156,16 +149,15 @@ function Workspace() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [initial, site]);
   async function load(next: MemberFilter, stack: string[] = [], refresh = false, focus = false) {
     setBusy(true);
     setError("");
     try {
-      const [items, counts] = await Promise.all([
+      const [items] = await Promise.all([
         list(next, stack.at(-1)),
-        refresh || !stats ? readStats() : undefined,
+        refresh || !stats ? refreshStats() : undefined,
       ]);
-      if (counts !== undefined) setStats(counts);
       setFilter(next);
       setData(items);
       setPages(stack);
@@ -226,62 +218,48 @@ function Workspace() {
   return (
     <>
       <header className="ops-head">
-        <h1>운영 관리</h1>
+        <h1>{title}</h1>
         <button className="mp-quiet" disabled={busy} onClick={() => load(filter, pages, true)}>
           <RefreshCw size={15} aria-hidden /> 새로고침
         </button>
       </header>
-      <div className="ops-queues">
-        <button className="ops-quotes" disabled={busy} onClick={() => load("sites", [], false, true)}>
-          회원 홈페이지 보기 <ChevronRight size={18} aria-hidden />
-        </button>
-        <Link className="ops-quotes" href="/dashboard/admin/quotes">
-          제작 견적 문의
-          {stats && <span>신규 {fmt(stats.newQuotes)}건</span>}
-          <ChevronRight size={18} aria-hidden />
-        </Link>
-        <Link className="ops-quotes" href="/dashboard/admin/reports">
-          게시물 신고
-          {stats && <span>{stats.priorityReports > 0 ? "우선 확인 " + fmt(stats.priorityReports) + "건 · " : ""}신규 {fmt(stats.newReports)}건</span>}
-          <ChevronRight size={18} aria-hidden />
-        </Link>
-      </div>
-      <p className="ops-sub">
-        환불 승인 후 카드 취소와 지급 확인은 별도로 처리해 주세요.{" "}
-        <Link href="/dashboard/admin/billing" style={{ textDecoration: "underline", fontWeight: 600 }}>
-          토스 결제 관리
-        </Link>
-      </p>
+      {refundView && (
+        <p className="ops-sub">
+          환불 승인 후 토스에서 카드 결제를 취소하고 실제 환급을 확인한 다음 지급 확인을 기록해 주세요.
+        </p>
+      )}
       {stats === null && (
         <p role="alert">
           현황 집계를 불러오지 못했어요. 회원 조회는 계속 이용할 수 있어요. 위의 새로고침으로 다시 확인하세요.
         </p>
       )}
-      {stats && (
-        <section aria-label="운영 현황" className="ops-stats">
-          {metrics.map(([key, Icon]) => {
-            const money =
-              key === "pending" ? stats.pendingAmount : key === "approved" ? stats.approvedAmount : null;
-            return (
-              <button
-                key={key}
-                aria-pressed={key === filter}
-                disabled={busy}
-                className={money !== null && stats[key] ? "ops-priority" : ""}
-                onClick={() => load(key, [], true)}
-              >
-                <span>
-                  <Icon size={16} aria-hidden />
-                  {memberFilters[key]} <ChevronRight size={14} aria-hidden />
-                </span>
-                <b>
-                  {fmt(stats[key])}
-                  <small>{money === null ? "명" : "건"}</small>
-                </b>
-                {money !== null && <small>{fmt(money)}원</small>}
-              </button>
-            );
-          })}
+      {stats && !sitesView && (
+        <section aria-label="운영 현황" className="ops-stats" data-refunds={refundView}>
+          {metrics
+            .filter(([id]) => Object.hasOwn(refunds, id) === refundView)
+            .map(([key, Icon]) => {
+              const money =
+                key === "pending" ? stats.pendingAmount : key === "approved" ? stats.approvedAmount : null;
+              return (
+                <button
+                  key={key}
+                  aria-pressed={key === filter}
+                  disabled={busy}
+                  className={money !== null && stats[key] ? "ops-priority" : ""}
+                  onClick={() => load(key, [], true)}
+                >
+                  <span>
+                    <Icon size={16} aria-hidden />
+                    {memberFilters[key]} <ChevronRight size={14} aria-hidden />
+                  </span>
+                  <b>
+                    {fmt(stats[key])}
+                    <small>{money === null ? "명" : "건"}</small>
+                  </b>
+                  {money !== null && <small>{fmt(money)}원</small>}
+                </button>
+              );
+            })}
         </section>
       )}
       <form
@@ -313,30 +291,36 @@ function Workspace() {
           </button>
         </p>
       )}
-      <section aria-busy={busy} className="ops-list" aria-label="회원 목록">
+      <section
+        aria-busy={busy}
+        className="ops-list"
+        aria-label={refundView ? "환불 목록" : sitesView ? "발행 이력" : "회원 목록"}
+      >
         <div className="ops-head">
           <h2 tabIndex={-1} ref={results}>
             {memberFilters[filter]}
           </h2>
-          <div className="ops-filters">
-            {filter !== "all" && (
-              <button disabled={busy} onClick={() => load("all")}>
-                전체 목록
-              </button>
-            )}
-            <select
-              aria-label="회원 분류"
-              value={filter}
-              disabled={busy}
-              onChange={(e) => load(e.target.value as MemberFilter)}
-            >
-              {Object.entries(memberFilters).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
+          {!sitesView && (
+            <div className="ops-filters">
+              {filter !== initial && !refundView && (
+                <button disabled={busy} onClick={() => load("all")}>
+                  전체 목록
+                </button>
+              )}
+              <select
+                aria-label={refundView ? "환불 상태" : "회원 분류"}
+                value={filter}
+                disabled={busy}
+                onChange={(e) => load(e.target.value as MemberFilter)}
+              >
+                {filters.map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
         <p className="ops-sub">{info}</p>
         {busy && (
@@ -350,7 +334,13 @@ function Workspace() {
           ))}
         </fieldset>
         {!busy && !data?.items.length && !error && (
-          <p className="ops-empty">{isRefund ? "해당하는 환불 건이 없어요." : "해당하는 회원이 없어요."}</p>
+          <p className="ops-empty">
+            {isRefund
+              ? "해당하는 환불 건이 없어요."
+              : sitesView
+                ? "아직 발행한 홈페이지가 없어요."
+                : "해당하는 회원이 없어요."}
+          </p>
         )}
         {data && (
           <footer>
@@ -428,14 +418,6 @@ function Workspace() {
 }
 
 export default function AdminPage() {
-  const { admin, user } = useAuth();
-  return (
-    <>
-      <SiteHeader />
-      <main className="mp-plan mp-manage ops" id="main">
-        <DashboardNav />
-        {admin ? <Workspace key={user?.uid} /> : <p role="alert">관리자로 등록된 계정만 이용할 수 있어요.</p>}
-      </main>
-    </>
-  );
+  const { area, site } = useOperations();
+  return <DirectoryView key={area + ":" + site} />;
 }
