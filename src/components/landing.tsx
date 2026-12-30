@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, Plus } from "lucide-react";
 import type { BusinessExample } from "@/lib/examples";
 import { starters } from "@/lib/starter";
+import { rootDomain } from "@/lib/domains";
 import { MONTHLY_PRICE } from "@/lib/subscription";
 import { studioDesigns as designs } from "@/lib/site-structure";
 import { GuideButton } from "./guide-button";
@@ -32,13 +33,17 @@ const faq = [
   ],
   [
     "홈페이지 주소를 직접 정할 수 있나요?",
-    "네. 처음 공개할 때 영문 소문자, 숫자, 하이픈을 조합해 3~30자로 정할 수 있어요. 공개 후에는 30일에 한 번 바꿀 수 있어요.",
+    <>
+      네. 처음 공개할 때 ‘my-cafe’를 입력하면 ‘.{rootDomain}’이 붙어 주소가{" "}
+      <strong>my-cafe.{rootDomain}</strong>이 돼요. 앞부분은 영문 소문자, 숫자, 하이픈(-)을 조합해 3~30자로 정할 수 있어요.
+      공개 후에는 30일에 한 번 바꿀 수 있어요.
+    </>,
   ],
   [
     "공개 후에 수정하면 바로 반영되나요?",
     "수정한 내용은 비공개 초안에 자동 저장돼요. ‘공개 내용 업데이트’를 눌러야 방문자에게 바뀐 내용이 보여요. 언제든 홈페이지를 비공개로 돌릴 수도 있어요.",
   ],
-];
+] as const;
 const collection = starters.map((s) => s.example);
 const size = collection.length;
 
@@ -223,7 +228,7 @@ export function Landing() {
               <details key={q}>
                 <summary>
                   {q}
-                  <Plus />
+                  <Plus aria-hidden="true" />
                 </summary>
                 <p>{a}</p>
               </details>

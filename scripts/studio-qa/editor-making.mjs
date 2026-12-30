@@ -129,6 +129,16 @@ async function tour(size) {
     const commerce = p.locator("#faq details").filter({ hasText: "쇼핑몰을 만들거나" });
     await click(commerce.locator("summary"));
     assert.match(await commerce.locator("p").innerText(), /쇼핑몰 제작과 홈페이지 내 결제는 지원하지 않아요/);
+    const address = p.locator("#faq details").filter({ hasText: "홈페이지 주소를 직접 정할 수 있나요?" });
+    await click(address.locator("summary"));
+    const answer = await address.locator("p").innerText();
+    assert.match(answer, /‘my-cafe’.*‘\.ismypage\.com’.*my-cafe\.ismypage\.com/);
+    assert.match(answer, /3~30자.*30일에 한 번/);
+    const example = address.locator("p strong");
+    assert.equal(await example.innerText(), "my-cafe.ismypage.com");
+    // React can split the name and suffix into distinct inline text fragments.
+    const lines = await example.evaluate((el) => new Set(Array.from(el.getClientRects(), (r) => r.top)).size);
+    assert.equal(lines, 1, "address stays on one line");
     await assertLayout(p, "FAQ " + width);
     if ([390, 1440].includes(width)) {
       await p.locator("#faq").evaluate((n) => n.scrollIntoView({ behavior: "instant", block: "center" }));

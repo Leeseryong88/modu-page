@@ -76,6 +76,7 @@
 .mp-faq svg{flex-shrink:0;stroke-width:1.5}
 .mp-faq details[open] svg{transform:rotate(45deg)}
 .mp-faq p{padding-right:36px}
+.mp-faq p strong{white-space:nowrap;color:#222;font-weight:600}
 .mp-end{padding:90px 16px;text-align:center;background:#181818;color:white}
 .mp-end .mp-cta{background:white;color:#171717;margin-top:28px}
 .mp .company-footer{padding:60px 0 34px;color:#696969;font-size:13px}
