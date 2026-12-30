@@ -20,5 +20,5 @@ export function useDraftAccess() {
     const next = startEditorHref(source, mode);
     return loading || user ? next : "/login?next=" + encodeURIComponent(next);
   }
-  return { owner, requireAccess, editorHref };
+  return { owner, accountId: user?.uid ?? null, requireAccess, editorHref };
 }

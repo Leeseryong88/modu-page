@@ -347,7 +347,6 @@ async function pages(p, user) {
 async function legacy(p, user) {
   await p.goto("/examples/workshop");
   await p.locator(".example-use").click();
-  await authenticate(p, user);
   await p.route(
     "**/api/site/start",
     (r) =>
@@ -358,7 +357,7 @@ async function legacy(p, user) {
   );
   const [response] = await Promise.all([
     p.waitForResponse((r) => r.url() === base + "/api/site/start"),
-    p.locator(".ts-decision .button").last().click(),
+    authenticate(p, user),
   ]);
   assert.equal(response.status(), 200);
   const site = await response.json();
@@ -453,7 +452,10 @@ async function noPhotos(p, user) {
 async function interruptedStart(p, user) {
   await p.goto("/examples/moving");
   await p.locator(".example-use").click();
-  await authenticate(p, user);
+  let calls = 0;
+  p.on("request", (r) => {
+    if (r.url() === base + "/api/site/start") calls++;
+  });
   // The server committed successfully. Only the response was lost.
   let created;
   await p.route(
@@ -466,10 +468,9 @@ async function interruptedStart(p, user) {
     },
     { times: 1 },
   );
-  await p.locator(".ts-decision .button").last().click();
-  await p.locator(".ts-decision").getByText("다시 시도", { exact: true }).click();
-  await p.locator(".ts-decision").getByText("저장된 초안 확인", { exact: true }).click();
+  await authenticate(p, user);
   await step(p, "hero");
+  assert.equal(calls, 1);
   assert.deepEqual(await saved(p, created.ownerId), created);
   assert.equal(created.revision, 1);
 }
@@ -626,13 +627,10 @@ async function google(p, user) {
   });
   await p.goto("/examples/trainer");
   await p.locator(".example-use").click();
-  await login(p, "", user.email.split("@")[0]);
-  const button = p.locator(".ts-decision .button").last();
-  await button.waitFor();
   assert.equal(calls, 0);
   const [response] = await Promise.all([
-    p.waitForResponse((r) => r.url() === base + "/api/site/start"),
-    button.click(),
+    p.waitForResponse((r) => r.url() === base + "/api/site/start", { timeout: 80000 }),
+    login(p, "", user.email.split("@")[0]),
   ]);
   assert.equal(response.status(), 200);
   const initial = await response.json();
@@ -671,7 +669,7 @@ async function visibility(p, user) {
     assert.equal(new URL(photo).origin, base);
     assert.equal((await visitor.request.get(photo)).status(), 200);
     await p.goto("/dashboard?view=settings");
-    const toggle = p.getByRole("button", { name:"비공개로 전환", exact:true });
+    const toggle = p.getByRole("button", { name: "비공개로 전환", exact: true });
     await toggle.click();
     const dlg = p.getByRole("dialog");
     await dlg.getByRole("button", { name: "취소", exact: true }).click();

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { BriefcaseBusiness } from "lucide-react";
+import { clearExampleStart, rememberExampleStart } from "@/lib/example-start";
 import { useDraftAccess } from "@/hooks/use-draft-access";
 import type { GuideMode } from "@/lib/industry-guides";
 import type { Identity } from "@/lib/personalize";
@@ -39,7 +40,7 @@ export function GuideButton({
   disabled?: boolean;
   children?: ReactNode;
 }) {
-  const { owner, requireAccess, editorHref } = useDraftAccess();
+  const { owner, accountId, requireAccess, editorHref } = useDraftAccess();
   const [opened, setOpened] = useState<{ owner: string; module: GuideModule }>();
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -77,6 +78,10 @@ export function GuideButton({
         aria-label={label}
         data-guide={props.mode}
         prefetch={false}
+        onNavigate={() => {
+          if (props.mode === "example") rememberExampleStart(props.source, accountId);
+          else clearExampleStart();
+        }}
         href={editorHref(props.source, props.mode)}
       >
         {caption}

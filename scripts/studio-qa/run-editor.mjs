@@ -75,6 +75,7 @@ async function runWithServer() {
     const editor = [
       "redesign",
       "entry",
+      "direct",
       "slides",
       "reorder",
       "slide-types",

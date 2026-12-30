@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { ArrowRight, BriefcaseBusiness, Check, LoaderCircle } from "lucide-react";
@@ -11,6 +11,7 @@ import { studioDesigns } from "@/lib/site-structure";
 import { downloadDraft } from "@/hooks/use-draft-save";
 import { galleryExamples, resolveTemplate, type TemplateSelection } from "@/lib/template-catalog";
 import { readProgress, readSession } from "@/lib/start-photo";
+import { clearExampleStart, matchesExampleStart } from "@/lib/example-start";
 import { startModeFromPath } from "@/lib/start-path";
 import { IndustryPicker, type PickIndustry } from "./industry-picker";
 import { ExamplePreviewDialog } from "./example-preview-dialog";
@@ -40,7 +41,113 @@ export function TemplateStarter(props: Props) {
       typeof window !== "undefined" &&
       !!readSession(new URLSearchParams(window.location.search).get("setup"), props.site.ownerId),
   );
-  return resume ? <PreviousStart {...props} /> : <SelectTemplate {...props} />;
+  const [direct] = useState(() => {
+    const { site, exampleSlug } = props;
+    return (
+      !resume &&
+      site.revision === 0 &&
+      typeof window !== "undefined" &&
+      exampleSlug &&
+      designExample(exampleSlug) &&
+      startModeFromPath(window.location.pathname + window.location.search) === "example" &&
+      matchesExampleStart(exampleSlug, site.ownerId)
+    );
+  });
+  // Read first, consume after mount. Strict Mode may run the initializer twice.
+  useEffect(clearExampleStart, []);
+  if (resume) return <PreviousStart {...props} />;
+  if (direct && props.exampleSlug && props.site.revision === 0)
+    return <OpenExample {...props} slug={props.exampleSlug} key={props.exampleSlug} />;
+  return <SelectTemplate {...props} />;
+}
+
+function requestTemplate(site: SiteRecord, template: TemplateSelection, replaceDraft = false) {
+  return api<SiteRecord>(
+    "/api/site/start",
+    {
+      method: "POST",
+      body: JSON.stringify({ template, revision: site.revision, replaceDraft }),
+      signal: AbortSignal.timeout(65000),
+    },
+    site.ownerId,
+  );
+}
+
+async function openExample(site: SiteRecord, slug: string) {
+  try {
+    return await requestTemplate(site, { kind: "example", slug });
+  } catch (err) {
+    if (err instanceof ApiError && err.status !== 409 && err.status < 500) throw err;
+    // The server may have finished before the connection dropped. Never
+    // start again automatically, especially if another tab won the race.
+    const saved = await api<SiteRecord>(
+      "/api/site",
+      { signal: AbortSignal.timeout(15000) },
+      site.ownerId,
+    ).catch(() => null);
+    if (saved?.revision) {
+      if (saved.revision === 1 && saved.exampleOrigin?.slug === slug) return saved;
+      throw new ApiError("다른 창에서 저장한 홈페이지가 있어요. 저장된 내용을 먼저 확인해 주세요.", 409);
+    }
+    throw err;
+  }
+}
+
+function OpenExample({ site, slug, onStarted, onLatest }: Props & { slug: string }) {
+  const [attempt, retry] = useState(0);
+  const [error, setError] = useState<{ message: string; conflict: boolean }>();
+  const request = useRef<Promise<SiteRecord> | null>(null);
+  useEffect(() => {
+    let active = true;
+    // A remounted effect should observe the same in-flight media copy.
+    request.current ??= openExample(site, slug);
+    request.current.then(
+      (next) => {
+        if (!active) return;
+        window.history.replaceState(null, "", "/dashboard/editor");
+        onStarted(next);
+      },
+      (err) => {
+        if (!active) return;
+        setError({
+          message: err instanceof ApiError ? err.message : "연결이 끊겼어요. 잠시 후 다시 시도해 주세요.",
+          conflict: err instanceof ApiError && err.status === 409,
+        });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [site, slug, onStarted, attempt]);
+
+  return (
+    <main className="state-panel ts-opening">
+      {error ? (
+        <>
+          <p role="alert">{error.message}</p>
+          {error.conflict ? (
+            <Button onClick={onLatest}>저장된 초안 확인</Button>
+          ) : (
+            <Button
+              onClick={() => {
+                request.current = null;
+                setError(undefined);
+                retry((n) => n + 1);
+              }}
+            >
+              다시 시도
+            </Button>
+          )}
+          <Link href="/examples">다른 예시 보기</Link>
+        </>
+      ) : (
+        <span className="ts-working" role="status">
+          <LoaderCircle className="animate-spin" size={19} aria-hidden />
+          선택한 예시를 편집기에 열고 있어요…
+        </span>
+      )}
+    </main>
+  );
 }
 
 function SelectTemplate({ site, exampleSlug, onStarted, onContinue, onLatest }: Props) {
@@ -97,15 +204,7 @@ function SelectTemplate({ site, exampleSlug, onStarted, onContinue, onLatest }: 
     setBusy(true);
     setError("");
     try {
-      const next = await api<SiteRecord>(
-        "/api/site/start",
-        {
-          method: "POST",
-          body: JSON.stringify({ template, revision: site.revision, replaceDraft }),
-          signal: AbortSignal.timeout(65000),
-        },
-        site.ownerId,
-      );
+      const next = await requestTemplate(site, template, replaceDraft);
       window.history.replaceState(null, "", "/dashboard/editor");
       onStarted(next);
     } catch (e) {

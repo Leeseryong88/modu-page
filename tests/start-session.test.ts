@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { consumeDraftRequest, requestNewDraft, requestedDraft, clearProgress, clearStartData, readProgress, readSession, rememberSession, saveProgress } from "@/lib/start-photo";
 
+import { clearExampleStart, matchesExampleStart, rememberExampleStart } from "@/lib/example-start";
 import { authReturnPath, startEditorHref, startModeFromPath } from "@/lib/start-path";
 
 describe("로그인 후 선택한 작성 방식 열기", () => {
@@ -38,6 +39,31 @@ describe("한 탭에서 시작하기", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
+  });
+  it("홈에서 고른 예시만 로그인 후 한 번 열고 주소만으로는 열지 않는다", () => {
+    expect(matchesExampleStart("diver", "owner")).toBe(false);
+    rememberExampleStart("diver", null);
+    expect(matchesExampleStart("diver", "")).toBe(false);
+    expect(matchesExampleStart("chef", "owner")).toBe(false);
+    expect(matchesExampleStart("diver", "owner")).toBe(true);
+    clearExampleStart();
+    expect(matchesExampleStart("diver", "owner")).toBe(false);
+  });
+  it("다른 계정으로 바뀌거나 선택 후 30분이 지나면 예시를 자동으로 열지 않는다", () => {
+    rememberExampleStart("diver", "owner");
+    expect(matchesExampleStart("diver", "other")).toBe(false);
+    expect(matchesExampleStart("diver", "owner")).toBe(true);
+    vi.setSystemTime(2.5 * hour);
+    expect(matchesExampleStart("diver", "owner")).toBe(false);
+  });
+  it("예시를 다시 고르면 이전 선택을 취소하고 브라우저 저장소가 막혀도 현재 탭에서 전달한다", () => {
+    vi.stubGlobal("sessionStorage", undefined);
+    rememberExampleStart("diver", null);
+    rememberExampleStart("chef", "owner");
+    expect(matchesExampleStart("diver", "owner")).toBe(false);
+    expect(matchesExampleStart("chef", "owner")).toBe(true);
+    clearExampleStart();
+    expect(matchesExampleStart("chef", "owner")).toBe(false);
   });
   it("작성 중인 문구와 직접 고른 디자인은 해당 사용자만 불러온다", async () => {
     await saveProgress("owner", identity, 3, []);

@@ -83,27 +83,19 @@ async function start(p, user, i) {
     await assertLayout(p, "saved example");
     await input(dialog.locator(".example-use"));
   }
-  await authenticate(p, user);
-  let finish;
-  if (fromPicker) {
-    const search = p.locator(".cg-search input");
-    await search.fill(selected.specialty);
-    await p.locator('[data-suggested="꽃집"]').waitFor();
-    finish = () => search.press("Enter");
-  } else {
-    await dialog.locator(".ts-decision").waitFor();
-    assert.ok(
-      (await dialog.locator(".site-example-dialog-heading").textContent()).includes(
-        catalog.resolveTemplate(selected).content.name,
-      ),
-    );
-    finish = () => input(dialog.locator(".ts-decision .button").last());
-  }
-  await assertLayout(p, "confirmation");
   assert.equal(calls.length, 0);
   const [response] = await Promise.all([
-    p.waitForResponse((r) => r.url() === base + "/api/site/start"),
-    finish(),
+    p.waitForResponse((r) => r.url() === base + "/api/site/start", { timeout: 80000 }),
+    (async () => {
+      await authenticate(p, user);
+      if (!fromPicker) return;
+      const search = p.locator(".cg-search input");
+      await search.fill(selected.specialty);
+      await p.locator('[data-suggested="꽃집"]').waitFor();
+      await assertLayout(p, "industry selection");
+      assert.equal(calls.length, 0);
+      await search.press("Enter");
+    })(),
   ]);
   assert.equal(response.status(), 200);
   const site = await response.json();
@@ -111,6 +103,8 @@ async function start(p, user, i) {
   assert.deepEqual(calls[0].template, selected);
   await compareSource(site, selected);
   await step(p, "hero");
+  assert.equal(await dialog.count(), 0);
+  assert.equal(new URL(p.url()).search, "");
   await go(p, "menu");
   const name = "첫 화면부터 " + width;
   await field(p, "name", name);

@@ -80,7 +80,7 @@ export async function authenticate(p, user, signup = true) {
   }
   assert.match(user.email, /^editor-qa-[0-9a-f-]{36}@example\.test$/);
   await p.locator(".google-auth-button:enabled").waitFor();
-  await session.chooseGoogleAccount(p,user.email.split("@")[0]);
+  await session.chooseGoogleAccount(p, user.email.split("@")[0]);
   if (signup) {
     await p.locator(".mp-consent").waitFor();
     const required = p.locator(".mp-consent input");
@@ -96,22 +96,22 @@ export async function begin(p, choice, user, progress = () => {}) {
   await p.goto(example ? "/examples/" + choice.slug : "/examples", { waitUntil: "domcontentloaded" });
   await p.locator(example ? ".example-use" : ".gx-industry").click();
   progress("login");
-  await authenticate(p, user);
-  progress("confirm");
-  let confirm;
-  if (example) {
-    confirm = p.locator(".ts-decision .button").last();
-  } else {
-    const term = choice.specialty || choice.title;
-    await p.locator(".cg-search input").fill(term);
-    confirm = p.locator(
-      choice.kind === "custom" ? ".cg-picker footer [data-custom]" : '[data-template="' + choice.title + '"]',
-    );
-  }
-  await confirm.waitFor();
   const [response] = await Promise.all([
     p.waitForResponse((r) => r.url() === base + "/api/site/start", { timeout: 80000 }),
-    confirm.click(),
+    (async () => {
+      await authenticate(p, user);
+      progress("confirm");
+      if (example) return;
+      const term = choice.specialty || choice.title;
+      await p.locator(".cg-search input").fill(term);
+      await p
+        .locator(
+          choice.kind === "custom"
+            ? ".cg-picker footer [data-custom]"
+            : '[data-template="' + choice.title + '"]',
+        )
+        .click();
+    })(),
   ]);
   assert.equal(response.status(), 200, "Template request failed (" + response.status() + ")");
   const site = await response.json();
@@ -126,7 +126,8 @@ export async function begin(p, choice, user, progress = () => {}) {
   assert.equal(site.guide.current, "hero");
   assert.equal(site.guide.mode, "free");
   await p.locator('.studio[data-slide="hero"] .work-canvas .fo-selected[data-part="hero"]').waitFor();
-  assert.equal(await p.locator(".mode-slider,.gs-toggle,[data-guided],.gs-skip").count(), 0);
+  assert.equal(new URL(p.url()).search, "");
+  assert.equal(await p.locator(".ts-decision,.mode-slider,.gs-toggle,[data-guided],.gs-skip").count(), 0);
   return site;
 }
 

@@ -98,12 +98,10 @@ try {
   log("consent");
   await show(".mp-consent");
   for (const option of await p.$$(".mp-consent input")) await option.click();
-  await click(".mp-consent .mp-primary:enabled");
-  log("confirm");
-  await show(".ts-decision .button");
+  log("open example");
   const [response] = await Promise.all([
     p.waitForResponse((r) => r.url() === base + "/api/site/start"),
-    (await p.$$(".ts-decision .button")).at(-1).click(),
+    click(".mp-consent .mp-primary:enabled"),
   ]);
   assert.equal(response.status(), 200);
   await step("hero");

@@ -110,7 +110,9 @@ try {
   await transport();
   await command("/frame", { id: null });
   log("provider account");
-  if (await js("return document.querySelector('.auth-card [role=alert]')?.innerText.includes('팝업이 차단')")) {
+  if (
+    await js("return document.querySelector('.auth-card [role=alert]')?.innerText.includes('팝업이 차단')")
+  ) {
     log("blocked first popup, retry with initialized iframe");
     await click(".google-auth-button:enabled");
   }
@@ -132,8 +134,7 @@ try {
     await command("/element/" + input["element-6066-11e4-a52e-4f735466cecf"] + "/click", {});
   }
   await click(".mp-consent .mp-primary:enabled");
-  log("confirm");
-  await click(".ts-decision .button:last-child");
+  log("open example");
   await step("hero");
   const { uid } = await auth.getUserByEmail(user.email);
   const read = async () => (await db.doc("sites/" + uid).get()).data();

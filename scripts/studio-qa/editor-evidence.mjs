@@ -48,7 +48,7 @@ async function shot(p, name) {
 async function start(p, trigger, choice) {
   const [response] = await Promise.all([
     p.waitForResponse((r) => r.url() === base + "/api/site/start", { timeout: 60000 }),
-    trigger.click(),
+    trigger(),
   ]);
   assert.equal(response.status(), 200);
   const site = await response.json();
@@ -87,12 +87,9 @@ async function cafe(p, user) {
   await btn.scrollIntoViewIfNeeded();
   await btn.click();
   await p.locator(".site-example-dialog-body .business-site").waitFor();
-  await p.locator(".site-example-dialog .example-use").click();
-  await authenticate(p, user);
-  const startButton = p.locator(".ts-decision .button").last();
-  await startButton.waitFor();
   await shot(p, "confirm");
-  const { ownerId, draft } = await start(p, startButton, { kind: "example", slug: "cafe" });
+  await p.locator(".site-example-dialog .example-use").click();
+  const { ownerId, draft } = await start(p, () => authenticate(p, user), { kind: "example", slug: "cafe" });
   await shot(p, "overview");
   const map = await openMap(p);
   await map.locator('[data-rename="hero"]').click();
@@ -166,7 +163,7 @@ async function academy(p, user) {
   await search.fill("영어 강사");
   await shot(p, "industry");
   const choice = { kind: "industry", title: "영어학원", specialty: "영어 강사" };
-  const { ownerId } = await start(p, p.locator('[data-template="영어학원"]'), choice);
+  const { ownerId } = await start(p, () => p.locator('[data-template="영어학원"]').click(), choice);
   await openMap(p);
   await shot(p, "phone-overview");
   await closeMap(p);

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { firebaseClient, firebaseConfigured } from "@/lib/firebase-client";
 import { isGoogleSignIn } from "@/lib/google-auth";
 import { clearEditorData } from "@/lib/editor-recovery";
+import { clearExampleStart } from "@/lib/example-start";
 import { authReturnPath } from "@/lib/start-path";
 import { Consent } from "./consent";
 import { Button } from "./ui/button";
@@ -82,6 +83,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   async function logout() {
     const res = await fetch("/api/session", { method: "DELETE" });
     if (!res.ok) throw new Error("로그아웃하지 못했어요. 다시 시도해주세요.");
+    clearExampleStart();
     if (state.user) {
       const uid = state.user.uid;
       clearEditorData(uid);
