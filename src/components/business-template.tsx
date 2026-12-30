@@ -13,7 +13,7 @@ import { CanvasLayer, type EditLayer } from "./canvas-layer";
 import { Schedule } from "./schedule";
 import { ArrowUpRight, ArrowUp, ArrowRight, Menu, MessageCircle, Pencil, Phone, Plus, X } from "lucide-react";
 import { ImagePlus } from "lucide-react";
-import { BRAND, COLORS, SITE_ORIGIN } from "@/lib/brand";
+import { BRAND, COLORS, SITE_ORIGIN, publicSiteUrl } from "@/lib/brand";
 import { phoneHref } from "@/lib/utils";
 import { isBlock, menuSections } from "@/lib/page-model";
 import { type SiteContent, type SiteImage } from "@/lib/schema";
@@ -516,6 +516,7 @@ export function BusinessTemplate({
             onInquiry={(name) => inquiryTarget.current?.selectEvent(name)}
             entries={c.schedule ?? []}
             startWithCalendar={c.scheduleView === "calendar"}
+            shareUrl={preview && slug ? publicSiteUrl(slug) + "#schedule" : undefined}
             previewDate={previewPath?.startsWith("schedule.")
               ? c.schedule?.find((event) => event.id === previewPath.split(".")[1])?.date
               : undefined}

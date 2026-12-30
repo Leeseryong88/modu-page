@@ -93,6 +93,28 @@ async function test(size, without = false) {
       assert.ok((await preview.locator(".plan-viewport").boundingBox()).width <= 391);
       await tap(btn("넓은 화면", preview));
     }
+    assert.equal(await btn("링크 복사", preview).count(), 1);
+    if (width === 1440) {
+      await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
+      await tap(btn("링크 복사", preview));
+      await preview.getByText("일정 링크를 복사했어요.").waitFor();
+      const link = await p.evaluate(() => navigator.clipboard.readText());
+      assert.equal(link, base + "/" + live.slug + "#schedule");
+      const visitor = await ctx.newPage();
+      try {
+        await visitor.goto(link);
+        await visitor.locator(".event-row").getByText(title).waitFor();
+        const read = (root) =>
+          root.locator(".event-row").evaluateAll((entries) => entries.map((el) => el.textContent.trim()));
+        assert.deepEqual(await read(visitor), await read(preview));
+        assert.equal(
+          await visitor.locator(".event-nav").innerText(),
+          await preview.locator(".event-nav").innerText(),
+        );
+      } finally {
+        await visitor.close();
+      }
+    }
     await tap(btn("목록", preview));
     await preview.getByText(title).waitFor();
     await close();
@@ -103,6 +125,7 @@ async function test(size, without = false) {
     await dialog.waitFor({ state: "hidden" });
     await tap(btn("다음 공개 때 바꿀 제목 미리보기"));
     await preview.getByText("다음 공개 때 바꿀 제목").waitFor();
+    assert.equal(await btn("링크 복사", preview).count(), 0);
     await tap(btn("공개 화면", preview));
     await preview.getByText(title).waitFor();
     assert.equal(await preview.getByText("다음 공개 때 바꿀 제목").count(), 0);

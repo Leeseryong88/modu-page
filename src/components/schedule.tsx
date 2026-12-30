@@ -77,6 +77,7 @@ export function Schedule({
   entries,
   startWithCalendar = false,
   previewDate,
+  shareUrl,
   addDate,
   anchor,
   inquiry,
@@ -87,6 +88,7 @@ export function Schedule({
   entries: SiteEvent[];
   startWithCalendar?: boolean;
   previewDate?: string;
+  shareUrl?: string;
   addDate?: (date: string) => void;
   anchor: string;
   inquiry?: string;
@@ -102,7 +104,7 @@ export function Schedule({
   const [share, setShare] = useState("");
   async function shareCalendar() {
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href;
-    const address = (canonical || location.origin + location.pathname) + "#" + anchor;
+    const address = shareUrl ?? (canonical || location.origin + location.pathname) + "#" + anchor;
     try {
       await navigator.clipboard.writeText(address);
       setShare("일정 링크를 복사했어요.");
@@ -138,7 +140,7 @@ export function Schedule({
           <CalendarDays size={16} />
           달력
         </button>
-        {!preview && (
+        {(!preview || shareUrl) && (
           <button className="manage-events" onClick={shareCalendar}>
             <Link2 size={16} />
             링크 복사

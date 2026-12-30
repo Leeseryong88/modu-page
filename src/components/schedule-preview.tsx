@@ -144,6 +144,7 @@ export function SchedulePreview({
               previewPath={selected ? "schedule." + selected.id : undefined}
               content={content}
               ownerId={site.ownerId}
+              slug={draft ? undefined : (site.slug ?? undefined)}
             />
           ) : error ? (
             <p role="alert">
