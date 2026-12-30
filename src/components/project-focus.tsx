@@ -13,6 +13,7 @@ export function ProjectFocus({
   action,
   at,
   editing,
+  previewIndex,
 }: {
   rows: Rows;
   children: ReactNode;
@@ -20,8 +21,11 @@ export function ProjectFocus({
   action: (title: string) => ReactNode;
   at: (path: string) => ReactNode;
   editing?: { index?: number; select: (index: number) => void };
+  previewIndex?: number;
 }) {
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState(() =>
+    previewIndex === undefined ? "" : (rows[previewIndex]?.id ?? ""),
+  );
   const index =
     editing?.index !== undefined && rows[editing.index]
       ? editing.index

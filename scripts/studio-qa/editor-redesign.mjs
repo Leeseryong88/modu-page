@@ -251,6 +251,7 @@ async function create(index, choice, viewport, user, result, progress) {
     progress("preview");
     await view(p, name);
     await step(p, "review");
+    await saved(p, ownerId, "review");
     progress("restore");
     const [response] = await Promise.all([
       p.waitForResponse((r) => r.url() === base + "/api/site" && r.request().method() === "GET"),

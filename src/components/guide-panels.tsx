@@ -1,6 +1,7 @@
 "use client";
-import { useMemo, type ReactNode } from "react";
-import { Check, ChevronRight, Trash2, Clock3, Eye, PencilLine, X } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { SampleLocation } from "./sample-location";
+import { Check, ChevronRight, Trash2, MapPin, X } from "lucide-react";
 import { type GuideState, stepTitle } from "@/lib/editor-guide";
 import type { Slide } from "@/lib/editor-slides";
 import { kindFor, type SectionId, type SitePart } from "@/lib/page-model";
@@ -70,11 +71,9 @@ export function FinalReview({
   owner,
   samples,
   edit,
-  preview,
   clearContact,
   remove,
   restore,
-  versions,
   required,
   suggestions,
   accepted,
@@ -93,12 +92,11 @@ export function FinalReview({
   owner: string;
   samples: SampleItem[];
   edit: (part: SitePart, path?: string) => void;
-  preview: () => void;
   clearContact: () => void;
   remove: (part: SitePart) => void;
   restore: (part: SectionId) => void;
-  versions: () => void;
 }) {
+  const [located, locate] = useState<string>();
   const pending = pendingExamples(samples, state.kept);
   const hasContact = samples.some(({ path }) => /^(phone|email|kakao)$|\.url$/.test(path));
   const hasExamples = samples.some(({ path }) => /^(reviews\.|address|businessInfo)|\.replace$/.test(path));
@@ -112,14 +110,6 @@ export function FinalReview({
           : "";
   return (
     <div className="gs-review">
-      <div className="review-tools">
-        <button type="button" className="gs-review-preview" onClick={preview}>
-          <Eye size={17} /> 방문자 화면으로 확인
-        </button>
-        <button type="button" onClick={versions} disabled={disabled}>
-          <Clock3 size={16} /> 이전 버전 보기
-        </button>
-      </div>
       <RemovalSummary content={content} disabled={disabled} restore={restore} />
       {!!required.length && (
         <details open className="gs-required">
@@ -166,7 +156,7 @@ export function FinalReview({
               남아 있는 예시 {samples.length}개<span>항목 보기</span>
             </summary>
             <div className="review-groups">
-              <p>항목을 펼쳐서 원하는 내용만 수정하세요.</p>
+              <p>항목을 누르면 홈페이지에서 쓰인 위치를 볼 수 있어요.</p>
               {categories.map(([kind, label]) => {
                 const rows = samples.filter((row) => reviewKind(row) === kind);
                 if (!rows.length) return null;
@@ -184,18 +174,40 @@ export function FinalReview({
                         <strong>{stepTitle(content, part)}</strong>
                         {rows
                           .filter((row) => row.part === part)
-                          .map((row) => (
-                            <div className="gs-item" key={sampleKey(row)}>
-                              <button onClick={() => edit(row.part, row.path)} title="이 항목 수정">
-                                {row.image && <img alt="" src={mediaUrl(owner, row.image) + "?size=thumb"} />}
-                                <span>
-                                  <small>{row.label}</small>
-                                  {row.text}
-                                </span>
-                                <PencilLine size={14} />
-                              </button>
-                            </div>
-                          ))}
+                          .map((row) => {
+                            const key = sampleKey(row);
+                            const open = key === located;
+                            return (
+                              <div key={key} data-sample-field={row.path} data-sample-slide={row.part}>
+                                <div className="gs-item">
+                                  <button
+                                    type="button"
+                                    onClick={() => locate(open ? undefined : key)}
+                                    aria-expanded={open}
+                                    title={open ? "위치 접기" : "위치 보기"}
+                                  >
+                                    {row.image && (
+                                      <img alt="" src={mediaUrl(owner, row.image) + "?size=thumb"} />
+                                    )}
+                                    <span>
+                                      <small>{row.label}</small>
+                                      {row.text}
+                                    </span>
+                                    <MapPin size={16} aria-hidden />
+                                  </button>
+                                </div>
+                                {open && (
+                                  <SampleLocation
+                                    content={content}
+                                    owner={owner}
+                                    row={row}
+                                    edit={() => edit(row.part, row.path)}
+                                    disabled={disabled}
+                                  />
+                                )}
+                              </div>
+                            );
+                          })}
                         {kind === "replace" && kindFor(content, part) === "reviews" && (
                           <button onClick={() => remove(part)}>
                             <Trash2 size={15} />

@@ -76,6 +76,7 @@ export function MonthCalendar({
 export function Schedule({
   entries,
   startWithCalendar = false,
+  previewDate,
   addDate,
   anchor,
   inquiry,
@@ -85,6 +86,7 @@ export function Schedule({
 }: {
   entries: SiteEvent[];
   startWithCalendar?: boolean;
+  previewDate?: string;
   addDate?: (date: string) => void;
   anchor: string;
   inquiry?: string;
@@ -94,8 +96,8 @@ export function Schedule({
 }) {
   const events = [...entries].sort(byDate);
   const [calendar, setCalendar] = useState(startWithCalendar);
-  const [chosenMonth, setMonth] = useState("");
-  const [day, setDay] = useState("");
+  const [chosenMonth, setMonth] = useState(previewDate?.slice(0, 7) ?? "");
+  const [day, setDay] = useState(previewDate ?? "");
   const [demo, setDemo] = useState(false);
   const [share, setShare] = useState("");
   async function shareCalendar() {

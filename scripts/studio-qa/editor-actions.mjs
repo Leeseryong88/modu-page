@@ -292,8 +292,9 @@ export async function editEvent(p, index, title) {
 }
 
 export async function view(p, siteName) {
-  if (await p.locator(".publication-dialog").isVisible()) await p.locator(".gs-review-preview").click();
-  else await p.locator(".work-bar .button").click();
+  const fromReview = await p.locator(".publication-dialog").isVisible();
+  if (fromReview) await closeReview(p);
+  await p.locator(".work-bar .button").click();
   await p.locator(".studio[data-full-preview]").waitFor();
   const canvas = p.locator(".work-canvas");
   for (const [label, minimum] of [
@@ -315,6 +316,10 @@ export async function view(p, siteName) {
   }
   await p.locator(".work-bar .button").click();
   await p.locator(".studio[data-free][data-slide]").waitFor();
+  if (fromReview) {
+    await p.locator(".studio-publish").click();
+    await step(p, "review");
+  }
 }
 
 export async function review(p) {

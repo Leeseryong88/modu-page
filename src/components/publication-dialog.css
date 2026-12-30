@@ -72,21 +72,6 @@
   gap: 9px;
   min-width: 0;
 }
-.publication-dialog .review-tools {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.publication-dialog .review-tools button {
-  gap: 7px;
-  padding-inline: 12px;
-  min-height: 44px;
-}
-.publication-dialog .gs-review-preview {
-  flex: 1;
-  border-color: #cbd1d8;
-}
 .publication-dialog .gs-review .gs-summary {
   margin: 7px 0 4px;
 }
@@ -103,19 +88,19 @@
   color: #884024;
   font-size: 13px;
 }
-.publication-dialog .gs-review details {
+.publication-dialog .gs-review details:where(:not(.business-site *)) {
   padding: 0 14px;
   background: #fff;
 }
-.publication-dialog .gs-review summary {
+.publication-dialog .gs-review summary:where(:not(.business-site *)) {
   min-height: 45px;
   line-height: 1.6;
 }
-.publication-dialog .gs-review summary span {
+.publication-dialog .gs-review summary:where(:not(.business-site *)) span {
   color: #555c67;
   background: #f2f4f6;
 }
-.publication-dialog .gs-review [data-reviewed="true"] summary span {
+.publication-dialog .gs-review [data-reviewed="true"] summary:where(:not(.business-site *)) span {
   color: #155b40;
   background: #e3f4eb;
 }
@@ -354,10 +339,6 @@
   .publication-footer .gs-bottom button {
     padding-inline: 12px;
   }
-  .publication-dialog .review-tools button {
-    font-size: 13px;
-    padding-inline: 6px;
-  }
 }
 @media (max-width: 700px) {
   .dialog-content.publication-dialog {
@@ -390,13 +371,6 @@
     border-top: 1px solid #e5e8eb;
     margin-top: 16px;
     padding-top: 14px;
-  }
-  .publication-dialog .review-tools {
-    gap: 4px;
-  }
-  .publication-dialog .review-tools button {
-    gap: 5px;
-    padding-inline: 4px;
   }
   .publication-footer {
     padding: 10px 14px max(12px, env(safe-area-inset-bottom));
@@ -431,9 +405,6 @@
   }
   .publication-dialog .gs-review {
     gap: 6px;
-  }
-  .publication-dialog .review-tools button {
-    font-size: 12px;
   }
   .publication-footer .gs-bottom button {
     font-size: 13px;

@@ -16,6 +16,8 @@ import {
 } from "./editor-fixtures.mjs";
 import {
   openMap,
+  closeReview,
+  settings,
   exampleDetails,
   restoreSlide,
   closeMap,
@@ -90,7 +92,9 @@ async function previous(p, user) {
   assert.ok(await p.getByRole("button", { name: "실행 취소", exact: true }).isDisabled());
   await go(p, "review");
   await saved(p, uid);
-  await p.getByRole("button", { name: "이전 버전 보기" }).click();
+  await closeReview(p);
+  await saved(p, uid);
+  await settings(p, "이전 버전");
   await p.locator(".version-list button").first().click();
   await p.getByRole("button", { name: "이 버전으로 초안 복원" }).click();
   await p.locator(".version-dialog").waitFor({ state: "detached" });

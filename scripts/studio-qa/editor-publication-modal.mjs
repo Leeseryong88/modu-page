@@ -78,9 +78,14 @@ async function check(size) {
     await saved(p, uid, "review");
     assert.ok(await submit.isEnabled());
     assert.deepEqual((await db.doc("sites/" + uid).get()).data().draft, before.draft);
-    await tap(modal.locator(".gs-review-preview"));
+    for (const name of ["방문자 화면으로 확인", "이전 버전 보기"]) {
+      assert.equal(await modal.getByRole("button", { name }).count(), 0);
+    }
+    await closeReview(p);
+    await tap(p.locator(".work-bar .button"));
     await p.locator(".studio[data-full-preview]").waitFor();
     await tap(p.locator(".work-bar .button"));
+    await tap(p.locator(".studio-publish"));
     await modal.waitFor();
     assert.ok(await accept.isChecked());
     if (width === 320) {

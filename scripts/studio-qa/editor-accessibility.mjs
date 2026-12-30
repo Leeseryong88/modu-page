@@ -2,7 +2,7 @@
 import { accessibilityIssues } from "./editor-axe.mjs";
 import { writeFile } from "node:fs/promises";
 import { begin, cleanup, closeQA, contextAt, identity, out, sizes } from "./editor-fixtures.mjs";
-import { assertLayout, go, saved, step, openMap, closeMap, labelTools } from "./editor-actions.mjs";
+import { assertLayout, go, saved, step, openMap, closeMap, closeReview, labelTools } from "./editor-actions.mjs";
 
 const report = [];
 async function check(p, label) {
@@ -88,7 +88,8 @@ async function test(p, user) {
       await go(p, id);
       await check(p, id);
     }
-    await p.locator(".gs-review-preview").click();
+    await closeReview(p);
+    await p.locator(".work-bar .button").click();
     await p.locator(".studio[data-full-preview]").waitFor();
     await p
       .getByRole("button", {

@@ -63,7 +63,7 @@
   gap: 8px;
   border-bottom: 1px solid #ededee;
 }
-.gs-review p {
+.gs-review p:where(:not(.business-site *)) {
   font-size: 14px;
   color: #575b61;
   line-height: 1.68;
@@ -77,7 +77,7 @@
   gap: 5px;
 }
 .gs-bottom button,
-.gs-review button {
+.gs-review button:where(:not(.business-site *)) {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -91,7 +91,7 @@
   font-weight: 600;
 }
 .gs-bottom button:hover,
-.gs-review button:hover {
+.gs-review button:where(:not(.business-site *)):hover {
   background: #f2f3f4;
 }
 .gs-bottom button.gs-next {
@@ -256,7 +256,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
-.gs-review h3 {
+.gs-review h3:where(:not(.business-site *)) {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -264,7 +264,7 @@
   font-size: 16px;
   font-weight: 660;
 }
-.gs-review p {
+.gs-review p:where(:not(.business-site *)) {
   margin: 0;
 }
 .gs-review .gs-required button {
@@ -277,20 +277,17 @@
 .gs-required button svg {
   flex: none;
 }
-.gs-review .gs-review-preview {
-  border: 1px solid #dcdde0;
-}
-.gs-review details {
+.gs-review details:where(:not(.business-site *)) {
   border: 1px solid #dedfe2;
   border-radius: 11px;
   padding: 4px 12px;
 }
-.gs-review summary {
+.gs-review summary:where(:not(.business-site *)) {
   font-size: 14px;
   padding: 10px 0;
   font-weight: 610;
 }
-.gs-review summary > span {
+.gs-review summary:where(:not(.business-site *)) > span {
   float: right;
   font-size: 12px;
   font-weight: 600;
@@ -299,11 +296,11 @@
   background: #fff0e8;
   color: #a73612;
 }
-.gs-review [data-reviewed="true"] summary > span {
+.gs-review [data-reviewed="true"] summary:where(:not(.business-site *)) > span {
   background: #e5f6ed;
   color: #176442;
 }
-.gs-review details strong {
+.gs-review details strong:where(:not(.business-site *)) {
   display: block;
   font-size: 13px;
   color: #575c61;

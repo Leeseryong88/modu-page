@@ -127,6 +127,8 @@ async function verify(size) {
     await problem.waitFor();
     assert.equal(await p.locator(".gs-bottom .gs-next").isDisabled(), true);
     await problem.click();
+    await p.locator('.sample-window[data-located="field"] .sample-marker').waitFor();
+    await p.getByRole("button", { name: "이 항목 수정하기" }).click();
     await props.waitFor();
     assert.equal(await frame.getAttribute("data-object"), first.id);
     await body.fill("다시 고친 제목");

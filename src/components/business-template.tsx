@@ -73,6 +73,7 @@ export function BusinessTemplate({
   allPages,
   outline = false,
   previewPart,
+  previewPath,
 }: {
   content: SiteContent;
   ownerId: string;
@@ -85,11 +86,14 @@ export function BusinessTemplate({
   allPages?: boolean;
   outline?: boolean;
   previewPart?: SitePart;
+  previewPath?: string;
 }) {
   const c = preview ? onlyVisible(content) : content;
   // Isolate the editor only. The map, full preview and visitor still use
   // this template and the full list of destinations for menus and links.
-  const slide = editing?.slide ?? previewPart;
+  const slide = editing?.slide ?? (previewPath === "logo" ? "menu" : previewPart);
+  const previewRow = previewPath?.match(/^(projects|reviews|faq)\.(\d+)\./)?.[2];
+  const previewIndex = previewRow === undefined ? undefined : Number(previewRow);
   const cover = editing?.inline?.part === "hero" ? editing.inline : undefined;
   const titlePath = editing?.separateTitle || c.heroTitle !== undefined ? "heroTitle" : "name";
   const layout = { ...DEFAULT_LAYOUT, ...c.layout };
@@ -169,7 +173,7 @@ export function BusinessTemplate({
     );
   }
   const actionProps = {
-    content: editing ? content : c,
+    content: editing || previewPath ? content : c,
     anchor,
     onExternal: preview || isExample ? showDestination : undefined,
     editAction: editing
@@ -196,7 +200,7 @@ export function BusinessTemplate({
         </button>
       );
     return preview || isExample ? (
-      <button className="fo-link" onClick={() => showDestination(href)}>
+      <button className="fo-link" data-path={path} onClick={() => showDestination(href)}>
         {children}
       </button>
     ) : (
@@ -387,10 +391,10 @@ export function BusinessTemplate({
         </>
       ),
       projects: () => {
-        const rows = editing ? c.projects : c.projects.filter((p) => p.image && p.title.trim());
+        const rows = editing || previewPath ? c.projects : c.projects.filter((p) => p.image && p.title.trim());
         const { count: featureCount, style } = galleryFocus(c, part, rows.length);
         const photoCount = galleryWindow(rows.length, featureCount, limits[part]);
-        const displayed = editing ? rows : rows.slice(0, photoCount);
+        const displayed = editing || previewPath ? rows : rows.slice(0, photoCount);
         const frame = (p: SiteContent["projects"][number], i: number) => (
           <button
             key={p.id}
@@ -440,6 +444,7 @@ export function BusinessTemplate({
                 action={offerAction}
                 at={at}
                 editing={editing?.gallery}
+                previewIndex={previewIndex}
               >
                 {featured.map(frame)}
               </ProjectFocus>
@@ -472,7 +477,7 @@ export function BusinessTemplate({
                 );
               })}
             </div>
-            {!editing && rows.length > photoCount && (
+            {!editing && !previewPath && rows.length > photoCount && (
               <button
                 className="gallery-more"
                 onClick={() => setLimits((old) => ({ ...old, [part]: (old[part] ?? 0) + 12 }))}
@@ -499,6 +504,9 @@ export function BusinessTemplate({
             onInquiry={(name) => inquiryTarget.current?.selectEvent(name)}
             entries={c.schedule ?? []}
             startWithCalendar={c.scheduleView === "calendar"}
+            previewDate={previewPath?.startsWith("schedule.")
+              ? c.schedule?.find((event) => event.id === previewPath.split(".")[1])?.date
+              : undefined}
             addDate={editing?.addDate}
             anchor={anchor("schedule")}
             inquiry={c.inquiryEnabled !== false ? anchor("inquiry") : undefined}
@@ -513,6 +521,7 @@ export function BusinessTemplate({
           <Reviews
             rows={c.reviews ?? []}
             spotlight={c.reviewLayout === "spotlight"}
+            previewIndex={previewIndex}
             editing={
               editing &&
               (current === part ? { ...editing, open: (_, path) => editing.open(part, path) } : undefined)
@@ -526,7 +535,7 @@ export function BusinessTemplate({
       faq: () => (
         <>
           {title("faq", "FAQ", h.faqTitle ?? "자주 묻는 질문", h.faqIntro)}
-          <Questions rows={c.faq ?? []} inline={slot} editing={!!editing?.slide}/>
+          <Questions rows={c.faq ?? []} inline={slot} editing={!!editing?.slide} previewIndex={previewIndex}/>
           {linkTo("contact", c.navigation?.names.contact || "문의하기")}
         </>
       ),

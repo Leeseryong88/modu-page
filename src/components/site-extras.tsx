@@ -12,10 +12,10 @@ export function Highlights({rows,inline}:{rows:NonNullable<SiteContent["highligh
     </div>)}</dl>;
 }
 
-export function Reviews({rows,spotlight,editing}:{
-  rows:NonNullable<SiteContent["reviews"]>; spotlight:boolean; editing?:LiveEditing;
+export function Reviews({rows,spotlight,editing,previewIndex}:{
+  rows:NonNullable<SiteContent["reviews"]>; spotlight:boolean; editing?:LiveEditing; previewIndex?:number;
 }) {
-  const [index,setIndex]=useState(0);
+  const [index,setIndex]=useState(previewIndex ?? 0);
   if (!rows.length) return null;
   const active=Math.min(editing?.reviewIndex??index,rows.length-1);
   const at = (path:string) => editing?.inline?.path === path ? editing.inline.editor : undefined;
@@ -38,9 +38,9 @@ export function Reviews({rows,spotlight,editing}:{
   </div>;
 }
 
-export function Questions({rows,inline,editing}:{editing?:boolean;rows:NonNullable<SiteContent["faq"]>;inline?:LiveEditing["inline"]}) {
+export function Questions({rows,inline,editing,previewIndex}:{editing?:boolean;previewIndex?:number;rows:NonNullable<SiteContent["faq"]>;inline?:LiveEditing["inline"]}) {
   return <div className="fo-questions">{rows.map((row,i)=>
-    <details key={i} open={editing ? true : undefined}>
+    <details key={i} open={editing || i === previewIndex ? true : undefined}>
       <summary data-path={editing ? undefined : `faq.${i}.question`}>
         {editing ? <span data-path={`faq.${i}.question`}>{inline?.path===`faq.${i}.question`?inline.editor:row.question || "질문을 입력하세요."}</span> : row.question}
         <Plus aria-hidden size={21}/>

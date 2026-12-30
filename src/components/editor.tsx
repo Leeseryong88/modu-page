@@ -277,7 +277,7 @@ function EditorWorkspace({
   const [notice, setNotice] = useState(
     previous
       ? initial.exampleOrigin?.baseline
-        ? "최종 확인의 이전 버전에서 기존 초안을 복원할 수 있어요."
+        ? "홈페이지 설정의 이전 버전에서 기존 초안을 복원할 수 있어요."
         : "실행 취소로 이전 초안을 되돌릴 수 있어요."
       : "",
   );
@@ -1031,11 +1031,11 @@ function EditorWorkspace({
     };
   }, [content, step]);
   const visibleContent = useMemo(() => {
-    if (!preview || step !== "review") return content;
+    if (!preview || !acknowledged) return content;
     // Published actions are reindexed after hidden destinations disappear.
     const visible = onlyVisible(content);
     return visitorView(visible, sampleNotices(remainingExamples(visible, { ...site, guide }, knownExamples)));
-  }, [preview, step, content, site, guide, knownExamples]);
+  }, [preview, acknowledged, content, site, guide, knownExamples]);
   const mapProps = {
     content,
     current: step,
@@ -1100,7 +1100,6 @@ function EditorWorkspace({
           go={navigateMap}
           owner={site.ownerId}
           samples={samples}
-          preview={togglePreview}
           edit={openItem}
           suggestions={suggestions}
           required={required}
@@ -1108,7 +1107,6 @@ function EditorWorkspace({
           clearContact={clearContact}
           remove={removePart}
           restore={restorePart}
-          versions={() => showVersions(true)}
         />
       }
       content={content}

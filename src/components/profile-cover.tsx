@@ -66,7 +66,7 @@ export function CoverActions({ content: c, anchor, onExternal, editAction }: Act
       );
     if (external)
       return onExternal ? (
-        <button type="button" key={i} onClick={() => onExternal(url!)}>
+        <button type="button" key={i} data-path={`actions.${i}.label`} onClick={() => onExternal(url!)}>
           {text}
         </button>
       ) : (
@@ -75,7 +75,7 @@ export function CoverActions({ content: c, anchor, onExternal, editAction }: Act
         </a>
       );
     return (
-      <a key={i} href={"#" + anchor(target)}>
+      <a key={i} data-path={`actions.${i}.label`} href={"#" + anchor(target)}>
         {text}
       </a>
     );
