@@ -187,7 +187,10 @@ export function EditorSidebar({
   const [errors, setErrors] = useState<string[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
   const uploadLock = useRef(false);
-  const [bulk, setBulk] = useState(false);
+  const [choosingPhotos, setBulk] = useState(false);
+  // Suspend multiple selection while replacing a single photo. Keep the
+  // owner's selection available when returning to the gallery.
+  const bulk = choosingPhotos && !objectTools && !picking && !privatePane && !guide && !arranging;
   const [chosen, setChosen] = useState<SiteImage[]>([]);
   const [retry, setRetry] = useState<File[]>([]);
   const scope = part + ":" + (pickTarget ?? (arranging ? "arrange" : "gallery"));

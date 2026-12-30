@@ -6,7 +6,7 @@ import { confirmExamples, pendingExamples, remainingExamples } from "@/lib/sampl
 import { visitStep } from "@/lib/editor-guide";
 import { createObject } from "@/lib/canvas-objects";
 import { markForRemoval } from "@/lib/section-edit";
-import { imageIds } from "@/lib/schema";
+import { EMPTY_CONTENT, imageIds } from "@/lib/schema";
 import { resolveTemplate } from "@/lib/template-catalog";
 import { POLICY } from "@/lib/subscription";
 
@@ -22,6 +22,38 @@ beforeAll(() => {
 });
 
 describe("순차편집과 자유편집의 비공개 문서", () => {
+  it("기존 초안의 글상자에 붙인 예시 연락처는 안내 기록이 없어도 공개를 막고 원본을 보존한다", async () => {
+    const uid = "owner-" + crypto.randomUUID();
+    const slug = "box-" + crypto.randomUUID().slice(0, 7);
+    const content = {
+      ...EMPTY_CONTENT,
+      name: "작은 공방",
+      industry: "기타" as const,
+      tagline: "튼튼한 도자기를 빚어요",
+      textCover: true,
+    };
+    const original = await commitSite(uid, content, 0, {});
+    try {
+      expect(original.guide).toBeUndefined();
+      const item = createObject("hero", { width: 800, height: 600 }, { x: 20, y: 30 });
+      const phone = resolveTemplate({ kind: "example", slug: "moving" })!.content.phone;
+      const objects = [{ ...item, text: "수업 문의\n" + phone }];
+      await expect(
+        commitSite(uid, { ...content, objects }, original.revision, { publishSlug: slug, trial: POLICY }),
+      ).rejects.toThrow("예시 정보");
+      expect(await getSite(uid)).toEqual(original);
+      expect(await getPublicSite(slug)).toBeNull();
+      const safe = [{ ...item, text: "수업 소식은 매주 월요일에 올려요." }];
+      const published = await commitSite(uid, { ...content, objects: safe }, original.revision, {
+        publishSlug: slug,
+        trial: POLICY,
+      });
+      expect(published.published?.objects).toEqual(safe);
+      expect((await getPublicSite(slug))?.content.objects).toEqual(safe);
+    } finally {
+      await deleteSite(uid, (await getSite(uid)).revision);
+    }
+  }, 60000);
   it("결제 전 초안에는 삭제 내용을 남기고, 새 사진의 소유권과 공개 성공을 확인한 뒤에만 제거", async () => {
     const uid = "owner-" + crypto.randomUUID();
     const slug = "staged-" + crypto.randomUUID().slice(0, 7);
@@ -39,7 +71,10 @@ describe("순차편집과 자유편집의 비공개 문서", () => {
       const stored = await commitSite(uid, draft, site.revision, { guide });
       expect(stored.draft.reviews).toEqual(site.draft.reviews);
       expect(stored.draft.objects).toEqual([picture, removed]);
-      const unowned = createObject("hero", bounds, position, { ...site.draft.hero!, id: crypto.randomUUID() });
+      const unowned = createObject("hero", bounds, position, {
+        ...site.draft.hero!,
+        id: crypto.randomUUID(),
+      });
       await expect(
         commitSite(uid, { ...draft, objects: [unowned] }, stored.revision, { guide }),
       ).rejects.toMatchObject({ status: 400 });

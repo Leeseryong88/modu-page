@@ -1,28 +1,15 @@
 // Run against the production build configured for the local Firebase emulators.
-import { createRequire } from "node:module";
+import { accessibilityIssues } from "./editor-axe.mjs";
 import { writeFile } from "node:fs/promises";
 import { begin, cleanup, closeQA, contextAt, identity, out, sizes } from "./editor-fixtures.mjs";
 import { assertLayout, go, saved, step } from "./editor-actions.mjs";
 
-const require = createRequire(import.meta.url);
 const report = [];
 async function check(p, label) {
   const width = p.viewportSize().width;
   await p.evaluate(() => document.fonts.ready);
   await assertLayout(p, label);
-  if (!(await p.evaluate(() => !!window.axe)))
-    await p.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
-  const issues = await p.evaluate(async () => {
-    const result = await window.axe.run(document, {
-      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
-      resultTypes: ["violations"],
-    });
-    return result.violations.map((v) => ({
-      id: v.id,
-      impact: v.impact,
-      nodes: v.nodes.map((n) => ({ target: n.target, description: n.failureSummary })),
-    }));
-  });
+  const issues = await accessibilityIssues(p);
   console.log(width, label, issues.map((i) => i.id + " " + i.nodes.length).join(", ") || "pass");
   report.push({ width, label, issues });
   if (issues.length) process.exitCode = 1;

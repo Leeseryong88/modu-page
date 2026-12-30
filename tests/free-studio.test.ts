@@ -13,7 +13,7 @@ import { canvasObjectSchema, contentSchema, imageIds, type SiteRecord } from "@/
 import { newGuide, editorSteps, guideSchema } from "@/lib/editor-guide";
 import { finishSections, insertSection, markForRemoval, restoreSection } from "@/lib/section-edit";
 import { onlyVisible, sectionsFor } from "@/lib/page-model";
-import { confirmExamples, pendingExamples, remainingExamples } from "@/lib/sample-review";
+import { confirmExamples, pendingExamples, remainingExamples, usesGuideReview } from "@/lib/sample-review";
 import { resolveTemplate } from "@/lib/template-catalog";
 import { checkoutRevision, publicationPlan } from "@/lib/publication";
 import { hasCheckoutReview, rememberReview } from "@/lib/checkout-review";
@@ -108,6 +108,31 @@ describe("자유편집의 사진과 글상자", () => {
     ]) {
       expect(contentSchema.safeParse({ ...cafe, objects }).success).toBe(false);
     }
+  });
+  it("복사한 예시 정보는 기존 문서에서도 글상자, 여러 줄 붙여넣기와 사진 설명에 표시한다", () => {
+    const trainer = resolveTemplate({ kind: "example", slug: "trainer" })!.content;
+    const moving = resolveTemplate({ kind: "example", slug: "moving" })!.content;
+    const box = { ...text, text: "평일 열 시부터 여섯 시까지\n문의 " + moving.phone.replaceAll("-", " ") };
+    const caption = { ...photo, alt: "수업 후기 “" + trainer.reviews![0].quote + "”" };
+    const link = { ...copyObject(text), text: "채팅으로 보기 https://pf.kakao.com/example?channel=test" };
+    const regular = { ...copyObject(text), text: "입장료 10,000원\n행사 기간 1월 1일부터 6월 30일까지" };
+    const draft = { ...cafe, objects: [box, caption, link, regular] };
+    expect(usesGuideReview({})).toBe(false);
+    expect(usesGuideReview({}, draft)).toBe(true);
+    expect(usesGuideReview({ draft })).toBe(true);
+    const items = remainingExamples(draft, {}).filter((i) => i.path.startsWith("objects."));
+    expect(items.map((i) => i.text)).toEqual([box.text, caption.alt, link.text]);
+    expect(confirmExamples([], items, true)).toEqual([]);
+    expect(remainingExamples(markForRemoval(draft, "about"), {}).some((i) => i.text === caption.alt)).toBe(
+      false,
+    );
+  });
+  it("사진을 다른 영역에 복사해도 이전 사진의 위치와 자르기 값은 유지한다", () => {
+    const picture = { ...photo, x: 23, y: 12 };
+    const copy = copyObject(picture, "hero");
+    expect(copy.id).not.toBe(picture.id);
+    expect(copy).toMatchObject({ ...picture, id: copy.id, part: "hero" });
+    expect(copy.type === "image" && picture.type === "image" && copy.image !== picture.image).toBe(true);
   });
   it("복제한 예시 사진을 포함해 한 번에 확인하더라도 가상 후기와 예시 연락처는 통과시키지 않는다", () => {
     const moving = resolveTemplate({ kind: "example", slug: "moving" })!.content;

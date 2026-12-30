@@ -42,6 +42,19 @@ async function workspace(size) {
     if (width < 1024) await p.locator(".gs-jump").click();
     await p.locator(".mode-slider .gs-toggle").click();
   };
+  async function selectionInView(stage) {
+    const metrics = await frame.evaluate((el) => {
+      const box = el.querySelector(".free-frame[data-active=true]").getBoundingClientRect();
+      const view = el.getBoundingClientRect();
+      const header = el.querySelector(".fo-header")?.getBoundingClientRect();
+      return {
+        y: box.top + box.height / 2,
+        top: Math.max(view.top, header?.bottom ?? 0),
+        bottom: view.bottom,
+      };
+    });
+    assert.ok(metrics.y > metrics.top && metrics.y < metrics.bottom, stage + " " + JSON.stringify(metrics));
+  }
   const check = async (stage) => {
     await assertLayout(p, stage);
     const problems = await p.evaluate(() => {
@@ -82,6 +95,7 @@ async function workspace(size) {
     const image = frame.locator(".free-frame").first();
     await image.waitFor();
     await check("photo");
+    await selectionInView("insert photo");
     const inserted = (await saved(p, uid)).draft.objects[0];
     assert.ok(src.includes(inserted.image.id));
     assert.equal(inserted.type, "image");
@@ -103,6 +117,7 @@ async function workspace(size) {
     if (mobile) await tool("사진 편집").click();
     const props = p.locator(".object-tools");
     await props.getByRole("button", { name: "둥글게" }).click();
+    await selectionInView("edit photo");
     await props.getByRole("button", { name: "구도 조절" }).click();
     const crop = p.locator(".image-crop-dialog");
     await crop.getByRole("button", { name: "사진 전체 보기" }).click();
@@ -130,6 +145,7 @@ async function workspace(size) {
     await props.getByRole("button", { name: "투명 배경" }).click();
     await props.getByRole("button", { name: "굵게" }).click();
     await check("text style");
+    await selectionInView("edit text");
     if (width === 1440 || width === 390) await capture(p, "free-type-" + width);
     await tool("복제").click();
     assert.equal(await frame.locator(".free-frame").count(), 3);

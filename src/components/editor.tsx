@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import dynamic from "next/dynamic";
 import { StudioGuide } from "./studio-guide";
 import { StudioMap, MapDrawer } from "./studio-map";
+import { ObjectPicker } from "./object-picker";
 import { RemovalSummary } from "./section-removal";
 import { GuideMenu } from "./guide-menu";
 import { GuideOverview } from "./guide-overview";
@@ -342,7 +343,7 @@ function EditorWorkspace({
   const [knownExamples, setKnownExamples] = useState<string[]>(() => [
     ...new Set([...(initial.exampleOrigin?.images ?? []), ...(previous?.exampleOrigin?.images ?? [])]),
   ]);
-  const checkingSamples = usesGuideReview(site) || !!guide;
+  const checkingSamples = usesGuideReview(site, content) || !!guide;
   const samples = useMemo(
     () => remainingExamples(content, { ...site, guide: guide ?? site.guide }, knownExamples),
     [content, site, guide, knownExamples],
@@ -562,6 +563,11 @@ function EditorWorkspace({
     enabled: !guided && !preview && !candidate && sidebarTab !== "sharing",
     change: setContent,
     notify: setNotice,
+    enableFree: (item) => setProgress({ ...visitStep(guide ?? newGuide(), item.part), mode: "free" }),
+    pasteImage: (file, place) => {
+      openTool("images");
+      requestAnimationFrame(() => fileDrop.current?.([file], place));
+    },
     onSelect: (item, inspect) => {
       writing.close();
       showLayout(undefined);
@@ -570,7 +576,8 @@ function EditorWorkspace({
       setArranging(false);
       setSolo(undefined);
       requestFocus(undefined);
-      setCurrent(item.part);
+      selectPart(item.part);
+      setProgress((old) => visitStep(old ?? { ...newGuide(), mode: "free" }, item.part));
       setSidebarTab(item.type === "image" ? "images" : "content");
       setSidebarOpen(viewport > 900 || inspect);
       setNotice("");
@@ -701,9 +708,7 @@ function EditorWorkspace({
       if (!object) return;
       setPublishOpen(false);
       setPreview(false);
-      setProgress({ ...visitStep(guide ?? newGuide(), part), mode: "free" });
-      objects.choose(object, false, true);
-      objects.reveal(object);
+      objects.inspect(object);
       return;
     }
     if (part === "schedule") path = path?.replace(/\.url$/, "");
@@ -1268,6 +1273,8 @@ function EditorWorkspace({
       data-selecting={objects.active?.type}
       data-tray={layoutPart ? "" : undefined}
       ref={root}
+      onCopy={objects.onCopy}
+      onPaste={objects.onPaste}
       onClickCapture={(e) => {
         // A keyboard or assistive-technology activation has no pointer
         // clicks. Start Tab at the new tools without opening a phone keyboard.
@@ -1674,6 +1681,13 @@ function EditorWorkspace({
                     <Plus />
                     영역 추가
                   </button>
+                  <ObjectPicker
+                    owner={site.ownerId}
+                    content={content}
+                    parts={objects.parts}
+                    disabled={locked}
+                    select={objects.inspect}
+                  />
                   {!locked && writing.start}
                 </>
               )}
@@ -1682,10 +1696,13 @@ function EditorWorkspace({
           {!publishOpen && feedback}
           <div
             ref={canvas}
+            role="region"
+            aria-label={preview ? "홈페이지 전체 미리보기" : "홈페이지 작업 화면"}
+            tabIndex={!guided && !preview && !sharing && !candidate ? 0 : undefined}
             className={`work-canvas ${overview ? "gs-overview" : sharing ? "work-sharing" : device}`}
             onClickCapture={(e) => {
               if (overview || preview || candidate || sharing || locked) return;
-              if ((e.target as Element).closest(".free-frame")) return;
+              if ((e.target as Element).closest(".free-frame, .open-placement")) return;
               if (objects.active) objects.clear();
               const image = (e.target as Element).closest<HTMLElement>("[data-picture]");
               const target = image?.dataset.picture as ImageTarget | undefined;
@@ -1795,7 +1812,7 @@ function EditorWorkspace({
                     ? undefined
                     : {
                         menu: openMenu,
-                        layer: guided ? undefined : objects.layer,
+                        layer: guided ? objects.guidedLayer : objects.layer,
                         separateTitle: !!guide,
                         open: (part, path) =>
                           path === "layout" && !guided ? openLayout(part) : edit(part, path),
@@ -1925,6 +1942,7 @@ function EditorWorkspace({
           <DialogContent className="recovery-dialog confirm-removal">
             <DialogTitle>삭제를 확정하고 저장할까요?</DialogTitle>
             <DialogDescription>저장 후에는 편집 중 실행 취소로 복구할 수 없어요.</DialogDescription>
+            {saving && <p role="status">초안을 저장한 후 삭제를 확정할 수 있어요.</p>}
             <RemovalSummary
               content={content}
               disabled={locked}

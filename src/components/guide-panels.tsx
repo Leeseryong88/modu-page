@@ -255,7 +255,13 @@ export function GuideFooter({
           )}
           {current === "review" ? (
             <>
-              <button type="button" disabled={disabled || saving} onClick={save}>
+              {/* Reviewing a pending deletion does not write to the server.
+                  Keep that click available even while autosave is in flight. */}
+              <button
+                type="button"
+                disabled={disabled || (saving && !c.navigation?.pendingRemoval?.length)}
+                onClick={save}
+              >
                 비공개 저장
               </button>
               {openSettings ? (
@@ -418,12 +424,14 @@ export function GuideReview({
                     후기 영역 삭제하기
                   </button>
                 )}
-                {kind === "replace" && part === "contact" && (
-                  <button onClick={clearContact}>
-                    <X size={15} />
-                    예시 연락처만 지우기
-                  </button>
-                )}
+                {kind === "replace" &&
+                  part === "contact" &&
+                  rows.some((row) => row.part === part && !row.path.startsWith("objects.")) && (
+                    <button onClick={clearContact}>
+                      <X size={15} />
+                      예시 연락처만 지우기
+                    </button>
+                  )}
               </div>
             ))}
           </details>

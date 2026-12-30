@@ -13,10 +13,15 @@ import {
   Trash2,
 } from "lucide-react";
 import { constrainBox } from "@/lib/canvas-objects";
-import type { CanvasObject } from "@/lib/schema";
+import type { CanvasObject, SiteContent } from "@/lib/schema";
+import type { SitePart } from "@/lib/page-model";
+import { stepTitle } from "@/lib/editor-guide";
 
 export function ObjectTools({
   item,
+  parts,
+  content,
+  relocate,
   disabled,
   update,
   order,
@@ -26,6 +31,9 @@ export function ObjectTools({
   clear,
 }: {
   item: CanvasObject;
+  content: SiteContent;
+  parts: SitePart[];
+  relocate: (next: SitePart) => void;
   disabled: boolean;
   update: (item: CanvasObject) => void;
   order: (front: boolean) => void;
@@ -175,6 +183,16 @@ export function ObjectTools({
       </div>
       <details>
         <summary>위치와 크기 조절</summary>
+        <label className="object-location">
+          놓을 영역
+          <select value={item.part} onChange={(e) => relocate(e.target.value as SitePart)}>
+            {parts.map((part, index) => (
+              <option value={part} key={part}>
+                {index + 1}. {stepTitle(content, part)}
+              </option>
+            ))}
+          </select>
+        </label>
         {(["x", "y", "width", "height"] as const).map((name, i) => (
           <label key={name} className="object-slider">
             {["가로 위치", "세로 위치", "너비", "높이"][i]}

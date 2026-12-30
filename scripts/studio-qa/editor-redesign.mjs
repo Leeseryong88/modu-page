@@ -231,10 +231,14 @@ async function create(index, choice, viewport, user, result, progress) {
     assert.ok((await p.locator(".gs-review .gs-check").count()) > 0);
     assert.ok(await p.locator(".gs-bottom .gs-next").isDisabled(), "no unchecked sample publication");
     await p.locator(".gs-bottom").getByRole("button", { name: "비공개 저장" }).click();
-    await p.getByRole("button",{name:"삭제하고 저장",exact:true}).click();
-    await p.locator(".removal-summary").waitFor({state:"detached"});
-    expected=catalog.finishSections(expected);
-    assert.equal(expected.blocks.length,draft.blocks?.length??0);
+    progress("confirm deletion");
+    await p.getByRole("button", { name: "삭제하고 저장", exact: true }).click();
+    progress("private save");
+    // The confirmation dialog and the review can both be on screen until
+    // the save finishes. Wait for both summaries, including the closing animation.
+    await p.waitForFunction(() => !document.querySelector(".removal-summary"));
+    expected = catalog.finishSections(expected);
+    assert.equal(expected.blocks.length, draft.blocks?.length ?? 0);
     assert.ok(!expected.navigation.pendingRemoval);
     const before = await saved(p, ownerId, "review");
     compareDraft(before.draft, expected, "section edits");

@@ -60,11 +60,31 @@ export function FreeFrame({
     if (!editing || !el) return;
     el.focus({ preventScroll: true });
     el.setSelectionRange(el.value.length, el.value.length);
-    const rect = el.getBoundingClientRect();
-    const view = el.closest(".work-canvas")?.getBoundingClientRect();
-    if (view && (rect.bottom > view.bottom || rect.top < view.top + 72))
-      el.scrollIntoView({ block: "center" });
   }, [editing]);
+
+  // Opening the phone inspector, rotating or bringing up the keyboard can
+  // cover an existing selection. Scroll only the page, and only when needed.
+  useLayoutEffect(() => {
+    const node = frame.current;
+    const canvas = node?.closest<HTMLElement>(".work-canvas");
+    if (!selected || !node || !canvas) return;
+    const reveal = () => {
+      if (start.current) return;
+      const view = canvas.getBoundingClientRect();
+      const header = canvas.querySelector(".fo-header")?.getBoundingClientRect();
+      const top = Math.max(view.top, header?.bottom ?? view.top);
+      const rect = node.getBoundingClientRect();
+      if (view.bottom <= top || !rect.height) return;
+      if (rect.top >= top + 10 && rect.bottom <= view.bottom - 10) return;
+      const delta = rect.top + rect.height / 2 - (top + view.bottom) / 2;
+      if (Math.abs(delta) > 1) canvas.scrollBy({ top: delta, behavior: "instant" });
+    };
+    const observer = new ResizeObserver(reveal);
+    observer.observe(canvas);
+    observer.observe(node);
+    reveal();
+    return () => observer.disconnect();
+  }, [selected, editing, item.part, item.y, item.height]);
 
   function stop() {
     start.current = null;
@@ -152,7 +172,7 @@ export function FreeFrame({
         data-moving={!!box || undefined}
         aria-label={name.trim()}
         aria-roledescription="자유편집 요소"
-        aria-keyshortcuts="Enter Delete ArrowUp ArrowDown ArrowLeft ArrowRight"
+        aria-keyshortcuts="Enter Delete ArrowUp ArrowDown ArrowLeft ArrowRight Control+d Meta+d Control+c Meta+c Control+v Meta+v"
         style={objectPosition(target)}
         onPointerDown={begin}
         onPointerMove={move}

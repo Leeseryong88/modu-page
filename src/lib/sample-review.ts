@@ -16,12 +16,14 @@ export type SampleItem = {
   catalogRef?: string;
 };
 
-type Origin = Pick<SiteRecord, "sample" | "exampleOrigin" | "guide">;
+type Origin = Pick<SiteRecord, "sample" | "exampleOrigin" | "guide"> & {
+  draft?: Pick<SiteContent, "objects">;
+};
 
-// Legacy drafts keep their existing review process until the owner elects
-// to use the guide or restores a file in the new editor.
-export function usesGuideReview(site: Origin) {
-  return !!(site.exampleOrigin?.baseline || site.guide);
+// Keep the old flow on untouched legacy sites. New placements need the same
+// checks even when a saved version or an older client supplies no guide.
+export function usesGuideReview(site: Origin, draft = site.draft) {
+  return !!(site.exampleOrigin?.baseline || site.guide || draft?.objects?.length);
 }
 
 // Some sample biographies use the Korean name behind an English title.
@@ -43,7 +45,7 @@ export function remainingExamples(
 ): SampleItem[] {
   const origin = site.exampleOrigin;
   const slug = origin?.slug ?? site.sample;
-  const catalog = usesGuideReview(site) ? catalogReferences() : undefined;
+  const catalog = usesGuideReview(site, draft) ? catalogReferences() : undefined;
   if (!catalog && !slug && !origin?.images.length && !libraryExamples.length) return [];
   const images = new Set([...(origin?.images ?? []), ...libraryExamples]);
   if (!slug || origin?.personalized) return matchSample(draft, images, undefined, catalog);
@@ -94,6 +96,7 @@ function comparable(path: string, raw?: string) {
 // Do not classify short, common words like a reviewer's first name or role
 // as a fictional testimonial outside the source template.
 let catalogIndex: Map<string, string> | undefined;
+const requiredPhrases = new Map<string, string>();
 
 function referenceKey(field: string, value: string) {
   const key = field === "kakao" || field.endsWith(".url") ? "url" : field;
@@ -111,7 +114,13 @@ function catalogReferences() {
     function add(field: string, value?: string, position = 0) {
       if (!value?.trim()) return;
       const key = referenceKey(field, value);
-      if (!index.has(key)) index.set(key, "catalog/" + slug + "/" + position);
+      if (index.has(key)) return;
+      const source = "catalog/" + slug + "/" + position;
+      index.set(key, source);
+      if (["reviews.quote", "address", "businessInfo"].includes(field)) {
+        const phrase = comparable(field, value);
+        if (phrase.length >= 8) requiredPhrases.set(phrase, source);
+      }
     }
     for (const field of [
       "phone",
@@ -143,6 +152,47 @@ function catalogReferences() {
   return index;
 }
 
+// A clipboard paste can include a caption and several lines. Only flag
+// complete sample numbers, destinations and distinctive full phrases.
+function placementSample(value: string, catalog: Map<string, string>) {
+  const normalized = value.normalize("NFKC");
+  const find = (key: string, text: string) => catalog.get(referenceKey(key, text));
+  for (const key of ["reviews.quote", "address", "businessInfo", "email", "kakao"]) {
+    const ref = find(key, normalized);
+    if (ref) return { ref, kind: "replace" };
+  }
+  for (const [key, pattern] of [
+    ["phone", /(?<!\d)(?:(?:\+?82[ .()-]*)?10|0\d{1,2})[ .()-]*\d{3,4}[ .()-]*\d{4}(?!\d)/g],
+    ["email", /[\w.+-]+@[\w.-]+\.\w+/g],
+    ["links.url", /https?:\/\/[^\s<>"']+/gi],
+  ] as const) {
+    for (const match of normalized.matchAll(pattern)) {
+      const ref = find(key, match[0].replace(/[.,!?)]+$/, ""));
+      if (ref) return { ref, kind: "replace" };
+    }
+  }
+  const phrase = comparable("reviews.quote", normalized);
+  for (const [text, ref] of requiredPhrases) {
+    if (phrase.includes(text)) return { ref, kind: "replace" };
+  }
+  for (const key of [
+    "career.title",
+    "career.detail",
+    "services.meta",
+    "services.title",
+    "services.description",
+    "projects.meta",
+    "schedule.title",
+    "tagline",
+    "about",
+    "hours",
+    "name",
+  ]) {
+    const ref = find(key, value);
+    if (ref) return { ref: ref + "/" + key, kind: "verify" };
+  }
+}
+
 function matchSample(
   draft: SiteContent,
   images: Set<string>,
@@ -166,18 +216,18 @@ function matchSample(
   }
   for (const item of c.objects ?? []) {
     const path = "objects." + item.id;
-    if (item.type === "image") photo(item.part, path + ".image","자유편집 사진",item.image);
-    // Treat copied demo contact details and testimonials as replacements
-    // even if they are pasted into a free-positioned text box.
+    if (item.type === "image") photo(item.part, path + ".image", "자유편집 사진", item.image);
     const value = item.type === "text" ? item.text : item.alt;
-    if (!value.trim()) continue;
-    for (const key of ["reviews.quote","phone","email","address","businessInfo","kakao","links.url","career.title","services.meta","services.title","tagline","about"]) {
-      if (key==="phone" && !/^[+\d\s().-]+$/.test(value)) continue;
-      const match = reference(key,value);
-      if (!match) continue;
-      const requirement = ["reviews.quote","phone","email","address","businessInfo","kakao","links.url"].includes(key) ? "replace" : "verify";
-      items.push({part:item.part,path:path+"."+requirement,label:item.type==="text"?"자유편집 글상자":"사진 설명",text:value,catalogRef:match});
-      break;
+    if (!value.trim() || !catalog) continue;
+    const match = placementSample(value, catalog);
+    if (match) {
+      items.push({
+        part: item.part,
+        path: path + "." + match.kind,
+        label: item.type === "text" ? "자유편집 글상자" : "사진 설명",
+        text: value,
+        catalogRef: match.ref,
+      });
     }
   }
   photo("hero", "hero", "대표 사진", c.hero);
