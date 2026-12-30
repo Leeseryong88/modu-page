@@ -3,8 +3,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api-client";
 import { dateK, labels, type Summary } from "@/lib/subscription";
-import { DashboardNav } from "@/components/dashboard-nav";
-import { SiteHeader } from "@/components/site-header";
+import { ManagementFrame } from "@/components/management-frame";
 import { PaymentMethod } from "./payment-method";
 import { LivePayment } from "./live-payment";
 
@@ -54,10 +53,7 @@ export default function SubscriptionPage() {
     }
   }
   return (
-    <>
-      <SiteHeader />
-      <main id="main" className="mp-plan mp-manage">
-        <DashboardNav />
+    <ManagementFrame current="subscription" className="mp-plan mp-manage">
         <h1>구독 관리</h1>
         {error && (
           <p role="alert">
@@ -203,7 +199,6 @@ export default function SubscriptionPage() {
             </aside>
           </>
         )}
-      </main>
-    </>
+      </ManagementFrame>
   );
 }

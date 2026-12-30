@@ -9,8 +9,7 @@ import { blankEvent, copyEvent, dateLabel, dayInKorea, includesDate, scheduleHid
 import { CONTENT_POLICY } from "@/lib/content-policy";
 import type { SiteRecord } from "@/lib/schema";
 import { eventSchema, MAX_EVENTS, type SiteEvent } from "@/lib/site-structure";
-import { SiteHeader } from "./site-header";
-import { DashboardNav } from "./dashboard-nav";
+import { ManagementFrame } from "./management-frame";
 import { EventFields } from "./schedule-editor";
 import { MonthCalendar } from "./schedule";
 import { Button } from "./ui/button";
@@ -27,14 +26,14 @@ const weekDay=(date:string)=>"일월화수목금토"[new Date(date+"T00:00:00Z")
 
 export function ScheduleManager() {
   const {site,setSite,loading,error,reload}=useSite();
-  return <><SiteHeader/><main id="main" className="shell planner"><DashboardNav/>
+  return <ManagementFrame current="schedule" className="planner">
     {loading ? <div className="state-panel" role="status">일정을 불러오고 있어요…</div>
     : error || !site ? <div className="state-panel" role="alert"><p>{error}</p><Button onClick={reload}>다시 시도</Button></div>
     : !site.revision ? <div className="plan-empty"><CalendarDays size={35}/><h1>일정 관리</h1>
       <p>홈페이지 초안을 만들면 이곳에서 수업, 행사, 상담 일정을 등록할 수 있어요.</p>
       <Button asChild><Link href="/dashboard/editor">홈페이지 만들기</Link></Button></div>
     : <Agenda site={site} onSaved={setSite} reload={reload}/>}
-  </main></>;
+  </ManagementFrame>;
 }
 
 function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)=>void;reload:()=>void}) {

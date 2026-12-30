@@ -69,7 +69,7 @@ export function VisitStats({
   return (
     <section className="visit-stats" aria-labelledby="visit-title">
       <header>
-        <h2 id="visit-title">방문 통계</h2>
+        <h1 id="visit-title">방문 통계</h1>
         {enabled && (
           <button
             type="button"

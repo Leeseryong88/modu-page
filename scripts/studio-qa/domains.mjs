@@ -109,7 +109,7 @@ try {
   assert.equal((await local(photo.replace("site=" + slug, "site=other"))).status, 404);
   const proof = await v.locator("#modu-visitor").getAttribute("data-visits");
   assert.ok(proof);
-  await p.goto("/dashboard");
+  await p.goto("/dashboard?view=settings");
   await p.locator('a[href="' + home + '"]').first().waitFor({ state: "attached" });
   await button(p, "주소 변경").click();
   const address = p.locator(".address-dialog");
@@ -166,23 +166,23 @@ try {
   assert.equal(new URL(await v.locator(".pc-image").first().evaluate(i=>i.currentSrc)).searchParams.get("site"), nextSlug);
   await p.goto("/dashboard/editor");
   await p.locator(".studio-publish").click();
-  await button(p.locator(".publish-dialog"), "주소 변경").click();
+  await button(p.locator(".publication-dialog"), "주소 변경").click();
   await address.getByText(/30일에 한 번/).waitFor();
   await button(address, "확인").click();
   assert.equal(await p.locator("#field-slug").inputValue(), nextSlug);
-  await p.locator(".publish-dialog .dialog-close").click();
+  await p.locator(".publication-dialog .dialog-close").click();
   // Advance only the emulator record to exercise the next permitted rename
   // from the editor and verify that the subsequent publish uses its revision.
   await db.doc("sites/" + site.ownerId).update({ addressChangedAt: Date.now() - 31 * 86400000 });
   await p.reload();
   await p.locator(".studio-publish").click();
-  await button(p.locator(".publish-dialog"), "주소 변경").click();
+  await button(p.locator(".publication-dialog"), "주소 변경").click();
   await address.getByLabel("새 주소", {exact:true}).fill(slug);
   await address.getByText("사용할 수 있는 주소예요.").waitFor();
   await confirm.click();
   await address.waitFor({state:"detached"});
   assert.equal(await p.locator("#field-slug").inputValue(), slug);
-  await p.locator(".publish-dialog .dialog-close").click();
+  await p.locator(".publication-dialog .dialog-close").click();
   await publish(p, slug, undefined, undefined, home);
   assert.equal((await local(changedHome)).status, 307);
   await p.goto("/dashboard");

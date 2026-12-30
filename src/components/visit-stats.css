@@ -11,7 +11,7 @@
   gap: 10px;
   position: static;
 }
-.visit-stats > header h2 {
+.visit-stats > header h1 {
   margin: 0;
   font-size: 21px;
   flex: 1;
@@ -140,7 +140,7 @@
   .visit-report .visit-top {
     min-height: 0;
   }
-  .visit-stats > header h2 {
+  .visit-stats > header h1 {
     font-size: 18px;
   }
   .visit-enable {

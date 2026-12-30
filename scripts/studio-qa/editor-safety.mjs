@@ -672,8 +672,8 @@ async function visibility(p, user) {
       .evaluate((el) => el.src);
     assert.equal(new URL(photo).origin, base);
     assert.equal((await visitor.request.get(photo)).status(), 200);
-    await p.goto("/dashboard");
-    const toggle = p.locator(".dashboard-publish button");
+    await p.goto("/dashboard?view=settings");
+    const toggle = p.getByRole("button", { name:"비공개로 전환", exact:true });
     await toggle.click();
     const dlg = p.getByRole("dialog");
     await dlg.getByRole("button", { name: "취소", exact: true }).click();

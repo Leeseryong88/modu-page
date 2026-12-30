@@ -1,8 +1,8 @@
 "use client";
 import { clearEditorData } from "@/lib/editor-recovery";
 import Link from "next/link";
-import { useState } from "react";
-import { Copy, ExternalLink, Eye, ImageIcon, Pencil, Plus, Check, Trash2 } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { ArrowUpRight, Check, Copy, Eye, Globe2, Link2, Pencil, Plus, Share2, Trash2 } from "lucide-react";
 import { dateK } from "@/lib/subscription";
 import { publicSiteUrl } from "@/lib/brand";
 import { formatDate } from "@/lib/utils";
@@ -10,30 +10,155 @@ import { api } from "@/lib/api-client";
 import type { SiteRecord } from "@/lib/schema";
 import { usePublishPlan } from "@/hooks/use-publish-plan";
 import { useSite } from "@/hooks/use-site";
-import { useAuth } from "./auth-provider";
-import { SiteHeader } from "./site-header";
-import { DashboardNav } from "./dashboard-nav";
+import { ManagementFrame } from "./management-frame";
+import { BusinessTemplate } from "./business-template";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
-import { mediaUrl } from "@/lib/media";
-import { artSource } from "@/lib/cover-art";
 import { unpublishedChanges } from "@/lib/section-edit";
 import { VisitStats } from "./visit-stats";
 import { ShareActions } from "./share-actions";
 import { SiteQr } from "./site-qr";
 import { ChangeAddress } from "./change-address";
-function PublicationLink({site}:{site:SiteRecord}){
-  const plan=usePublishPlan(site.ownerId,false,false);
-  return <Button asChild>
-    <Link href="/dashboard/editor?step=5">
-      {plan.route==="publish" && site.status==="private" ? "현재 초안으로 다시 공개" : plan.blocked ? "공개 조건 확인" : plan.label}
-    </Link>
-  </Button>;
+import "./dashboard-home.css";
+
+function PublicationLink({ site }: { site: SiteRecord }) {
+  const plan = usePublishPlan(site.ownerId, site.status === "published", false);
+  return (
+    <Button asChild className="home-publish">
+      <Link href="/dashboard/editor?step=5">
+        <Globe2 size={17} aria-hidden />
+        {plan.route === "publish" && site.status === "private"
+          ? "현재 초안으로 다시 공개"
+          : plan.blocked
+            ? "공개 조건 확인"
+            : plan.label}
+      </Link>
+    </Button>
+  );
 }
 
-export function Dashboard() {
+function DraftCover({ site }: { site: SiteRecord }) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const page = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const frame = viewport.current,
+      sheet = page.current;
+    if (!frame || !sheet) return;
+    const resize = () => {
+      if (!sheet.offsetWidth || !frame.clientWidth) return;
+      const scale = frame.clientWidth / sheet.offsetWidth;
+      sheet.style.transform = "scale(" + scale + ")";
+      frame.style.height = Math.round(Math.min(sheet.offsetHeight * scale, frame.clientWidth * 0.73)) + "px";
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(frame);
+    observer.observe(sheet);
+    resize();
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div className="home-cover" ref={viewport} aria-hidden="true" inert>
+      <div ref={page}>
+        <BusinessTemplate content={site.draft} ownerId={site.ownerId} preview outline previewPart="hero" />
+      </div>
+    </div>
+  );
+}
+
+function SiteStatus({ site }: { site: SiteRecord }) {
+  return (
+    <span className="home-status" data-visibility={site.status}>
+      {site.status === "published" ? "공개 중" : site.status === "private" ? "비공개" : "작성 중"}
+    </span>
+  );
+}
+
+function SiteHome({ site, share, copy }: { site: SiteRecord; share: () => void; copy: () => void }) {
+  const live = site.status === "published";
+  const changed = !!(live && site.published && unpublishedChanges(site.draft, site.published));
+  return (
+    <>
+      <div className="home-head">
+        <h1>내 사이트</h1>
+        {(!live || changed) && <PublicationLink site={site} />}
+      </div>
+      <section className="home-panel" aria-label="홈페이지 관리">
+        <div className="home-site">
+          <DraftCover site={site} />
+          <div className="home-content">
+            <SiteStatus site={site} />
+            <h2>{site.draft.name || "이름 없는 홈페이지"}</h2>
+            {changed && <p className="home-pending">아직 공개하지 않은 수정 내용이 있어요.</p>}
+            <dl className="home-dates">
+              <div>
+                <dt>마지막 저장</dt>
+                <dd>{formatDate(site.savedAt)}</dd>
+              </div>
+              {live && site.accessUntil && (
+                <div>
+                  <dt>공개 이용 기한</dt>
+                  <dd>{dateK(site.accessUntil)}</dd>
+                </div>
+              )}
+            </dl>
+            <div className="home-actions">
+              <Button asChild>
+                <Link href="/dashboard/editor">
+                  <Pencil size={17} aria-hidden />
+                  홈페이지 편집
+                </Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/dashboard/preview">
+                  <Eye size={17} aria-hidden />
+                  미리보기
+                </Link>
+              </Button>
+            </div>
+          </div>
+        </div>
+        {site.slug && (
+          <div className="home-url">
+            <div>
+              <Link2 size={19} aria-hidden />
+              {live ? (
+                <a
+                  href={publicSiteUrl(site.slug)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="홈페이지 열기"
+                >
+                  <span>{publicSiteUrl(site.slug)}</span>
+                  <ArrowUpRight size={17} aria-hidden />
+                </a>
+              ) : (
+                <span>{publicSiteUrl(site.slug)}</span>
+              )}
+            </div>
+            {live ? (
+              <div>
+                <Button variant="ghost" size="sm" onClick={copy}>
+                  <Copy size={16} aria-hidden />
+                  주소 복사
+                </Button>
+                <Button variant="outline" size="sm" onClick={share}>
+                  <Share2 size={16} aria-hidden />
+                  공유하기
+                </Button>
+              </div>
+            ) : (
+              <p>다시 공개하면 같은 주소를 쓸 수 있어요.</p>
+            )}
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
+
+export function Dashboard({ view = "home" }: { view?: "home" | "settings" | "stats" }) {
   const { site, setSite, loading, error, reload } = useSite();
-  const { user, logout } = useAuth();
+  const [sharing, setSharing] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -45,10 +170,14 @@ export function Dashboard() {
     setActionError("");
     try {
       setSite(
-        await api<SiteRecord>("/api/site/unpublish", {
-          method: "POST",
-          body: JSON.stringify({ revision: site.revision }),
-        }),
+        await api<SiteRecord>(
+          "/api/site/unpublish",
+          {
+            method: "POST",
+            body: JSON.stringify({ revision: site.revision }),
+          },
+          site.ownerId,
+        ),
       );
       setConfirm(false);
       setNotice("홈페이지를 비공개로 전환했어요.");
@@ -63,16 +192,22 @@ export function Dashboard() {
     setBusy(true);
     setActionError("");
     try {
-      const result = await api<SiteRecord & { mediaCleanupPending?: boolean }>("/api/site/delete", {
-        method: "POST",
-        body: JSON.stringify({ revision: site.revision }),
-      });
+      const result = await api<SiteRecord & { mediaCleanupPending?: boolean }>(
+        "/api/site/delete",
+        {
+          method: "POST",
+          body: JSON.stringify({ revision: site.revision }),
+        },
+        site.ownerId,
+      );
       clearEditorData(site.ownerId);
       setSite(result);
       setConfirmDelete(false);
-      setNotice(result.mediaCleanupPending
-        ? "홈페이지를 삭제했어요. 일부 사진 파일의 정리가 끝나지 않아 고객센터 확인이 필요해요."
-        : "홈페이지를 삭제했어요.");
+      setNotice(
+        result.mediaCleanupPending
+          ? "홈페이지를 삭제했어요. 일부 사진 파일의 정리가 끝나지 않아 고객센터 확인이 필요해요."
+          : "홈페이지를 삭제했어요.",
+      );
     } catch (e) {
       setActionError((e as Error).message);
     } finally {
@@ -82,6 +217,8 @@ export function Dashboard() {
   async function copy() {
     try {
       if (!site?.slug) return;
+      setActionError("");
+      setNotice("");
       await navigator.clipboard.writeText(publicSiteUrl(site.slug));
       setNotice("주소를 복사했어요.");
     } catch {
@@ -90,34 +227,9 @@ export function Dashboard() {
   }
   return (
     <>
-      <SiteHeader />
-      <main id="main" className="shell dashboard">
-        <DashboardNav />
-        <div className="dashboard-heading">
-          <div>
-            <p className="eyebrow">나만의 온라인 공간</p>
-            <h1>내 홈페이지 관리</h1>
-            <p>{site?.status==="published"?(site.accessUntil?"공개 이용 기한 · "+dateK(site.accessUntil):"기존 공개 상태를 유지하고 있어요."):"만들기와 저장은 무료예요. 공개할 때 구독을 확인해요."}</p>
-          </div>
-          <div className="account-menu">
-            <span>{user?.email}</span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={async () => {
-                try {
-                  await logout();
-                } catch (e) {
-                  setActionError((e as Error).message);
-                }
-              }}
-            >
-              로그아웃
-            </Button>
-          </div>
-        </div>
+      <ManagementFrame current={view} className="dashboard manager-home">
         {loading ? (
-          <div className="state-panel" aria-busy="true" role="status">
+          <div className="state-panel" role="status" aria-busy="true">
             홈페이지를 불러오는 중이에요…
           </div>
         ) : error ? (
@@ -126,221 +238,152 @@ export function Dashboard() {
             <Button onClick={() => void reload()}>다시 시도</Button>
           </div>
         ) : (
-          site && (
+          site &&
+          (site.revision === 0 ? (
+            <section className="home-empty home-panel">
+              <h1>첫 홈페이지를 만들어 보세요</h1>
+              <p>예시를 고르고 사진과 글을 바꾸면 내 홈페이지가 완성돼요.</p>
+              <Button asChild>
+                <Link href="/dashboard/editor">
+                  <Plus size={18} aria-hidden />
+                  홈페이지 만들기
+                </Link>
+              </Button>
+            </section>
+          ) : view === "stats" ? (
+            site.slug && site.status === "published" && site.published ? (
+              <VisitStats
+                content={site.published}
+                slug={site.slug}
+                enabled={!!site.statsEnabled}
+                onChange={(value) =>
+                  setSite((old) => (old && old.slug === site.slug ? { ...old, statsEnabled: value } : old))
+                }
+              />
+            ) : (
+              <section className="home-empty home-panel">
+                <h1>방문 통계</h1>
+                <p>홈페이지를 공개한 뒤 방문 통계를 켤 수 있어요.</p>
+                <PublicationLink site={site} />
+              </section>
+            )
+          ) : view === "settings" ? (
             <>
-              {site.revision === 0 ? (
-                <section className="dashboard-welcome">
-                  <div className="welcome-icon">
-                    <LayoutMark />
-                  </div>
-                  <h2>나만의 첫 홈페이지를 만들어볼까요?</h2>
-                  <p>
-                    마음에 드는 예시나 업종을 골라보세요. 완성된 홈페이지에서 사진과 글을 하나씩 바꿀 수 있어요.
-                  </p>
-                  <Button asChild>
-                    <Link href="/dashboard/editor">
-                      <Plus size={18} />
-                      홈페이지 만들기
-                    </Link>
-                  </Button>
-                  <div className="welcome-steps">
-                    {["예시 고르기", "이름과 메뉴", "글과 사진 바꾸기", "저장 또는 공개"].map((s, i) => (
-                      <span key={s}>
-                        <b>{i + 1}</b>
-                        {s}
-                      </span>
-                    ))}
-                  </div>
-                </section>
-              ) : (
-                <section className="dashboard-site">
-                  <div className="dashboard-photo">
-                    {site.draft.hero ? (
-                      <img
-                        src={mediaUrl(site.ownerId, site.draft.hero, undefined, "thumb")}
-                        alt="초안 대표 사진"
-                        width={site.draft.hero.width}
-                        height={site.draft.hero.height}
-                        style={{ objectPosition: site.draft.heroPosition }}
-                      />
-                    ) : site.draft.coverArt && site.draft.textCover ? (
-                      <img src={artSource(site.draft.coverArt)} alt="초안 표지 그림" width={1200} height={900} />
-                    ) : (
-                      <div>
-                        <ImageIcon size={38} strokeWidth={1} />
-                        <span>{site.draft.textCover ? "글 중심 표지" : "대표 사진을 등록해주세요"}</span>
-                      </div>
-                    )}
-                    <span className="photo-caption">현재 초안</span>
-                  </div>
-                  <div className="dashboard-site-info">
-                    <span className={`status-badge ${site.status}`}>
-                      {site.status === "published"
-                        ? "공개 중"
-                        : site.status === "private"
-                          ? "비공개"
-                          : "작성 중"}
-                    </span>
-                    <h2>{site.draft.name || "이름을 입력하지 않은 홈페이지"}</h2>
-                    <p>{site.draft.tagline || "한 줄 소개를 작성해주세요."}</p>
-                    <dl className="dashboard-dates">
-                      <div>
-                        <dt>마지막 저장</dt>
-                        <dd>{formatDate(site.savedAt)}</dd>
-                      </div>
-                      {site.publishedAt && (
-                        <div>
-                          <dt>마지막 공개</dt>
-                          <dd>{formatDate(site.publishedAt)}</dd>
-                        </div>
-                      )}
-                    </dl>
-                    {site.published && unpublishedChanges(site.draft, site.published) && (
-                      <p className="notice compact">아직 공개하지 않은 변경사항이 있어요.</p>
-                    )}
-                    <div className="dashboard-actions">
-                      <Button asChild>
-                        <Link href="/dashboard/editor">
-                          <Pencil size={17} />
-                          홈페이지 편집
-                        </Link>
-                      </Button>
-                      <Button asChild variant="outline">
-                        <Link href="/dashboard/preview">
-                          <Eye size={17} />
-                          미리보기
-                        </Link>
-                      </Button>
-                      <Button
-                        variant="destructive"
-                        onClick={() => {
-                          setActionError("");
-                          setConfirmDelete(true);
-                        }}
-                      >
-                        <Trash2 size={17} />
-                        삭제하기
-                      </Button>
-                    </div>
-                  </div>
-                </section>
-              )}
-              {site.slug && (
-                <section className="dashboard-address">
+              <div className="home-head">
+                <h1>사이트 설정</h1>
+              </div>
+              <section className="home-panel home-settings" aria-label="사이트 설정">
+                <div className="home-setting">
                   <div>
-                    <span className="eyebrow">나만의 홈페이지 주소</span>
-                    <p className="selectable">
-                      {publicSiteUrl(site.slug)}
-                    </p>
-                    {site.status === "private" && (
-                      <p className="notice compact">
-                        비공개 중에는 QR로 접속할 수 없어요. 다시 공개하면 같은 주소의 QR을 쓸 수 있어요.
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <ChangeAddress slug={site.slug} revision={site.revision} addressChangedAt={site.addressChangedAt}
-                      disabled={busy} onChanged={(change) => {
-                        setSite((current) => current && { ...current, ...change });
-                        setActionError("");
-                        setNotice("홈페이지 주소를 변경했어요. 기존 링크와 QR 코드도 계속 사용할 수 있어요.");
-                      }} />
-                    <Button variant="outline" size="sm" onClick={() => void copy()}>
-                      <Copy size={16} />
-                      주소 복사
-                    </Button>
-                    {site.status === "published" && (
-                      <Button asChild variant="outline" size="sm">
-                        <a href={publicSiteUrl(site.slug)} target="_blank" rel="noopener noreferrer">
-                          <ExternalLink size={16} />
-                          홈페이지 열기
-                        </a>
-                      </Button>
-                    )}
-                  </div>
-                </section>
-              )}
-              {site.slug && site.status === "published" && (
-                <section className="dashboard-qr" aria-label="홈페이지 접속 QR">
-                  <div>
-                    <span className="eyebrow">접속 QR</span>
-                    <h3>휴대폰 카메라로 열 수 있어요.</h3>
-                    <p>공개된 주소가 들어 있어요. 명함이나 안내문에 붙여 공유하세요.</p>
-                    {site.published && (
-                      <ShareActions slug={site.slug} ownerId={site.ownerId} published={site.published} />
-                    )}{" "}
-                  </div>
-                  <SiteQr
-                    url={publicSiteUrl(site.slug)}
-                    label={`${site.published?.name || "홈페이지"}로 이동하는 QR 코드`}
-                    fileName={`${site.slug}-qr.png`}
-                  />
-                </section>
-              )}
-              {site.slug && site.status === "published" && site.published && (
-                <VisitStats
-                  content={site.published}
-                  slug={site.slug}
-                  enabled={!!site.statsEnabled}
-                  onChange={(value) =>
-                    setSite((old) => (old && old.slug === site.slug ? { ...old, statsEnabled: value } : old))
-                  }
-                />
-              )}
-              {site.revision > 0 && (
-                <section className="dashboard-publish">
-                  <div>
-                    <h3>
-                      {site.status === "published"
-                        ? "공개 상태 관리"
-                        : site.status === "private"
-                          ? "다시 방문자를 맞이할 준비가 됐나요?"
-                          : "홈페이지를 완성했다면, 공개해보세요."}
-                    </h3>
+                    <h2>
+                      공개 상태 <SiteStatus site={site} />
+                    </h2>
                     <p>
                       {site.status === "published"
-                        ? "일정 관리에서 원하는 일정만 바로 공개할 수 있어요. 다른 변경사항은 편집기에서 업데이트하세요."
-                        : "현재 초안을 확인하고 공개해요. 공개하면 내 홈페이지 주소로 방문자가 방문할 수 있어요."}
+                        ? "비공개로 바꿔도 구독은 유지돼요."
+                        : "현재 사이트는 나만 볼 수 있어요."}
                     </p>
                   </div>
                   {site.status === "published" ? (
-                    <Button variant="outline" onClick={() => setConfirm(true)}>
+                    <Button
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => {
+                        setActionError("");
+                        setNotice("");
+                        setConfirm(true);
+                      }}
+                    >
                       비공개로 전환
                     </Button>
                   ) : (
                     <PublicationLink site={site} />
                   )}
-                </section>
-              )}
+                </div>
+                {site.slug && (
+                  <div className="home-setting">
+                    <div>
+                      <h2>홈페이지 주소</h2>
+                      {site.status === "published" ? (
+                        <a href={publicSiteUrl(site.slug)} target="_blank" rel="noopener noreferrer">
+                          {publicSiteUrl(site.slug)}
+                        </a>
+                      ) : (
+                        <p>{publicSiteUrl(site.slug)}</p>
+                      )}
+                    </div>
+                    <ChangeAddress
+                      slug={site.slug}
+                      revision={site.revision}
+                      addressChangedAt={site.addressChangedAt}
+                      disabled={busy}
+                      onChanged={(change) => {
+                        setSite((current) => current && { ...current, ...change });
+                        setActionError("");
+                        setNotice("홈페이지 주소를 변경했어요. 이전 링크와 QR 코드도 계속 사용할 수 있어요.");
+                      }}
+                    />
+                  </div>
+                )}
+                <div className="home-setting">
+                  <div>
+                    <h2>홈페이지 삭제</h2>
+                    <p>삭제한 홈페이지와 사진은 복구할 수 없어요.</p>
+                  </div>
+                  <Button
+                    className="home-delete"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => {
+                      setActionError("");
+                      setNotice("");
+                      setConfirmDelete(true);
+                    }}
+                  >
+                    <Trash2 size={16} aria-hidden />
+                    삭제하기
+                  </Button>
+                </div>
+              </section>
             </>
-          )
+          ) : (
+            <SiteHome
+              site={site}
+              copy={() => void copy()}
+              share={() => {
+                setActionError("");
+                setNotice("");
+                setSharing(true);
+              }}
+            />
+          ))
         )}
         {notice && (
-          <p className="feedback success" role="status">
-            <Check size={18} />
+          <p className="home-feedback" role="status">
+            <Check size={17} aria-hidden />
             {notice}
           </p>
         )}
-        {actionError && (
-          <p className="feedback error" role="alert">
+        {actionError && !confirm && !confirmDelete && (
+          <p className="home-feedback" role="alert">
             {actionError}
           </p>
         )}
-        <div className="dashboard-help">
-          <h3>저장과 공개, 이렇게 달라요.</h3>
-          <div>
-            <p>
-              <strong>초안 자동 저장</strong>작성 중인 내용은 나만 볼 수 있게 자동으로 저장돼요.
-            </p>
-            <p>
-              <strong>홈페이지 공개</strong>완성된 내용을 내 주소로 방문한 방문자에게 보여줘요.
-            </p>
-            <p>
-              <strong>공개 내용 업데이트</strong>수정한 초안을 방문자에게 보여줄 내용으로 바꿔요.
-            </p>
-          </div>
-        </div>
-      </main>
+      </ManagementFrame>
+      {sharing && site?.slug && site.published && site.status === "published" && (
+        <Dialog open onOpenChange={setSharing}>
+          <DialogContent className="home-share">
+            <DialogTitle>홈페이지 공유</DialogTitle>
+            <DialogDescription>{site.published.name} · 공개된 주소와 사진을 사용해요.</DialogDescription>
+            <SiteQr
+              url={publicSiteUrl(site.slug)}
+              label={site.published.name + " QR 코드"}
+              fileName={site.slug + "-qr.png"}
+            />
+            <ShareActions slug={site.slug} ownerId={site.ownerId} published={site.published} />
+          </DialogContent>
+        </Dialog>
+      )}
       <Dialog
         open={confirm}
         onOpenChange={(v) => {
@@ -350,7 +393,10 @@ export function Dashboard() {
         <DialogContent>
           <DialogTitle>홈페이지를 비공개로 전환할까요?</DialogTitle>
           <DialogDescription>
-            홈페이지 주소로 접속할 수 없게 됩니다. 입력 내용과 주소는 보관돼요. {site?.accessUntil?"비공개로 바꿔도 구독은 유지돼요. 해지는 구독 관리에서 해주세요.":"기존 무료 공개가 종료되며 다시 공개하려면 구독이 필요해요."}
+            홈페이지 주소로 접속할 수 없게 됩니다. 입력 내용과 주소는 보관돼요.{" "}
+            {site?.accessUntil
+              ? "비공개로 바꿔도 구독은 유지돼요. 해지는 구독 관리에서 해주세요."
+              : "기존 무료 공개가 종료되며 다시 공개하려면 구독이 필요해요."}
           </DialogDescription>
           <div className="dialog-actions">
             <Button variant="outline" onClick={() => setConfirm(false)} disabled={busy}>
@@ -376,8 +422,8 @@ export function Dashboard() {
         <DialogContent>
           <DialogTitle>정말 홈페이지를 삭제할까요?</DialogTitle>
           <DialogDescription>
-            초안과 공개본, 이전 버전, 보관함 사진을 지우면 복구할 수 없어요. 기존 문의와 주소 예약은
-            남아요. 홈페이지를 삭제해도 구독은 유지되며 해지는 구독 관리에서 할 수 있어요.
+            초안과 공개본, 이전 버전, 보관함 사진을 지우면 복구할 수 없어요. 기존 문의와 주소 예약은 남아요.
+            홈페이지를 삭제해도 구독은 유지되며 해지는 구독 관리에서 할 수 있어요.
           </DialogDescription>
           <div className="dialog-actions">
             <Button variant="outline" onClick={() => setConfirmDelete(false)} disabled={busy}>
@@ -396,7 +442,4 @@ export function Dashboard() {
       </Dialog>
     </>
   );
-}
-function LayoutMark() {
-  return <span aria-hidden="true">▤</span>;
 }

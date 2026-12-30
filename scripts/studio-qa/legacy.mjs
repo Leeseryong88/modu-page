@@ -73,7 +73,7 @@ try {
   const nav = await v.locator(".fo-header nav").innerText();
   let tabsTracked = false;
   if (!before && process.env.MODU_UX_QA === "1") {
-    await p.goto("/dashboard");
+    await p.goto("/dashboard?view=stats");
     const control = p.locator(".visit-enable");
     await control.waitFor();
     assert.equal(await control.getAttribute("aria-pressed"), "false");
