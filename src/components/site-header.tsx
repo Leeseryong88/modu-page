@@ -17,7 +17,7 @@ export function BrandLogo() {
   );
 }
 
-export function SiteHeader() {
+export function SiteHeader({ current }: { current?: "use-cases" }) {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLElement>(null);
@@ -43,14 +43,16 @@ export function SiteHeader() {
         <BrandLogo />
         <nav ref={menu} id="modu-menu" className={open ? "modu-nav open" : "modu-nav"} aria-label="주요 메뉴">
           {[
-            ["examples", "사이트 예시"],
-            ["how-it-works", "만드는 방법"],
-            ["pricing", "요금제"],
-            ["faq", "자주 묻는 질문"],
-          ].map(([id, title]) => (
+            ["/examples", "사이트 예시"],
+            ["/use-cases", "활용 사례"],
+            ["/#how-it-works", "만드는 방법"],
+            ["/service/pricing", "요금제"],
+            ["/#faq", "자주 묻는 질문"],
+          ].map(([href, title]) => (
             <Link
-              key={id}
-              href={id === "pricing" ? "/service/pricing" : id === "examples" ? "/examples" : `/#${id}`}
+              key={href}
+              href={href}
+              aria-current={current && href === "/" + current ? "page" : undefined}
               onClick={() => setOpen(false)}
             >
               {title}

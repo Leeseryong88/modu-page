@@ -81,6 +81,7 @@ async function runWithServer() {
       "redesign",
       "entry",
       "making",
+      "site-ideas",
       "direct",
       "slides",
       "reorder",
