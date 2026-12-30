@@ -77,11 +77,13 @@
   background: #eceef2;
 }
 .manager-links a:hover,
+.manager-account a:hover,
 .manager-account button:hover {
   background: #f5f6f8;
   color: #151921;
 }
-.manager-links a[aria-current] {
+.manager-links a[aria-current],
+.manager-account a[aria-current] {
   background: #fff0e8;
   color: #b0350b;
   font-weight: 700;
@@ -96,6 +98,7 @@
   min-width: 0;
 }
 .manager-account > div,
+.manager-account a,
 .manager-account button {
   display: flex;
   align-items: center;
@@ -108,10 +111,28 @@
   padding: 4px 12px;
   max-width: 100%;
 }
+.manager-account a,
 .manager-account button {
   border-radius: 9px;
   width: 100%;
   color: #5b616c;
+}
+.manager-account b {
+  border-radius: 999px;
+  margin-left: auto;
+  text-align: center;
+  font-size: 12px;
+  min-width: 20px;
+  padding: 1px 6px;
+  background: #b0350b;
+  color: white;
+}
+.manager-notice {
+  display: inline-block;
+  height: 7px;
+  width: 7px;
+  border-radius: 50%;
+  background: #c4400a;
 }
 .manager-account svg {
   flex: none;

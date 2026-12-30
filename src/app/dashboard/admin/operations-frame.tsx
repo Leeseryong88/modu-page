@@ -12,7 +12,16 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { ArrowLeft, CreditCard, Files, Flag, MessagesSquare, ReceiptText, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  CreditCard,
+  Files,
+  Flag,
+  Headphones,
+  MessagesSquare,
+  ReceiptText,
+  Users,
+} from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { ManagementFrame } from "@/components/management-frame";
 import { api } from "@/lib/api-client";
@@ -23,6 +32,7 @@ const links = [
   ["members", "회원 관리", base, Users],
   ["sites", "회원 홈페이지", base + "?view=sites", Files],
   ["refunds", "환불 관리", base + "?view=refunds", ReceiptText],
+  ["support", "고객센터 문의", base + "/support", Headphones],
   ["quotes", "제작 견적 문의", base + "/quotes", MessagesSquare],
   ["reports", "게시물 신고", base + "/reports", Flag],
   ["billing", "토스 결제 관리", base + "/billing", CreditCard],
@@ -44,14 +54,15 @@ export function useOperations() {
 }
 
 function PendingCount({ area, stats }: { area: Area; stats: Overview }) {
-  const total =
-    area === "quotes"
-      ? stats.newQuotes
-      : area === "reports"
-        ? stats.newReports
-        : area === "refunds"
-          ? stats.pending + stats.approved
-          : 0;
+  const total = {
+    quotes: stats.newQuotes,
+    reports: stats.newReports,
+    refunds: stats.pending + stats.approved,
+    support: stats.pendingSupport,
+    members: 0,
+    sites: 0,
+    billing: 0,
+  }[area];
   const priority = area === "reports" ? stats.priorityReports : 0;
   if (!total && !priority) return null;
   const count = (n: number) => n.toLocaleString("ko-KR") + "건";
@@ -59,7 +70,7 @@ function PendingCount({ area, stats }: { area: Area; stats: Overview }) {
     <span className="ops-badges">
       {!!total && (
         <span>
-          {area === "refunds" ? "처리 대기 " : "신규 "}
+          {area === "refunds" ? "처리 대기 " : area === "support" ? "답변 대기 " : "신규 "}
           {count(total)}
         </span>
       )}
@@ -144,7 +155,9 @@ function Workspace({ owner, children }: { owner: string; children: ReactNode }) 
   const classes =
     area === "billing"
       ? "toss-lab"
-      : "mp-plan mp-manage ops" + (area === "quotes" || area === "reports" ? " qm" : "");
+      : area === "support"
+        ? "help-main"
+        : "mp-plan mp-manage ops" + (area === "quotes" || area === "reports" ? " qm" : "");
   return (
     <OperationsContext.Provider value={{ area, site, stats, refresh, markDirty }}>
       <div onClickCapture={protectNotes}>

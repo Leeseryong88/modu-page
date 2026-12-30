@@ -119,6 +119,7 @@ export const memberFilters = {
 };
 export type MemberFilter = keyof typeof memberFilters;
 export type Overview = {
+  pendingSupport: number;
   newQuotes: number;
   newReports: number;
   priorityReports: number;

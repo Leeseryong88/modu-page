@@ -7,6 +7,7 @@ import { chooseGoogleAccount } from "./session.mjs";
 
 const now = Date.now();
 const stats = {
+  pendingSupport: 2,
   newQuotes: 2,
   newReports: 1,
   priorityReports: 1,
@@ -135,7 +136,7 @@ async function test(size, allowed = true) {
     for (const input of await consent.locator("input").all()) await input.check();
     await consent.locator(".mp-primary").click();
     if (!allowed) {
-      for (const path of ["", "/quotes", "/reports", "/billing"]) {
+      for (const path of ["", "/quotes", "/reports", "/billing", "/support"]) {
         if (path) await p.goto(admin + path);
         await p.locator(".ops-denied [role=alert]").waitFor();
         assert.equal(await p.locator(".ops-nav").count(), 0);
@@ -150,6 +151,7 @@ async function test(size, allowed = true) {
     assert.equal(await p.locator(".ops-stats button").count(), 4);
     await check("members");
     await show();
+    await link("support").getByText("답변 대기 2건").waitFor();
     await link("refunds").getByText("처리 대기 3건").waitFor();
     await link("reports").getByText("우선 확인 1건").waitFor();
     assert.equal(await nav.locator("a[aria-current=page]").getAttribute("data-view"), "members");

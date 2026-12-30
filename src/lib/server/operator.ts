@@ -37,7 +37,7 @@ export async function overview(at = Date.now()): Promise<Overview> {
         .get()
     ).data();
   const subs = db.collection("subscriptions");
-  const [members, trials, restricted, ending, pending, approved, newQuotes, newReports, priorityReports] = await Promise.all([
+  const [members, trials, restricted, ending, pending, approved, newQuotes, newReports, priorityReports, pendingSupport] = await Promise.all([
     count(db.collection("agreements")),
     count(subs.where("trialAt", ">", 0)),
     count(subs.where("suspended", "==", true)),
@@ -47,6 +47,7 @@ export async function overview(at = Date.now()): Promise<Overview> {
     count(freshQuotes(at)),
     count(freshQuotes(at,true)),
     count(urgentReports(at)),
+    count(db.collection("supportTickets").where("pendingAt", ">", 0)),
   ]);
   return {
     at,
@@ -58,6 +59,7 @@ export async function overview(at = Date.now()): Promise<Overview> {
     pendingAmount: pending.amount,
     approved: approved.count,
     approvedAmount: approved.amount,
+    pendingSupport,
     newQuotes,
     newReports,
     priorityReports,

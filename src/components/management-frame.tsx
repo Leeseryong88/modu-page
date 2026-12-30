@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   CalendarDays,
   ChartNoAxesColumn,
   CreditCard,
+  Headphones,
   Inbox,
   LogOut,
   Menu,
@@ -14,6 +15,7 @@ import {
   ShieldCheck,
   UserRound,
 } from "lucide-react";
+import { api } from "@/lib/api-client";
 import { BrandLogo } from "./site-header";
 import { useAuth } from "./auth-provider";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./ui/dialog";
@@ -30,11 +32,50 @@ const items = [
 type Page = (typeof items)[number][0];
 
 type MenuProps = {
-  current: Page | "admin";
+  current: Page | "admin" | "support";
   navigation?: (close?: () => void) => ReactNode;
 };
 
-function ManagementMenu({ current, navigation, close }: MenuProps & { close?: () => void }) {
+function useUnreadReplies(uid?: string) {
+  const [replies, setReplies] = useState<{ uid: string; count: number }>();
+  useEffect(() => {
+    if (!uid) return;
+    let request: AbortController | undefined;
+    const reload = () => {
+      request?.abort();
+      const { signal } = (request = new AbortController());
+      api<{ count: number }>(
+        "/api/support",
+        {
+          method: "POST",
+          signal,
+          body: JSON.stringify({ action: "unread" }),
+        },
+        uid,
+      )
+        .then(({ count }) => {
+          if (!signal.aborted) setReplies({ uid, count });
+        })
+        .catch(() => {}); // A badge failure shouldn't block the dashboard.
+    };
+    reload();
+    window.addEventListener("focus", reload);
+    window.addEventListener("support-updated", reload);
+    return () => {
+      request?.abort();
+      window.removeEventListener("focus", reload);
+      window.removeEventListener("support-updated", reload);
+    };
+  }, [uid]);
+  return replies && replies.uid === uid ? replies.count : 0;
+}
+
+function ManagementMenu({
+  current,
+  navigation,
+  close,
+  unread,
+}: MenuProps & { close?: () => void; unread: number }) {
   const { user, admin, logout } = useAuth();
   const [error, setError] = useState("");
   const [leaving, setLeaving] = useState(false);
@@ -84,6 +125,17 @@ function ManagementMenu({ current, navigation, close }: MenuProps & { close?: ()
           <UserRound size={17} aria-hidden />
           <span title={user?.email ?? undefined}>{user?.email || user?.displayName || "내 계정"}</span>
         </div>
+        {!navigation && (
+          <Link
+            href="/dashboard/support"
+            onClick={close}
+            aria-current={current === "support" ? "page" : undefined}
+          >
+            <Headphones size={17} aria-hidden />
+            고객센터
+            {unread > 0 && <b aria-label={"새 답변 " + unread + "건"}>{unread > 99 ? "99+" : unread}</b>}
+          </Link>
+        )}
         <button type="button" disabled={leaving} onClick={signOut}>
           <LogOut size={16} aria-hidden />
           로그아웃
@@ -104,10 +156,12 @@ export function ManagementFrame({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const { user } = useAuth();
+  const unread = useUnreadReplies(navigation ? undefined : user?.uid);
   return (
     <div className="manager-frame">
       <aside className="manager-rail">
-        <ManagementMenu current={current} navigation={navigation} />
+        <ManagementMenu unread={unread} current={current} navigation={navigation} />
       </aside>
       <header className="manager-mobile">
         <BrandLogo />
@@ -120,11 +174,17 @@ export function ManagementFrame({
             >
               <Menu size={20} aria-hidden />
               메뉴
+              {unread > 0 && <span className="manager-notice" aria-hidden />}
             </button>
           </DialogTrigger>
           <DialogContent className="manager-drawer" aria-describedby={undefined}>
             <DialogTitle className="sr-only">{current === "admin" ? "운영 메뉴" : "관리 메뉴"}</DialogTitle>
-            <ManagementMenu current={current} navigation={navigation} close={() => setOpen(false)} />
+            <ManagementMenu
+              unread={unread}
+              current={current}
+              navigation={navigation}
+              close={() => setOpen(false)}
+            />
           </DialogContent>
         </Dialog>
       </header>

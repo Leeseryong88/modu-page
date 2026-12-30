@@ -1,0 +1,406 @@
+.manager-frame .manager-main.help-main {
+  width: min(calc(100% - 2 * var(--manager-edge)), 924px);
+}
+.help-center {
+  color: var(--manager-ink);
+}
+.help-heading,
+.help-tools,
+.help-tools > div,
+.help-tools button,
+.help-meta,
+.help-actions,
+.help-dialog h3 {
+  display: flex;
+  align-items: center;
+}
+.help-heading,
+.help-tools {
+  justify-content: space-between;
+  gap: 18px;
+}
+.help-heading > div {
+  max-width: 100%;
+  min-width: 0;
+}
+.help-heading p {
+  color: var(--manager-sub);
+  font-size: 15px;
+  line-height: 1.7;
+  margin: 10px 0 0;
+}
+.help-heading .button {
+  flex-shrink: 0;
+  background: #1b2028;
+  border-radius: 10px;
+  padding-inline: 18px;
+}
+.help-tools {
+  margin: 34px 0 14px;
+  gap: 8px;
+}
+.help-tools > div {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.help-tools button {
+  font-size: 14px;
+  font-weight: 570;
+  min-height: 44px;
+  min-width: 44px;
+  color: #565f6e;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 9px;
+  padding: 6px 13px;
+}
+.help-tools button:hover {
+  background: #edf0f4;
+}
+.help-tools button[aria-pressed="true"] {
+  background: #252a33;
+  color: white;
+  font-weight: 650;
+}
+.help-notice {
+  color: #17604a;
+  background: #e7f6ed;
+  padding: 14px 18px;
+  border-radius: 10px;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+.help-list {
+  border: 1px solid var(--manager-line);
+  border-radius: 16px;
+  background: white;
+  overflow: hidden;
+}
+.help-ticket {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  text-align: left;
+  row-gap: 8px;
+  column-gap: 16px;
+  width: 100%;
+  padding: 22px 26px;
+}
+.help-ticket + .help-ticket {
+  border-top: 1px solid var(--manager-line);
+}
+.help-ticket:hover {
+  background: #fbfbfc;
+}
+.help-ticket:focus-visible {
+  outline-offset: -3px !important;
+}
+.help-ticket > svg {
+  grid-area: 1/2/4/3;
+  align-self: center;
+  color: #6b7280;
+}
+.help-meta {
+  gap: 8px 13px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #59626d;
+}
+.help-status {
+  color: #725117;
+  background: #fbf2da;
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.45;
+  padding: 5px 9px;
+  border-radius: 7px;
+}
+.help-status[data-status="done"] {
+  color: #21624c;
+  background: #e6f6ed;
+}
+.help-status[data-status="new"] {
+  color: #a5320c;
+  background: #ffede2;
+}
+.help-meta time {
+  margin-left: auto;
+}
+.help-ticket strong {
+  font-size: 17px;
+  font-weight: 655;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.035em;
+}
+.help-sender {
+  display: block;
+  font-size: 14px;
+  color: #515c6b;
+  overflow-wrap: anywhere;
+}
+.help-state,
+.help-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 60px 22px;
+  gap: 10px;
+}
+.help-empty > svg {
+  color: var(--manager-accent);
+  margin-bottom: 8px;
+}
+.help-empty strong {
+  font-size: 18px;
+  font-weight: 660;
+}
+.help-state,
+.help-empty p {
+  font-size: 14px;
+  color: var(--manager-sub);
+  margin: 0;
+}
+.help-state[role="alert"],
+.help-dialog p[role="alert"] {
+  color: #a93315;
+}
+.help-more.button {
+  display: flex;
+  margin: 18px auto 0;
+}
+.dialog-content.help-dialog {
+  max-width: 592px;
+  padding: 30px;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  line-height: 1.6;
+  color: #1b2028;
+  overscroll-behavior: contain;
+}
+.help-dialog > .dialog-close {
+  top: 12px;
+  right: 12px;
+  min-width: 44px;
+  min-height: 44px;
+}
+.help-dialog.dialog-content > h2 {
+  padding-right: 34px;
+  font-size: 22px;
+  font-weight: 715;
+  line-height: 1.45;
+}
+.help-dialog.dialog-content > p[id] {
+  font-size: 14px;
+  margin: 8px 0 24px;
+  color: #5d6672;
+}
+.help-dialog .help-sender {
+  margin-top: 4px;
+}
+.help-dialog form,
+.help-dialog label,
+.help-conversation {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.help-dialog label {
+  font-size: 14px;
+  font-weight: 650;
+  gap: 7px;
+}
+.help-dialog :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #cdd2db;
+  color: #1b2028;
+  background: white;
+  border-radius: 9px;
+  font-size: 16px;
+  font-weight: 450;
+  line-height: 1.55;
+  min-height: 48px;
+  scroll-margin: 20px;
+}
+.help-dialog :is(input, select, textarea):focus {
+  outline: 2px solid #2a425e;
+  outline-offset: 1px;
+}
+.help-dialog textarea {
+  resize: vertical;
+  min-height: 118px;
+  max-height: 55dvh;
+  white-space: pre-wrap;
+  word-break: normal;
+}
+.help-dialog textarea.help-subject {
+  field-sizing: content;
+  min-height: 50px;
+  max-height: 12em;
+  resize: none;
+  overflow-wrap: anywhere;
+}
+.help-dialog #message-tip {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #596371;
+  font-size: 13px;
+  margin-top: -10px;
+}
+.help-dialog #message-tip span:last-child {
+  white-space: nowrap;
+}
+.help-actions {
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+.help-conversation {
+  margin-bottom: 22px;
+}
+.help-conversation > section {
+  border-radius: 12px;
+  background: #f4f6f9;
+  padding: 17px 19px;
+}
+.help-conversation .help-response {
+  background: #fff4eb;
+}
+.help-conversation h3 {
+  font-size: 14px;
+  margin: 0 0 8px;
+  gap: 6px;
+  font-weight: 675;
+  color: #485264;
+}
+.help-response h3 {
+  color: #a8330d;
+}
+.help-conversation p {
+  font-size: 15px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.help-conversation > p,
+.help-response time {
+  font-size: 13px;
+  color: #58616b;
+}
+.help-response time {
+  display: block;
+  margin-top: 10px;
+}
+@media (max-width: 640px) {
+  .help-heading {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .help-heading p {
+    font-size: 14px;
+  }
+  .help-heading .button {
+    width: 100%;
+  }
+  .help-tools {
+    margin: 23px 0 12px;
+  }
+  .help-tools button {
+    font-size: 13px;
+    padding: 6px 10px;
+  }
+  .help-tools > button span {
+    display: none;
+  }
+  .help-ticket {
+    padding: 17px 16px;
+    column-gap: 10px;
+    row-gap: 6px;
+  }
+  .help-ticket strong {
+    font-size: 16px;
+  }
+  .help-meta {
+    font-size: 12px;
+    gap: 6px 10px;
+  }
+  .help-meta time {
+    width: 100%;
+    margin: 0;
+  }
+  .help-sender {
+    font-size: 13px;
+  }
+  .dialog-content.help-dialog {
+    width: calc(100% - 20px);
+    max-height: calc(100dvh - 24px);
+    padding: 22px 18px 18px;
+  }
+  .help-dialog.dialog-content > h2 {
+    font-size: 20px;
+  }
+  .help-dialog.dialog-content > p[id] {
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+  .help-conversation > section {
+    padding: 13px 15px;
+  }
+  .help-dialog form {
+    gap: 13px;
+  }
+  .help-dialog textarea {
+    max-height: 32dvh;
+  }
+  .help-actions .button {
+    padding-inline: 14px;
+  }
+  .help-dialog #message-tip {
+    font-size: 12px;
+  }
+}
+@media (max-width: 365px) {
+  .help-tools button {
+    padding-inline: 7px;
+    letter-spacing: -0.05em;
+  }
+  .help-tools > div {
+    gap: 2px;
+  }
+  .help-tools {
+    gap: 2px;
+  }
+}
+
+/* Keep the whole first question and its action on a short phone screen.
+   Longer questions can scroll inside the sheet without losing the controls. */
+@media (max-height: 740px) {
+  .dialog-content.help-dialog:has(.help-subject) {
+    padding-block: 16px;
+    scroll-padding-bottom: 72px;
+  }
+  .help-dialog:has(.help-subject) > p[id] {
+    margin-block: 6px 12px;
+  }
+  .help-dialog form:has(.help-subject) {
+    gap: 12px;
+  }
+  .help-dialog form:has(.help-subject) label {
+    gap: 4px;
+  }
+  .help-dialog form:has(.help-subject) textarea:not(.help-subject) {
+    height: 122px;
+  }
+  .help-dialog form:has(.help-subject) .help-actions {
+    position: sticky;
+    bottom: -16px;
+    padding: 9px 0 16px;
+    margin: -6px 0 -16px;
+    background: white;
+  }
+}

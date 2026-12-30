@@ -15,7 +15,7 @@ describe("Firestore·Storage 보안 규칙", () => {
   it("문의와 집계·접수 제한 정보는 소유자를 포함한 모든 직접 접근을 차단한다", async () => {
     await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), "inboxes/owner"), { total: 1 }); await setDoc(doc(ctx.firestore(), "inboxes/owner/messages/private"), { phone: "01000000000" }); });
     for (const context of [env.unauthenticatedContext(), env.authenticatedContext("owner"), env.authenticatedContext("other")]) {
-      for (const path of ["inboxes/owner", "inboxes/owner/messages/private", "inquiryLimits/private", "siteStats/owner", "siteRevisions/owner"]) { await assertFails(getDoc(doc(context.firestore(), path))); await assertFails(setDoc(doc(context.firestore(), path), { forged: true })); }
+      for (const path of ["inboxes/owner", "inboxes/owner/messages/private", "inquiryLimits/private", "siteStats/owner", "siteRevisions/owner", "supportTickets/private", "supportInboxes/owner", "supportInboxes/owner/tickets/private"]) { await assertFails(getDoc(doc(context.firestore(), path))); await assertFails(setDoc(doc(context.firestore(), path), { forged: true })); }
     }
   });
   it("만료된 공개본·결제·동의·권한 기록은 직접 열거나 수정할 수 없다",async()=>{
