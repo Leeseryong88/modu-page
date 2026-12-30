@@ -59,7 +59,7 @@ export function Consent({ email, logout }: { email: string; logout: () => Promis
         </label>
         <div>
           계정 식별, 초안 저장과 고객 지원을 위해 계정 식별자, 이메일, 이름·프로필 사진(제공 시), 동의
-          기록을 회원 탈퇴 시까지 이용합니다. 이메일 가입 시 비밀번호는 Firebase에서 인증에 사용합니다.
+          기록을 회원 탈퇴 시까지 이용합니다. Google 계정으로 본인을 확인합니다.
           법정 보관 기록은 별도입니다. 거부할 수 있으며 거부 시 회원
           기능이 제한됩니다.{" "}
           <a target="_blank" href="/privacy" rel="noopener">

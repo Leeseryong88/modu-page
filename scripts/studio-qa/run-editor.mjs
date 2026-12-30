@@ -94,6 +94,7 @@ async function runWithServer() {
       "card-registration",
       "dashboard",
       "operations",
+      "google-auth",
       "inquiry",
       "safety",
       "receipt",

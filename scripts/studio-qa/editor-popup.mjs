@@ -2,7 +2,7 @@
 // its own helper iframe. Substitute only that transport during this offline
 // test. The real SDK, Firebase emulator iframe, provider picker and consent
 // remain in the loop. No account, sign-in result or token is injected here.
-function demoTransport(app, auth) {
+export function demoTransport(app, auth) {
   const child = location.origin === auth && location.pathname === "/emulator/auth/iframe";
   if (!child && location.origin !== app) throw Error("Local emulator only");
   function channel(other, target) {
@@ -80,7 +80,7 @@ function demoTransport(app, auth) {
     load: (_name, { callback }) => callback(),
   };
   if (child) window.gapi_onload();
-  else window[new URL(document.currentScript.src).searchParams.get("onload")]();
+  else if (document.currentScript) window[new URL(document.currentScript.src).searchParams.get("onload")]();
 }
 
 export async function mockIframeTransport(context, base) {

@@ -3,7 +3,6 @@
 import assert from "node:assert/strict";
 import { auth, base, cleanup, closeQA, contextAt, identity, sizes } from "./editor-fixtures.mjs";
 import { capture } from "./editor-actions.mjs";
-import { mockIframeTransport } from "./editor-popup.mjs";
 import { chooseGoogleAccount } from "./session.mjs";
 
 const now = Date.now();
@@ -100,7 +99,6 @@ async function test(size, allowed = true) {
   let stage = "auth";
   try {
     p.on("pageerror", (err) => errors.push(err.name));
-    await mockIframeTransport(ctx, base);
     if (allowed) {
       const uid = "ops-local-demo-admin";
       await auth.createUser({ uid, email: user.email, emailVerified: true });

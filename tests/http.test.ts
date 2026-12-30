@@ -1,3 +1,5 @@
+import { demoGoogleAccount } from "../scripts/demo-google.mjs";
+import { admin } from "@/lib/server/firebase";
 import {POLICY} from "@/lib/subscription";
 import {CONTENT_POLICY} from "@/lib/content-policy";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -9,8 +11,7 @@ type Account = { idToken: string; localId: string; email: string; cookie: string
 let a: Account, b: Account;
 async function account(): Promise<Account> {
   const email = `http-${crypto.randomUUID()}@example.test`;
-  const res = await fetch("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password: "LocalTesting123!", returnSecureToken: true }) });
-  expect(res.status).toBe(200); const user = await res.json();
+  const user = await demoGoogleAccount(email);
   const session = await fetch(`${base}/api/session`, { method: "POST", body:JSON.stringify({version:POLICY,terms:true,privacy:true,age14:true}), headers: { Origin: base, Authorization: `Bearer ${user.idToken}` } });
   expect(session.status).toBe(200); return { ...user, email, cookie: session.headers.get("set-cookie")!.split(";")[0] };
 }
@@ -26,8 +27,7 @@ beforeAll(async () => {
 });
 describe("브라우저가 사용하는 실제 HTTP 흐름", () => {
   it("동의 전에는 회원 API를 차단하고 동의가 구독·관리 권한을 부여하지 않는다",async()=>{
-    const res=await fetch("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:"consent-"+crypto.randomUUID()+"@example.test",password:"LocalTesting123!",returnSecureToken:true})});
-    const u=await res.json() as Account;
+    const u = await demoGoogleAccount("consent-"+crypto.randomUUID()+"@example.test");
     expect((await request(u,"/api/site")).status).toBe(403);
     expect((await request(u,"/api/session","POST",{terms:true,privacy:false,age14:true,version:POLICY})).status).toBe(400);
     expect((await request(u,"/api/session","POST",{terms:true,privacy:true,age14:true,version:POLICY})).status).toBe(200);
@@ -364,9 +364,33 @@ describe("브라우저가 사용하는 실제 HTTP 흐름", () => {
     expect(privateImage.headers.get("cache-control")).toContain("no-store");
   });
   it("인증 없이 초안 조회 차단, 다른 Origin 변경 요청 차단", async () => { expect((await fetch(`${base}/api/site`)).status).toBe(401); expect((await fetch(`${base}/api/site`, { method: "PUT", headers: { Origin: "https://evil.example", Authorization: `Bearer ${a.idToken}`, "Content-Type": "application/json" }, body: JSON.stringify({ content: EMPTY_CONTENT, revision: 0 }) })).status).toBe(403); });
-  it("로그인·비밀번호 재설정 요청이 에뮬레이터에 실제로 전달됨", async () => {
-    const login = await fetch("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: a.email, password: "LocalTesting123!", returnSecureToken: true }) }); expect(login.status).toBe(200);
-    const reset = await fetch("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=demo-key", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestType: "PASSWORD_RESET", email: a.email }) }); expect(reset.status).toBe(200);
+  it("이전 비밀번호 토큰과 쿠키는 동의·초안·관리·사진 경로에서 거부하고 같은 UID의 Google 세션만 허용한다", async () => {
+    const email = "previous-" + crypto.randomUUID() + "@example.test";
+    const response = await fetch("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key", {
+      method: "POST", headers: { "Content-Type": "application/json" }, redirect: "error",
+      body: JSON.stringify({ email, password: crypto.randomUUID(), returnSecureToken: true }),
+    });
+    expect(response.status).toBe(200);
+    const old = await response.json() as Account;
+    const auth = admin().auth;
+    await auth.updateUser(old.localId, {emailVerified: true});
+    const oldCookie = await auth.createSessionCookie(old.idToken, {expiresIn: 3600000});
+    const consent = {version: POLICY, terms: true, privacy: true, age14: true};
+    expect((await request(old, "/api/session", "POST")).status).toBe(401);
+    expect((await request(old, "/api/session", "POST", consent)).status).toBe(401);
+    expect((await admin().db.doc("agreements/"+old.localId).get()).exists).toBe(false);
+    const google = await demoGoogleAccount(email);
+    expect(google.localId).toBe(old.localId);
+    const session = await request(google, "/api/session", "POST", consent);
+    expect(session.status).toBe(200);
+    expect((await request(old, "/api/site")).status).toBe(401);
+    expect((await request(old, "/api/admin", "POST", {action:"overview"})).status).toBe(401);
+    expect((await request(google, "/api/site")).status).toBe(200);
+    const photo = await upload(google);
+    const src = base+"/api/media/"+google.localId+"/"+photo.id;
+    const read = (cookie: string) => fetch(src, {headers:{ Cookie: cookie }});
+    expect((await read("__session="+oldCookie)).status).toBe(404);
+    expect((await read(session.headers.get("set-cookie")!.split(";")[0])).status).toBe(200);
   });
   it("임의 ownerId 주입 차단, 미완성 초안 재접속 유지, 다른 계정에는 노출하지 않음", async () => {
     expect((await request(a, "/api/site", "PUT", { content: EMPTY_CONTENT, revision: 0, ownerId: b.localId })).status).toBe(400);

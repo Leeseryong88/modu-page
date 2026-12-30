@@ -32,7 +32,20 @@ describe("Firestore·Storage 보안 규칙", () => {
       await assertFails(setDoc(ref,{draft:{}}));
     }
   });
-  it("소유자는 자신의 초안만 읽고 직접 쓰기는 차단", async () => { const owner = env.authenticatedContext("owner").firestore(), other = env.authenticatedContext("other").firestore(); await assertSucceeds(getDoc(doc(owner, "sites/owner"))); await assertFails(getDoc(doc(other, "sites/owner"))); await assertFails(setDoc(doc(owner, "sites/owner"), { draft: "tamper" })); });
+  it("Google 로그인 소유자만 자신의 초안과 사진 정보를 읽고 직접 쓰기는 차단", async () => {
+    const account = (uid: string, provider: "google.com" | "password") => env.authenticatedContext(uid, {
+      firebase: { sign_in_provider: provider, identities: { "google.com": ["linked"] } },
+    }).firestore();
+    const owner = account("owner", "google.com");
+    const other = account("other", "google.com");
+    const legacy = account("owner", "password");
+    const missing = env.authenticatedContext("owner").firestore();
+    for (const path of ["sites/owner", "sites/owner/media/photo"]) {
+      await assertSucceeds(getDoc(doc(owner, path)));
+      for (const db of [legacy, other, missing]) await assertFails(getDoc(doc(db, path)));
+      await assertFails(setDoc(doc(owner, path), { draft: "tamper" }));
+    }
+  });
   it("비로그인은 공개본만 읽고 공개·주소 직접 쓰기 차단", async () => { const db = env.unauthenticatedContext().firestore(); await assertSucceeds(getDoc(doc(db, "publicSites/rules-public"))); await assertFails(getDoc(doc(db, "sites/owner"))); await assertFails(setDoc(doc(db, "publicSites/forged"), {})); await assertFails(getDoc(doc(db, "slugs/rules-public"))); });
   it("Storage 직접 업로드는 크기·경로·유형·다운로드 토큰 지정 여부와 관계없이 차단", async () => {
     const storage = env.authenticatedContext("owner").storage(), file = new Uint8Array([1, 2, 3]);

@@ -1,3 +1,4 @@
+import { demoGoogleAccount } from "../scripts/demo-google.mjs";
 import {agree} from "@/lib/server/subscriptions";
 import { beforeAll, describe, expect, it } from "vitest";
 import { admin } from "@/lib/server/firebase";
@@ -8,7 +9,7 @@ const inquiry = () => ({ requestId: crypto.randomUUID(), name: "테스트 고객
 function request(path: string, method = "GET", body?: unknown, user?: Account, origin = base) { return fetch(base + path, { method, headers: { Origin: origin, "Content-Type": "application/json", ...(user ? { Authorization: `Bearer ${user.idToken}` } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }); }
 beforeAll(async () => {
   if (process.env.FIREBASE_PROJECT_ID !== "demo-woori") throw new Error("Emulator only");
-  const account = async () => { const r = await fetch("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: `inq-${crypto.randomUUID()}@example.test`, password: "LocalTesting123!", returnSecureToken: true }) }); expect(r.status).toBe(200); return r.json(); };
+  const account = () => demoGoogleAccount(`inq-${crypto.randomUUID()}@example.test`);
   [a, b] = await Promise.all([account(), account()]); await Promise.all([agree(a.localId),agree(b.localId)]); slug = `inq-http-${crypto.randomUUID().slice(0, 8)}`; await admin().db.doc(`publicSites/${slug}`).set({ ownerId: a.localId, slug, content: { name: "온결인테리어" } });
 });
 describe("공개 문의와 비공개 문의함 HTTP", () => {

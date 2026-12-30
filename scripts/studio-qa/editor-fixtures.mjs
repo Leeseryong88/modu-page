@@ -4,6 +4,7 @@ import { setTimeout as pause } from "node:timers/promises";
 import assert from "node:assert/strict";
 import { catalog } from "./editor-catalog.mjs";
 export { catalog, cases, sizes } from "./editor-catalog.mjs";
+import { mockIframeTransport } from "./editor-popup.mjs";
 import { localEnv } from "../local-env.mjs";
 
 if (
@@ -62,6 +63,7 @@ export async function contextAt([width, height], storageState) {
     const origin = new URL(r.request().url()).origin;
     return origin === base || origin === "http://127.0.0.1:9099" ? r.continue() : r.abort();
   });
+  await mockIframeTransport(context, base);
   context.setDefaultTimeout(16000);
   context.setDefaultNavigationTimeout(45000);
   return context;
@@ -72,12 +74,13 @@ export function identity() {
 }
 
 export async function authenticate(p, user, signup = true) {
-  if (signup) await p.getByRole("link", { name: "회원가입", exact: true }).click();
-  await p.locator(signup ? "#confirmation:enabled" : "#password:enabled").waitFor();
-  await p.locator("#email").fill(user.email);
-  await p.locator("#password").fill(user.password);
-  if (signup) await p.locator("#confirmation").fill(user.password);
-  await p.locator(".auth-card button[type=submit]").click();
+  if (signup) {
+    await p.getByRole("link", { name: "회원가입", exact: true }).click();
+    await p.waitForURL((url) => url.pathname === "/signup");
+  }
+  assert.match(user.email, /^editor-qa-[0-9a-f-]{36}@example\.test$/);
+  await p.locator(".google-auth-button:enabled").waitFor();
+  await session.chooseGoogleAccount(p,user.email.split("@")[0]);
   if (signup) {
     await p.locator(".mp-consent").waitFor();
     const required = p.locator(".mp-consent input");

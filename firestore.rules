@@ -1,11 +1,15 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function googleOwner(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
     // Account details and drafts are never mixed into public snapshots.
     match /sites/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
+      allow read: if googleOwner(uid);
       allow write: if false; // Validated server transactions only.
-      match /media/{id} { allow read: if request.auth != null && request.auth.uid == uid; allow write: if false; }
+      match /media/{id} { allow read: if googleOwner(uid); allow write: if false; }
       // Previous drafts are available through the owner-only version API.
       match /versions/{id} { allow read, write: if false; }
     }

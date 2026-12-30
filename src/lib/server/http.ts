@@ -1,4 +1,5 @@
 import "server-only";
+import { isGoogleSignIn } from "@/lib/google-auth";
 import { POLICY } from "@/lib/subscription";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -27,8 +28,15 @@ export function assertVisitorOrigin(req: NextRequest, slug: string) {
 export async function authenticate(req: NextRequest) {
   const token = req.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
   if (!token) throw new AppError(401, "로그인이 필요해요.");
-  try { return await admin().auth.verifyIdToken(token, true); }
-  catch (e) { if (e instanceof AppError) throw e; throw new AppError(401, "로그인 시간이 만료됐어요. 다시 로그인해주세요."); }
+  try {
+    const user = await admin().auth.verifyIdToken(token, true);
+    if (!isGoogleSignIn(user.firebase?.sign_in_provider))
+      throw new AppError(401, "Google 계정으로 다시 로그인해 주세요.");
+    return user;
+  } catch (e) {
+    if (e instanceof AppError) throw e;
+    throw new AppError(401, "로그인 시간이 만료됐어요. 다시 로그인해주세요.");
+  }
 }
 export async function requireUser(req:NextRequest) {
   const user=await authenticate(req);

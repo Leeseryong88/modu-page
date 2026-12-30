@@ -1,7 +1,6 @@
 // Follow-up flows which are NOT counted in the independent creation total.
 import assert from "node:assert/strict";
 import { login } from "./session.mjs";
-import { mockIframeTransport } from "./editor-popup.mjs";
 import {
   begin,
   compareSource,
@@ -621,7 +620,6 @@ async function items(p, user) {
 }
 
 async function google(p, user) {
-  await mockIframeTransport(p.context(), base);
   let calls = 0;
   p.on("request", (r) => {
     if (r.url() === base + "/api/site/start") calls++;

@@ -1,3 +1,4 @@
+import { isGoogleSignIn } from "@/lib/google-auth";
 import { inPeriod } from "@/lib/subscription";
 import { NextRequest, NextResponse } from "next/server";
 import { placedImages, slugError, type PublicSite, type SiteRecord } from "@/lib/schema";
@@ -90,7 +91,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ uid:
       if (
         !cookie ||
         (await auth.verifySessionCookie(cookie, true).then(
-          (u) => u.uid !== uid,
+          (u) => u.uid !== uid || !isGoogleSignIn(u.firebase?.sign_in_provider),
           () => true,
         ))
       )

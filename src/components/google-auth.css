@@ -1,4 +1,6 @@
-.auth-page .auth-layout { margin-top: 28px; }
+.auth-page .auth-layout {
+  margin-top: clamp(48px, 11vh, 132px);
+}
 .auth-card #auth-title {
   display: flex;
   gap: 12px;
@@ -6,28 +8,28 @@
   margin-bottom: 22px;
   font-size: 24px;
 }
-.auth-card .auth-icon { width: 40px; height: 40px; margin: 0; }
-.auth-card .field { margin-bottom: 16px; }
-.auth-card .field > label { margin-bottom: 6px; font-size: 14px; }
-.auth-card .field input::placeholder { color: #737b72; }
-.auth-card .password-input button { color: #536049; }
-.auth-card .field-success, .auth-card .field-error { margin-bottom: 14px; }
-.auth-card form + .button { margin-top: 10px; }
-.auth-divider {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  color: var(--muted);
-  font-size: 13px;
-  margin-block: 14px;
+.auth-card .auth-icon {
+  width: 40px;
+  height: 40px;
+  margin: 0;
 }
-.auth-divider::before, .auth-divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--line);
+.auth-card .field-error {
+  margin-bottom: 14px;
 }
-.google-auth-button { border-color: #bfc6bc; gap: 12px; }
+.auth-card .google-auth-button {
+  min-height: 52px;
+  border: 1px solid #aeb6af;
+  background: #fff;
+  color: #202124;
+  gap: 12px;
+  font-size: 16px;
+}
+.auth-card .google-auth-button:hover {
+  background: #f7f9fc;
+}
+.auth-card .google-auth-button svg {
+  flex-shrink: 0;
+}
 .auth-card .auth-switch {
   display: flex;
   flex-wrap: wrap;
@@ -45,7 +47,10 @@
   padding-inline: 4px;
   margin: 0;
 }
-.auth-switch a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.auth-switch a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .google-auth-help {
   border-top: 1px solid var(--line);
   margin-top: 8px;
@@ -54,9 +59,15 @@
   line-height: 1.8;
   color: var(--muted);
 }
-.google-auth-help a { white-space: nowrap; }
+.google-auth-help a {
+  white-space: nowrap;
+}
 @media (max-width: 430px) {
-  .auth-page .auth-layout { margin-top: 20px; }
-  .auth-card #auth-title { margin-bottom: 16px; font-size: 22px; }
-  .auth-card .field { margin-bottom: 12px; }
+  .auth-page .auth-layout {
+    margin-top: 20px;
+  }
+  .auth-card #auth-title {
+    margin-bottom: 16px;
+    font-size: 22px;
+  }
 }

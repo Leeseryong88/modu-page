@@ -4,6 +4,7 @@ import { onIdTokenChanged, signOut, type User } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { firebaseClient, firebaseConfigured } from "@/lib/firebase-client";
+import { isGoogleSignIn } from "@/lib/google-auth";
 import { clearEditorData } from "@/lib/editor-recovery";
 import { authReturnPath } from "@/lib/start-path";
 import { Consent } from "./consent";
@@ -31,7 +32,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!firebaseConfigured) return;
     let generation = 0;
-    return onIdTokenChanged(firebaseClient().auth, async (user) => {
+    const { auth } = firebaseClient();
+    const unsubscribe = onIdTokenChanged(auth, async (user) => {
       const current = ++generation;
       if (!user) {
         setState({ user: null, loading: false, error: "" });
@@ -41,9 +43,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         previous.user?.uid === user.uid ? previous : { user: null, loading: true, error: "" },
       );
       try {
+        const resultToken = await user.getIdTokenResult();
+        if (current !== generation || user !== auth.currentUser) return;
+        if (!isGoogleSignIn(resultToken.signInProvider)) {
+          // Retire old sessions without deleting this user's unsynced drafts.
+          await fetch("/api/session", { method: "DELETE" }).catch(() => {});
+          if (current === generation && user === auth.currentUser) await signOut(auth);
+          return;
+        }
         const response = await fetch("/api/session", {
           method: "POST",
-          headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+          headers: { Authorization: `Bearer ${resultToken.token}` },
         });
         if (!response.ok) throw new Error((await response.json()).error);
         const result = await response.json();
@@ -64,6 +74,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           });
       }
     });
+    return () => {
+      generation++;
+      unsubscribe();
+    };
   }, []);
   async function logout() {
     const res = await fetch("/api/session", { method: "DELETE" });
