@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { photoExample, workshop } from "@/app/use-cases/photo-example";
+import { getExample } from "@/lib/examples";
 import { availability, bookingKey, bookingStarted } from "@/lib/booking-details";
 import { bookingInput, bookingUpdate } from "@/lib/bookings";
 import { blankEvent, copyEvent, offersBookings, scheduleAccess, scheduleRows } from "@/lib/schedule";
@@ -22,6 +24,40 @@ const input = {
   website: "",
   consent: true,
 };
+describe("공방 활용 사례", () => {
+  it("한국 시간으로 다음 토요일의 빈자리를 보여 주고 원본에는 수업을 추가하지 않는다", () => {
+    const example = getExample("workshop")!;
+    const before = structuredClone(example);
+    const [[id, reserved]] = Object.entries(workshop.seats);
+    const clock = vi.spyOn(Date, "now");
+    try {
+      for (const [utc, saturday] of [
+        ["2026-12-31T14:59:59Z", "2027-01-02"],
+        ["2027-01-01T14:59:59Z", "2027-01-02"],
+        ["2027-01-01T15:00:00Z", "2027-01-09"],
+      ]) {
+        clock.mockReturnValue(Date.parse(utc));
+        const preview = contentSchema.parse(photoExample(example).content);
+        const [lesson] = preview.schedule!;
+        expect(lesson.date).toBe(saturday);
+        expect(lesson.start).toBe("14:00");
+        expect(lesson.id).toBe(id);
+        expect(availability(lesson, reserved)).toMatchObject({ state: "open", remaining: 2 });
+      }
+      expect(example).toEqual(before);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("다른 사진의 미리보기에는 해당 홈페이지의 본문을 그대로 쓴다", () => {
+    for (const slug of ["interior", "portfolio"]) {
+      const example = getExample(slug)!;
+      expect(photoExample(example).content).toBe(example.content);
+    }
+  });
+});
+
 describe("일정 공유와 예약 받기", () => {
   it("기존 공유용 자료는 바꾸지 않고 선택한 예약 일정에만 정원을 저장한다", () => {
     const legacy = { ...blankEvent("2035-04-11"), title: "행사", url: "https://example.test/apply" };

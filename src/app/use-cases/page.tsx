@@ -1,3 +1,4 @@
+import "@/components/visitor.css";
 import "@/components/showcase-gallery.css";
 import "../management.css";
 import "@fontsource-variable/noto-sans-kr";

@@ -1,10 +1,12 @@
-import Link from "next/link";
 import { CalendarDays } from "lucide-react";
+import { designExample } from "@/lib/starter";
+import { workshop } from "./photo-example";
+import { PhotoPreview } from "./photo-preview";
 import styles from "./ideas.module.css";
 
 function PrintedCard({ code }: { code: string }) {
   return (
-    <Link href="/examples/interior" prefetch={false} className={styles.card}>
+    <span className={styles.card} data-printed-card>
       <span className={styles.studio}>
         <svg
           viewBox="0 0 56 49"
@@ -23,25 +25,24 @@ function PrintedCard({ code }: { code: string }) {
       <span className={styles.qr}>
         <img src={code} alt="" width={296} height={296} />
         <span>시공 사례 보기</span>
-        <span className="sr-only">명함 QR 코드로 연결되는 홈페이지 예시</span>
       </span>
-    </Link>
+    </span>
   );
 }
 
 function WorkshopCard() {
   return (
-    <div
+    <span
       className={styles.invitation}
       role="img"
-      aria-label="토요일 오후 2시 종이 콜라주 클래스, 6명 중 2명 예약 가능"
+      aria-label={`토요일 오후 2시 ${workshop.title}, ${workshop.availability}`}
     >
       <span className={styles.when}>
         <CalendarDays size={18} aria-hidden /> 토요일 오후 2시
       </span>
-      <strong>종이 콜라주 클래스</strong>
-      <span className={styles.seats}>예약 가능 · 2명 남음</span>
-    </div>
+      <strong>{workshop.title}</strong>
+      <span className={styles.seats}>{workshop.availability}</span>
+    </span>
   );
 }
 
@@ -56,8 +57,10 @@ const photos = {
 
 export function IdeaScene({ slug, code }: { slug: keyof typeof photos; code: string }) {
   const { file, alt } = photos[slug];
+  const example = designExample(slug);
+  if (!example) throw new Error("Unknown use case example: " + slug);
   return (
-    <div className={styles.scene}>
+    <PhotoPreview example={example}>
       <img
         src={`/images/${file}.webp`}
         alt={alt}
@@ -68,6 +71,6 @@ export function IdeaScene({ slug, code }: { slug: keyof typeof photos; code: str
       />
       {slug === "interior" && <PrintedCard code={code} />}
       {slug === "workshop" && <WorkshopCard />}
-    </div>
+    </PhotoPreview>
   );
 }

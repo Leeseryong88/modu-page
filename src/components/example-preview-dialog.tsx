@@ -41,6 +41,7 @@ function locateItem(body: HTMLElement, site: BusinessExample, item: ExampleItem)
 export function ExamplePreviewDialog({
   example,
   initialItem,
+  previewSeats,
   onClose,
   opener,
   footer,
@@ -51,6 +52,7 @@ export function ExamplePreviewDialog({
 }: {
   example: BusinessExample | null;
   initialItem?: ExampleItem;
+  previewSeats?: Readonly<Record<string, number>>;
   onClose: () => void;
   opener: RefObject<HTMLElement | null>;
   footer?: ReactNode;
@@ -197,6 +199,7 @@ export function ExamplePreviewDialog({
             <BusinessTemplate
               key={example.slug + (personal ? "-mine" : "-example")}
               content={example.content}
+              previewSeats={previewSeats}
               ownerId={ownerId ?? "example"}
               exampleImages={ownerId ? undefined : example.imageSources}
               preview

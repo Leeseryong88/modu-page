@@ -4,21 +4,26 @@ import sharp from "sharp";
 import jsQR from "jsqr";
 import {
   auth,
-  authenticate,
   base,
+  begin,
   catalog,
   cleanup,
   closeQA,
-  compareSource,
   contextAt,
+  db,
   identity,
   sizes,
 } from "./editor-fixtures.mjs";
-import { assertLayout, capture, field, go, saved, step } from "./editor-actions.mjs";
+import { assertLayout, capture, field, go, saved } from "./editor-actions.mjs";
 import { ideaIssues } from "./editor-idea-layout.mjs";
 import { accessibilityIssues } from "./editor-axe.mjs";
 
 const options = process.argv.slice(2);
+for (const option of options)
+  assert.ok(
+    sizes.some(([width]) => String(width) === option),
+    `Unknown test width: ${option}`,
+  );
 const slugs = ["photographer", "interior", "workshop", "portfolio"];
 for (const slug of slugs) assert.ok(catalog.galleryExamples.some((item) => item.slug === slug));
 const sampleUrl = "https://www.ismypage.com/examples/interior";
@@ -46,7 +51,7 @@ async function check(size) {
     if (r.url().startsWith(base + "/images/") && !r.ok()) requests.push(r.status());
   });
   p.on("request", (r) => {
-    if (r.url() === base + "/api/site/start") starts.push(r.method());
+    if (r.url().startsWith(base + "/api/") && r.method() === "POST") starts.push(new URL(r.url()).pathname);
   });
   try {
     await p.goto("/");
@@ -62,20 +67,23 @@ async function check(size) {
     await assertLayout(p, "ideas header");
     const main = p.locator("main");
     assert.deepEqual(await p.evaluate(ideaIssues), []);
-    assert.doesNotMatch(await main.innerText(), /더 많은 활용|안내 문구 예시|문구 복사|QR 저장/);
+    const startUrl = p.url();
+    const dialog = p.locator(".site-example-dialog");
+    assert.doesNotMatch(
+      await main.innerText(),
+      /더 많은 활용|안내 문구 예시|문구 복사|QR 저장|예시 보기|이 예시로 시작/,
+    );
+    assert.equal(await main.locator("button").count(), 3);
     assert.match(await main.locator("h1").innerText(), /새 고객을 만나세요/);
     assert.equal(await main.locator("h2").count(), 3);
+    const audit = [320, 390, 768, 1440].includes(width);
+    if (audit) assert.deepEqual(await accessibilityIssues(p), []);
     for (const slug of slugs) {
       stage = slug;
       const panel = main.locator('[data-case="' + slug + '"]');
-      await panel.scrollIntoViewIfNeeded();
+      await panel.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
       assert.ok(await panel.isVisible());
-      const description = await panel.locator("p").innerText();
-      assert.ok(description.length < 75);
-      const url = decodeURIComponent(await panel.locator("a[data-guide=example]").getAttribute("href"));
-      assert.ok(url.includes("/dashboard/editor?example=" + slug + "&guided=1&start=example"), slug);
-      const preview = panel.locator("a[aria-label]").filter({ hasText: "예시 보기" });
-      assert.equal(await preview.getAttribute("href"), "/examples/" + slug);
+      assert.ok((await panel.locator("p").innerText()).length < 75);
       if ([390, 1440].includes(width)) {
         await panel.screenshot({
           path: ".local/modu-qa/editor/story-" + slug + "-" + width + ".jpg",
@@ -83,22 +91,79 @@ async function check(size) {
           animations: "disabled",
         });
       }
+      if (slug === "photographer") {
+        const box = await panel.locator("img").boundingBox();
+        const pos = [box.x + box.width * 0.8, box.y + box.height * 0.38];
+        if (width <= 768) await p.touchscreen.tap(...pos);
+        else await p.mouse.click(...pos);
+        await click(panel.locator("h1"));
+        assert.equal(await dialog.count(), 0);
+        assert.equal(p.url(), startUrl);
+        continue;
+      }
+      const trigger = panel.locator('button[aria-haspopup="dialog"]');
+      const card = panel.locator("[data-printed-card]");
+      if (slug === "interior") await decode(card);
+      await trigger.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      const top = await p.evaluate(() => scrollY);
+      if (slug === "portfolio" && width >= 1024) {
+        await trigger.focus();
+        await p.keyboard.press("Enter");
+      } else if (slug === "interior") await click(card);
+      else await click(trigger.locator("img").first());
+      const body = dialog.locator(".site-example-dialog-body");
+      await body.locator(".business-site.is-preview").waitFor();
+      assert.equal(p.url(), startUrl);
+      assert.equal(await trigger.getAttribute("aria-expanded"), "true");
+      const name = catalog.galleryExamples.find((item) => item.slug === slug).content.name;
+      assert.ok((await dialog.getByRole("heading", { level: 2 }).first().innerText()).includes(name), name);
+      assert.equal(await dialog.locator("[data-guide], .example-use, .example-try").count(), 0);
+      assert.doesNotMatch(await dialog.innerText(), /이 예시로 시작하기|예시 보기/);
+      const close = dialog.locator(".dialog-close");
+      assert.ok(await close.isVisible());
+      assert.ok(
+        await body.evaluate(
+          (el) => el.scrollHeight > el.clientHeight && el.scrollWidth <= el.clientWidth + 1,
+        ),
+      );
+      await assertLayout(p, "modal " + slug);
+      if (audit) {
+        const issues = await accessibilityIssues(p);
+        assert.deepEqual(
+          issues.map((v) => [v.id, v.nodes[0]?.target]),
+          [],
+        );
+      }
+      if ([390, 1440].includes(width)) await capture(p, "story-preview-" + slug + "-" + width);
+      if (slug === "workshop") {
+        const event = body.locator(".event-row");
+        await event.scrollIntoViewIfNeeded();
+        assert.equal(await event.locator("h3").innerText(), "종이 콜라주 클래스");
+        assert.equal(await event.locator(".event-status").innerText(), "예약 가능 · 2명 남음");
+        assert.match(await event.innerText(), /14:00/);
+        const day = (await event.locator("strong").innerText()).replaceAll(".", "-");
+        assert.equal(new Date(day + "T00:00:00Z").getUTCDay(), 6);
+        assert.ok(await event.getByRole("button", { name: "예약 신청" }).isDisabled());
+        if ([390, 1440].includes(width)) await capture(p, "story-slot-workshop-" + width);
+      }
+      if (slug === "interior") {
+        const expand = dialog.getByRole("button", { name: "전체 화면", exact: true });
+        await click(expand);
+        await dialog.locator(".example-devices button[aria-label='전체 화면 종료']").waitFor();
+        await click(dialog.getByRole("button", { name: "전체 화면 종료", exact: true }));
+      }
+      await body.evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: "instant" }));
+      await p.waitForFunction(() => document.querySelector(".site-example-dialog-body")?.scrollTop > 100);
+      if (slug === "portfolio" && width >= 1024) await p.keyboard.press("Escape");
+      else await click(close);
+      await dialog.waitFor({ state: "detached" });
+      await p.waitForFunction((el) => document.activeElement === el, await trigger.elementHandle());
+      assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+      assert.ok(Math.abs(top - (await p.evaluate(() => scrollY))) < 2, "restore page position");
+      assert.equal(p.url(), startUrl);
     }
-    if ([320, 390, 768, 1440].includes(width)) {
-      stage = "accessibility";
-      assert.deepEqual(await accessibilityIssues(p), []);
-    }
-    stage = "printed card";
-    const card = main.locator("[data-case=interior] a:has(img)");
-    await decode(card);
-    if (width >= 1024) {
-      await card.focus();
-      await p.keyboard.press("Enter");
-    } else await click(card);
-    await p.waitForURL("**/examples/interior");
-    await p.locator(".business-site").waitFor();
     assert.deepEqual([errors, requests, starts], [[], [], []]);
-    console.log("PASS stories", width, "four scenes, links, QR, no instructions, no draft");
+    console.log("PASS stories", width, "static hero, 3 modal sites, scroll, QR, focus, no creation");
   } catch (e) {
     console.error("FAIL ideas", width, stage, String(e).slice(0, 650));
     await capture(p, "failed-ideas-" + width).catch(() => {});
@@ -108,50 +173,33 @@ async function check(size) {
   }
 }
 
-async function enter(slug, size) {
+// Opening a read-only example must not replace a signed-in member's work.
+async function checkExisting(size) {
   const ctx = await contextAt(size),
     p = await ctx.newPage(),
-    user = identity(),
-    requests = [];
-  p.on("request", (r) => {
-    if (r.url() === base + "/api/site/start") requests.push(r.postDataJSON());
-  });
+    user = identity();
   try {
-    await p.goto("/use-cases");
-    await p.waitForLoadState("networkidle");
-    const click = (loc) => (size[0] <= 768 ? loc.tap() : loc.click());
-    const scope = p.locator('[data-case="' + slug + '"]');
-    await click(scope.locator("a[data-guide=example]"));
-    await p.locator(".google-auth-button:enabled").waitFor();
-    assert.deepEqual(requests, []);
-    await authenticate(p, user);
-    await p.locator('.studio[data-slide="hero"]').waitFor({ timeout: 80000 });
-    await step(p, "hero");
-    const template = { kind: "example", slug };
-    assert.deepEqual(requests, [{ template, revision: 0, replaceDraft: false }]);
+    await begin(p, { kind: "example", slug: "cafe" }, user);
     const { uid } = await auth.getUserByEmail(user.email);
-    await compareSource(await saved(p, uid, "hero"), template);
-    if (slug === "portfolio" || slug === "interior") {
-      await go(p, "menu");
-      await field(p, "name", "지켜야 할 내 작업");
-      await go(p, "hero");
-      const before = await saved(p, uid, "hero");
-      assert.equal(before.draft.name, "지켜야 할 내 작업");
-      await p.goto("/use-cases");
-      await p.locator('.modu-account a[href="/dashboard"]').waitFor();
-      await click(p.locator("[data-case=workshop] a[data-guide=example]"));
-      await click(p.getByRole("button", { name: "기존 초안과 비교", exact: true }));
-      await p.locator(".site-example-dialog-heading").filter({ hasText: before.draft.name }).waitFor();
-      await click(p.getByRole("button", { name: "기존 초안 유지", exact: true }));
-      await step(p, "hero");
-      assert.equal(requests.length, 1);
-      assert.deepEqual((await saved(p, uid)).draft, before.draft);
-      console.log("PASS preserve existing", slug, size[0]);
-    }
-    console.log("PASS usage start", slug, size[0], "login, consent, exact content");
-  } catch (e) {
-    console.error("FAIL usage start", slug, size[0], String(e).slice(0, 320));
-    process.exitCode = 1;
+    await go(p, "menu");
+    await field(p, "name", "지켜야 할 내 작업");
+    await go(p, "hero");
+    const before = await saved(p, uid, "hero");
+    assert.equal(before.draft.name, "지켜야 할 내 작업");
+    const requests = [];
+    p.on("request", (r) => {
+      if (r.url().startsWith(base + "/api/site/") && r.method() !== "GET")
+        requests.push(new URL(r.url()).pathname);
+    });
+    await p.goto("/use-cases");
+    await p.locator('.modu-account a[href="/dashboard"]').waitFor();
+    assert.deepEqual(await p.evaluate(ideaIssues), []);
+    const after = (await db.doc("sites/" + uid).get()).data();
+    assert.deepEqual(requests, []);
+    assert.equal(after.revision, before.revision);
+    assert.deepEqual(after.draft, before.draft);
+    assert.equal(after.published, null);
+    console.log("PASS stories existing draft", size[0], "3 read-only previews, unchanged revision");
   } finally {
     await ctx.close();
     await cleanup(user);
@@ -159,10 +207,10 @@ async function enter(slug, size) {
 }
 
 try {
-  for (const size of sizes) if (!options.length || options.includes(String(size[0]))) await check(size);
-  for (const [i, slug] of slugs.entries()) {
-    if (!options.length || options.includes("all-starts") || options.includes(slug))
-      await enter(slug, sizes[[2, 7, 4, 0][i]]);
+  for (const size of sizes) {
+    if (options.length && !options.includes(String(size[0]))) continue;
+    await check(size);
+    if ([390, 1440].includes(size[0])) await checkExisting(size);
   }
 } finally {
   await closeQA();
