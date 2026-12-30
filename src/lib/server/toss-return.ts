@@ -1,5 +1,6 @@
 import "server-only";
 import { NextRequest, NextResponse } from "next/server";
+import { checkoutRevision } from "@/lib/publication";
 import { SITE_ORIGIN } from "@/lib/brand";
 import { dashboardOrigin } from "@/lib/domains";
 import { noStore } from "./http";
@@ -10,8 +11,8 @@ export function tossReturn(req: NextRequest, member: boolean) {
   const live = member && process.env.MODU_TOSS_MODE === "live";
   const origin = dashboardOrigin(SITE_ORIGIN, req.headers.get("host"));
   const url = new URL(live ? "/dashboard/subscription" : member ? "/dashboard/subscription/checkout" : "/dashboard/admin/billing", origin);
-  const revision = query.get("revision");
-  if (!live && member && revision && /^[1-9]\d{0,10}$/.test(revision)) url.searchParams.set("revision", revision);
+  const revision = checkoutRevision(query.get(live ? "publish" : "revision"));
+  if (member && revision) url.searchParams.set(live ? "publish" : "revision", revision);
   else if (!live && member && query.get("preview") === "1") url.searchParams.set("preview", "1");
   const auth = query.get("authKey");
   const customer = query.get("customerKey");

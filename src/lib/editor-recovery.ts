@@ -1,3 +1,4 @@
+import { checkoutReviewKey } from "./checkout-review";
 import type { SiteRecord } from "./schema";
 
 export type DraftWrite = { writeId: string; revision: number };
@@ -69,6 +70,7 @@ export function keepCopy(owner: string, id: string, data?: string) {
 export function clearEditorData(owner: string) {
   try {
     sessionStorage.removeItem(editorKey(owner));
+    sessionStorage.removeItem(checkoutReviewKey(owner));
   } catch {}
   try {
     localStorage.removeItem(positionKey(owner));

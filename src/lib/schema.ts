@@ -11,6 +11,7 @@ import {
   onlyVisible,
 } from "./site-structure";
 import { z } from "zod";
+import { MAX_OBJECTS } from "./canvas-objects";
 import type { GuideState } from "./editor-guide";
 import { experienceKeys } from "./experience";
 import { coverArtKeys } from "./cover-art";
@@ -67,6 +68,23 @@ export const imageSchema = z
     crop: imageCropSchema.optional(),
   })
   .strict();
+const frame = {
+  id: z.uuid(),
+  part: z.union([sectionId,z.literal("hero")]),
+  x: z.number().min(0).max(95),
+  y: z.number().min(0).max(99.9),
+  width: z.number().min(5).max(100),
+  height: z.number().min(0.1).max(100),
+};
+const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
+export const canvasObjectSchema = z.discriminatedUnion("type", [
+  z.object({ ...frame, type:z.literal("image"), image:imageSchema, alt:text(120), round:z.number().min(0).max(50) }).strict(),
+  z.object({ ...frame, type:z.literal("text"),text:z.string().max(300),color:hex,fill:hex.nullable(),
+    size:z.number().int().min(12).max(128), bold:z.boolean(),align:z.enum(["left","center","right"]) }).strict(),
+]).refine((value)=>value.x + value.width <= 100.000001 && value.y + value.height <= 100.000001,
+  "사진이나 글상자가 영역을 벗어났어요.");
+export type CanvasObject = z.infer<typeof canvasObjectSchema>;
+
 const fields = z
   .object({
     designVersion: z.literal(2).optional(),
@@ -293,6 +311,7 @@ const block = z
 export const contentSchema = fields
   .extend({
     blocks: z.array(block).max(MAX_BLOCKS).optional(),
+    objects: z.array(canvasObjectSchema).max(MAX_OBJECTS).optional(),
     surfaces: z.partialRecord(z.union([sectionId, z.literal("hero")]), z.enum(["paper", "soft", "ink"])).optional(),
   })
   .superRefine((c, ctx) => {
@@ -300,6 +319,7 @@ export const contentSchema = fields
     const refs = [
       ...(c.navigation?.order ?? []),
       ...(c.navigation?.hidden ?? []),
+      ...(c.navigation?.pendingRemoval ?? []),
       ...(c.navigation?.menuHidden ?? []),
       ...(c.navigation?.pageHidden ?? []),
       ...(c.navigation?.included ?? []),
@@ -307,10 +327,13 @@ export const contentSchema = fields
       ...Object.values(c.navigation?.groups ?? {}),
       ...Object.keys(c.navigation?.names ?? {}),
       ...Object.keys(c.surfaces ?? {}),
+      ...(c.objects?.map((item)=>item.part) ?? []),
       ...(c.actions?.map((a) => a.target) ?? []),
     ];
     if (
       ids.size !== (c.blocks?.length ?? 0) ||
+      new Set(c.objects?.map((item)=>item.id)).size !== (c.objects?.length ?? 0) ||
+      c.navigation?.pendingRemoval?.some((id) => !c.navigation?.hidden.includes(id)) ||
       c.blocks?.some((b) => !c.navigation?.order.includes(b.id)) ||
       Object.values(c.navigation?.groups ?? {}).some((id) => id && c.navigation?.groups?.[id]) ||
       refs.some((id) => id?.startsWith("block-") && !ids.has(id as `block-${string}`))
@@ -458,6 +481,7 @@ export function placedImages(content: SiteContent) {
     content.hero,
     content.logo,
     content.sharing?.image,
+    ...(content.objects ?? []).map((item)=>item.type==="image" ? item.image : undefined),
     ...Object.values(content.sectionPhotos ?? {}),
     ...content.services.map((s) => s.image),
     ...content.projects.map((p) => p.image),

@@ -164,6 +164,22 @@ function matchSample(
       if (catalogRef) items.push({ part, path, label, text: value, catalogRef });
     }
   }
+  for (const item of c.objects ?? []) {
+    const path = "objects." + item.id;
+    if (item.type === "image") photo(item.part, path + ".image","자유편집 사진",item.image);
+    // Treat copied demo contact details and testimonials as replacements
+    // even if they are pasted into a free-positioned text box.
+    const value = item.type === "text" ? item.text : item.alt;
+    if (!value.trim()) continue;
+    for (const key of ["reviews.quote","phone","email","address","businessInfo","kakao","links.url","career.title","services.meta","services.title","tagline","about"]) {
+      if (key==="phone" && !/^[+\d\s().-]+$/.test(value)) continue;
+      const match = reference(key,value);
+      if (!match) continue;
+      const requirement = ["reviews.quote","phone","email","address","businessInfo","kakao","links.url"].includes(key) ? "replace" : "verify";
+      items.push({part:item.part,path:path+"."+requirement,label:item.type==="text"?"자유편집 글상자":"사진 설명",text:value,catalogRef:match});
+      break;
+    }
+  }
   photo("hero", "hero", "대표 사진", c.hero);
   photo("hero", "logo", "로고", c.logo);
   photo("hero", "sharing.image", "공유 이미지", c.sharing?.image);
@@ -336,6 +352,7 @@ export function sampleKey(item: SampleItem) {
 export type ReviewKind = "replace" | "facts" | "photos" | "copy";
 export function reviewKind(item: SampleItem): ReviewKind {
   if (item.image) return "photos";
+  if (item.path.startsWith("objects.")) return item.path.endsWith(".replace") ? "replace" : "facts";
   if (/^(phone|kakao|email|address|businessInfo|reviews\.|.*\.url$)/.test(item.path)) return "replace";
   if (/^(name|hours|region|highlights\.|career\.|schedule\.|services\.|.*\.meta$)/.test(item.path))
     return "facts";

@@ -1,35 +1,5 @@
-/* Start with the site. Keep the tool buttons in place while a panel is open. */
-.studio.new-workspace .assembly-main.sidebar-workspace.quick-photo {
-  display:flex; flex-direction:column-reverse;
-}
 .studio .work-canvas [data-photo-selected] {
   outline:3px solid var(--ui-orange); outline-offset:-3px;
-}
-.studio .photo-tools {
-  flex:none;
-  padding:10px 8px calc(10px + env(safe-area-inset-bottom));
-  background:white;
-  border-top:1px solid var(--ui-line);
-  text-align:center;
-  z-index:12;
-}
-.studio .photo-tools > div { display:flex; gap:9px; justify-content:center; align-items:center; }
-.studio .photo-tools button {
-  display:inline-flex; align-items:center; justify-content:center; gap:6px;
-  background:#f2f3f6; color:#303238; padding:8px 16px; border-radius:9px;
-  min-height:44px; font-size:14px; font-weight:630; white-space:nowrap;
-}
-.studio .photo-tools button.replace-photo { background:var(--ui-tint); color:var(--ui-accent); }
-.studio .photo-tools button:last-of-type { background:#1c1d20; color:white; }
-.studio .photo-tools button:disabled { opacity:.5; }
-.studio .photo-tools img { width:55px; height:44px; object-fit:cover; border-radius:7px; }
-.studio .photo-tools svg { width:18px; height:18px; }
-.studio .photo-tools p { margin:5px 0 0; font-size:14px; overflow-wrap:anywhere; }
-.studio .photo-tools p[role=alert] { color:#963213; }
-@media(max-width:620px) {
-  .studio .photo-tools > div { gap:5px; }
-  .studio .photo-tools img { display:none; }
-  .studio .photo-tools button { flex:1; flex-direction:column; font-size:13px; gap:4px; min-height:54px; padding:5px; }
 }
 .studio .editor-sidebar .sidebar-tabs .canvas-map { display: none; }
 .studio .editor-sidebar .sidebar-tabs:has(.canvas-layout) { grid-template-columns: repeat(5,minmax(0,1fr)); }

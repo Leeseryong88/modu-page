@@ -113,6 +113,7 @@ export function sectionView(c: SiteContent, id: SitePart): SiteContent {
 }
 
 export function hasContent(c: SiteContent, id: SectionId) {
+  if (c.objects?.some((o)=>o.part===id && (o.type==="image" || o.text.trim()))) return true;
   const view = sectionView(c, id);
   const kind = kindFor(c, id);
   if (kind === "contact") {
@@ -139,6 +140,21 @@ export function hasContent(c: SiteContent, id: SectionId) {
 export function sectionsFor(c: SiteContent, editing: boolean): SectionId[] {
   const nav = navigationFor(c);
   return sectionOrder(c).filter((id) => !nav.hidden.includes(id) && (editing || hasContent(c, id)));
+}
+
+// Include recoverable rows at their original position in the editor map.
+// A cleared built-in section still has an internal slot in the legacy schema.
+export function editorSections(c: SiteContent) {
+  const nav = navigationFor(c);
+  return sectionOrder(c).filter((id) => {
+    if (nav.pendingRemoval?.includes(id) || isBlock(id) || nav.included?.includes(id)) return true;
+    if (id !== "contact") return hasContent(c, id);
+    return (
+      !nav.hidden.includes(id) || c.inquiryEnabled !== false ||
+      !!(c.phone || c.address || c.hours || c.kakao || c.email || c.links.length || c.businessInfo ||
+        nav.names.contact || c.headings?.contactTitle || c.headings?.contactIntro)
+    );
+  });
 }
 
 // A hidden section must also disappear from the public document and media allowlist.
@@ -170,6 +186,10 @@ export function onlyVisible(content: SiteContent): SiteContent {
       if (key.startsWith(id)) delete headings[key];
     }
   }
+  if (result.objects) {
+    result.objects = result.objects.filter((o)=>o.part==="hero" || !hidden.includes(o.part));
+    if (!result.objects.length) delete result.objects;
+  }
   if (result.actions)
     result.actions = result.actions.filter(
       (action) => action.target === "external" || !hidden.includes(action.target),
@@ -194,6 +214,7 @@ export function onlyVisible(content: SiteContent): SiteContent {
         ),
       }),
     };
+    delete result.navigation.pendingRemoval;
   }
   if (result.surfaces) {
     result.surfaces = { ...result.surfaces };

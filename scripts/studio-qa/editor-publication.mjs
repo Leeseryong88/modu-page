@@ -35,7 +35,7 @@ async function localCopy(p, user, choice) {
   await go(p, "review");
   const next = p.locator(".gs-bottom .gs-next");
   assert.ok(await next.isDisabled());
-  for (const name of ["후기 영역 숨기기", "예시 연락처만 지우기"]) {
+  for (const name of ["후기 영역 삭제하기", "예시 연락처만 지우기"]) {
     const clear = p.getByRole("button", { name, exact: true });
     if (await clear.count()) await clear.click();
   }

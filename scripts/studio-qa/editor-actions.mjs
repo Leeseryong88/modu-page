@@ -115,14 +115,18 @@ export async function changeStructure(p, index, first) {
   await field(p, "about", "작성 중인 임시 안내 " + index);
   await go(p, "menu");
   await addedItem.locator("[aria-expanded]").click();
-  let warning = "";
-  p.once("dialog", async (dialog) => {
-    warning = dialog.message();
-    await dialog.accept();
-  });
-  await options.getByRole("button", { name: "영역 삭제" }).click();
-  await added.waitFor({ state: "detached" });
-  assert.match(warning, /삭제/);
+  await options.getByRole("button", {name:"해당 영역 삭제하기"}).click();
+  await added.waitFor({state:"detached"});
+  const restore=p.locator('.gm-form [data-restore="'+section+'"]');
+  assert.equal(await restore.locator("del").textContent(),"특별 안내");
+  await restore.click();
+  await addedItem.locator(".gm-target").click();
+  await step(p,section);
+  assert.equal(await p.locator('.sidebar-body [data-field="about"]').inputValue(),"작성 중인 임시 안내 "+index);
+  await go(p,"menu");
+  await addedItem.locator("[aria-expanded]").click();
+  await options.getByRole("button", {name:"해당 영역 삭제하기"}).click();
+  await restore.waitFor();
   await p.locator(".gm-mode button").first().click();
   assert.equal(await menu.inputValue(), name);
   return name;
@@ -167,27 +171,28 @@ export async function view(p, siteName) {
 }
 
 export async function review(p) {
-  const checks = p.locator(".gs-check").filter({ has: p.locator(".gs-consent") });
-  assert.ok((await checks.count()) >= 2);
-  for (const category of await checks.all()) {
-    if ((await category.getAttribute("open")) === null) await category.locator("summary").click();
-    await category.locator(".gs-consent").click();
-    assert.equal(await category.getAttribute("data-reviewed"), "true");
-  }
+  const checks=p.locator('.gs-check:not([data-mandatory="true"])');
+  assert.ok((await checks.count())>=2);
+  assert.equal(await checks.locator("input").count(),0);
+  const content=p.locator("#publish-site .content-check input");
+  assert.equal(await content.count(),1);
+  await content.check();
+  for(const category of await checks.all()) assert.equal(await category.getAttribute("data-reviewed"),"true");
 }
 
 export async function publish(p, ownerId) {
   await saved(p, ownerId, "review");
-  await p.locator(".gs-bottom .gs-next").click();
-  const dialog = p.locator(".publish-dialog");
+  const dialog = p.locator(".inline-publish");
   const slug = "demo" + crypto.randomUUID().replaceAll("-", "").slice(0, 12);
   await dialog.locator("#field-slug").fill(slug);
   await dialog.getByText("무료 구독 조건을 확인하고 시작합니다.", { exact: false }).waitFor();
   assert.equal(await dialog.locator(".review-sample").count(), 0, "reviewed once");
-  for (const card of await dialog.locator('input[type="checkbox"]').all()) await card.check();
+  assert.ok(await dialog.locator(".content-check input").isChecked());
+  await dialog.locator(".trial-consent input").check();
+  await saved(p,ownerId,"review");
   const [response] = await Promise.all([
     p.waitForResponse((r) => r.url() === base + "/api/site/publish"),
-    dialog.locator("button.full-width").click(),
+    p.locator(".gs-bottom .gs-next").click(),
   ]);
   assert.equal(response.status(), 200);
   await p.locator(".publication-result").waitFor();

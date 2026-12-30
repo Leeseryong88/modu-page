@@ -2,7 +2,7 @@
 import { createRequire } from "node:module";
 import { writeFile } from "node:fs/promises";
 import { begin, cleanup, closeQA, contextAt, identity, out, sizes } from "./editor-fixtures.mjs";
-import { assertLayout, go, saved } from "./editor-actions.mjs";
+import { assertLayout, go, saved, step } from "./editor-actions.mjs";
 
 const require = createRequire(import.meta.url);
 const report = [];
@@ -26,6 +26,42 @@ async function check(p, label) {
   console.log(width, label, issues.map((i) => i.id + " " + i.nodes.length).join(", ") || "pass");
   report.push({ width, label, issues });
   if (issues.length) process.exitCode = 1;
+}
+
+async function testFree(p, user) {
+  const site = await begin(p, { kind: "example", slug: "cafe" }, user);
+  await go(p, "hero");
+  const hero = p.locator(".work-canvas [data-part=hero]");
+  const ribbon = p.locator(".insert-ribbon");
+  for (const [width, height] of sizes) {
+    await p.setViewportSize({ width, height });
+    if (width < 1024) {
+      await p.locator(".gs-jump").click();
+      await check(p, "map-drawer");
+    }
+    await p.locator(".mode-slider .gs-toggle").click();
+    await ribbon.waitFor();
+    if (width <= 900) await ribbon.getByRole("button", { name: "사진 넣기" }).click();
+    const image = p.locator(".library-grid button").first();
+    await image.waitFor();
+    await check(p, "free-library");
+    await image.click();
+    const item = hero.locator(".free-frame");
+    await item.waitFor();
+    if (width <= 900) await ribbon.getByRole("button", { name: "사진 편집" }).click();
+    await check(p, "free-photo");
+    await ribbon.getByRole("button", { name: "삭제" }).click();
+    await ribbon.getByRole("button", { name: "글상자" }).click();
+    await item.locator("textarea").fill("매일 아침 커피를 내려요");
+    await item.locator("textarea").press("Control+Enter");
+    await ribbon.getByRole("button", { name: "글자 서식" }).click();
+    await check(p, "free-text");
+    await ribbon.getByRole("button", { name: "삭제" }).click();
+    if (width < 1024) await p.locator(".gs-jump").click();
+    await p.locator(".mode-slider .gs-toggle").click();
+    await step(p, "hero");
+    await saved(p, site.ownerId, "hero");
+  }
 }
 
 async function test(p, user) {
@@ -75,11 +111,20 @@ try {
   const user = identity();
   const ctx = await contextAt([1440, 900]);
   try {
-    await test(await ctx.newPage(), user);
+    if (!process.argv.includes("--free")) await test(await ctx.newPage(), user);
+    const another = identity();
+    try {
+      await testFree(await ctx.newPage(), another);
+    } finally {
+      await cleanup(another);
+    }
   } finally {
     await ctx.close();
     await cleanup(user);
-    await writeFile(out + "/accessibility.json", JSON.stringify(report, null, 2));
+    await writeFile(
+      out + (process.argv.includes("--free") ? "/access-free.json" : "/accessibility.json"),
+      JSON.stringify(report, null, 2),
+    );
   }
 } finally {
   await closeQA();

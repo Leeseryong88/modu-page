@@ -189,7 +189,7 @@ export function PageMap({
               ? "표지는 첫 번째에 고정돼요."
               : visible.includes(selected)
                 ? labelFor(content, selected) + " · " + (visible.indexOf(selected) + 2) + "번째 영역"
-                : "숨긴 영역과 빈 영역은 페이지 구성에서 수정할 수 있어요."}
+                : "삭제 예정인 영역은 전체 구성에서 복구할 수 있어요."}
           </p>
         </div>
       </DialogContent>

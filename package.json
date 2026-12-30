@@ -11,7 +11,7 @@
     "start": "next start --hostname 127.0.0.1",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run tests/editor-redesign.test.ts tests/start-session.test.ts tests/draft-client.test.ts tests/unit.test.ts tests/studio.test.ts tests/inquiries-unit.test.ts tests/google-auth.test.ts tests/photo-upload.test.ts tests/guided.test.ts tests/industry-guides.test.ts tests/subscription.test.ts tests/toss-test.test.ts",
+    "test": "vitest run tests/free-studio.test.ts tests/editor-redesign.test.ts tests/start-session.test.ts tests/draft-client.test.ts tests/unit.test.ts tests/studio.test.ts tests/inquiries-unit.test.ts tests/google-auth.test.ts tests/photo-upload.test.ts tests/guided.test.ts tests/industry-guides.test.ts tests/subscription.test.ts tests/toss-test.test.ts",
     "test:integration": "vitest run tests/guide-integration.test.ts tests/integration.test.ts tests/inquiries-integration.test.ts tests/stats-integration.test.ts tests/subscription-integration.test.ts tests/toss-test-integration.test.ts tests/live-billing-integration.test.ts tests/quotes-integration.test.ts",
     "emulators": "firebase emulators:start --project demo-woori --only auth,firestore,storage",
     "test:rules": "vitest run tests/rules.test.ts",

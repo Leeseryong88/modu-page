@@ -327,7 +327,7 @@ async function pages(p, user) {
 
   // Keep the same grouping and visibility controls when switching modes.
   await p.locator(".gs-free:visible,.gs-toggle:visible").first().click();
-  await p.locator(".sidebar-tabs").getByText("페이지 구성", { exact: true }).click();
+  await p.locator(".sidebar-tabs").getByText("구성", { exact: true }).click();
   const about = p.locator("#arrange-about");
   await about.locator("button[aria-expanded]").click();
   const select = about.getByLabel("표시할 페이지");
@@ -574,12 +574,11 @@ async function items(p, user) {
   await go(p, "menu");
   const reviewMenu = panel.locator('[data-menu-input="reviews"]').locator("xpath=ancestor::li[1]");
   await reviewMenu.locator("[aria-expanded]").click();
-  await reviewMenu.getByRole("button", { name: "영역 숨기기" }).click();
+  await reviewMenu.getByRole("button", { name: "해당 영역 삭제하기" }).click();
   await reviewMenu.waitFor({ state: "detached" });
   assert.deepEqual((await getDraft("menu")).reviews, reviews);
   assert.equal(await p.locator('.work-canvas [data-part="reviews"]').count(), 0);
-  await panel.locator("summary").filter({ hasText: "숨긴 영역" }).click();
-  await panel.locator(".gm-reveal").click();
+  await panel.locator('[data-restore="reviews"]').click();
   await go(p, "reviews");
   await field(p, "reviews." + j + ".author", "수강생");
   await remove(j);
@@ -702,15 +701,14 @@ async function visibility(p, user) {
     const back = await saved(p, first.ownerId, "review");
     assert.equal(back.slug, site.slug);
     assert.deepEqual(back.draft, site.draft);
-    await p.locator(".gs-bottom .gs-next").click();
-    const dialog = p.locator(".publish-dialog");
+    const dialog = p.locator(".inline-publish");
     await dialog.waitFor();
     assert.equal(await dialog.locator("#field-slug").inputValue(), site.slug);
     assert.ok(await dialog.locator("#field-slug").isDisabled());
     for (const box of await dialog.locator('input[type="checkbox"]').all()) await box.check();
     const [on] = await Promise.all([
       p.waitForResponse((r) => r.url() === base + "/api/site/publish"),
-      dialog.locator("button.full-width").click(),
+      p.locator(".gs-bottom .gs-next").click(),
     ]);
     assert.equal(on.status(), 200);
     await p.locator(".publication-result").waitFor();

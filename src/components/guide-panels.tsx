@@ -1,24 +1,31 @@
 "use client";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import {
   ArrowLeft,
   ArrowRight,
   Check,
   ChevronDown,
   ChevronRight,
-  CircleAlert,
+  Trash2,
   Clock3,
   Eye,
   Image as Picture,
   Layers,
-  ListTree,
   MousePointer2,
   PencilLine,
   Plus,
   X,
 } from "lucide-react";
 import { careerFields, type EditorStep, type GuideState, stepTitle, editorSteps } from "@/lib/editor-guide";
-import { kindFor, labelFor, navigationFor, pageFor, sectionsFor, type SitePart } from "@/lib/page-model";
+import {
+  kindFor,
+  labelFor,
+  navigationFor,
+  pageFor,
+  sectionsFor,
+  type SectionId,
+  type SitePart,
+} from "@/lib/page-model";
 import {
   imageIds,
   type SiteContent,
@@ -29,7 +36,6 @@ import {
 import { plans } from "@/lib/industry-guides";
 import { isIndustryTitle, recipes } from "@/lib/site-recipes";
 import {
-  confirmExamples,
   fieldState,
   remainingExamples,
   pendingExamples,
@@ -39,7 +45,7 @@ import {
   type SampleItem,
 } from "@/lib/sample-review";
 import { mediaUrl } from "@/lib/media";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
+import { RemovalSummary } from "./section-removal";
 
 export type BadgeFor = (part: SitePart, path: string, value?: string | SiteImage | null) => ReactNode;
 
@@ -79,94 +85,6 @@ type GuideProps = {
   go: (step: EditorStep, mark?: "done" | "later") => void;
   disabled: boolean;
 };
-
-function completion(c: SiteContent, state: GuideState) {
-  const order = editorSteps(c);
-  const steps = order.filter((id) => id !== "overview");
-  const checked = steps.filter((id) => state.done.includes(id)).length;
-  return { order, progress: Math.round((checked / steps.length) * 100), checked, total: steps.length };
-}
-
-export function StepList({ content: c, state, go, disabled }: GuideProps) {
-  const { order, progress, checked, total } = completion(c, state);
-  return (
-    <>
-      <div className="gs-progress">
-        <strong>제작 진행률</strong>
-        <b>{progress}%</b>
-        <progress value={checked} max={total} aria-label="제작 진행률" />
-      </div>
-      <nav aria-label="제작 순서" className="gs-steps">
-        {order.map((id, i) => {
-          const active = state.current === id;
-          const done = state.done.includes(id);
-          const later = state.later.includes(id);
-          return (
-            <button
-              key={id}
-              data-step={id}
-              aria-current={active ? "step" : undefined}
-              disabled={disabled}
-              onClick={() => go(id)}
-              data-done={done}
-            >
-              <span>
-                {i === 0 ? (
-                  <Layers size={17} />
-                ) : done ? (
-                  <Check size={16} aria-label="완료" />
-                ) : (
-                  String(i).padStart(2, "0")
-                )}
-              </span>
-              {stepTitle(c, id)}
-              {later ? <Clock3 aria-label="나중에" size={15} /> : active && <ChevronRight size={16} />}
-            </button>
-          );
-        })}
-      </nav>
-    </>
-  );
-}
-
-export function GuideJump(props: GuideProps) {
-  const [open, setOpen] = useState(false);
-  const { order, progress } = completion(props.content, props.state);
-  const step = props.state.current;
-  return (
-    <>
-      <button
-        type="button"
-        className="gs-jump"
-        onClick={() => setOpen(true)}
-        disabled={props.disabled}
-        aria-expanded={open}
-        aria-haspopup="dialog"
-      >
-        <span className="sr-only">전체 구성과 제작 순서, 현재</span>
-        <ListTree size={18} />
-        <b>
-          {order.indexOf(step) || ""} {stepTitle(props.content, step)}
-        </b>
-        <span>{progress}%</span>
-        <ChevronDown size={14} />
-      </button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="gs-dialog">
-          <DialogTitle>전체 구성</DialogTitle>
-          <DialogDescription>원하는 곳을 누르면 바로 이동해요.</DialogDescription>
-          <StepList
-            {...props}
-            go={(id) => {
-              setOpen(false);
-              props.go(id);
-            }}
-          />
-        </DialogContent>
-      </Dialog>
-    </>
-  );
-}
 
 export function GuideIntro({ content: c }: { content: SiteContent }) {
   return (
@@ -281,7 +199,7 @@ export function stepTip(c: SiteContent, id: EditorStep, industry?: string) {
     case "contact":
       return recipe?.ask || "연락받을 방법과 운영 정보를 적어주세요. 예시 연락처는 꼭 지워주세요.";
     case "reviews":
-      return "실제 후기로 바꾸거나 이 영역을 숨겨주세요.";
+      return "실제 후기로 바꾸거나 이 영역을 삭제해 주세요.";
     case "faq":
       return "자주 받는 질문과 답변을 하나씩 열어 수정하세요.";
     case "about":
@@ -295,14 +213,18 @@ export function GuideFooter({
   go,
   disabled,
   save,
-  publish,
-  reviewReady,
+  publishLabel,
+  openSettings,
+  saving,
+  blocked,
   back,
   extra,
 }: GuideProps & {
   save: () => void;
-  publish: () => void;
-  reviewReady: boolean;
+  publishLabel: string;
+  openSettings?: () => void;
+  saving: boolean;
+  blocked: boolean;
   back?: () => void;
   extra?: ReactNode;
 }) {
@@ -311,7 +233,7 @@ export function GuideFooter({
   const i = order.indexOf(current);
   const next = order[i + 1];
   return (
-    <div className="gs-bottom">
+    <div className="gs-bottom" data-final={(current === "review" && !back) || undefined}>
       {extra}
       {back ? (
         <button className="gs-next" disabled={disabled} onClick={back}>
@@ -333,13 +255,30 @@ export function GuideFooter({
           )}
           {current === "review" ? (
             <>
-              <button type="button" disabled={disabled} onClick={save}>
+              <button type="button" disabled={disabled || saving} onClick={save}>
                 비공개 저장
               </button>
-              <button type="button" className="gs-next" disabled={disabled || !reviewReady} onClick={publish}>
-                공개 설정
-                <ArrowRight size={16} />
-              </button>
+              {openSettings ? (
+                <button
+                  key="settings"
+                  type="button"
+                  className="gs-next"
+                  onClick={openSettings}
+                  disabled={disabled}
+                >
+                  공개 설정 열기
+                </button>
+              ) : (
+                <button
+                  key="publish"
+                  type="submit"
+                  form="publish-site"
+                  className="gs-next"
+                  disabled={disabled || saving || blocked}
+                >
+                  {saving ? "저장 중…" : publishLabel}
+                </button>
+              )}
             </>
           ) : (
             <>
@@ -365,11 +304,11 @@ export function GuideFooter({
   );
 }
 
-const categories: [ReviewKind, string, string][] = [
-  ["replace", "바꾸거나 지워주세요", ""],
-  ["facts", "실제 제공하는 내용인가요?", "정보가 정확해요"],
-  ["photos", "사진 사용 권한이 있나요?", "사용할 권한이 있어요"],
-  ["copy", "그대로 쓸 문구를 확인하세요", "이대로 사용할게요"],
+const categories: [ReviewKind, string][] = [
+  ["replace", "바꾸거나 지워주세요"],
+  ["facts", "상호·가격·이력 등"],
+  ["photos", "사진과 로고"],
+  ["copy", "제목과 소개 문구"],
 ];
 
 export function GuideReview({
@@ -379,11 +318,11 @@ export function GuideReview({
   disabled,
   owner,
   samples,
-  keep,
   edit,
   preview,
   clearContact,
-  hide,
+  remove,
+  restore,
   versions,
   required,
   focusField,
@@ -392,11 +331,11 @@ export function GuideReview({
   focusField: (path: string) => void;
   owner: string;
   samples: SampleItem[];
-  keep: (keys: string[]) => void;
   edit: (part: SitePart, path?: string) => void;
   preview: () => void;
   clearContact: () => void;
-  hide: (part: SitePart) => void;
+  remove: (part: SitePart) => void;
+  restore: (part: SectionId) => void;
   versions: () => void;
 }) {
   const pending = pendingExamples(samples, state.kept);
@@ -406,6 +345,7 @@ export function GuideReview({
         <Eye size={17} />
         방문자 화면으로 확인
       </button>
+      <RemovalSummary content={content} disabled={disabled} restore={restore} />
       {!!required.length && (
         <details open className="gs-required">
           <summary>
@@ -429,30 +369,28 @@ export function GuideReview({
           ))}
         </details>
       )}
-      {pending.length ? (
-        <>
+      {!!samples.length && (
+        <div className="gs-summary">
           <h3>
-            <CircleAlert size={18} />
-            남은 예시 {pending.length}개
+            {!pending.length && <Check size={16} />}남아 있는 예시 {samples.length}개
           </h3>
-          <p>
-            아래 내용을 확인해 주세요. 사실과 다른 정보와 사용할 권한이 없는 사진은 교체하거나 삭제하세요.
-          </p>
-        </>
-      ) : (
-        <h3>
-          <Check size={18} />
-          예시 확인을 마쳤어요.
-        </h3>
+          <p>목록을 펼치면 원문을 보고 수정할 수 있어요. 정확한 내용과 사용 가능한 사진만 남겨 주세요.</p>
+        </div>
       )}
-      {categories.map(([kind, label, accept]) => {
+      {categories.map(([kind, label]) => {
         const rows = samples.filter((row) => reviewKind(row) === kind);
         if (!rows.length) return null;
         const needed = pending.filter((row) => reviewKind(row) === kind);
         const affected = [...new Set(rows.map((row) => row.part))];
         const done = !needed.length;
         return (
-          <details key={kind} className="gs-check" data-reviewed={done} open={!done && kind === "replace"}>
+          <details
+            key={kind}
+            className="gs-check"
+            data-mandatory={kind === "replace"}
+            data-reviewed={done}
+            open={!done && kind === "replace"}
+          >
             <summary>
               {label}
               <span>{done ? "확인함" : needed.length}</span>
@@ -472,20 +410,12 @@ export function GuideReview({
                         </span>
                         <PencilLine size={14} />
                       </button>
-                      {accept && (
-                        <input
-                          type="checkbox"
-                          aria-label={row.label + " 유지"}
-                          checked={state.kept.includes(sampleKey(row))}
-                          onChange={(e) => keep(confirmExamples(state.kept, [row], e.target.checked))}
-                        />
-                      )}
                     </div>
                   ))}
                 {kind === "replace" && kindFor(content, part) === "reviews" && (
-                  <button onClick={() => hide(part)}>
-                    <X size={15} />
-                    후기 영역 숨기기
+                  <button onClick={() => remove(part)}>
+                    <Trash2 size={15} />
+                    후기 영역 삭제하기
                   </button>
                 )}
                 {kind === "replace" && part === "contact" && (
@@ -496,11 +426,6 @@ export function GuideReview({
                 )}
               </div>
             ))}
-            {accept && (
-              <button className="gs-consent" onClick={() => keep(confirmExamples(state.kept, rows, !done))}>
-                {done ? "유지 취소" : accept}
-              </button>
-            )}
           </details>
         );
       })}
@@ -512,25 +437,17 @@ export function GuideReview({
   );
 }
 
-export function GuideSectionActions({
-  add,
-  hide,
-  allowHide,
-}: {
-  add: () => void;
-  hide: () => void;
-  allowHide: boolean;
-}) {
+export function GuideSectionActions({ add, remove }: { add: () => void; remove?: () => void }) {
   return (
     <div className="gs-section-actions">
       <button type="button" onClick={add}>
         <Plus size={15} />
         다음에 영역 추가
       </button>
-      {allowHide && (
-        <button type="button" onClick={hide}>
-          <X size={15} />
-          영역 숨기기
+      {remove && (
+        <button type="button" onClick={remove}>
+          <Trash2 size={15} />
+          해당 영역 삭제하기
         </button>
       )}
     </div>

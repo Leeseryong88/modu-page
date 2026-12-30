@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import {
   hasContent,
-  isBlock,
+  editorSections,
   kindFor,
   labelFor,
   labels,
@@ -28,11 +28,12 @@ import {
   type SectionId,
   type SitePart,
 } from "@/lib/page-model";
-import { assignPage, insertSection, moveSection, removeSection, toggleSection } from "@/lib/section-edit";
+import { assignPage, insertSection, moveSection } from "@/lib/section-edit";
 import { mediaUrl } from "@/lib/media";
 import type { SiteContent } from "@/lib/schema";
 import type { BadgeFor } from "./guide-panels";
 import type { ChangeSite } from "./site-builder";
+import { RestoreSection } from "./section-removal";
 import { SectionPageField } from "./section-page-field";
 
 const kinds = ["about", "services", "projects", "career", "reviews", "faq", "schedule", "contact"] as const;
@@ -46,7 +47,11 @@ export function GuideMenu({
   focus,
   disabled,
   badge,
+  remove,
+  restore,
 }: {
+  remove: (id: SectionId) => void;
+  restore: (id: SectionId) => void;
   badge: BadgeFor;
   content: SiteContent;
   owner: string;
@@ -59,10 +64,8 @@ export function GuideMenu({
   const nav = navigationFor(c);
   const tabs = nav.mode === "tabs";
   const order = sectionOrder(c);
-  const included = (id: SectionId) =>
-    isBlock(id) || hasContent(c, id) || nav.included?.includes(id) || id === "contact";
-  const parts = order.filter((id) => !nav.hidden.includes(id) && included(id));
-  const hidden = order.filter((id) => nav.hidden.includes(id) && included(id));
+  const rows = editorSections(c);
+  const parts = rows.filter((id) => !nav.hidden.includes(id));
   const roots = parts.filter((id) => pageFor(c, id, parts) === id);
   const [expanded, expand] = useState<SectionId>();
   const [adding, setAdding] = useState(false);
@@ -98,7 +101,7 @@ export function GuideMenu({
     try {
       let id: SectionId = kind;
       let next = c;
-      if (parts.includes(kind) || hidden.includes(kind)) {
+      if (rows.includes(kind)) {
         if (kind === "schedule" || kind === "contact") return;
         const last = parts.filter((p) => p !== "contact").at(-1);
         const added = insertSection(c, kind, last ?? "hero");
@@ -179,7 +182,14 @@ export function GuideMenu({
       </p>
       <strong>상단 메뉴</strong>
       <ol>
-        {parts.map((id, i) => {
+        {rows.map((id) => {
+          const i = parts.indexOf(id);
+          if (i < 0)
+            return (
+              <li key={id} className="gm-removed">
+                <RestoreSection content={c} id={id} restore={restore} />
+              </li>
+            );
           const page = pageFor(c, id, parts);
           const child = page !== id;
           const siblings = sectionPeers(c, id, parts);
@@ -241,26 +251,15 @@ export function GuideMenu({
                   </div>
                   {tabs && <SectionPageField content={c} id={id} page={page} roots={roots} change={change} />}
                   <div>
-                    <button onClick={() => change((old) => toggleSection(old, id))}>
-                      <EyeOff size={15} />
-                      영역 숨기기
-                    </button>
                     <button
+                      type="button"
                       onClick={() => {
-                        if (
-                          !window.confirm(
-                            "‘" +
-                              labelFor(c, id) +
-                              "’ 영역의 내용과 이곳에 연결된 버튼도 삭제돼요. 다른 영역과 보관함 사진은 남아요. 삭제할까요?",
-                          )
-                        )
-                          return;
-                        change((old) => removeSection(old, id));
                         expand(undefined);
+                        remove(id);
                       }}
                     >
                       <Trash2 size={15} />
-                      영역 삭제
+                      해당 영역 삭제하기
                     </button>
                   </div>
                 </div>
@@ -269,17 +268,6 @@ export function GuideMenu({
           );
         })}
       </ol>
-      {hidden.length > 0 && (
-        <details>
-          <summary>숨긴 영역 {hidden.length}개</summary>
-          {hidden.map((id) => (
-            <button className="gm-reveal" key={id} onClick={() => change((old) => toggleSection(old, id))}>
-              <Eye size={16} />
-              {labelFor(c, id)} 다시 표시
-            </button>
-          ))}
-        </details>
-      )}
       {adding ? (
         <div className="gm-new">
           <label>
@@ -296,7 +284,7 @@ export function GuideMenu({
             넣을 내용
             <select value={kind} onChange={(e) => setKind(e.target.value as PageSection)}>
               {kinds
-                .filter((k) => repeatable.some((r) => r === k) || !included(k))
+                .filter((k) => repeatable.some((r) => r === k) || !rows.includes(k))
                 .map((k) => (
                   <option key={k} value={k}>
                     {labels[k]}

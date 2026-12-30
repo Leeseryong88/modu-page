@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { acknowledgesWrite, editorKey, keepCopy, readCopies, type DraftWrite } from "@/lib/editor-recovery";
-import { guideSchema, type GuideState } from "@/lib/editor-guide";
+import { finishGuide, finishSections } from "@/lib/section-edit";
+import { guideFor, guideSchema, type GuideState } from "@/lib/editor-guide";
 import type { AddressUpdate } from "@/lib/domains";
 import { api, ApiError } from "@/lib/api-client";
 import { CONTENT_POLICY } from "@/lib/content-policy";
@@ -23,8 +24,10 @@ type Failure = {
   retry?: boolean;
   expired?: boolean;
   publish?: boolean;
+  finish?: boolean;
 };
-type Mode = "idle" | "saving" | "publishing";
+type Mode = "idle" | "saving" | "publishing" | "finishing";
+type SaveOptions = { publish?: boolean; trial?: string; beforeCheckout?: boolean; finish?: boolean };
 
 export function downloadDraft(content: SiteContent, slug: string) {
   const href = URL.createObjectURL(
@@ -176,10 +179,23 @@ export function useDraftSave(
   }, []);
 
   const save = useCallback(
-    async (publish = false, trial?: string, beforeCheckout = false) => {
-      if (lock.current || recovery || failure?.conflict || (!publish && !dirty && !beforeCheckout))
+    async ({ publish = false, trial, beforeCheckout = false, finish = false }: SaveOptions = {}) => {
+      const removing = !!content.navigation?.pendingRemoval?.length && (finish || publish);
+      if (
+        lock.current ||
+        recovery ||
+        failure?.conflict ||
+        (!publish && !dirty && !beforeCheckout && !removing)
+      )
         return false;
-      const parsed = contentSchema.safeParse(content);
+      // Calculate a separate candidate. The live document and undo stack are
+      // untouched unless the server acknowledges this exact revision.
+      const payload = removing ? finishSections(content) : content;
+      const sentGuide = removing && guide ? guideFor(payload, finishGuide(content, guide)) : guide;
+      const sent = removing
+        ? { snapshot: JSON.stringify([payload, slug]), position: guidePosition(sentGuide) }
+        : { snapshot, position };
+      const parsed = contentSchema.safeParse(payload);
       if (!parsed.success) {
         setFailure({
           message: "입력 내용을 확인한 뒤 저장할 수 있어요.",
@@ -197,7 +213,7 @@ export function useDraftSave(
       const attempt = connection.current;
       lock.current = true;
       setFailure(null);
-      setMode(publish ? "publishing" : "saving");
+      setMode(publish ? "publishing" : removing ? "finishing" : "saving");
       const latest = () => api<SiteRecord>("/api/site", { signal: AbortSignal.timeout(8000) }, owner);
       function acknowledge(next: SiteRecord, sent: Pick<Pending, "snapshot" | "position">) {
         setSite(next);
@@ -215,7 +231,8 @@ export function useDraftSave(
           if (acknowledgesWrite(remote, owner, pending)) {
             acknowledge(remote, pending);
             revision = remote.revision;
-            if (!publish && snapshot === pending.snapshot && position === pending.position) return true;
+            if (!publish && sent.snapshot === pending.snapshot && sent.position === pending.position)
+              return remote;
           } else if (remote.ownerId !== owner || remote.revision !== pending.revision) {
             throw new ApiError("최신 초안을 확인해 주세요.", 409);
           } else {
@@ -223,7 +240,7 @@ export function useDraftSave(
           }
         }
         if (!publish) {
-          write = { writeId: crypto.randomUUID(), revision, snapshot, position };
+          write = { writeId: crypto.randomUUID(), revision, ...sent };
           setPending(write);
         }
         const next = await api<SiteRecord>(
@@ -233,7 +250,7 @@ export function useDraftSave(
             signal: AbortSignal.timeout(30000),
             body: JSON.stringify({
               content: parsed.data,
-              guide,
+              guide: sentGuide,
               revision,
               ...(publish
                 ? { slug, trial, rights: CONTENT_POLICY }
@@ -242,8 +259,8 @@ export function useDraftSave(
           },
           owner,
         );
-        acknowledge(next, { snapshot, position });
-        return true;
+        acknowledge(next, sent);
+        return next;
       } catch (e) {
         const response = e instanceof ApiError ? e : null;
         if (write && (!response || response.status >= 500)) {
@@ -251,7 +268,7 @@ export function useDraftSave(
           const remote = navigator.onLine ? await latest().catch(() => null) : null;
           if (remote && acknowledgesWrite(remote, owner, write)) {
             acknowledge(remote, write);
-            return true;
+            return remote;
           }
           // Keep the receipt with the local copy until a retry or restart.
         } else if (write || response?.status === 409) {
@@ -266,6 +283,7 @@ export function useDraftSave(
         if (!response && !publish && navigator.onLine && attempt !== connection.current) return false;
         setFailure({
           publish,
+          finish: removing && !publish,
           message: conflict
             ? "다른 창에서 수정했어요. 이 창의 내용을 내려받은 뒤 최신 초안을 확인하세요."
             : (response?.message ?? "저장하지 못했어요. 연결을 확인해 주세요."),

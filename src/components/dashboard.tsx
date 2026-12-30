@@ -8,6 +8,7 @@ import { publicSiteUrl } from "@/lib/brand";
 import { formatDate } from "@/lib/utils";
 import { api } from "@/lib/api-client";
 import type { SiteRecord } from "@/lib/schema";
+import { usePublishPlan } from "@/hooks/use-publish-plan";
 import { useSite } from "@/hooks/use-site";
 import { useAuth } from "./auth-provider";
 import { SiteHeader } from "./site-header";
@@ -21,6 +22,15 @@ import { VisitStats } from "./visit-stats";
 import { ShareActions } from "./share-actions";
 import { SiteQr } from "./site-qr";
 import { ChangeAddress } from "./change-address";
+function PublicationLink({site}:{site:SiteRecord}){
+  const plan=usePublishPlan(site.ownerId,false,false);
+  return <Button asChild>
+    <Link href="/dashboard/editor?step=5">
+      {plan.route==="publish" && site.status==="private" ? "현재 초안으로 다시 공개" : plan.blocked ? "공개 조건 확인" : plan.label}
+    </Link>
+  </Button>;
+}
+
 export function Dashboard() {
   const { site, setSite, loading, error, reload } = useSite();
   const { user, logout } = useAuth();
@@ -298,11 +308,7 @@ export function Dashboard() {
                       비공개로 전환
                     </Button>
                   ) : (
-                    <Button asChild>
-                      <Link href="/dashboard/editor?step=5">
-                        {site.status === "private" ? "현재 초안으로 다시 공개" : "공개 준비하기"}
-                      </Link>
-                    </Button>
+                    <PublicationLink site={site} />
                   )}
                 </section>
               )}

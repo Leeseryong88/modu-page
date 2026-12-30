@@ -54,7 +54,7 @@ async function check(p, user, source, legacy) {
     assert.equal(target.guide, undefined);
     assert.equal(target.exampleOrigin, undefined);
   } else await p.locator(".gs-free:visible,.gs-toggle:visible").first().click();
-  await p.locator(".sidebar-tabs").getByRole("button", { name: "보관함" }).click();
+  if (!(await p.locator(".draft-files-trigger").isVisible())) await p.locator(".sidebar-tabs").getByRole("button", { name: "사진",exact:true }).click();
   await p.locator(".draft-files-trigger").click();
   await saved(p, ownerId);
   await p
@@ -98,7 +98,7 @@ async function check(p, user, source, legacy) {
   await review(p);
   if (original.phone || original.reviews?.length) {
     assert.ok(await next.isDisabled(), "unreviewed contact or testimonial must block publication");
-    await button(original.phone ? "예시 연락처만 지우기" : "후기 영역 숨기기").click();
+    await button(original.phone ? "예시 연락처만 지우기" : "후기 영역 삭제하기").click();
   }
   const { site } = await publish(p, ownerId);
   assert.ok(!site.published.reviews?.length && !site.published.phone && !site.published.kakao);

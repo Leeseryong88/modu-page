@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Script from "next/script";
 import { checkout as request, checkoutApi } from "@/lib/checkout";
+import { checkoutRevision } from "@/lib/publication";
 import { dateK, firstChargeDay, FREE_PERIOD, monthAfter, POLICY, PRICE, type Summary } from "@/lib/subscription";
 import type { Registration } from "@/lib/toss-test";
 
@@ -14,6 +15,19 @@ const amount = PRICE.toLocaleString("ko-KR") + "원";
 const checkout = <T,>(action: string, values: object = {}) => request<T>(action, { mode: "live", ...values });
 
 export function LivePayment({ info }: { info: Summary }) {
+  const [revision] = useState(() => checkoutRevision(new URLSearchParams(location.search).get("publish")));
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (revision) section.current?.scrollIntoView({ block: "start" });
+  }, [revision]);
+
+  const afterSubscription = useCallback((view: View) => {
+    // Return only after the server has resolved registration or payment.
+    // Never interpret a provider redirect alone as consent or publish access.
+    if (revision && !view.pending && !view.failed && view.registered) {
+      location.replace("/dashboard/editor?step=5&returned=" + revision);
+    } else location.reload();
+  }, [revision]);
   const [data, setData] = useState<View>();
   const [busy, setBusy] = useState(false);
   const [accepted, setAccepted] = useState(false);
@@ -31,7 +45,7 @@ export function LivePayment({ info }: { info: Summary }) {
         window.history.replaceState(window.history.state, "", url.pathname + url.search);
       }
       loading.current = checkout<View>(result === "finish" ? "finish" : "status").then(view => {
-        if (result === "finish") location.reload();
+        if (result === "finish") afterSubscription(view);
         else if (result) setMessage("결제카드 등록을 취소했어요. 구독은 시작되지 않았어요.");
         return view;
       });
@@ -39,7 +53,7 @@ export function LivePayment({ info }: { info: Summary }) {
     loading.current.then(view => { if (active) setData(view); })
       .catch(e => { if (active) setError(e.message); });
     return () => { active = false; };
-  }, []);
+  }, [afterSubscription]);
 
   const first = info.canStart;
   const trial = info.state === "trial" && !!info.end;
@@ -70,7 +84,9 @@ export function LivePayment({ info }: { info: Summary }) {
         if (!window.TossPayments) throw Error("결제창을 다시 불러와 주세요.");
         const { clientKey, customerKey } = await checkout<Registration>("start", enrollment);
         if (!clientKey.startsWith("live_ck_")) throw Error("결제카드 등록 설정을 확인해 주세요.");
-        const callback = new URL(checkoutApi + "/return", location.origin).href;
+        const url = new URL(checkoutApi + "/return", location.origin);
+        if (revision) url.searchParams.set("publish", revision);
+        const callback = url.href;
         await window.TossPayments(clientKey).payment({ customerKey }).requestBillingAuth({
           method: "CARD", successUrl: callback, failUrl: callback, windowTarget: "self",
         }).catch(() => { throw Error("등록창을 열 수 없어요. 새로고침 후 다시 시도해 주세요."); });
@@ -79,8 +95,7 @@ export function LivePayment({ info }: { info: Summary }) {
         setAccepted(false);
         setMessage("결제카드 등록을 해제했어요.");
       } else if (eligible && accepted && data.registered) {
-        await checkout<View>("subscribe", enrollment);
-        location.reload();
+        afterSubscription(await checkout<View>("subscribe", enrollment));
         return;
       }
     } catch (e) {
@@ -92,8 +107,11 @@ export function LivePayment({ info }: { info: Summary }) {
   }
 
   return (
-    <section className="mp-card" aria-busy={busy}>
+    <section className="mp-card" aria-busy={busy} ref={section} style={{scrollMarginBlockStart:84}}>
       <h2>결제수단 및 정기결제</h2>
+      {revision && <p>초안을 저장했어요. 구독이 완료되면 편집기에서 공개를 마칠 수 있어요.{" "}
+        <Link className="mp-quiet" href="/dashboard/editor?step=5">편집기로 돌아가기</Link>
+      </p>}
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error} <button className="mp-quiet" onClick={() => location.reload()}>다시 확인</button></p>}
       {!data && !error && <p>결제 상태를 확인하고 있어요…</p>}

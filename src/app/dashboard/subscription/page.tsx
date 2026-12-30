@@ -81,7 +81,7 @@ export default function SubscriptionPage() {
                 {data.canStart
                   ? data.liveBilling
                     ? "홈페이지를 공개하려면 구독이 필요해요. 정기결제에 동의하고 결제카드를 등록하면 바로 구독이 시작돼요. 첫 30일은 무료예요."
-                    : "편집기에서 첫 공개를 완료하면 한 달 무료 구독이 시작돼요."
+                    : data.sandboxTrial ? "편집기에서 첫 공개를 완료하면 한 달 무료 구독이 시작돼요." : "현재 결제 연결을 사용할 수 없어요. 잠시 후 다시 시도해 주세요."
                   : data.state === "legacy"
                     ? "기존 공개는 유지돼요. 비공개 전환 후 다시 공개하려면 구독이 필요해요."
                     : data.state === "suspended"

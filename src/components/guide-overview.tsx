@@ -8,6 +8,7 @@ import { BusinessTemplate } from "./business-template";
 
 type Area = { id: SitePart | "menu"; top: number; height: number };
 type Props = {
+  showMap?: boolean;
   content: SiteContent;
   ownerId: string;
   width: number;
@@ -150,7 +151,7 @@ export function GuideOverview(props: Props) {
     <div className="go-view">
       <div className="go-pair">
         <LiveSheet {...props} scroller={scroller} zoom={zoom} />
-        {zoom > 0 && <LiveSheet {...props} scroller={scroller} zoom={0} miniature />}
+        {props.showMap && zoom > 0 && <LiveSheet {...props} scroller={scroller} zoom={0} miniature />}
       </div>
       <div className="go-zoom" role="group" aria-label="전체 보기 배율">
         <button aria-label="축소" disabled={!zoom} onClick={() => setZoom((n) => (n <= 0.5 ? 0 : n - 0.25))}>

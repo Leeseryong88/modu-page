@@ -8,8 +8,9 @@ import { galleryExamples, resolveTemplate, selectionSchema } from "@/lib/templat
 import { recipes, isIndustryTitle } from "@/lib/site-recipes";
 import professions from "@/lib/industry-professions.json";
 import { contentSchema, imageIds, placedImages, publishIssues } from "@/lib/schema";
-import { assignPage, insertSection, moveSection, removeSection, toggleSection } from "@/lib/section-edit";
+import { finishGuide, finishSections, markForRemoval, restoreSection, assignPage, insertSection, moveSection, removeSection, toggleSection } from "@/lib/section-edit";
 import {
+  editorSections,
   labelFor,
   illustrationFor,
   menuSections,
@@ -371,5 +372,71 @@ describe("단계별 입력 안내", () => {
     ];
     for (const key of required) expect(requiredForPublication(key), key).toBe(true);
     for (const key of optional) expect(requiredForPublication(key), key).toBe(false);
+  });
+});
+
+describe("삭제 예정인 영역은 최종 저장 때만 비운다", () => {
+  const original = resolveTemplate({ kind: "example", slug: "cafe" })!.content;
+  it("저장과 복구 후 순서, 이름, 사진, 하위 페이지, 버튼이 유지된다", () => {
+    const tabs = assignPage({
+      ...original,
+      navigation: { ...navigationFor(original), mode: "tabs" },
+    }, "about", "services");
+    const removed = markForRemoval(tabs, "services");
+    expect(editorSections(removed)).toEqual(editorSections(tabs));
+    expect(editorSteps(removed)).not.toContain("services");
+    expect(pageFor(removed, "about")).toBe("about");
+    expect(removed.services).toEqual(tabs.services);
+    expect(removed.actions).toEqual(tabs.actions);
+    expect(onlyVisible(removed).services).toHaveLength(0);
+    expect(onlyVisible(removed).navigation?.pendingRemoval).toBeUndefined();
+    expect(restoreSection(contentSchema.parse(removed), "services")).toEqual(contentSchema.parse(tabs));
+    const saved = finishSections(removed);
+    expect(saved.services).toHaveLength(0);
+    expect(editorSections(saved)).not.toContain("services");
+    expect(saved.about).toEqual(tabs.about);
+    expect(saved.navigation?.groups).toEqual({});
+    expect(saved.actions).toEqual(tabs.actions!.slice(1));
+    expect(finishSections(saved)).toBe(saved);
+    expect(contentSchema.safeParse(saved).success).toBe(true);
+  });
+  it("이전부터 감춘 영역은 보존하고, 직접 삭제한 영역과 복제본만 정리한다", () => {
+    const previous = toggleSection(original, "about");
+    const { id, content } = insertSection(previous, "services", "hero", "services");
+    const staged = markForRemoval(markForRemoval(content, "contact"), id);
+    const first = restoreSection(staged, id);
+    expect(first.navigation?.pendingRemoval).toEqual(["contact"]);
+    expect(editorSections(staged)).toEqual(editorSections(content));
+    expect(finishSections(first).blocks).toEqual(content.blocks);
+    const final = finishSections(staged);
+    expect(final.navigation?.pendingRemoval).toBeUndefined();
+    expect(final.blocks).toEqual([]);
+    expect(final.about).toEqual(previous.about);
+    expect(final.services).toEqual(original.services);
+    expect(final.navigation?.hidden).toContain("about");
+    expect(editorSections(final)).toContain("about");
+    expect(editorSections(final)).not.toContain("contact");
+    expect(editorSections(final)).not.toContain(id);
+    expect(contentSchema.safeParse(final).success).toBe(true);
+  });
+  it("확인한 두 번째 버튼의 승인만 함께 이동한다", () => {
+    const site = { exampleOrigin: { slug: "cafe", baseline: original, images: [], personalized: false } };
+    const staged = markForRemoval(original, "services");
+    const kept = confirmExamples([], remainingExamples(staged, site), true);
+    const approved = finishGuide(staged, { ...newGuide(), kept });
+    const final = finishSections(staged);
+    const actions = remainingExamples(final, site).filter((r) => r.path.startsWith("actions."));
+    expect(actions).toHaveLength(1);
+    expect(pendingExamples(actions, approved.kept)).toHaveLength(0);
+    expect(pendingExamples(actions, finishGuide(staged, newGuide()).kept)).toHaveLength(1);
+  });
+  it("표시 중인 영역이나 존재하지 않는 복제본은 삭제 대기로 받을 수 없다", () => {
+    const navigation = navigationFor(original);
+    for (const id of ["services", "block-" + crypto.randomUUID()]) {
+      expect(contentSchema.safeParse({
+        ...original,
+        navigation: { ...navigation, pendingRemoval: [id] },
+      }).success).toBe(false);
+    }
   });
 });

@@ -1,4 +1,6 @@
 import type { ExtraSection, SiteContent } from "./schema";
+import { copyObject, MAX_OBJECTS } from "./canvas-objects";
+import type { GuideState } from "./editor-guide";
 import {
   illustrationFor,
   isBlock,
@@ -97,6 +99,12 @@ export function insertSection(
     blocks: [...(c.blocks ?? []), { id, kind, data }],
     navigation: { ...nav, order, names },
   };
+  const copies = copy ? c.objects?.filter((item) => item.part === copy) : undefined;
+  if (copies?.length) {
+    if (copies.length + (c.objects?.length ?? 0) > MAX_OBJECTS)
+      throw new Error("복사할 사진과 글상자를 합치면 " + MAX_OBJECTS + "개를 넘어요.");
+    content.objects = [...(c.objects ?? []), ...copies.map((item) => copyObject(item, id))];
+  }
   if (copy && c.surfaces?.[copy]) content.surfaces = { ...c.surfaces, [id]: c.surfaces[copy] };
   return { id, content };
 }
@@ -130,8 +138,31 @@ export function assignPage(c: SiteContent, id: SectionId, parent?: SectionId): S
 
 export function toggleSection(c: SiteContent, id: SectionId): SiteContent {
   const nav = navigationFor(c);
-  const hidden = nav.hidden.includes(id) ? nav.hidden.filter((k) => k !== id) : [...nav.hidden, id];
-  return { ...c, navigation: { ...nav, hidden } };
+  if (nav.hidden.includes(id)) return restoreSection(c, id);
+  return { ...c, navigation: { ...nav, hidden: [...nav.hidden, id] } };
+}
+
+export function markForRemoval(c: SiteContent, id: SectionId): SiteContent {
+  const nav = navigationFor(c);
+  if (nav.hidden.includes(id) || !sectionOrder(c).includes(id)) return c;
+  return {
+    ...c,
+    navigation: {
+      ...nav,
+      hidden: [...nav.hidden, id],
+      pendingRemoval: [...(nav.pendingRemoval ?? []), id],
+    },
+  };
+}
+
+export function restoreSection(c: SiteContent, id: SectionId): SiteContent {
+  const nav = navigationFor(c);
+  if (!nav.hidden.includes(id)) return c;
+  const navigation = { ...nav, hidden: nav.hidden.filter((k) => k !== id) };
+  const remaining = nav.pendingRemoval?.filter((k) => k !== id);
+  if (remaining?.length) navigation.pendingRemoval = remaining;
+  else delete navigation.pendingRemoval;
+  return { ...c, navigation };
 }
 
 // Only this section is projected out. Other hidden draft content must survive.
@@ -141,6 +172,8 @@ export function removeSection(c: SiteContent, id: SectionId): SiteContent {
   const hidden = nav.hidden.filter((k) => k !== id);
   if (!isBlock(id)) hidden.push(id);
   const cleaned = { ...next.navigation!, hidden };
+  const remaining = nav.pendingRemoval?.filter((k) => k !== id);
+  if (remaining?.length) cleaned.pendingRemoval = remaining;
   for (const key of ["pageHidden", "menuHidden", "included"] as const) {
     if (cleaned[key]) cleaned[key] = cleaned[key].filter((k) => k !== id);
   }
@@ -150,6 +183,32 @@ export function removeSection(c: SiteContent, id: SectionId): SiteContent {
     }
   }
   return { ...next, navigation: cleaned };
+}
+
+// Do not mutate the undo stack or the saved draft while staging a deletion.
+// Only an explicit final save or a successful publish commits this projection.
+export function finishSections(content: SiteContent) {
+  return content.navigation?.pendingRemoval?.reduce(removeSection, content) ?? content;
+}
+
+// Confirmations follow the same surviving button, not the index left by a
+// removed button. Keep unrelated hidden content and its decisions intact.
+export function finishGuide(content: SiteContent, guide: GuideState): GuideState {
+  const removed = new Set(content.navigation?.pendingRemoval);
+  if (!removed.size) return guide;
+  const indices = new Map<number, number>();
+  content.actions?.forEach(({ target }, i) => {
+    if (target === "external" || !removed.has(target)) indices.set(i, indices.size);
+  });
+  const kept = guide.kept.flatMap((key) => {
+    const [part, path, value] = key.split("|");
+    if (removed.has(part as SectionId)) return [];
+    const match = part === "hero" && /^actions\.(\d+)\.(label|url)$/.exec(path);
+    if (!match) return [key];
+    const index = indices.get(Number(match[1]));
+    return index === undefined ? [] : ["hero|actions." + index + "." + match[2] + "|" + value];
+  });
+  return { ...guide, kept };
 }
 
 export function galleryTarget(c: SiteContent, part: SitePart) {

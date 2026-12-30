@@ -1,0 +1,54 @@
+.folio .fo-block:has(> .page-layers) {
+  position: relative;
+  min-height: 140px;
+}
+.folio .page-layers {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  container-type: size;
+  isolation: isolate;
+  letter-spacing: normal;
+  line-height: 1.25;
+}
+.folio .layer-box {
+  position: absolute;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+}
+.folio .layer-photo,
+.folio .layer-copy {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+.folio .layer-photo img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  margin: 0;
+  max-width: none;
+}
+.folio .layer-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  font-size: clamp(12px, var(--relative-size), var(--copy-size));
+  line-height: 1.28;
+  white-space: pre-wrap;
+  padding: 1% 3%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  letter-spacing: -0.02em;
+}
+.folio .layer-copy span {
+  display: block;
+  flex: none;
+  font: inherit;
+  color: inherit;
+  white-space: inherit;
+  overflow-wrap: anywhere;
+}

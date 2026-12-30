@@ -58,6 +58,11 @@ export function record(
   });
 }
 // Called only after validation and all other reads, in the publish transaction.
+function allowsSandboxTrial() {
+  return process.env.MODU_TOSS_MODE !== "live" && process.env.VERCEL_ENV !== "production" &&
+    (process.env.MODU_TOSS_MODE === "test" || process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS === "true");
+}
+
 export async function publishAccess(
   tx: Transaction,
   uid: string,
@@ -74,9 +79,7 @@ export async function publishAccess(
   if (state === "suspended") throw new AppError(403, "공개가 제한된 계정이에요. 고객센터에 문의해 주세요.");
   if (state === "paid" || state === "trial" || state === "support") return s.end!;
   // Only a local emulator or an explicit sandbox can create a trial during publication.
-  const sandbox = process.env.MODU_TOSS_MODE !== "live" && process.env.VERCEL_ENV !== "production" &&
-    (process.env.MODU_TOSS_MODE === "test" || process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS === "true");
-  if (!sandbox || trial !== POLICY || s.trialAt || s.plan === "paid")
+  if (!allowsSandboxTrial() || trial !== POLICY || s.trialAt || s.plan === "paid")
     throw new AppError(
       402,
       "공개하려면 구독이 필요해요. 구독 관리에서 확인해 주세요. 초안은 계속 만들 수 있어요.",
@@ -189,7 +192,10 @@ export async function summary(uid: string) {
 // The account view only needs the member-facing fields, including after a mutation.
 export async function memberSummary(uid: string): Promise<Summary> {
   const { uid: owner, refund, ...data } = await summary(uid);
-  if (process.env.MODU_TOSS_MODE === "test") data.checkout = true;
+  if (allowsSandboxTrial()) {
+    data.sandboxTrial = true;
+    if (process.env.MODU_TOSS_MODE === "test") data.checkout = true;
+  }
   if (process.env.MODU_TOSS_MODE === "live") data.liveBilling = true;
   if (owner !== uid) throw new AppError(403, "회원 정보를 확인해 주세요.");
   if (!refund) return data;

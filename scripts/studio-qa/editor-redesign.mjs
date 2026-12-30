@@ -112,7 +112,7 @@ async function create(index, choice, viewport, user, result, progress) {
       (index % 13 === 0 ? "다양한이웃들과함께나누는아주긴홈페이지이름" : "동네 " + draft.name.slice(0, 11)) +
       " " +
       (index + 1);
-    const expected = structuredClone(draft);
+    let expected = structuredClone(draft);
     expected.name = name;
     await field(p, "name", name);
     const named = await saved(p, ownerId, "menu");
@@ -124,7 +124,12 @@ async function create(index, choice, viewport, user, result, progress) {
     assert.equal(structured.draft.navigation.names[first], menuName);
     assert.deepEqual(catalog.editorSteps(structured.draft), order);
     expected.navigation = structured.draft.navigation;
-    if (structured.draft.blocks?.length === 0) expected.blocks = [];
+    const addition=structured.draft.blocks.at(-1);
+    assert.equal(addition.kind,"about");
+    assert.equal(addition.data.about,"작성 중인 임시 안내 "+index);
+    assert.deepEqual(expected.navigation.pendingRemoval,[addition.id]);
+    assert.ok(expected.navigation.hidden.includes(addition.id));
+    expected.blocks=[...(expected.blocks??[]),addition];
     compareDraft(structured.draft, expected, "menu");
     await advance(p, "hero");
 
@@ -226,6 +231,11 @@ async function create(index, choice, viewport, user, result, progress) {
     assert.ok((await p.locator(".gs-review .gs-check").count()) > 0);
     assert.ok(await p.locator(".gs-bottom .gs-next").isDisabled(), "no unchecked sample publication");
     await p.locator(".gs-bottom").getByRole("button", { name: "비공개 저장" }).click();
+    await p.getByRole("button",{name:"삭제하고 저장",exact:true}).click();
+    await p.locator(".removal-summary").waitFor({state:"detached"});
+    expected=catalog.finishSections(expected);
+    assert.equal(expected.blocks.length,draft.blocks?.length??0);
+    assert.ok(!expected.navigation.pendingRemoval);
     const before = await saved(p, ownerId, "review");
     compareDraft(before.draft, expected, "section edits");
     assert.equal(before.published, null);

@@ -63,6 +63,27 @@ it("운영 카드 등록은 회원 구독으로 복귀하고 인증 코드는 �
   expect(r.headers.get("set-cookie")).toContain("mp-live-auth=");
   expect(r.headers.get("set-cookie")).toContain("HttpOnly");
 });
+it.each([
+  ["&publish=47", "publish=47&"],
+  ["&publish=0", ""],
+  ["&publish=https%3A%2F%2Fexample.org", ""],
+  ["&revision=47&publish=-2", ""],
+])("카드 등록 후 공개하려던 초안의 올바른 버전만 보존한다 %s", async (query, expected) => {
+  prepareLiveMock();
+  const callback = url + "/return?redirect=https://example.org" + query;
+  for (const ok of [true, false]) {
+    const reply = await memberReturn(new NextRequest(callback + (ok
+      ? "&authKey=one-time&customerKey=" + crypto.randomUUID()
+      : "&code=FAIL")));
+    const target = new URL(reply.headers.get("location")!);
+    expect(reply.status).toBe(303);
+    expect(target.origin).not.toBe("https://example.org");
+    expect(target.pathname).toBe("/dashboard/subscription");
+    expect(target.search).toBe("?" + expected + "result=" + (ok ? "finish" : "cancel"));
+    expect(reply.headers.get("referrer-policy")).toBe("no-referrer");
+  }
+  expect(mock).not.toHaveBeenCalled();
+});
 it("운영 주문과 상점, 통화, 잔액이 모두 일치해야 승인한다", async () => {
   prepareLiveMock();
   const orderId = "mp_live_mock", mId = "bill_ismyp5b85";

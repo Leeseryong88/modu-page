@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { restoreSection } from "./section-edit";
 import { isBusiness } from "./business-copy";
 import type { SiteContent, SiteImage } from "./schema";
 import {
@@ -25,6 +26,9 @@ export const navigationSchema = z
     mode: z.enum(["scroll", "tabs"]),
     order: ids.refine((order) => classicPanes.every((p) => order.includes(p))),
     hidden: ids,
+    // Only these explicitly selected sections may be purged at completion.
+    // Older drafts can contain hidden sections the owner never deleted.
+    pendingRemoval: ids.refine((list) => list.length > 0).optional(),
     menuHidden: ids.optional(),
     // A page is a section with optional children. Existing tab menus still
     // show all pages unless the owner explicitly hides a page link.
@@ -78,10 +82,7 @@ export const scheduleSchema = z
 export type SiteEvent = z.infer<typeof eventSchema>;
 
 export function reveal(c: SiteContent, key: Pane) {
-  const nav = navigationFor(c);
-  return nav.hidden.includes(key)
-    ? { ...c, navigation: { ...nav, hidden: nav.hidden.filter((id) => id !== key) } }
-    : c;
+  return restoreSection(c, key);
 }
 
 export function appendPhotos(c: SiteContent, images: SiteImage[]) {

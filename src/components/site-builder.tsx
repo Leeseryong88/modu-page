@@ -18,7 +18,7 @@ import {
   applyStudioDesign,
   studioDesigns,
   hasContent,
-  isBlock,
+  editorSections,
   kindFor,
   labelFor,
   labels,
@@ -32,7 +32,8 @@ import {
   type SitePart,
   type Repeatable,
 } from "@/lib/site-structure";
-import { moveSection, removeSection, toggleSection } from "@/lib/section-edit";
+import { moveSection, restoreSection } from "@/lib/section-edit";
+import { RestoreSection } from "./section-removal";
 import { COLORS } from "@/lib/brand";
 import { starters } from "@/lib/starter";
 import { mediaUrl } from "@/lib/media";
@@ -47,6 +48,8 @@ export type Design = (typeof studioDesigns)[number];
 export type SectionTools = {
   add: (after: SitePart) => void;
   duplicate: (id: SectionId) => void;
+  remove: (id: SectionId) => void;
+  restore: (id: SectionId) => void;
   part: SitePart;
 };
 export type DesignTools = {
@@ -75,8 +78,8 @@ export function SiteBuilder({
   const tabs = nav.mode === "tabs";
   const menuKey = tabs ? "pageHidden" : "menuHidden";
   const off = nav[menuKey] ?? [];
-  const visible = order.filter(id => !nav.hidden.includes(id) &&
-    (hasContent(c,id) || isBlock(id) || nav.included?.includes(id) || id==="contact"));
+  const rows = editorSections(c);
+  const visible = rows.filter((id) => !nav.hidden.includes(id));
   const roots = order.filter(id => pageFor(c,id,visible) === id);
   const pages = roots.filter(id=>visible.includes(id));
   function siblings(id:SectionId) {
@@ -135,6 +138,9 @@ export function SiteBuilder({
           const title = labelFor(c, id);
           const kind = kindFor(c, id);
           const more = expanded === id;
+          if (hidden && rows.includes(id)) return (
+            <RestoreSection key={id} content={c} id={id} restore={tools.restore} />
+          );
           return (
             <div
               key={id}
@@ -183,22 +189,13 @@ export function SiteBuilder({
                 >
                   <GripVertical />
                 </span>
-                <label>
-                  <input
-                    type="checkbox"
-                    aria-label={title + " 영역 표시"}
-                    checked={!hidden && !empty}
-                    onChange={() => {
-                      if (hidden || !empty) change((old) => toggleSection(old, id));
-                      if (empty) jump(id);
-                      else if (hidden) choose(id);
-                    }}
-                  />
-                </label>
-                <button className="struct-name" onClick={() => jump(id)}>
+                 <button className="struct-name" onClick={() => {
+                  if (hidden) change((old) => restoreSection(old, id));
+                  jump(id);
+                }}>
                   <strong>{title}</strong>
                   {(hidden || empty || page !== id || off.includes(id)) && (
-                    <small>{hidden ? "숨김" : empty ? "내용 추가" : page !== id ? labelFor(c,page)+" 페이지" : "메뉴에서만 숨김"}</small>
+                    <small>{hidden || empty ? "내용 추가" : page !== id ? labelFor(c,page)+" 페이지" : "메뉴에서만 숨김"}</small>
                   )}
                 </button>
                 <button disabled={!before} aria-label={title + " 위로"} onClick={() => move(id, order.indexOf(before))}>
@@ -255,22 +252,16 @@ export function SiteBuilder({
                       <Plus />
                       아래에 추가
                     </button>
-                    {(isBlock(id) || (kind !== "contact" && kind !== "schedule" && !empty)) && (
+                    {visible.includes(id) && (
                       <button
                         onClick={() => {
-                          if (
-                            !window.confirm(
-                              "‘" + title + "’ 내용을 초안에서 삭제할까요? 실행 취소로 되돌릴 수 있어요.",
-                            )
-                          )
-                            return;
-                          change((old) => removeSection(old, id));
+                          tools.remove(id);
                           expand(undefined);
-                          setStatus(title + " 영역을 삭제했어요.");
+                          setStatus(title + " 영역을 최종 저장 전까지 복구할 수 있어요.");
                         }}
                       >
                         <Trash2 />
-                        삭제
+                        해당 영역 삭제하기
                       </button>
                     )}
                   </div>
@@ -350,8 +341,10 @@ export function CanvasTools({
   layout,
   add,
   move,
+  remove,
   disabled,
 }: {
+  remove: (id: SectionId) => void;
   id: SitePart;
   c: SiteContent;
   edit: () => void;
@@ -399,6 +392,12 @@ export function CanvasTools({
               <ArrowDown />
             </button>
           </>
+        )}
+        {id !== "hero" && (
+          <button type="button" title="해당 영역 삭제하기" disabled={disabled}
+            aria-label={title + " 영역 삭제하기"} onClick={() => remove(id)}>
+            <Trash2 />
+          </button>
         )}
       </div>
       <button

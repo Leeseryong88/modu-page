@@ -9,6 +9,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
+import { CanvasLayer, type EditLayer } from "./canvas-layer";
 import { Schedule } from "./schedule";
 import { ArrowUpRight, ArrowUp, ArrowRight, Menu, MessageCircle, Pencil, Phone, Plus, X } from "lucide-react";
 import { BRAND, COLORS, SITE_ORIGIN } from "@/lib/brand";
@@ -42,6 +43,7 @@ const SiteDialogs = lazy(() => import("./site-dialogs"));
 export { mediaUrl } from "@/lib/media";
 
 export type LiveEditing = {
+  layer?: EditLayer;
   inline?: { part: SitePart; path: string; editor: ReactNode };
   reviewIndex: number;
   setReviewIndex: (index: number) => void;
@@ -627,6 +629,7 @@ export function BusinessTemplate({
         ) : (
           children
         )}
+        {c.objects?.length ? <CanvasLayer objects={c.objects} part={part} source={imageSource} edit={editing?.layer}/> : null}
       </section>
     );
   }

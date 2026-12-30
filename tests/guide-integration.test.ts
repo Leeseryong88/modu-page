@@ -4,6 +4,8 @@ import { readVersion } from "@/lib/server/versions";
 import { commitSite, deleteSite, getPublicSite, getSite } from "@/lib/server/sites";
 import { confirmExamples, pendingExamples, remainingExamples } from "@/lib/sample-review";
 import { visitStep } from "@/lib/editor-guide";
+import { createObject } from "@/lib/canvas-objects";
+import { markForRemoval } from "@/lib/section-edit";
 import { imageIds } from "@/lib/schema";
 import { resolveTemplate } from "@/lib/template-catalog";
 import { POLICY } from "@/lib/subscription";
@@ -19,7 +21,48 @@ beforeAll(() => {
   process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS = "true";
 });
 
-describe("안내 편집기의 비공개 문서", () => {
+describe("순차편집과 자유편집의 비공개 문서", () => {
+  it("결제 전 초안에는 삭제 내용을 남기고, 새 사진의 소유권과 공개 성공을 확인한 뒤에만 제거", async () => {
+    const uid = "owner-" + crypto.randomUUID();
+    const slug = "staged-" + crypto.randomUUID().slice(0, 7);
+    const template = { kind: "example", slug: "trainer" } as const;
+    const site = await startSite(uid, null, 0, false, undefined, false, [], template);
+    try {
+      const bounds = { width: 920, height: 430 };
+      const position = { x: 68, y: 32 };
+      const picture = createObject("hero", bounds, position, site.draft.hero!);
+      const removed = createObject("reviews", bounds, position);
+      expect(site.draft.reviews?.length).toBeGreaterThan(0);
+      expect(picture.type).toBe("image");
+      const draft = markForRemoval({ ...site.draft, objects: [picture, removed] }, "reviews");
+      const guide = visitStep(site.guide!, "review");
+      const stored = await commitSite(uid, draft, site.revision, { guide });
+      expect(stored.draft.reviews).toEqual(site.draft.reviews);
+      expect(stored.draft.objects).toEqual([picture, removed]);
+      const unowned = createObject("hero", bounds, position, { ...site.draft.hero!, id: crypto.randomUUID() });
+      await expect(
+        commitSite(uid, { ...draft, objects: [unowned] }, stored.revision, { guide }),
+      ).rejects.toMatchObject({ status: 400 });
+      await expect(
+        commitSite(uid, draft, stored.revision, { publishSlug: slug, trial: POLICY }),
+      ).rejects.toThrow("예시 정보");
+      expect(await getSite(uid)).toEqual(stored);
+      expect(await getPublicSite(slug)).toBeNull();
+      const kept = confirmExamples([], remainingExamples(draft, stored), true);
+      const saved = await commitSite(uid, draft, stored.revision, { guide: { ...guide, kept } });
+      // The server receives an intact draft during checkout, without a separate client-side projection.
+      const result = await commitSite(uid, saved.draft, saved.revision, { publishSlug: slug, trial: POLICY });
+      for (const copy of [result.draft, result.published, (await getPublicSite(slug))?.content]) {
+        expect(copy?.reviews?.length ?? 0).toBe(0);
+        expect(copy?.navigation?.pendingRemoval).toBeUndefined();
+        expect(copy?.objects).toEqual([picture]);
+        expect(copy?.projects).toEqual(site.draft.projects);
+      }
+      expect(result.exampleOrigin?.baseline?.reviews).toEqual(site.draft.reviews);
+    } finally {
+      await deleteSite(uid, (await getSite(uid)).revision);
+    }
+  }, 60000);
   it("편집 중 다른 필드·사진을 유지하고, 교체 전 버전과 공개본을 보호", async () => {
     const uid = "owner-" + crypto.randomUUID();
     const slug = "studio-" + crypto.randomUUID().slice(0, 6);

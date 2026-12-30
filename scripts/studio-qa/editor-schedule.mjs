@@ -26,7 +26,7 @@ try {
   await go(p, "menu");
   await field(p, "name", "우리 바다 학교");
   await go(p, "review");
-  await button("후기 영역 숨기기").click();
+  await button("후기 영역 삭제하기").click();
   await review(p);
   const { site, live } = await publish(p, ownerId);
   const publicRecord = async () => (await db.doc("publicSites/" + site.slug).get()).data();

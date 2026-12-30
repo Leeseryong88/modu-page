@@ -2,6 +2,7 @@ import "server-only";
 import { newSlugError } from "@/lib/domains";
 import { inPeriod } from "@/lib/subscription";
 import { publishAccess } from "./subscriptions";
+import { finishGuide, finishSections } from "@/lib/section-edit";
 import { screenPublication } from "./publication";
 import { MAX_EVENTS, onlyVisible, type SiteEvent } from "@/lib/site-structure";
 import { scheduleHidden, type ScheduleChange } from "@/lib/schedule";
@@ -45,6 +46,10 @@ type CommitOptions = {
 export async function commitSite(uid: string, content: SiteContent, revision: number, options: CommitOptions) {
   const { publishSlug, draftSlug, personalized = false, restore, trial, checkoutVersion, rights, template, guide } = options;
   const sample = template?.slug ?? options.sample;
+  // A payment handoff saves the recoverable draft first. Only publication
+  // commits staged removals, including a publish from the checkout route.
+  const staged = publishSlug !== undefined && content.navigation?.pendingRemoval ? content : undefined;
+  if (staged) content = finishSections(staged);
   const { db } = admin();
   if(restore && publishSlug!==undefined) throw new AppError(400,"이전 버전은 초안으로만 복원할 수 있어요.");
   if (publishSlug !== undefined) {
@@ -97,7 +102,8 @@ export async function commitSite(uid: string, content: SiteContent, revision: nu
     if (options.writeId && publishSlug === undefined) updated.lastDraftWrite = options.writeId;
     else delete updated.lastDraftWrite;
     if (sample !== undefined || restore) delete updated.guide;
-    if (guide) updated.guide = guideFor(content, guide);
+    const progress = guide ?? (staged && site.guide);
+    if (progress) updated.guide = guideFor(content, staged ? finishGuide(staged, progress) : progress);
     if (sample) {
       updated.sample = sample;
       updated.exampleOrigin = { slug:sample, images:imageIds(content), personalized };

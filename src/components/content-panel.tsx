@@ -14,7 +14,7 @@ import {
 } from "@/lib/site-structure";
 import { mediaUrl } from "@/lib/media";
 import type { ImageTarget } from "@/lib/image-layout";
-import { updateSection, photoCount } from "@/lib/section-edit";
+import { updateSection, photoCount, restoreSection } from "@/lib/section-edit";
 import { SectionLayout, type ChangeSite } from "./site-builder";
 import { ScheduleEditor } from "./schedule-editor";
 import { experiences, experienceKeys, type Experience } from "@/lib/experience";
@@ -337,7 +337,7 @@ export function ContentPanel({
             {sectionOrder(content).map((k) => (
               <option key={k} value={k}>
                 {labelFor(content, k)}
-                {nav.hidden.includes(k) ? " · 숨김" : ""}
+                {nav.pendingRemoval?.includes(k) ? " · 삭제 예정" : nav.hidden.includes(k) ? " · 미표시" : ""}
               </option>
             ))}
           </select>
@@ -345,17 +345,8 @@ export function ContentPanel({
       )}
       {isHidden && (
         <div className="sidebar-private">
-          이 영역은 나에게만 보여요.
-          <button
-            onClick={() =>
-              global((old) => ({
-                ...old,
-                navigation: { ...nav, hidden: nav.hidden.filter((k) => k !== id) },
-              }))
-            }
-          >
-            다시 표시하기
-          </button>
+          {nav.pendingRemoval?.includes(id) ? "최종 저장하면 삭제돼요." : "현재 홈페이지에 표시되지 않아요."}
+          <button onClick={() => global((old) => restoreSection(old, id))}>영역 복구</button>
         </div>
       )}
       <SectionLayout part={part} id={id} c={c} change={change} global={global} />
@@ -539,7 +530,7 @@ export function ContentPanel({
                     >
                       {unavailable && (
                         <option value={row.target} disabled>
-                          숨김 또는 내용 없음
+                          연결할 영역 없음
                         </option>
                       )}
                       {targets.map((key) => (
@@ -550,7 +541,7 @@ export function ContentPanel({
                       <option value="external">외부 링크로 이동</option>
                     </select>
                   </label>
-                  {unavailable && <p>연결할 메뉴가 숨겨져 있거나 비어 있어 이 버튼은 공개되지 않아요.</p>}
+                  {unavailable && <p>연결할 영역이 삭제 예정이거나 비어 있어 이 버튼은 공개되지 않아요.</p>}
                   {row.target === "external" &&
                     input(
                       `actions.${i}.url`,

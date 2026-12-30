@@ -74,6 +74,10 @@ async function runWithServer() {
     const editor = [
       "redesign",
       "entry",
+      "removal",
+      "free",
+      "drop",
+      "billing",
       "safety",
       "receipt",
       "compare",

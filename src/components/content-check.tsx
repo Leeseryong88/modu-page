@@ -1,5 +1,13 @@
 import { type ChangeEvent } from "react";
-export function ContentCheck({ checked, onChange }: { checked: boolean; onChange: (next: boolean) => void }) {
+export function ContentCheck({
+  checked,
+  onChange,
+  review,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  review?: boolean;
+}) {
   return (
     <div
       className="content-check"
@@ -14,6 +22,7 @@ export function ContentCheck({ checked, onChange }: { checked: boolean; onChange
           onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.checked)}
         />
         <span>
+          {review && "남긴 예시·가격·이력이 정확하고 사진을 사용할 권한이 있어요. "}
           게시할 권리와 필요한 동의를 확보했으며, 불법·사칭·권리 침해 콘텐츠를 올리지 않습니다. (필수)
         </span>
       </label>

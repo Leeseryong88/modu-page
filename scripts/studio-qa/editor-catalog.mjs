@@ -14,6 +14,7 @@ const bundle = await build({
       "export { CONTENT_POLICY } from './src/lib/content-policy';",
       "export { exampleIndustries } from './src/lib/industry-guides';",
       "export { editorSteps,stepTitle } from './src/lib/editor-guide';",
+      "export { finishSections } from './src/lib/section-edit';",
       "export { contentSchema,imageIds } from './src/lib/schema';",
       "export { menuSections,sectionsFor } from './src/lib/page-model';",
       "export { default as professions } from './src/lib/industry-professions.json';",
