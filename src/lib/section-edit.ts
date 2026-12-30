@@ -248,7 +248,7 @@ export function galleryTarget(c: SiteContent, part: SitePart) {
 }
 
 // Firestore map key order is immaterial, while gallery and section order matters.
-export function unpublishedChanges(draft: SiteContent, published: SiteContent) {
+export function sameSiteContent(a: SiteContent, b: SiteContent) {
   function comparable(content: SiteContent) {
     return JSON.stringify(content, (_key, value) => {
       if (value && typeof value === "object" && !Array.isArray(value)) {
@@ -257,5 +257,9 @@ export function unpublishedChanges(draft: SiteContent, published: SiteContent) {
       return value;
     });
   }
-  return comparable(onlyVisible(draft)) !== comparable(published);
+  return comparable(a) === comparable(b);
+}
+
+export function unpublishedChanges(draft: SiteContent, published: SiteContent) {
+  return !sameSiteContent(onlyVisible(draft), published);
 }

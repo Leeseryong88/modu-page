@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { ArrowRight, BriefcaseBusiness, Check, LoaderCircle } from "lucide-react";
 import { api, ApiError } from "@/lib/api-client";
 import type { SiteRecord } from "@/lib/schema";
+import { sameSiteContent } from "@/lib/section-edit";
 import { designExample } from "@/lib/starter";
 import { studioDesigns } from "@/lib/site-structure";
 import { galleryExamples, resolveTemplate, type TemplateSelection } from "@/lib/template-catalog";
@@ -85,7 +86,18 @@ async function openExample(site: SiteRecord, slug: string) {
       site.ownerId,
     ).catch(() => null);
     if (saved?.revision) {
-      if (saved.revision === 1 && saved.exampleOrigin?.slug === slug) return saved;
+      // Revisions continue increasing after deletion. Check the actual
+      // unedited copy, including hidden sections, not a fixed revision.
+      const origin = saved.exampleOrigin;
+      if (
+        saved.status === "draft" &&
+        !saved.published &&
+        !saved.lastDraftWrite &&
+        origin?.slug === slug &&
+        origin.baseline &&
+        sameSiteContent(saved.draft, origin.baseline)
+      )
+        return saved;
       throw new ApiError("다른 창에서 저장한 홈페이지가 있어요. 저장된 내용을 먼저 확인해 주세요.", 409);
     }
     throw err;

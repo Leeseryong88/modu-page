@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { login } from "./session.mjs";
 import {
+  auth,
   begin,
   compareSource,
   cleanup,
@@ -121,7 +122,13 @@ async function conflict(p, user) {
   ]);
   assert.equal(result.status(), 409);
   await stale.locator(".editor-errors").getByText("최신 초안 열기").waitFor();
-  assert.equal(await stale.locator(".editor-errors").getByText(/내려받|다운로드/).count(), 0);
+  assert.equal(
+    await stale
+      .locator(".editor-errors")
+      .getByText(/내려받|다운로드/)
+      .count(),
+    0,
+  );
   assert.deepEqual((await db.doc("sites/" + ownerId).get()).data(), winner);
   stale.once("dialog", (d) => d.accept());
   await Promise.all([
@@ -450,6 +457,52 @@ async function noPhotos(p, user) {
   assert.deepEqual(doc.draft.projects, first.draft.projects);
 }
 
+async function competingStart(p, user) {
+  await p.goto("/dashboard/editor");
+  await authenticate(p, user);
+  await p.locator(".ts-grid").waitFor();
+  await p.goto("/examples/cafe");
+  const hold = Promise.withResolvers();
+  const other = await p.context().newPage();
+  const endpoint = base + "/api/site/start";
+  const calls = [];
+  p.on("request", (req) => {
+    if (req.url() === endpoint) calls.push(req.postDataJSON());
+  });
+  try {
+    await p.route(
+      endpoint,
+      async (r) => {
+        await hold.promise;
+        await r.continue();
+      },
+      { times: 1 },
+    );
+    await Promise.all([p.waitForRequest(endpoint), p.locator(".example-use").click()]);
+    await p.locator(".ts-opening [role=status]").waitFor();
+    await other.goto("/examples/diver");
+    await other.locator(".example-use").click();
+    await step(other, "hero");
+    const { uid } = await auth.getUserByEmail(user.email);
+    const winner = await saved(other, uid, "hero");
+    assert.equal(winner.exampleOrigin.slug, "diver");
+    const request = p.waitForResponse(endpoint);
+    hold.resolve();
+    assert.equal((await request).status(), 409);
+    await p.locator(".ts-opening [role=alert]").filter({ hasText: "다른 창" }).waitFor();
+    assert.equal(await p.getByText("다시 시도", { exact: true }).count(), 0);
+    await p.getByRole("button", { name: "저장된 초안 확인" }).click();
+    await step(p, "hero");
+    assert.deepEqual(calls, [
+      { revision: 0, replaceDraft: false, template: { kind: "example", slug: "cafe" } },
+    ]);
+    assert.deepEqual(await saved(p, uid, "hero"), winner);
+  } finally {
+    hold.resolve();
+    await other.close();
+  }
+}
+
 async function interruptedStart(p, user) {
   await p.goto("/examples/moving");
   await p.locator(".example-use").click();
@@ -731,6 +784,7 @@ const tasks = {
   required,
   noPhotos,
   interruptedStart,
+  competingStart,
   branding,
 };
 const selected = process.argv.slice(2);

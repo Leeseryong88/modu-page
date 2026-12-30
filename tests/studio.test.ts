@@ -25,6 +25,7 @@ import {
 } from "@/lib/site-structure";
 import {
   unpublishedChanges,
+  sameSiteContent,
   insertSection,
   moveSection,
   photoCount,
@@ -393,6 +394,14 @@ describe("표지와 첫 사진", () => {
       else expect(sizes).toBe("100vw");
     }
   });
+});
+
+it("예시 복구는 저장 키 순서와 무관하게 삭제 대기인 내용과 사진 순서까지 대조한다", () => {
+  const draft = toggleSection(sample(), "about");
+  const reordered = Object.fromEntries(Object.entries(draft).reverse()) as SiteContent;
+  expect(sameSiteContent(draft, reordered)).toBe(true);
+  expect(sameSiteContent({ ...draft, about: "숨겨 둔 내 글" }, reordered)).toBe(false);
+  expect(sameSiteContent({ ...draft, projects: [...draft.projects].reverse() }, reordered)).toBe(false);
 });
 
 it("공개 상태 안내는 저장 키 순서와 숨긴 내용은 무시하고 실제 정렬 변경은 감지한다", () => {

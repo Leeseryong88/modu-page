@@ -2,7 +2,7 @@
 // second edit still in the browser. A real competing writer must still win.
 import assert from "node:assert/strict";
 import { base, begin, cleanup, closeQA, contextAt, db, identity } from "./editor-fixtures.mjs";
-import { capture, field, go, saved, step } from "./editor-actions.mjs";
+import { capture, field, go, inspector, saved, step } from "./editor-actions.mjs";
 
 const user = identity();
 const context = await contextAt([375, 812]);
@@ -91,7 +91,11 @@ try {
   assert.deepEqual(latest.draft, expected);
   await p.reload();
   await step(p, "hero");
-  assert.equal(await p.locator('.sidebar-body [data-field="name"]').inputValue(), finalName);
+  // The name control belongs to the menu slide. Verify the result on
+  // the live cover without changing the restored selection or revision.
+  assert.equal(await p.locator(".work-canvas h1").textContent(), finalName);
+  await inspector(p);
+  assert.equal(await p.locator('.sidebar-body [data-field="tagline"]').inputValue(), expected.tagline);
   assert.deepEqual((await read()).draft, expected);
   console.log("PASS delayed and lost autosave response, newer edits and restored step");
 
@@ -102,6 +106,7 @@ try {
   await field(p, "tagline", "급히 적어 둔 문구");
   await undoWrite.committed;
   await p.locator('.work-history [aria-label="실행 취소"]').click();
+  await inspector(p);
   assert.equal(await p.locator('.sidebar-body [data-field="tagline"]').inputValue(), expected.tagline);
   undoWrite.release();
   const reverted = await saved(p, site.ownerId, "hero");
@@ -134,8 +139,17 @@ try {
   try {
     const again = await reopened.newPage();
     await again.goto("/dashboard/editor");
+    await again.locator(".recovery-dialog").waitFor();
+    assert.equal(
+      await again
+        .locator(".recovery-dialog")
+        .getByText(/내려받|다운로드/)
+        .count(),
+      0,
+    );
     await again.locator(".recovery-dialog").getByText("이어서 편집하기").click();
     await step(again, "hero");
+    await inspector(again);
     assert.equal(await again.locator('.sidebar-body [data-field="tagline"]').inputValue(), unsent);
     const after = await saved(again, site.ownerId, "hero");
     assert.deepEqual(after.draft, { ...expected, tagline: unsent });

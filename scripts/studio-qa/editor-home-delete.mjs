@@ -2,7 +2,7 @@
 // disposable demo project, a newly generated user and an empty account.
 import assert from "node:assert/strict";
 import { base, begin, bucket, cleanup, closeQA, contextAt, db, identity } from "./editor-fixtures.mjs";
-import { go, publish, review } from "./editor-actions.mjs";
+import { go, publish, review, saved, step } from "./editor-actions.mjs";
 
 async function remove(published) {
   const user = identity(),
@@ -64,10 +64,48 @@ async function remove(published) {
     await page.locator(".home-empty").waitFor();
     await tap(page.getByRole("link", { name: "홈페이지 만들기", exact: true }));
     await page.locator(".ts-grid").waitFor();
+
+    // A replacement after deletion must get a higher revision. Losing the
+    // first reply must not be mistaken for another person's changes.
+    await page.goto("/examples/florist");
+    let starts = 0;
+    page.on("request", (req) => {
+      if (req.url() === base + "/api/site/start") starts++;
+    });
+    if (!published) {
+      await page.route(
+        "**/api/site/start",
+        async (route) => {
+          const response = await route.fetch();
+          if (response.ok()) await route.abort("connectionreset");
+          else await route.fulfill({ response });
+        },
+        { times: 1 },
+      );
+    }
+    await tap(page.locator(".example-use"));
+    await page
+      .locator(".ts-opening [role=alert], .studio[data-slide=hero]")
+      .first()
+      .waitFor({ timeout: 65000 });
+    assert.equal(
+      await page.locator(".ts-opening [role=alert]").count(),
+      0,
+      "first save after deletion should open without a false conflict",
+    );
+    await step(page, "hero");
+    const restarted = await saved(page, uid, "hero");
+    assert.equal(starts, 1);
+    assert.equal(restarted.status, "draft");
+    assert.equal(restarted.exampleOrigin.slug, "florist");
+    assert.ok(restarted.revision > site.revision);
+    assert.deepEqual(restarted.draft, restarted.exampleOrigin.baseline);
+    assert.deepEqual((await sub.get()).data(), previous);
     console.log(
       "PASS confirmed deletion",
       published ? "published, address and subscription preserved" : "draft, stale dialog blocked",
       "photos cleared, restart",
+      published ? "normal response" : "lost response",
     );
   } finally {
     await ctx.close();
