@@ -60,7 +60,9 @@ function PageInput({
   }, []);
   return (
     <span className="canvas-writing">
-      <span aria-hidden="true">{value + "\u200b"}</span>
+      {/* Use the placeholder when empty. A zero-width shadow collapses
+          flex children such as a review author's name to a 0px textarea. */}
+      <span aria-hidden="true">{(value || input.label) + "\u200b"}</span>
       <textarea
         ref={box}
         rows={1}

@@ -1,6 +1,8 @@
+import { MAX_OBJECTS } from "./canvas-objects";
 import { editorSteps, guideFor, newGuide, type GuideState } from "./editor-guide";
 import {
   editorSections,
+  hasContent,
   kindFor,
   MAX_BLOCKS,
   MAX_EVENTS,
@@ -71,19 +73,34 @@ export function freePosition(content: SiteContent, state: GuideState = newGuide(
 
 export function slideTools(content: SiteContent, part: SitePart) {
   const kind = kindFor(content, part);
+  const view = sectionView(content, part);
+  const copies = content.objects?.filter((item) => item.part === part).length ?? 0;
+  const layout =
+    kind === "hero" ||
+    (kind === "about" && part !== "hero" && hasContent(content, part)) ||
+    (kind === "reviews" && !!view.reviews?.length) ||
+    (kind === "projects" && view.projects.length > 0) ||
+    (kind === "services" && view.services.length > 0);
   return {
     kind,
     images: ["hero", "about", "career", "services", "projects", "schedule"].includes(kind),
     gallery: kind === "projects",
-    layout: ["hero", "about", "services", "projects", "reviews"].includes(kind),
-    duplicate: repeatable.some((id) => id === kind) && (content.blocks?.length ?? 0) < MAX_BLOCKS,
+    layout,
+    duplicate:
+      repeatable.some((id) => id === kind) &&
+      (content.blocks?.length ?? 0) < MAX_BLOCKS &&
+      (kind !== "projects" || photoCount(content) + view.projects.length <= MAX_PHOTOS) &&
+      (content.objects?.length ?? 0) + copies <= MAX_OBJECTS,
     remove: kind !== "hero",
   };
 }
 
 export function slideTypes(content: SiteContent): PageSection[] {
   const existing = editorSections(content);
-  const kinds: PageSection[] = (content.blocks?.length ?? 0) < MAX_BLOCKS ? [...repeatable] : [];
+  const kinds: PageSection[] =
+    (content.blocks?.length ?? 0) < MAX_BLOCKS
+      ? repeatable.filter((kind) => kind !== "projects" || photoCount(content) < MAX_PHOTOS)
+      : [];
   if (!existing.includes("schedule")) kinds.push("schedule");
   if (!existing.includes("contact")) kinds.push("contact");
   return kinds;

@@ -379,13 +379,16 @@
   flex: none;
 }
 
-.studio[data-free] .slide-corner-tools {
-  position: absolute;
-  right: 12px;
-  top: 10px;
-  z-index: 9;
+/* Keep the slide's controls clear of text, actions and free-positioned objects.
+   They share the slide surface, but stay outside the visitor coordinate system. */
+.studio[data-free] .slide-corner-tools:not(:empty) {
   display: flex;
-  gap: 5px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 6px 8px;
+  background: #fff;
+  border-bottom: 1px solid #ececf0;
   zoom: calc(1 / var(--visitor-fit, 1));
   font-family: var(--font-sans);
 }
@@ -409,14 +412,9 @@
   background: #fff3e9;
   color: #a33c0f;
 }
-.studio[data-free][data-writing] .slide-corner-tools,
-.studio[data-free][data-selecting] .slide-corner-tools {
-  display: none;
-}
 @media (max-width: 900px) {
-  .studio[data-free] .slide-corner-tools {
-    right: 6px;
-    top: 5px;
+  .studio[data-free] .slide-corner-tools:not(:empty) {
+    padding: 4px 6px;
   }
   .studio[data-free] .fo-page .slide-corner-tools button {
     min-height: 42px;
@@ -424,13 +422,26 @@
     font-size: 13px;
   }
 }
-@media (min-width: 540px) and (max-width: 900px) and (max-height: 500px) {
-  .studio[data-free] .slide-corner-tools {
-    zoom: 1;
-  }
-}
 @media (min-width: 901px) and (max-width: 1110px) {
   .studio.new-workspace[data-free] .assembly-main.sidebar-workspace {
     --map-width: 238px;
   }
+}
+@media (max-height: 500px) {
+  .studio .editor-workspace-page .editor-errors[data-offline] {
+    padding: 4px 8px;
+    margin: 0 0 4px;
+    min-height: 0;
+    line-height: 1.35;
+  }
+  .studio .editor-errors[data-offline] h2 {
+    font-size: 13px;
+    line-height: 1.4;
+    margin: 0;
+  }
+}
+/* Keep hit targets usable when a desktop cover is fitted between the rails. */
+.studio[data-free] .work-canvas .fo-editing .pc-more button {
+  min-height: max(30px, calc(28px / var(--visitor-fit, 1)));
+  min-width: max(30px, calc(28px / var(--visitor-fit, 1)));
 }

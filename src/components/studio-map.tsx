@@ -282,11 +282,6 @@ function PageStrip({
                     aria-current={current === id ? "page" : undefined}
                     data-hover={!adding && id === hover}
                     title={stepTitle(content, id)}
-                    aria-label={
-                      (id === "hero" && (content.heroTitle || content.name)
-                        ? (content.heroTitle || content.name) + " 대표 화면"
-                        : stepTitle(content, id)) + " 편집"
-                    }
                     disabled={disabled || adding}
                     onPointerDown={(e) => {
                       if (id !== "menu" && id !== "hero") begin(e, id);
@@ -326,7 +321,7 @@ function PageStrip({
                   className="strip-gap"
                   data-after={id}
                   disabled={disabled}
-                  aria-label={stepTitle(content, id) + " 다음에 슬라이드 추가"}
+                  aria-label={"여기에 추가 · " + stepTitle(content, id) + " 다음에 슬라이드 추가"}
                   data-hot={activeGap && activeGap.id === id}
                   onFocus={() => setGap(id)}
                   onPointerEnter={() => setGap(id)}
@@ -351,6 +346,8 @@ function LabelPanel({ id, props }: { id: SlideLabel; props: MapProps }) {
   const index = section ? rows.indexOf(section) : -1;
   const hidden = section && content.navigation?.menuHidden?.includes(section);
   const field = useRef<HTMLInputElement>(null);
+  const [typed, markTyped] = useState(false);
+  const fallback = section ? labelFor(content, section) : id === "hero" ? content.name : "";
   const value =
     id === "hero" ? content.heroTitle : id === "menu" ? content.name : content.navigation?.names[id];
   const title = id === "hero" ? "표지 제목" : id === "menu" ? "홈페이지 이름" : "슬라이드 · 메뉴 이름";
@@ -374,12 +371,13 @@ function LabelPanel({ id, props }: { id: SlideLabel; props: MapProps }) {
           aria-label={title}
           data-menu-input={id}
           data-field={"menu." + id}
-          value={value ?? ""}
+          value={value || (typed ? "" : fallback)}
           maxLength={id === "menu" ? 30 : id === "hero" ? 60 : 12}
-          placeholder={
-            section ? labelFor(content, section) : id === "hero" && content.name ? content.name : "이름 입력"
-          }
-          onChange={(e) => props.name(id, e.target.value)}
+          placeholder={fallback || "이름 입력"}
+          onChange={(e) => {
+            markTyped(true);
+            props.name(id, e.target.value);
+          }}
           onKeyDown={(e) => {
             if (e.nativeEvent.isComposing) return;
             if (e.key === "Enter") {
@@ -557,7 +555,9 @@ export function MapDrawer(props: MapProps) {
         disabled={props.disabled}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label={"전체 슬라이드 · " + stepTitle(props.content, props.current)}
+        aria-label={
+          "전체 슬라이드 · " + stepTitle(props.content, props.current) + (count ? " 복구 " + count : "")
+        }
       >
         <ListTree size={18} />
         <strong>슬라이드</strong>

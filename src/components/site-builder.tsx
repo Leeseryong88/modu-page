@@ -55,6 +55,7 @@ export function AddSectionDialog({
 
 export const layouts = {
   about: [
+    ["auto", "디자인 기본"],
     ["left", "사진 왼쪽"],
     ["right", "사진 오른쪽"],
     ["center", "가운데"],

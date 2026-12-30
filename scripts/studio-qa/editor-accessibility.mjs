@@ -106,10 +106,14 @@ try {
   const ctx = await contextAt([1440, 900]);
   try {
     if (!process.argv.includes("--free")) await test(await ctx.newPage(), user);
+    // Independent storage and auth sessions, including when the two
+    // suites run in one invocation.
     const another = identity();
+    const second = await contextAt([1440, 900]);
     try {
-      await testFree(await ctx.newPage(), another);
+      await testFree(await second.newPage(), another);
     } finally {
+      await second.close();
       await cleanup(another);
     }
   } finally {

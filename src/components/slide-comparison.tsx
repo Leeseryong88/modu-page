@@ -177,7 +177,11 @@ export function SlideComparison({
                     </button>
                     <div className="style-picture" inert aria-hidden>
                       <ProfileCover
-                        content={{ ...draft, layout: { ...draft.layout, top: preset.id } }}
+                        content={
+                          design
+                            ? applyStudioDesign(draft, preset)
+                            : { ...draft, layout: { ...draft.layout, top: preset.id } }
+                        }
                         src={draft.hero ? mediaUrl(owner, draft.hero, undefined, "thumb") : undefined}
                       />
                     </div>
@@ -194,7 +198,18 @@ export function SlideComparison({
                   type="button"
                   data-preset={value}
                   aria-pressed={(view[field] ?? choices[0][0]) === value}
-                  onClick={() => change((old) => updateSection(old, part, (s) => ({ ...s, [field]: value })))}
+                  onClick={() =>
+                    change((old) =>
+                      updateSection(old, part, (s) => {
+                        if (field === "aboutLayout" && value === "auto") {
+                          const next = { ...s };
+                          delete next.aboutLayout;
+                          return next;
+                        }
+                        return { ...s, [field]: value };
+                      }),
+                    )
+                  }
                 >
                   <LayoutSketch name={value} />
                   <span>{name}</span>

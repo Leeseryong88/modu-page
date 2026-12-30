@@ -196,3 +196,7 @@
 @container business (max-width: 270px) {
   .studio .canvas-tools button:nth-child(-n+2) svg { display:none; }
 }
+.studio .fo-editing .fo-quotes figcaption > [data-path]:has(> .canvas-writing) {
+  flex: 1 1 100%;
+  min-width: 0;
+}

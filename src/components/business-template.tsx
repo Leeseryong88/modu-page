@@ -630,7 +630,6 @@ export function BusinessTemplate({
           editing.open(part, path ?? (part !== "hero" && el === event.currentTarget ? "layout" : undefined));
         }}
       >
-        {editing?.controls?.(part)}
         {editing && !c.hero && part === "hero" && (
           <button className="fo-add-hero" onClick={() => editing.open("hero", "addHero")}>
             <Plus size={17} />
@@ -700,6 +699,7 @@ export function BusinessTemplate({
             }
           }}
         >
+          {slide && slide !== "menu" && editing?.controls?.(slide)}
           {(!slide || slide === "menu") && <header className="fo-header" ref={header} data-compact={compact}>
             <a
               className="fo-brand"

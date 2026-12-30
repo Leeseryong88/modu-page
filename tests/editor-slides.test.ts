@@ -155,7 +155,13 @@ describe("자유편집 슬라이드", () => {
     for (const id of ["hero", ...repeatable, "schedule", "contact"] as const) {
       const tools = slideTools(cafe, id);
       expect(tools.images).toBe(["hero", "about", "career", "services", "schedule", "projects"].includes(id));
-      expect(tools.layout).toBe(["hero", "about", "services", "reviews", "projects"].includes(id));
+      expect(tools.layout).toBe(["hero", "about", "services", "projects"].includes(id));
+      if (id === "reviews") {
+        expect(
+          slideTools({ ...cafe, reviews: [{ author: "손님", role: "", quote: "반가웠어요." }] }, "reviews")
+            .layout,
+        ).toBe(true);
+      }
       expect(tools.gallery).toBe(id === "projects");
     }
   });

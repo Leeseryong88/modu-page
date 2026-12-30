@@ -210,14 +210,7 @@ function EditorWorkspace({
     after: [] as SiteContent[],
   }));
   const content = history.current;
-  const [slug, setSlug] = useState(
-    () =>
-      initial.slug ||
-      initial.draftSlug ||
-      (new URLSearchParams(window.location.search).get("step") === "5" || initial.guide?.current === "review"
-        ? suggestedAddress(initial.draft.name, crypto.randomUUID())
-        : ""),
-  );
+  const [customSlug, setSlug] = useState<string | null>(initial.slug || initial.draftSlug || null);
   const [viewport, setViewport] = useState(() => (typeof window === "undefined" ? 1280 : window.innerWidth));
   const [device, setDevice] = useState(() => deviceFor(viewport));
   // Use the visitor's natural layout for the current screen. Simulate a
@@ -240,6 +233,12 @@ function EditorWorkspace({
   });
   const guide = useMemo(() => freePosition(content, progress), [content, progress]);
   const step = guide.current;
+  // A suggested address is not user input. Re-entering review after an
+  // offline navigation must not prompt to restore an "unsaved" draft.
+  const [automaticSlug, setAutomaticSlug] = useState(() =>
+    step === "review" ? suggestedAddress(initial.draft.name, crypto.randomUUID()) : "",
+  );
+  const slug = customSlug ?? automaticSlug;
   const [settings, showSettings] = useState(false);
   const [galleryInsert, setGalleryInsert] = useState(false);
   const [rename, setRename] = useState<SlideLabel>();
@@ -306,7 +305,7 @@ function EditorWorkspace({
   const root = useRef<HTMLDivElement>(null);
   const draftGuide =
     progress === initial.guide && progress?.mode !== "free" ? progress : progress ? guide : undefined;
-  const draft = useDraftSave(initial, content, slug, !!uploads, started, draftGuide);
+  const draft = useDraftSave(initial, content, slug, !!uploads, started, draftGuide, customSlug === null);
   const { site, dirty, saving, failure, offline } = draft;
   const busy = draft.mode === "publishing" || draft.mode === "finishing";
   const hasRemovals = !!content.navigation?.pendingRemoval?.length;
@@ -828,7 +827,7 @@ function EditorWorkspace({
   const allIssues = failure?.issues ?? issues;
   const problem = failure?.message || error || (offline ? "오프라인 · 연결되면 다시 저장해요." : "");
   const feedback = problem && (
-    <div className="editor-errors" role="alert">
+    <div className="editor-errors" role="alert" data-offline={(offline && !error && !failure) || undefined}>
       <h2>{problem}</h2>
       {allIssues.length > 0 && (
         <ul>
@@ -899,7 +898,8 @@ function EditorWorkspace({
     setRename(undefined);
     setNotice("");
     fold(false);
-    if (id === "review" && !slug && !site.slug) setSlug(suggestedAddress(content.name, crypto.randomUUID()));
+    if (id === "review" && !automaticSlug && customSlug === null)
+      setAutomaticSlug(suggestedAddress(content.name, crypto.randomUUID()));
     setCurrent(id);
   }
   function openMenu(id: SectionId | "name") {
@@ -1675,7 +1675,7 @@ function EditorWorkspace({
           apply={(next) => {
             if (locked) return;
             setContent(() => next);
-            if (comparison.kind === "design") navigateMap("hero");
+            if (comparison.kind === "design" && comparison.suggestion) navigateMap("hero");
             compare(undefined);
             setNotice(comparison.kind === "design" ? "디자인을 적용했어요." : "배치를 적용했어요.");
           }}

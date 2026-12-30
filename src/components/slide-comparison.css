@@ -389,3 +389,11 @@
     top: 2px;
   }
 }
+@media (min-width: 901px) {
+  .dialog-content.slide-comparison[data-compare="layout"] {
+    height: min(680px, 92dvh);
+  }
+  .slide-comparison[data-compare="layout"] .comparison-pane {
+    justify-content: center;
+  }
+}

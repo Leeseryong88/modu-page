@@ -75,6 +75,7 @@ async function runWithServer() {
       "redesign",
       "entry",
       "slides",
+      "slide-types",
       "removal",
       "delayed-save",
       "free",

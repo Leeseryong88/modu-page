@@ -9,6 +9,7 @@ import {
   closeMap,
   go,
   inspector,
+  labelTools,
   manage,
   openMap,
   rename,
@@ -132,6 +133,8 @@ async function check(size) {
     stage = "inline";
     await inline(p, '[data-path="about"]', "창가에서 마시는 커피 " + width);
     await rename(p, "about", "우리 공간");
+    const label = await labelTools(p, "hero");
+    assert.equal(await label.locator("input").inputValue(), original.draft.heroTitle || original.draft.name);
     await rename(p, "hero", "정원에서 보내는 오후");
     await go(p, "hero", false);
     assert.equal(await canvas.locator("h1").textContent(), "정원에서 보내는 오후");
@@ -155,6 +158,15 @@ async function check(size) {
     await grip(a).press("Alt+ArrowUp");
     await ready();
     assert.deepEqual(await mapped(p), order);
+    if (!mobile) {
+      const image = (id) => strip.locator('[data-region="' + id + '"]');
+      await drag(p, image(a), image(b), false);
+      await ready();
+      assert.deepEqual(await mapped(p), moved);
+      await grip(a).press("Alt+ArrowUp");
+      await ready();
+      assert.deepEqual(await mapped(p), order);
+    }
     stage = "placement";
     await strip.locator(".strip-add").click();
     await ready();
@@ -230,8 +242,8 @@ async function check(size) {
     await (await openMap(p)).locator(".strip-design").click();
     await option.click();
     await comparison.locator(".apply-appearance").click();
-    await step(p, "hero");
-    const styled = await saved(p, uid, "hero");
+    await step(p, faq);
+    const styled = await saved(p, uid, faq);
     assert.equal(styled.draft.layout.top, preset);
     for (const key of ["name", "hero", "about", "services", "blocks", "projects", "navigation"])
       assert.deepEqual(styled.draft[key], before.draft[key]);

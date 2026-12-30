@@ -81,6 +81,7 @@ export function useDraftSave(
   paused: boolean,
   started: boolean,
   guide?: GuideState,
+  suggested = false,
 ) {
   const owner = initial.ownerId;
   const key = editorKey(owner);
@@ -94,7 +95,11 @@ export function useDraftSave(
   const connection = useRef(0);
   const [offline, setOffline] = useState(() => typeof navigator !== "undefined" && !navigator.onLine);
   const lock = useRef(false);
-  const snapshot = JSON.stringify([content, slug]);
+  // A generated address can go to checkout with the next save, but changing
+  // only the editor position is not a content edit. A typed value, even
+  // when deliberately cleared, stays part of the recovery snapshot.
+  const trackedSlug = suggested ? null : slug;
+  const snapshot = JSON.stringify([content, trackedSlug]);
   const position = guidePosition(guide);
   const [saved, setSaved] = useState(snapshot);
   // A local step restored after a quick reload may not have reached the
@@ -193,7 +198,7 @@ export function useDraftSave(
       const payload = removing ? finishSections(content) : content;
       const sentGuide = removing && guide ? guideFor(payload, finishGuide(content, guide)) : guide;
       const sent = removing
-        ? { snapshot: JSON.stringify([payload, slug]), position: guidePosition(sentGuide) }
+        ? { snapshot: JSON.stringify([payload, trackedSlug]), position: guidePosition(sentGuide) }
         : { snapshot, position };
       const parsed = contentSchema.safeParse(payload);
       if (!parsed.success) {
@@ -301,6 +306,7 @@ export function useDraftSave(
     [
       content,
       slug,
+      trackedSlug,
       guide,
       dirty,
       site.revision,
@@ -353,7 +359,7 @@ export function useDraftSave(
       );
       setSite(next);
       if (id) {
-        setSaved(JSON.stringify([next.draft, slug]));
+        setSaved(JSON.stringify([next.draft, trackedSlug]));
         setSavedPosition(guidePosition(next.guide));
       }
       return next;

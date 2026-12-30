@@ -149,7 +149,7 @@
   width: 30px;
 }
 .strip-labels .strip-grip {
-  width: 22px;
+  width: 26px;
   touch-action: none;
   cursor: grab;
 }
@@ -790,7 +790,7 @@ button.restore-section:hover,
     align-self: center;
   }
   .studio-map-dialog .strip-labels .strip-grip {
-    width: 20px;
+    width: 26px;
   }
   .studio-map-dialog .strip-labels .strip-edit {
     width: 28px;

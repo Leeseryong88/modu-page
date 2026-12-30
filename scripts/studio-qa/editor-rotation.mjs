@@ -122,6 +122,25 @@ try {
     await desktop.goto("/dashboard/editor");
     await step(desktop, "review");
     assert.deepEqual(await saved(desktop, original.ownerId, "review"), stored);
+    // A manually entered address IS unsaved work. Reopen the local copy
+    // and check its exact value, without replacing the other fields.
+    const address = "slow-sea-studio";
+    const input = desktop.locator("#field-slug");
+    await second.setOffline(true);
+    await desktop.locator('.studio-save[aria-label*="오프라인"]').waitFor({ state: "attached" });
+    await input.fill(address);
+    await desktop.waitForFunction(
+      (value) => Object.values(sessionStorage).some((item) => item.includes(value)),
+      address,
+    );
+    await second.setOffline(false);
+    await desktop.reload();
+    await desktop.locator(".recovery-dialog").getByRole("button", { name: "이어서 편집하기" }).click();
+    assert.equal(await input.inputValue(), address);
+    const recovered = await saved(desktop, original.ownerId, "review");
+    assert.equal(recovered.draftSlug, address);
+    assert.deepEqual(recovered.draft, stored.draft);
+    console.log("PASS recover edited address only");
   } finally {
     await second.close();
   }
