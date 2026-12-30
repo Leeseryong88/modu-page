@@ -211,6 +211,8 @@ export async function cleanup(user) {
   const site = db.doc("sites/" + uid);
   const siteData = (await site.get()).data();
   const refs = [site, db.doc("agreements/" + uid), db.doc("subscriptions/" + uid)];
+  const bookings = db.doc("bookingBoxes/" + uid);
+  if ((await bookings.get()).exists) refs.push(bookings);
   if (siteData?.slug) {
     for (const collection of ["publicSites", "slugs"]) {
       const ref = db.doc(collection + "/" + siteData.slug);

@@ -20,7 +20,8 @@ export function proxy(req: NextRequest) {
     url.searchParams.delete("file");
     return NextResponse.rewrite(url);
   }
-  if (pathname === "/api/public/inquiries/" + slug || pathname === "/api/public/views/" + slug)
+  if (pathname === "/api/public/inquiries/" + slug || pathname === "/api/public/views/" + slug ||
+    pathname === "/api/public/bookings/" + slug)
     return NextResponse.next();
   if (pathname.startsWith("/api/media/") && searchParams.get("site") === slug) return NextResponse.next();
   if (/^\/(?:_next\/static\/|_vercel\/insights\/|modu-visitor\/|brand\/|images\/|fonts\/|favicon\.ico$)/.test(pathname))

@@ -1,0 +1,158 @@
+.dialog-content.slide-purpose {
+  max-width: 488px;
+}
+.slide-purpose > p {
+  margin: 6px 0 18px;
+  color: #616971;
+  font-size: 14px;
+}
+.purpose-choices {
+  display: grid;
+  gap: 12px;
+}
+.purpose-choices button {
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid #dce0e5;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 15px;
+  color: #626976;
+  background: white;
+  text-align: left;
+  word-break: keep-all;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.purpose-choices strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 17px;
+  color: #16191d;
+}
+.purpose-choices svg:first-child {
+  color: #bd3a0c;
+}
+.purpose-choices button:is(:hover, :focus-visible) {
+  border-color: #e56d37;
+  background: #fff7f2;
+}
+.purpose-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 4px;
+  margin-top: 12px;
+  color: #515966;
+  font-size: 14px;
+  min-height: 44px;
+}
+.schedule-purpose {
+  min-width: 0;
+}
+.schedule-purpose > span {
+  display: block;
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.schedule-purpose > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: 11px;
+  padding: 4px;
+  gap: 4px;
+  background: #f1f3f5;
+}
+.schedule-purpose > div > button {
+  display: flex;
+  gap: 6px;
+  padding: 8px 4px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #565e69;
+  word-break: keep-all;
+}
+.schedule-purpose > div > button[aria-pressed="true"] {
+  color: #b53608;
+  background: white;
+  box-shadow: 0 1px 4px #06101b21;
+}
+.schedule-purpose > div > button:focus-visible,
+.purpose-back:focus-visible,
+.purpose-choices button:focus-visible {
+  outline: 2px solid #aa3200;
+  outline-offset: 1px;
+}
+.booking-capacity {
+  display: grid;
+  grid-template-columns: minmax(105px, 26%) 1fr;
+  gap: 14px;
+  align-items: center;
+  min-width: 0;
+}
+.booking-capacity p {
+  color: #525e6c;
+  font-size: 13px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+@media (max-width: 460px) {
+  .purpose-choices button {
+    padding: 14px 12px;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .booking-capacity {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .schedule-purpose > div > button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 359px) {
+  .schedule-purpose svg {
+    display: none;
+  }
+}
+
+.event-dialog:not(.plan-dialog) {
+  scroll-padding-bottom: 102px;
+}
+.event-dialog:not(.plan-dialog) .dialog-actions {
+  position: sticky;
+  bottom: -28px;
+  background: white;
+  border-top: 1px solid #e5e8ec;
+  padding: 12px 0 18px;
+  margin-bottom: -28px;
+  gap: 8px;
+}
+.event-dialog .plan-optional summary {
+  cursor: pointer;
+  min-height: 40px;
+  padding: 9px 0;
+  font-size: 14px;
+  color: #414e60;
+}
+.event-dialog .plan-optional label {
+  margin-top: 8px;
+}
+@media (max-width: 600px) {
+  .event-dialog:not(.plan-dialog) .dialog-actions {
+    bottom: -24px;
+    margin-bottom: -24px;
+    padding-bottom: 16px;
+  }
+  .event-dialog:not(.plan-dialog) .dialog-actions .button {
+    min-height: 44px;
+    padding-inline: 9px;
+  }
+}

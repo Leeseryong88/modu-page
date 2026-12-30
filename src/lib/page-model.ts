@@ -188,7 +188,10 @@ export function onlyVisible(content: SiteContent): SiteContent {
       continue;
     }
     if (id === "about" || id === "career" || id === "schedule") delete photos[id];
-    if (id === "schedule") delete result.scheduleView;
+    if (id === "schedule") {
+      delete result.scheduleView;
+      delete result.schedulePurpose;
+    }
     if (id === "about") result.about = "";
     else result[id] = [];
     for (const key of Object.keys(headings) as (keyof typeof headings)[]) {

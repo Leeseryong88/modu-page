@@ -117,6 +117,7 @@
   width: 100%;
   color: #5b616c;
 }
+.manager-links b,
 .manager-account b {
   border-radius: 999px;
   margin-left: auto;

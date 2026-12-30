@@ -502,7 +502,7 @@ export function Dashboard({ view = "home" }: { view?: "home" | "settings" | "sta
                 초안{site?.published ? "과 공개본" : ""}, 이전 버전, 보관함 사진과 방문 통계를 삭제하면 복구할
                 수 없어요.
               </p>
-              <p>기존 문의와 주소 예약은 남아요. 구독은 유지되며 구독 관리에서 해지할 수 있어요.</p>
+              <p>기존 문의, 예약 신청 내역과 홈페이지 주소 예약은 남아요. 구독은 유지되며 구독 관리에서 해지할 수 있어요.</p>
             </div>
           </DialogDescription>
           <div className="dialog-actions">

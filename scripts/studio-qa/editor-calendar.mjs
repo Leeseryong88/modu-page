@@ -97,6 +97,7 @@ async function check(size, hasCalendar = false) {
     stage = "insert";
     await pick(false, "services");
     await tap(option);
+    await tap(p.locator('.slide-purpose [data-purpose="share"]'));
     await step(p, "schedule");
     await cal.locator(".month-grid").waitFor();
     const inserted = (await saved(p, uid, "schedule")).draft;

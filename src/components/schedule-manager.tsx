@@ -20,7 +20,7 @@ import "./structure.css";
 import "./schedule-manager.css";
 
 type Row = ReturnType<typeof scheduleRows>[number];
-type Operation = {mode:"add"|"copy"; entry:SiteEvent} | {mode:"edit"|"delete"; entry:SiteEvent; row:Row};
+export type Operation = {mode:"add"|"copy"; entry:SiteEvent} | {mode:"edit"|"delete"; entry:SiteEvent; row:Row};
 const periods = { all:"전체", upcoming:"예정·진행 중", past:"지난 일정" };
 const shortDate=(date:string)=>date.slice(5).replace("-",".");
 const weekDay=(date:string)=>"일월화수목금토"[new Date(date+"T00:00:00Z").getUTCDay()];
@@ -91,13 +91,14 @@ function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)
     if ((action.mode==="add" || action.mode==="copy") && !canAdd) return;
     setNotice("");setError("");setConflict(false);setModal(action);
   }
-  function add() {open({mode:"add",entry:blankEvent(day||today)});}
+  function add() {open({mode:"add",entry:blankEvent(day||today,site.draft.schedulePurpose)});}
   async function commit(change:ScheduleChange) {
     if (busy) return;
     setBusy(true);setError("");
     try {
       const next=await api<SiteRecord>("/api/site/schedule",{method:"PATCH",body:JSON.stringify(change)},site.ownerId);
       onSaved(next);setModal(null);
+      window.dispatchEvent(new Event("bookings-updated"));
       if (change.action==="save") {
         const entry=change.entry;
         setMonth(entry.date.slice(0,7));
@@ -169,7 +170,7 @@ function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)
           return <article key={e.id} className="plan-row">
             <time dateTime={e.date}><span>{e.date.slice(0,4)}</span><strong>{shortDate(e.date)}</strong>{weekDay(e.date)}요일</time>
             <div className="plan-event">
-              <div className="plan-badges"><span data-status={e.status}>{statuses[e.status]}</span><span data-draft={!row.live||row.changed||row.onlyPublic}>{label}</span></div>
+              <div className="plan-badges"><span data-status={e.status}>{statuses[e.status]}</span>{e.bookingCapacity && <span>예약 정원 {e.bookingCapacity}명</span>}<span data-draft={!row.live||row.changed||row.onlyPublic}>{label}</span></div>
               <h3><button disabled={!canEdit} onClick={()=>open({mode:"edit",entry:e,row})}>{e.title}</button></h3>
               <div className="plan-meta"><span>{e.until && e.until!==e.date ? dateLabel(e)+" · ":""}{e.start||"종일"}{e.end && " – "+e.end}</span>
                 {e.place && <span><MapPin size={14}/>{e.place}</span>}</div>
@@ -192,7 +193,8 @@ function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)
   </>;
 }
 
-function EventDialog({action,revision,canPublish,error,busy,conflict,reload,close,commit}:{
+export function EventDialog({action,revision,canPublish,error,busy,conflict,reload,close,commit,bookingOnly=false}:{
+  bookingOnly?:boolean;
   action:Operation;revision:number;canPublish:boolean;error:string;busy:boolean;conflict:boolean;reload:()=>void;
   close:()=>void;commit:(change:ScheduleChange)=>void;
 }) {
@@ -200,7 +202,7 @@ function EventDialog({action,revision,canPublish,error,busy,conflict,reload,clos
   const [validation,setValidation]=useState("");
   const deleting=action.mode==="delete";
   const published="row" in action && action.row.live;
-  const title={add:"새 일정",edit:"일정 수정",copy:"일정 복제",delete:"일정을 삭제할까요?"}[action.mode];
+  const title=bookingOnly ? {add:"예약 일정 추가",edit:"예약 일정 수정",copy:"예약 일정 복제",delete:"예약 일정을 삭제할까요?"}[action.mode] : {add:"새 일정",edit:"일정 수정",copy:"일정 복제",delete:"일정을 삭제할까요?"}[action.mode];
   function save(publish:boolean) {
     const result=eventSchema.safeParse(entry);
     if (!result.success) {setValidation(result.error.issues[0].message);return;}
@@ -213,9 +215,10 @@ function EventDialog({action,revision,canPublish,error,busy,conflict,reload,clos
         : action.mode==="copy"?"기존 일정보다 일주일 뒤로 설정했어요. 날짜와 모집 상태를 확인해 주세요.":"한국 시간 기준입니다. 일정 이름과 시작일만 입력해도 등록할 수 있어요."}</DialogDescription>
       <form onSubmit={e=>{e.preventDefault();if(!deleting && !busy && !conflict) save(false);}}>
         {deleting ? <div className="plan-delete"><strong>{entry.title}</strong><p>{dateLabel(entry)} {entry.start}</p>
+          {entry.bookingCapacity && <p>이미 받은 신청 내역은 예약 관리에 남아요. 신청자에게 변경 사항을 직접 알려 주세요.</p>}
           {action.row.changed && published && <p>공개본 ‘{published.title}’ {dateLabel(published)} {published.start}도 삭제됩니다.</p>}</div>
         : <>
-          <fieldset disabled={busy||conflict}><EventFields compact item={entry} setItem={value=>{setEntry(value);setValidation("");}}/></fieldset>
+          <fieldset disabled={busy||conflict}><EventFields compact bookingOnly={bookingOnly} item={entry} setItem={value=>{setEntry(value);setValidation("");}}/></fieldset>
           <p className="plan-hint">{canPublish?<>이 일정만 바로 반영돼요. 공개·반영 버튼을 누르면 게시 권한과 <a href="/terms#content-policy" target="_blank" rel="noopener" style={{textDecoration:"underline"}}>게시 기준</a>을 확인한 것으로 기록돼요.</>:"초안에만 저장하며 방문자에게는 반영되지 않아요."}</p>
         </>}
         {(validation || error) && <p className="field-error" role="alert">{validation||error}</p>}

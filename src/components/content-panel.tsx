@@ -15,7 +15,7 @@ import { mediaUrl } from "@/lib/media";
 import type { ImageTarget } from "@/lib/image-layout";
 import { updateSection, photoCount, restoreSection } from "@/lib/section-edit";
 import { SlideSurface, type ChangeSite } from "./site-builder";
-import { ScheduleEditor } from "./schedule-editor";
+import { ScheduleEditor, SchedulePurposeButtons } from "./schedule-editor";
 import { experiences, experienceKeys, type Experience } from "@/lib/experience";
 import type { BadgeFor } from "./guide-panels";
 import { careerFields, requiredForPublication } from "@/lib/editor-guide";
@@ -831,7 +831,14 @@ export function ContentPanel({
       )}
       {part === "schedule" && (
         <>
+          <SchedulePurposeButtons
+            label="새 일정 기본 용도"
+            value={c.schedulePurpose ?? "share"}
+            onSelect={(schedulePurpose) => change((old) => ({ ...old, schedulePurpose }))}
+            disabled={disabled}
+          />
           <ScheduleEditor
+            purpose={c.schedulePurpose}
             entries={c.schedule ?? []}
             disabled={disabled}
             onChange={(schedule) => {
@@ -839,7 +846,9 @@ export function ContentPanel({
               jump("schedule");
             }}
           />
-          <p>신청 링크가 없는 모집 중 일정은 문의 양식이 켜져 있으면 일정 문의로 연결돼요.</p>
+          <p>{c.schedulePurpose === "booking"
+            ? "날짜와 정원을 정한 뒤 홈페이지에 반영해 주세요. 신청은 내 사이트의 ‘예약 관리’에서 확인해요."
+            : "신청 링크가 없는 모집 중 일정은 문의 양식이 켜져 있으면 일정 문의로 연결돼요."}</p>
           {heading("scheduleTitle", "일정 제목", nav.names.schedule || "공개 일정")}
           {heading("scheduleIntro", "참여 방법 · 공지", "", 300, 4)}
           {illustration("schedule")}

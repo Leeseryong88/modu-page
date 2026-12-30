@@ -2,6 +2,7 @@ import "server-only";
 import { CONTENT_POLICY } from "@/lib/content-policy";
 import { newSlugError } from "@/lib/domains";
 import { inPeriod } from "@/lib/subscription";
+import { validateBookingEdits } from "./bookings";
 import { publishAccess } from "./subscriptions";
 import { finishGuide, finishSections } from "@/lib/section-edit";
 import { screenPublication } from "./publication";
@@ -150,6 +151,7 @@ export async function commitSite(uid: string, content: SiteContent, revision: nu
           throw new AppError(400, "최종 확인에서 예시 정보와 사진 사용 권한을 확인해 주세요.");
       }
     }
+    if (publishSlug !== undefined) await validateBookingEdits(tx, uid, onlyVisible(content).schedule ?? [], site.published);
     const until = publishSlug!==undefined ? await publishAccess(tx,uid,site,trial,checkoutVersion) : undefined;
     // The public document is deliberately built field by field below.
     // Archive the old live content once when upgrading a pre-history record.
@@ -222,6 +224,7 @@ export async function changeSchedule(uid:string, change:ScheduleChange):Promise<
           throw new AppError(400, "편집기에서 예시 일정을 수정하거나 확인한 뒤 공개해 주세요.");
       }
       const schedule=update(site.published.schedule);
+      await validateBookingEdits(tx, uid, schedule, site.published);
       next.published={...site.published,schedule};
       next.publishedAt=now;
       if(change.action==="save"&&change.rights)next.publicationCheck={policy:change.rights,at:now,revision:next.revision};

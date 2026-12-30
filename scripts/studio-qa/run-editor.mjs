@@ -123,6 +123,7 @@ async function runWithServer() {
       "visitor",
       "schedule",
       "schedule-access",
+      "bookings",
     ];
     // Comparisons use separate processes and accounts. Wait for both groups
     // before publishing in bulk or checking for orphaned emulator data.

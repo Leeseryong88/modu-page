@@ -12,6 +12,16 @@ beforeAll(async () => {
 });
 afterAll(async () => { if (env) { await env.withSecurityRulesDisabled(async ctx => { await deleteDoc(doc(ctx.firestore(), "publicSites/rules-public")); }); await env.cleanup(); } });
 describe("Firestore·Storage 보안 규칙", () => {
+  it("예약자와 남은 자리의 원본 문서는 소유자도 전용 서버를 통해서만 조회한다",async()=>{
+    const owner = env.authenticatedContext("owner",{firebase:{sign_in_provider:"google.com",identities:{"google.com":["linked"]}}});
+    for(const ctx of [env.unauthenticatedContext(),owner,env.authenticatedContext("other")]) {
+      const db=ctx.firestore();
+      for(const path of ["bookingBoxes/owner","bookingBoxes/owner/reservations/item","bookingBoxes/owner/claims/phone","bookingBoxes/owner/senders/contact"]) {
+        await assertFails(getDoc(doc(db,path)));
+        await assertFails(setDoc(doc(db,path),{status:"confirmed"}));
+      }
+    }
+  });
   it("문의와 집계·접수 제한 정보는 소유자를 포함한 모든 직접 접근을 차단한다", async () => {
     await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), "inboxes/owner"), { total: 1 }); await setDoc(doc(ctx.firestore(), "inboxes/owner/messages/private"), { phone: "01000000000" }); });
     for (const context of [env.unauthenticatedContext(), env.authenticatedContext("owner"), env.authenticatedContext("other")]) {

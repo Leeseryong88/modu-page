@@ -893,9 +893,10 @@ function EditorWorkspace({
     }
     setNotice(hasLive ? "공개본은 그대로 두고 수정한 초안을 저장했어요." : "비공개 초안을 저장했어요.");
   }
-  function insert(kind: PageSection, where: SitePart, copy?: SectionId) {
+  function insert(kind: PageSection, where: SitePart, copy?: SectionId, purpose?: SiteContent["schedulePurpose"]) {
     try {
       const next = insertSlide(content, kind, where, copy);
+      if (kind === "schedule" && purpose) next.content.schedulePurpose = purpose;
       setContent(() => next.content);
       setAfter(undefined);
       navigateMap(next.id);
@@ -1668,7 +1669,7 @@ function EditorWorkspace({
                         !locked && item?.field === "addEvent"
                           ? (date) => {
                               finishEditing();
-                              setCalendarItem(blankEvent(date));
+                              setCalendarItem(blankEvent(date, content.schedulePurpose));
                             }
                           : undefined,
                       layer: objects.layer,
@@ -1765,7 +1766,7 @@ function EditorWorkspace({
           content={content}
           after={after}
           onClose={() => setAfter(undefined)}
-          onAdd={(kind) => insert(kind, after)}
+          onAdd={(kind, purpose) => insert(kind, after, undefined, purpose)}
         />
       )}
       {selectedRemoval && (

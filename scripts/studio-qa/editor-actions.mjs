@@ -92,11 +92,12 @@ export async function step(p, id) {
   await assertLayout(p, id);
 }
 
-export async function addSlide(p, after, kind) {
+export async function addSlide(p, after, kind, purpose = "share") {
   const map = await openMap(p);
   await map.locator(".strip-add").click();
   await map.locator('[data-after="' + after + '"]').click();
   await p.locator('[data-slide-type="' + kind + '"]').click();
+  if (kind === "schedule") await p.locator('.slide-purpose [data-purpose="' + purpose + '"]').click();
   const slide = p.locator(
     '.work-canvas [data-part="' + kind + '"],.work-canvas [data-part^=block-].fo-section-' + kind,
   );

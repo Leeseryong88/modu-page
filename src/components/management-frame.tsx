@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   CalendarDays,
+  CalendarCheck2,
   ChartNoAxesColumn,
   CreditCard,
   Headphones,
@@ -16,6 +17,7 @@ import {
   ShieldCheck,
   UserRound,
 } from "lucide-react";
+import type { BookingMenu } from "@/lib/bookings";
 import { api } from "@/lib/api-client";
 import { BrandLogo } from "./site-header";
 import { useAuth } from "./auth-provider";
@@ -25,6 +27,7 @@ import "./management-frame.css";
 const items = [
   ["home", "내 사이트", "/dashboard", PanelsTopLeft],
   ["schedule", "일정 관리", "/dashboard/schedule", CalendarDays],
+  ["bookings", "예약 관리", "/dashboard/bookings", CalendarCheck2],
   ["inquiries", "문의함", "/dashboard/inquiries", Inbox],
   ["stats", "방문 통계", "/dashboard?view=stats", ChartNoAxesColumn],
   ["sharing", "SNS 공유설정", "/dashboard?view=sharing", Share2],
@@ -37,6 +40,32 @@ type MenuProps = {
   current: Page | "admin" | "support";
   navigation?: (close?: () => void) => ReactNode;
 };
+
+function useBookingMenu(uid?: string) {
+  const [value, setValue] = useState<BookingMenu & { uid: string }>();
+  useEffect(() => {
+    if (!uid) return;
+    let request: AbortController | undefined;
+    const reload = () => {
+      request?.abort();
+      const { signal } = (request = new AbortController());
+      api<BookingMenu>("/api/bookings?view=menu", { signal }, uid)
+        .then((menu) => {
+          if (!signal.aborted) setValue({ ...menu, uid });
+        })
+        .catch(() => {});
+    };
+    reload();
+    window.addEventListener("focus", reload);
+    window.addEventListener("bookings-updated", reload);
+    return () => {
+      request?.abort();
+      window.removeEventListener("focus", reload);
+      window.removeEventListener("bookings-updated", reload);
+    };
+  }, [uid]);
+  return value?.uid === uid ? value : undefined;
+}
 
 function useUnreadReplies(uid?: string) {
   const [replies, setReplies] = useState<{ uid: string; count: number }>();
@@ -77,7 +106,8 @@ function ManagementMenu({
   navigation,
   close,
   unread,
-}: MenuProps & { close?: () => void; unread: number }) {
+  bookings,
+}: MenuProps & { close?: () => void; unread: number; bookings?: BookingMenu }) {
   const { user, admin, logout } = useAuth();
   const [error, setError] = useState("");
   const [leaving, setLeaving] = useState(false);
@@ -102,18 +132,25 @@ function ManagementMenu({
         navigation(close)
       ) : (
         <nav className="manager-links" aria-label="관리 메뉴">
-          {items.map(([id, label, href, Icon]) => (
-            <Link
-              key={id}
-              href={href}
-              onClick={close}
-              data-view={id}
-              aria-current={current === id ? "page" : undefined}
-            >
-              <Icon size={19} strokeWidth={1.85} aria-hidden />
-              {label}
-            </Link>
-          ))}
+          {items
+            .filter(([id]) => id !== "bookings" || bookings?.enabled || current === "bookings")
+            .map(([id, label, href, Icon]) => (
+              <Link
+                key={id}
+                href={href}
+                onClick={close}
+                data-view={id}
+                aria-current={current === id ? "page" : undefined}
+              >
+                <Icon size={19} strokeWidth={1.85} aria-hidden />
+                {label}
+                {id === "bookings" && !!bookings?.pending && (
+                  <b aria-label={"확인 대기 " + bookings.pending + "건"}>
+                    {bookings.pending > 99 ? "99+" : bookings.pending}
+                  </b>
+                )}
+              </Link>
+            ))}
           {admin && (
             <Link href="/dashboard/admin" onClick={close}>
               <ShieldCheck size={19} aria-hidden />
@@ -159,11 +196,12 @@ export function ManagementFrame({
 }) {
   const [open, setOpen] = useState(false);
   const { user } = useAuth();
+  const bookings = useBookingMenu(navigation ? undefined : user?.uid);
   const unread = useUnreadReplies(navigation ? undefined : user?.uid);
   return (
     <div className="manager-frame">
       <aside className="manager-rail">
-        <ManagementMenu unread={unread} current={current} navigation={navigation} />
+        <ManagementMenu bookings={bookings} unread={unread} current={current} navigation={navigation} />
       </aside>
       <header className="manager-mobile">
         <BrandLogo />
@@ -176,12 +214,13 @@ export function ManagementFrame({
             >
               <Menu size={20} aria-hidden />
               메뉴
-              {unread > 0 && <span className="manager-notice" aria-hidden />}
+              {(unread > 0 || !!bookings?.pending) && <span className="manager-notice" aria-hidden />}
             </button>
           </DialogTrigger>
           <DialogContent className="manager-drawer" aria-describedby={undefined}>
             <DialogTitle className="sr-only">{current === "admin" ? "운영 메뉴" : "관리 메뉴"}</DialogTitle>
             <ManagementMenu
+              bookings={bookings}
               unread={unread}
               current={current}
               navigation={navigation}

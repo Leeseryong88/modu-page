@@ -1,0 +1,174 @@
+.schedule-block .booking-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.event-row .booking-links button,
+.event-row .booking-links a {
+  min-height: 44px;
+}
+.event-row .booking-links a {
+  color: inherit;
+  border-color: currentColor;
+  background: transparent;
+}
+body:has(.visitor-booking[open]) {
+  overflow: hidden;
+}
+dialog.visitor-booking {
+  color-scheme: light;
+  position: fixed;
+  inset: 0;
+  width: min(490px, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 30px);
+  padding: clamp(18px, 5vw, 28px);
+  margin: auto;
+  background: white;
+  color: #171a1f;
+  border: 0;
+  border-radius: 20px;
+  box-shadow: 0 28px 80px #12192632;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font:
+    400 15px/1.55 system-ui,
+    "Noto Sans KR Variable",
+    sans-serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-align: left;
+  letter-spacing: -0.02em;
+}
+.visitor-booking::backdrop {
+  background: rgb(14 19 27 / 0.56);
+}
+.visitor-booking .booking-close {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #f3f4f6;
+  color: #262b32;
+}
+dialog.visitor-booking h2 {
+  font:
+    750 23px/1.35 system-ui,
+    sans-serif;
+  margin: 0 40px 0 0;
+  color: inherit;
+  letter-spacing: -0.04em;
+  text-align: left;
+}
+.visitor-booking .booking-summary {
+  display: grid;
+  gap: 3px;
+  margin: 20px 0;
+  padding: 15px 16px;
+  background: #f4f5f7;
+  border-radius: 12px;
+  color: #485362;
+  font-size: 14px;
+}
+.booking-summary strong {
+  font-size: 17px;
+  color: #191d22;
+}
+.visitor-booking .booking-summary b {
+  color: #155a4e;
+}
+dialog.visitor-booking :is(form, fieldset, label) {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+dialog.visitor-booking label {
+  gap: 5px;
+  color: #242933;
+  font-size: 14px;
+  font-weight: 600;
+}
+.visitor-booking .booking-pair {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) minmax(110px, 33%);
+}
+dialog.visitor-booking :is(input, textarea):not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 45px;
+  padding: 10px;
+  border: 1px solid #ccd2dc;
+  border-radius: 9px;
+  font-size: 16px;
+  font-weight: 400;
+  background: white;
+  color: #151821;
+  resize: vertical;
+}
+dialog.visitor-booking :focus-visible {
+  outline: 2px solid #89612d;
+  outline-offset: 2px;
+}
+dialog.visitor-booking p {
+  color: #525d6c;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+}
+dialog.visitor-booking p[role="alert"] {
+  color: #b22517;
+}
+dialog.visitor-booking label.booking-agree {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-height: 40px;
+  cursor: pointer;
+}
+.visitor-booking .booking-agree input {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  accent-color: #202631;
+}
+.visitor-booking .booking-submit {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #1c2027;
+  color: white;
+  font-size: 16px;
+  font-weight: 700;
+}
+.visitor-booking .booking-submit:disabled {
+  opacity: 0.65;
+}
+.visitor-booking .booking-submit + p {
+  text-align: center;
+}
+.visitor-booking .booking-received > svg {
+  color: #176754;
+  margin-bottom: 10px;
+}
+.visitor-booking .booking-received > p {
+  font-size: 15px;
+  margin-top: 12px;
+}
+@media (max-width: 360px) {
+  .visitor-booking .booking-pair {
+    grid-template-columns: 1fr;
+  }
+  dialog.visitor-booking h2 {
+    font-size: 20px;
+  }
+}

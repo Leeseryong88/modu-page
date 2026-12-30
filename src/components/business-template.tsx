@@ -515,6 +515,8 @@ export function BusinessTemplate({
           <Schedule
             onInquiry={(name) => inquiryTarget.current?.selectEvent(name)}
             entries={c.schedule ?? []}
+            siteName={c.name}
+            bookingSlug={preview || isExample || editing ? undefined : slug}
             startWithCalendar={c.scheduleView === "calendar"}
             shareUrl={preview && slug ? publicSiteUrl(slug) + "#schedule" : undefined}
             previewDate={previewPath?.startsWith("schedule.")

@@ -160,6 +160,8 @@ const fields = z
     gallery: gallerySchema.optional(),
     schedule: scheduleSchema.optional(),
     scheduleView: z.literal("calendar").optional(),
+    // Only the default for newly created events. Existing dates keep their own purpose.
+    schedulePurpose: z.enum(["share", "booking"]).optional(),
     illustrate: z.boolean().optional(),
     sectionPhotos: z
       .object({

@@ -7,8 +7,16 @@ import { eventSchema, type SiteEvent } from "./site-structure";
 
 import { byDate, dayInKorea } from "./schedule-dates";
 export * from "./schedule-dates";
-export function blankEvent(date=dayInKorea()):SiteEvent {
-  return {id:crypto.randomUUID(),date,until:"",start:"",end:"",place:"",title:"",detail:"",status:"open",url:""};
+export type SchedulePurpose = NonNullable<SiteContent["schedulePurpose"]>;
+
+export function offersBookings(content?: Pick<SiteContent,"navigation"|"schedule"|"schedulePurpose"|"scheduleView"> | null) {
+  if (!content || content.navigation?.hidden.includes("schedule") || content.navigation?.pendingRemoval?.includes("schedule")) return false;
+  return !!content.schedule?.some((entry) => entry.bookingCapacity) ||
+    (content.schedulePurpose === "booking" && (content.scheduleView === "calendar" || !!content.schedule?.length));
+}
+
+export function blankEvent(date=dayInKorea(), purpose: SchedulePurpose = "share"):SiteEvent {
+  return {id:crypto.randomUUID(),date,until:"",start:"",end:"",place:"",title:"",detail:"",status:"open",url:"",...(purpose==="booking" && { bookingCapacity:1 })};
 }
 
 export function copyEvent(event:SiteEvent):SiteEvent {
@@ -56,7 +64,7 @@ export function scheduleRows(site:SiteRecord) {
   const rows=drafts.map(entry=>{
     const current=published.get(entry.id);
     published.delete(entry.id);
-    const changed=!!current && (Object.keys(entry) as (keyof SiteEvent)[]).some(key=>entry[key]!==current[key]);
+    const changed=!!current && (Object.keys({ ...current, ...entry }) as (keyof SiteEvent)[]).some(key=>entry[key]!==current[key]);
     return {entry,live:current,changed,onlyPublic:false};
   });
   for (const entry of published.values()) rows.push({entry,live:entry,changed:false,onlyPublic:true});

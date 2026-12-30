@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { CalendarDays, Link2, ChevronLeft, ChevronRight, ArrowUpRight, List, Pencil } from "lucide-react";
 import { byDate, dateLabel, dayInKorea, includesDate, statuses } from "@/lib/schedule-dates";
+import { bookingKey } from "@/lib/booking-details";
+import { bookingLabel, ReservationForm, useBookingSlots } from "./reservation-form";
 import { type SiteEvent } from "@/lib/site-structure";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -75,6 +77,8 @@ export function MonthCalendar({
 
 export function Schedule({
   entries,
+  bookingSlug,
+  siteName,
   startWithCalendar = false,
   previewDate,
   shareUrl,
@@ -86,6 +90,8 @@ export function Schedule({
   onInquiry,
 }: {
   entries: SiteEvent[];
+  bookingSlug?: string;
+  siteName?: string;
   startWithCalendar?: boolean;
   previewDate?: string;
   shareUrl?: string;
@@ -97,6 +103,10 @@ export function Schedule({
   onInquiry: (name: string) => void;
 }) {
   const events = [...entries].sort(byDate);
+  const [booking, setBooking] = useState<SiteEvent>();
+  const { slots, refresh, failed } = useBookingSlots(
+    !preview && events.some((e) => e.bookingCapacity) ? bookingSlug : undefined,
+  );
   const [calendar, setCalendar] = useState(startWithCalendar);
   const [chosenMonth, setMonth] = useState(previewDate?.slice(0, 7) ?? "");
   const [day, setDay] = useState(previewDate ?? "");
@@ -202,12 +212,52 @@ export function Schedule({
             </p>
           </div>
           <div>
-            <span className={`event-status status-${e.status}`}>{statuses[e.status]}</span>
+            <span className={`event-status status-${e.status}`}>
+              {e.bookingCapacity ? bookingLabel(e, slots?.[e.id]) : statuses[e.status]}
+            </span>
             <h3>{e.title}</h3>
             {e.place && <p>{e.place}</p>}
             {e.detail && <p className="preserve-lines">{e.detail}</p>}
           </div>
-          {e.status !== "closed" &&
+          {e.bookingCapacity ? (
+            <div className="booking-links">
+              {failed && e.status === "open" ? (
+                <button type="button" onClick={refresh}>
+                  남은 자리 다시 확인
+                </button>
+              ) : (
+                e.status === "open" &&
+                (preview ||
+                  !slots ||
+                  (slots[e.id]?.state === "open" && slots[e.id]?.eventKey === bookingKey(e))) && (
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    disabled={preview || !bookingSlug || !slots?.[e.id]}
+                    onClick={() => {
+                      setBooking(e);
+                      refresh();
+                    }}
+                  >
+                    {preview || slots ? "예약 신청" : "확인 중…"}
+                    <ArrowUpRight size={16} aria-hidden />
+                  </button>
+                )
+              )}
+              {slots && (!slots[e.id] || slots[e.id].eventKey !== bookingKey(e)) && (
+                <button type="button" onClick={() => location.reload()}>
+                  변경된 일정 보기
+                </button>
+              )}
+              {e.url && !preview && (
+                <a href={e.url} target="_blank" rel="noopener noreferrer">
+                  상세 안내
+                  <ArrowUpRight size={16} aria-hidden />
+                </a>
+              )}
+            </div>
+          ) : (
+            e.status !== "closed" &&
             (e.url ? (
               preview ? (
                 <button onClick={() => setDemo(true)}>
@@ -228,9 +278,20 @@ export function Schedule({
                   일정 문의 <ArrowUpRight size={16} />
                 </a>
               )
-            ))}
+            ))
+          )}
         </article>
       ))}
+      {booking && bookingSlug && !preview && (
+        <ReservationForm
+          slug={bookingSlug}
+          siteName={siteName ?? ""}
+          event={booking}
+          slot={slots?.[booking.id]}
+          refresh={refresh}
+          close={() => setBooking(undefined)}
+        />
+      )}
       {demo && <p role="status">미리보기에서는 외부 신청 페이지로 이동하지 않아요.</p>}
     </section>
   );

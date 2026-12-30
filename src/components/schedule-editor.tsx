@@ -1,25 +1,80 @@
 "use client";
 import { useState } from "react";
-import { Pencil, Plus } from "lucide-react";
-import { blankEvent, byDate, dateLabel, statuses } from "@/lib/schedule";
+import { CalendarDays, CalendarCheck2, Pencil, Plus } from "lucide-react";
+import { blankEvent, byDate, dateLabel, statuses, type SchedulePurpose } from "@/lib/schedule";
 import { eventSchema, MAX_EVENTS, type SiteEvent } from "@/lib/site-structure";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { Button } from "./ui/button";
+
+import "./schedule-purpose.css";
+
+export function SchedulePurposeButtons({
+  label,
+  value,
+  onSelect,
+  disabled,
+}: {
+  label: string;
+  value: SchedulePurpose;
+  onSelect: (value: SchedulePurpose) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="schedule-purpose" role="group" aria-label={label}>
+      <span>{label}</span>
+      <div>
+        <button
+          type="button"
+          disabled={disabled}
+          aria-pressed={value === "share"}
+          onClick={() => onSelect("share")}
+        >
+          <CalendarDays size={16} aria-hidden />내 일정 공유
+        </button>
+        <button
+          type="button"
+          disabled={disabled}
+          aria-pressed={value === "booking"}
+          onClick={() => onSelect("booking")}
+        >
+          <CalendarCheck2 size={16} aria-hidden />
+          예약 받기
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export function EventFields({
   item,
   setItem,
   compact = false,
+  bookingOnly = false,
 }: {
   item: SiteEvent;
   setItem: (item: SiteEvent) => void;
   compact?: boolean;
+  bookingOnly?: boolean;
 }) {
+  const isBooking = item.bookingCapacity !== undefined;
+  const [capacity, rememberCapacity] = useState(item.bookingCapacity ?? 1);
+  function setPurpose(value: SchedulePurpose) {
+    if ((value === "booking") === isBooking) return;
+    const next = { ...item };
+    if (value === "booking") {
+      next.bookingCapacity = capacity;
+      if (next.status === "notice") next.status = "open";
+    } else {
+      rememberCapacity(item.bookingCapacity || 1);
+      delete next.bookingCapacity;
+    }
+    setItem(next);
+  }
   const [expanded, setExpanded] = useState(Boolean(item.url || item.detail));
   const optional = (
     <>
       <label>
-        신청·안내 링크 (선택)
+        {isBooking ? "상세 안내 링크 (선택)" : "신청·안내 링크 (선택)"}
         <input
           type="url"
           maxLength={500}
@@ -41,6 +96,30 @@ export function EventFields({
   );
   return (
     <>
+      {!bookingOnly && (
+        <SchedulePurposeButtons
+          label="일정 용도"
+          value={isBooking ? "booking" : "share"}
+          onSelect={setPurpose}
+        />
+      )}
+      {isBooking && (
+        <div className="booking-capacity">
+          <label>
+            예약 정원 (명)
+            <input
+              type="number"
+              min={1}
+              max={999}
+              required
+              inputMode="numeric"
+              value={item.bookingCapacity || ""}
+              onChange={(e) => setItem({ ...item, bookingCapacity: Number(e.target.value) })}
+            />
+          </label>
+          <p>신청한 인원만큼 자리를 확보해요. 예약 관리에서 확인 후 확정해 주세요.</p>
+        </div>
+      )}
       <label>
         일정 이름
         <input
@@ -100,7 +179,11 @@ export function EventFields({
         >
           {Object.entries(statuses).map(([key, value]) => (
             <option key={key} value={key}>
-              {value}
+              {isBooking && key === "open"
+                ? "예약 가능"
+                : isBooking && key === "notice"
+                  ? "접수 중지"
+                  : value}
             </option>
           ))}
         </select>
@@ -111,7 +194,7 @@ export function EventFields({
           open={expanded}
           onToggle={(event) => setExpanded(event.currentTarget.open)}
         >
-          <summary>신청 링크와 상세 설명 (선택)</summary>
+          <summary>{isBooking ? "상세 설명과 안내 링크 (선택)" : "신청 링크와 상세 설명 (선택)"}</summary>
           {optional}
         </details>
       ) : (
@@ -123,6 +206,7 @@ export function EventFields({
 
 type ScheduleProps = {
   entries: SiteEvent[];
+  purpose?: SchedulePurpose;
   disabled: boolean;
   onChange: (events: SiteEvent[]) => void;
 };
@@ -137,7 +221,7 @@ export function ScheduleEditor(props: ScheduleProps) {
         data-field="addEvent"
         data-open-on-edit="true"
         disabled={disabled || entries.length >= MAX_EVENTS}
-        onClick={() => open(blankEvent())}
+        onClick={() => open(blankEvent(undefined, props.purpose))}
       >
         <Plus size={17} /> 일정 추가 ({entries.length}/{MAX_EVENTS})
       </button>
@@ -150,7 +234,7 @@ export function ScheduleEditor(props: ScheduleProps) {
           onClick={() => open(e)}
         >
           <span>
-            {dateLabel(e)} · {statuses[e.status]}
+            {dateLabel(e)} · {e.bookingCapacity ? "예약 " + e.bookingCapacity + "명" : statuses[e.status]}
           </span>
           <strong>{e.title}</strong>
           <Pencil size={15} />
@@ -204,7 +288,7 @@ export function ScheduleItemDialog({
           }}
         >
           <fieldset disabled={disabled || deleting}>
-            <EventFields item={item} setItem={setItem} />
+            <EventFields compact={item.bookingCapacity !== undefined} item={item} setItem={setItem} />
           </fieldset>
           {error && (
             <p className="field-error" role="alert">

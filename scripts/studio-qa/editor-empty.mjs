@@ -9,7 +9,7 @@ try {
   ]);
   const documents = await Promise.all(collections.map((c) => c.limit(1).get()));
   // Orphaned subcollections can survive deletion of a parent document.
-  for (const id of ["media", "versions", "events", "messages", "tickets"])
+  for (const id of ["media", "versions", "events", "messages", "tickets", "reservations", "claims", "senders"])
     documents.push(await db.collectionGroup(id).limit(1).get());
   assert.equal(users.length, 0, "Auth records remain");
   assert.equal(files.length, 0, "Storage objects remain");
