@@ -6,6 +6,7 @@ import { COLORS } from "@/lib/brand";
 import { type SiteContent } from "@/lib/schema";
 import { mediaUrl } from "@/lib/media";
 import {
+  applyCoverLayout,
   applyStudioDesign,
   studioDesigns,
   labelFor,
@@ -152,7 +153,8 @@ export function SlideComparison({
           {!choices && (
             <div className="style-list">
               {studioDesigns.map((preset) => {
-                const selected = preset.id === draft.layout.top;
+                const selected =
+                  preset.id === (design ? (draft.layout.theme ?? draft.layout.top) : draft.layout.top);
                 return (
                   <div className="style-card" key={preset.id}>
                     <button
@@ -163,9 +165,7 @@ export function SlideComparison({
                       title={preset.hint}
                       onClick={() =>
                         change((old) =>
-                          design
-                            ? applyStudioDesign(old, preset)
-                            : { ...old, layout: { ...old.layout, top: preset.id } },
+                          design ? applyStudioDesign(old, preset) : applyCoverLayout(old, preset.id),
                         )
                       }
                     >
@@ -178,9 +178,7 @@ export function SlideComparison({
                     <div className="style-picture" inert aria-hidden>
                       <ProfileCover
                         content={
-                          design
-                            ? applyStudioDesign(draft, preset)
-                            : { ...draft, layout: { ...draft.layout, top: preset.id } }
+                          design ? applyStudioDesign(draft, preset) : applyCoverLayout(draft, preset.id)
                         }
                         src={draft.hero ? mediaUrl(owner, draft.hero, undefined, "thumb") : undefined}
                       />

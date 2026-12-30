@@ -76,6 +76,7 @@ async function runWithServer() {
       "entry",
       "slides",
       "slide-types",
+      "cover",
       "removal",
       "delayed-save",
       "free",

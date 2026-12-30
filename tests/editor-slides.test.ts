@@ -26,6 +26,7 @@ import {
 import { contentSchema, type SiteContent } from "@/lib/schema";
 import { galleryExamples, resolveTemplate } from "@/lib/template-catalog";
 import { recipes } from "@/lib/site-recipes";
+import { applyCoverLayout, applyStudioDesign, studioDesigns } from "@/lib/site-structure";
 
 const cafe = resolveTemplate({ kind: "example", slug: "cafe" })!.content;
 const nav = navigationFor(cafe);
@@ -70,6 +71,35 @@ describe("자유편집 슬라이드", () => {
     const progress = { ...newGuide(), mode: "guided" as const, current: "projects" as const, kept: ["ok"] };
     expect(freePosition(page, progress)).toEqual({ ...progress, mode: "free" });
     expect(freePosition(markForRemoval(page, "projects"), progress).current).toBe("hero");
+  });
+
+  it("표지 배치만 바꾸면 나머지 디자인은 유지되고 원래 표지를 고르면 원본과 일치한다", () => {
+    for (const design of studioDesigns) {
+      const site = applyStudioDesign(cafe, design);
+      const original = structuredClone(site);
+      let draft = site;
+      for (const { id } of studioDesigns) {
+        draft = applyCoverLayout(draft, id);
+        expect(draft.layout.top).toBe(id);
+        expect(draft.layout.theme ?? draft.layout.top).toBe(design.id);
+        expect({ ...draft, layout: { ...site.layout } }).toEqual(original);
+        expect(draft.layout.middle).toBe(site.layout.middle);
+        expect(draft.layout.bottom).toBe(site.layout.bottom);
+        expect(contentSchema.parse(draft).layout).toEqual(draft.layout);
+        expect(applyCoverLayout(draft, design.id)).toEqual(original);
+        expect(applyStudioDesign(draft, design)).toEqual(original);
+      }
+      expect(site).toEqual(original);
+    }
+  });
+
+  it("이전 표지도 원래 본문 디자인을 보존하며 등록되지 않은 디자인은 거부한다", () => {
+    const old = { ...cafe, layout: { ...cafe.layout, top: "split" as const } };
+    const draft = applyCoverLayout(old, "bloom");
+    expect(contentSchema.parse(draft).layout.theme).toBe("split");
+    expect(applyCoverLayout(draft, "split")).toEqual(old);
+    const invalid = { ...draft, layout: { ...draft.layout, theme: "not-a-theme" } };
+    expect(contentSchema.safeParse(invalid).success).toBe(false);
   });
 
   it("홈페이지 이름, 표지 제목, 메뉴 이름은 각각 독립적이다", () => {

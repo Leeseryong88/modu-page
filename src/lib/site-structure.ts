@@ -174,6 +174,17 @@ export const studioDesigns = [
   },
 ] as const;
 
+// Cover rendering and responsive photo selection continue to use layout.top.
+// Keep the rest of the site in its own theme when just the cover is changed.
+export function applyCoverLayout(content: SiteContent, top: SiteContent["layout"]["top"]): SiteContent {
+  if (top === content.layout.top) return content;
+  const theme = content.layout.theme ?? content.layout.top;
+  const layout = { ...content.layout, top };
+  if (top === theme) delete layout.theme;
+  else layout.theme = theme;
+  return { ...content, layout };
+}
+
 export function applyDesign(content: SiteContent, design: (typeof studioDesigns)[number]): SiteContent {
   // Freeze the effective order before changing the legacy layout used to infer it.
   return {

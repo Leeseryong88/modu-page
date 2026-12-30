@@ -6,6 +6,10 @@
 
 [![표지 한 장과 연결선이 있는 전체 미리보기](slides-hero-1440.jpg)](slides-hero-1440.jpg)
 
+320px에서도 상단에 ‘슬라이드’를 표시한다. 표지 배치와 사진 교체는 제목과 소개 문장을 덮지 않도록 같은 슬라이드 위쪽 한 줄에 뒀다.
+
+[![320px에서 바로 찾는 슬라이드 목록](slides-toolbar-320.jpg)](slides-toolbar-320.jpg)
+
 | 슬라이드를 넣을 위치 선택 | 추가할 형식 선택 |
 | --- | --- |
 | [![목록에서 들어갈 자리를 고르는 화면](slides-insert-1440.jpg)](slides-insert-1440.jpg) | [![슬라이드 형식 선택 창](slides-types-1440.jpg)](slides-types-1440.jpg) |

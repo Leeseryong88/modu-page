@@ -85,6 +85,21 @@ export const canvasObjectSchema = z.discriminatedUnion("type", [
   "사진이나 글상자가 영역을 벗어났어요.");
 export type CanvasObject = z.infer<typeof canvasObjectSchema>;
 
+const templateStyle = z.enum([
+  "split",
+  "centered",
+  "cover",
+  "editorial",
+  "cinema",
+  "ocean",
+  "studio",
+  "motion",
+  "press",
+  "bloom",
+  "archive",
+  "noir",
+]);
+
 const fields = z
   .object({
     designVersion: z.literal(2).optional(),
@@ -186,22 +201,10 @@ const fields = z
     color: z.enum(["navy", "green", "brown", "terracotta", "charcoal"]),
     layout: z
       .object({
-        top: z
-          .enum([
-            "split",
-            "centered",
-            "cover",
-            "editorial",
-            "cinema",
-            "ocean",
-            "studio",
-            "motion",
-            "press",
-            "bloom",
-            "archive",
-            "noir",
-          ])
-          .default(DEFAULT_LAYOUT.top),
+        top: templateStyle.default(DEFAULT_LAYOUT.top),
+        // Old pages use the cover style for the entire page. Only a
+        // separate cover choice needs to remember the surrounding theme.
+        theme: templateStyle.optional(),
         middle: z.enum(["cards", "gallery", "story", "list"]).default(DEFAULT_LAYOUT.middle),
         bottom: z.enum(["classic", "compact", "card", "banner"]).default(DEFAULT_LAYOUT.bottom),
       })

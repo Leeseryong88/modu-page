@@ -667,7 +667,7 @@ export function BusinessTemplate({
         data-shade={c.finish?.shade || undefined}
         data-balance={c.finish?.longTitle || undefined}
         onClick={navigate}
-        className={`business-site folio theme-${layout.top} ${preview ? "is-preview" : ""} ${isExample ? "is-example" : ""} ${editing ? "fo-editing" : ""}`}
+        className={`business-site folio theme-${layout.theme ?? layout.top} ${preview ? "is-preview" : ""} ${isExample ? "is-example" : ""} ${editing ? "fo-editing" : ""}`}
         style={
           {
             "--accent": color.value,
