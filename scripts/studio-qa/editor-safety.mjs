@@ -121,6 +121,7 @@ async function conflict(p, user) {
   ]);
   assert.equal(result.status(), 409);
   await stale.locator(".editor-errors").getByText("최신 초안 열기").waitFor();
+  assert.equal(await stale.locator(".editor-errors").getByText(/내려받|다운로드/).count(), 0);
   assert.deepEqual((await db.doc("sites/" + ownerId).get()).data(), winner);
   stale.once("dialog", (d) => d.accept());
   await Promise.all([

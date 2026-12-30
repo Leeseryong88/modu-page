@@ -14,7 +14,6 @@ import { recipeFor, recommendedDesign } from "@/lib/start-brief";
 import { QuickStart } from "./quick-start";
 import type { SiteImage } from "@/lib/schema";
 import { api } from "@/lib/api-client";
-import { downloadDraft } from "@/hooks/use-draft-save";
 import { studioDesigns } from "@/lib/site-structure";
 import type { Design } from "./site-builder";
 import type { SiteRecord } from "@/lib/schema";
@@ -433,15 +432,8 @@ export function SiteStarter({
           </DialogTitle>
           <DialogDescription>
             현재 초안 ‘{site.draft.name || "작성 중인 홈페이지"}’의 글과 사진 배치를 바꿉니다. 공개 중인
-            홈페이지와 주소, 보관함의 사진은 유지돼요. 내려받은 파일은 보관함에서 다시 열 수 있어요.
+            홈페이지와 주소, 보관함의 사진은 유지돼요. 기존 초안은 이전 버전에 보관해요.
           </DialogDescription>
-          <button
-            className="starter-backup"
-            disabled={busy}
-            onClick={() => downloadDraft(site.draft, site.slug ?? site.draftSlug)}
-          >
-            지금 저장된 초안 파일 내려받기
-          </button>
           <div className="dialog-actions">
             <Button variant="outline" onClick={() => setConfirmReplace(false)} disabled={busy}>
               취소

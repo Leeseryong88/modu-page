@@ -1,7 +1,6 @@
 // A JSON backup belongs to the owner, but its example data might be from
-// another template. Exercise the real download, library check and publish UI.
+// another template. Exercise the legacy file format, library check and publish UI.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { begin, catalog, cleanup, closeQA, contextAt, identity } from "./editor-fixtures.mjs";
 import {
   assertLayout,
@@ -35,13 +34,9 @@ async function check(p, user, source, legacy) {
   await p.goto("/examples/cafe");
   await p.locator(".example-use").click();
   await button("새로 시작").click();
-  const [download] = await Promise.all([
-    p.waitForEvent("download"),
-    button("지금 저장된 초안 파일 내려받기").click(),
-  ]);
-  const buffer = await readFile(await download.path());
-  await download.delete();
-  assert.deepEqual(JSON.parse(buffer.toString()).content, original);
+  await p.locator(".ts-confirm").waitFor();
+  assert.equal(await p.getByText(/내려받|다운로드/).count(), 0);
+  const buffer = Buffer.from(JSON.stringify({ content: original, slug: "" }));
   if (legacy) {
     // The prior client could create a plain draft with no template metadata.
     await p.route(
@@ -67,6 +62,14 @@ async function check(p, user, source, legacy) {
   await settings(p, "초안 파일");
   await p.locator(".draft-files-trigger").click();
   await saved(p, ownerId);
+  await p.locator(".draft-files").waitFor();
+  assert.equal(
+    await p
+      .locator(".draft-files")
+      .getByText(/내려받|다운로드/)
+      .count(),
+    0,
+  );
   await p
     .locator(".draft-files input[type=file]")
     .setInputFiles({ name: "modu-draft.json", mimeType: "application/json", buffer });
@@ -115,7 +118,9 @@ async function check(p, user, source, legacy) {
   assert.deepEqual(site.published.projects, original.projects);
 }
 try {
+  const requested = process.argv.slice(2).map(Number);
   for (const [source, size, legacy] of sources) {
+    if (requested.length && !requested.includes(size[0])) continue;
     const user = identity();
     const context = await contextAt(size);
     const p = await context.newPage();

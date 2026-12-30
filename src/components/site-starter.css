@@ -19,13 +19,6 @@
   flex: none;
   gap: 10px;
 }
-.starter-backup {
-  display: block;
-  font-size: 14px;
-  padding-block: 12px;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 @media (max-width: 1000px) {
   .starter-preview-action:has(.starter-choices) {
     align-items: stretch;

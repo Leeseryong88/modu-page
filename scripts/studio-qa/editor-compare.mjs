@@ -1,7 +1,6 @@
-// Returning owners can try just the design or keep a file before replacing.
+// Returning owners can compare designs and keep their own draft without a file export.
 // A comparison or a cancelled choice must leave the server record untouched.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { begin, catalog, cleanup, closeQA, contextAt, db, identity, sizes } from "./editor-fixtures.mjs";
 import { assertLayout, capture, field, go, saved } from "./editor-actions.mjs";
 
@@ -28,17 +27,11 @@ async function comparison(p, user, width) {
   await button("새로 시작").click();
   await p.locator(".ts-confirm").waitFor();
   await assertLayout(p, "replace " + width);
-  const [file] = await Promise.all([
-    p.waitForEvent("download"),
-    button("지금 저장된 초안 파일 내려받기").click(),
-  ]);
-  try {
-    assert.equal(file.suggestedFilename(), "modu-draft.json");
-    const data = JSON.parse(await readFile(await file.path(), "utf-8"));
-    assert.deepEqual(data, { content: before.draft, slug: before.draftSlug });
-  } finally {
-    await file.delete();
-  }
+  const confirmation = p.locator(".ts-confirm");
+  assert.equal(await confirmation.getByText(/내려받|다운로드/).count(), 0);
+  assert.equal(await confirmation.locator("a[download]").count(), 0);
+  await confirmation.getByText(/이전 버전에 보관/).waitFor();
+  assert.deepEqual(await read(), before);
   await button("돌아가기").click();
   const tryDesign = async () => {
     await button("기존 초안과 비교").click();
@@ -82,7 +75,9 @@ async function comparison(p, user, width) {
   assert.deepEqual((await read()).draft, applied.draft);
 }
 try {
+  const requested = process.argv.slice(2).map(Number);
   for (const size of sizes) {
+    if (requested.length && !requested.includes(size[0])) continue;
     const [width] = size;
     const user = identity();
     const context = await contextAt(size);
@@ -92,7 +87,7 @@ try {
     try {
       await comparison(p, user, width);
       assert.deepEqual(errors, []);
-      console.log("PASS existing design and backup", width);
+      console.log("PASS existing design, no export, safe cancellation", width);
     } catch (e) {
       process.exitCode = 1;
       console.error(

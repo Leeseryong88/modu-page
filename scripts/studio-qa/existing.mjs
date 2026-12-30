@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { browser, pageFor, screen } from "./session.mjs";
 import { action, start, field, publish, button, pageReady, record, stored, widths } from "./actions.mjs";
 
@@ -91,17 +90,13 @@ try {
     }),
   );
   await screen(p, "existing-replace");
-  const downloading = p.waitForEvent("download");
-  await button(dialog, "지금 저장된 초안 파일 내려받기").click();
-  const file = await downloading;
-  assert.equal(file.suggestedFilename(), "modu-draft.json");
-  const backup = JSON.parse(await readFile(await file.path(), "utf8"));
-  assert.deepEqual(backup, { content: draft, slug: id });
+  assert.equal(await dialog.getByText(/내려받|다운로드/).count(), 0);
+  const backup = { content: draft, slug: id };
   await button(dialog, "취소").click();
   await dialog.waitFor({ state: "detached" });
   assert.equal(await button(actions, "예시로 다시 시작").evaluate((b) => b === document.activeElement), true);
   assert.deepEqual((await data()).draft, draft);
-  checks.push("예시 교체 직전 초안 내려받기와 취소, 파일 데이터 일치");
+  checks.push("예시 교체 전 파일 저장 없이 취소, 기존 초안 유지");
   await button(actions, "예시로 다시 시작").click();
   const replaced = p.waitForResponse((r) => r.url().endsWith("/api/site/start"));
   await button(dialog, "초안을 이 예시로 바꾸기").click();
@@ -117,7 +112,7 @@ try {
   assert.equal(final.slug, id);
   assert.equal(final.revision, revision + 4);
   checks.push("별도 확인한 예시 교체는 공개본과 주소 유지, 실행 취소로 이전 초안 전체 복구");
-  // Load exactly the downloaded backup after a later change and a full reload.
+  // Load an existing backup in the previous file format after a later change and a full reload.
   const writeAgain = saved();
   await p.locator(".work-canvas .pc-name").click();
   await field(p, "name").fill("내일 공방");
@@ -128,7 +123,7 @@ try {
   await p.setViewportSize({ width: 320, height: 630 });
   const openFiles = async () => {
     await action(p, "보관함");
-    await button(p, "초안 파일 저장·불러오기").click();
+    await button(p, "기존 초안 파일 불러오기").click();
     await p.locator(".draft-files").waitFor();
   };
   await openFiles();
@@ -138,7 +133,7 @@ try {
       .locator('input[type="file"]')
       .setInputFiles({ name: "modu-draft.json", mimeType: "application/json", buffer });
   const confirm = button(fileDialog, "이 초안으로 복원");
-  const bytes = await readFile(await file.path());
+  const bytes = Buffer.from(JSON.stringify(backup));
   const mutations = [];
   p.on("request", (req) => {
     if (req.url().endsWith("/api/site") && req.method() === "PUT") mutations.push(req.method());
@@ -189,7 +184,7 @@ try {
   const undone = await data();
   assert.deepEqual(undone.draft, updated.draft);
   assert.deepEqual(undone.published, original.published);
-  checks.push("실제 내려받은 파일로 사진·문구·디자인 복원, 공개본·주소 유지 및 복원 실행 취소");
+  checks.push("이전 형식 파일로 사진·문구·디자인 복원, 공개본·주소 유지 및 복원 실행 취소");
   await record("existing-draft", { checks, positions });
 } catch (e) {
   await screen(p, "_existing-fail");

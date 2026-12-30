@@ -192,31 +192,21 @@
   }
 }
 
-/* Keep the public form out of the editing surface. */
+/* The editor shows the visitor layout with its controls locked. */
 .inquiry-settings {
-  align-self: start;
-  padding: clamp(16px, 3cqw, 26px);
-  border: 1px dashed #bcc3cd;
-  border-radius: 14px;
-  color: #202733;
-  background: #f8f9fb;
-  font: 15px/1.65 system-ui, sans-serif;
+  margin-top: 18px;
+  font: 14px/1.6 system-ui, sans-serif;
   word-break: keep-all;
   overflow-wrap: anywhere;
-  text-align: left;
 }
-.inquiry-settings strong,
+.inquiry-settings p {
+  margin-top: 8px;
+  color: var(--inquiry-note);
+}
 .inquiry-settings button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-}
-.inquiry-settings p {
-  margin: 8px 0 16px;
-  color: #535f6e;
-  font-size: 14px;
-}
-.inquiry-settings button {
   min-height: 44px;
   padding: 8px 14px;
   background: white;
@@ -228,6 +218,9 @@
 }
 .inquiry-settings button:hover {
   border-color: #858d99;
+}
+.inquiry-form[inert] textarea {
+  resize: none;
 }
 .inquiry-form[inert] :disabled {
   cursor: default;

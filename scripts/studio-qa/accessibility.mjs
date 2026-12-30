@@ -54,7 +54,7 @@ try {
     await action(p, tab);
     await examine(p, tab);
   }
-  await button(p, "초안 파일 저장·불러오기").click();
+  await button(p, "기존 초안 파일 불러오기").click();
   await p.locator(".draft-files").waitFor();
   await examine(p, "초안 파일 열기");
   await p.keyboard.press("Escape");

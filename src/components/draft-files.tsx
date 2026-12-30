@@ -1,20 +1,19 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { FileDown, FileUp, FolderOpen } from "lucide-react";
+import { FileUp, FolderOpen } from "lucide-react";
 import { api } from "@/lib/api-client";
 import { parseDraftFile, MAX_DRAFT_FILE_BYTES } from "@/lib/draft-file";
 import { imageIds, type SiteContent, type SiteImage } from "@/lib/schema";
 import { mediaUrl } from "@/lib/media";
-import { downloadDraft } from "@/hooks/use-draft-save";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { Button } from "./ui/button";
 
-async function hasPhotos(content: SiteContent, signal: AbortSignal) {
+async function hasPhotos(content: SiteContent, signal: AbortSignal, ownerId: string) {
   const missing = new Set(imageIds(content));
   let cursor: string | null = null;
   while (missing.size) {
     const url: string = "/api/media" + (cursor ? "?cursor=" + encodeURIComponent(cursor) : "");
-    const page: { images: SiteImage[]; cursor: string | null } = await api(url, { signal });
+    const page: { images: SiteImage[]; cursor: string | null } = await api(url, { signal }, ownerId);
     for (const image of page.images) missing.delete(image.id);
     if (!page.cursor) break;
     cursor = page.cursor;
@@ -24,14 +23,12 @@ async function hasPhotos(content: SiteContent, signal: AbortSignal) {
 
 export function DraftFiles({
   content,
-  slug,
   ownerId,
   disabled,
   canRestore,
   restore,
 }: {
   content: SiteContent;
-  slug: string;
   ownerId: string;
   disabled: boolean;
   canRestore: boolean;
@@ -62,16 +59,16 @@ export function DraftFiles({
     setPending(true);
     try {
       if (file.size > MAX_DRAFT_FILE_BYTES) {
-        setError("파일이 너무 커요. 보관함에서 내려받은 2MB 이하 초안 파일을 선택해 주세요.");
+        setError("파일이 너무 커요. 2MB 이하의 초안 파일을 선택해 주세요.");
         return;
       }
       const data = parseDraftFile(await file.text(), content);
       if (signal.aborted) return;
       if (!data) {
-        setError("초안 형식이나 링크를 확인할 수 없어요. 이즈마이페이지에서 내려받은 초안 파일을 선택해 주세요.");
+        setError("초안 형식이나 링크를 확인할 수 없어요. 이전에 보관한 이즈마이페이지 초안 파일을 선택해 주세요.");
         return;
       }
-      const found = await hasPhotos(data, signal);
+      const found = await hasPhotos(data, signal, ownerId);
       if (signal.aborted) return;
       if (!found) {
         setError("이 보관함에 없는 사진이 있어요. 초안을 만들었던 계정으로 다시 확인해 주세요.");
@@ -89,18 +86,14 @@ export function DraftFiles({
       <DialogTrigger asChild>
         <button className="draft-files-trigger" disabled={disabled}>
           <FolderOpen size={17} />
-          초안 파일 저장·불러오기
+          기존 초안 파일 불러오기
         </button>
       </DialogTrigger>
       <DialogContent className="draft-files">
-        <DialogTitle>초안 파일</DialogTitle>
+        <DialogTitle>초안 파일 불러오기</DialogTitle>
         <DialogDescription>
-          파일에는 글과 연락처, 디자인과 사진 배치가 담겨요. 사진은 내 보관함에서 가져와요.
+          예전에 보관한 초안 파일에서 글과 디자인을 불러와요. 사진은 내 보관함에서 가져와요.
         </DialogDescription>
-        <Button variant="outline" onClick={() => downloadDraft(content, slug)}>
-          <FileDown size={18} />
-          현재 초안 내려받기
-        </Button>
         <Button variant="outline" disabled={!canRestore || pending} onClick={() => input.current?.click()}>
           <FileUp size={18} /> {ready || error ? "다른 파일 선택" : "초안 파일 선택"}
         </Button>

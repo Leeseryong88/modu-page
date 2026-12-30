@@ -127,7 +127,7 @@ try {
       "/api/session",
       "/api/site/start",
       "글과 사진을 눌러 수정",
-      "내 초안 내려받기",
+      "저장하지 못한 초안이 있어요",
       "FIREBASE_PRIVATE_KEY",
       "google-auth-button",
     ];

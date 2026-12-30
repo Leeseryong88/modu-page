@@ -64,7 +64,7 @@ import {
   LoaderCircle,
   ArrowLeft,
 } from "lucide-react";
-import { useDraftSave, downloadDraft } from "@/hooks/use-draft-save";
+import { useDraftSave } from "@/hooks/use-draft-save";
 import {
   defaultCoverAction,
   onlyVisible,
@@ -906,22 +906,18 @@ function EditorWorkspace({
           ))}
         </ul>
       )}
-      {failure?.expired && <button onClick={() => downloadDraft(content, slug)}>내 초안 내려받기</button>}
       {failure?.conflict && (
-        <>
-          <button onClick={() => downloadDraft(content, slug)}>내 초안 내려받기</button>
-          <button
-            onClick={() => {
-              if (window.confirm("이 창의 미저장 내용을 버리고 서버에 저장된 최신 초안을 열까요?")) {
-                confirmedLeave.current = true;
-                draft.discardBackup();
-                window.location.reload();
-              }
-            }}
-          >
-            최신 초안 열기
-          </button>
-        </>
+        <button
+          onClick={() => {
+            if (window.confirm("이 창의 미저장 내용을 버리고 서버에 저장된 최신 초안을 열까요?")) {
+              confirmedLeave.current = true;
+              draft.discardBackup();
+              window.location.reload();
+            }
+          }}
+        >
+          최신 초안 열기
+        </button>
       )}
       {failure?.retry && !offline && (
         <button
@@ -1361,7 +1357,6 @@ function EditorWorkspace({
             draftFiles={
               <DraftFiles
                 content={content}
-                slug={slug}
                 ownerId={site.ownerId}
                 disabled={locked}
                 canRestore={!dirty && !saving && !offline && !failure?.conflict}
@@ -1887,14 +1882,8 @@ function EditorWorkspace({
             <DialogDescription>
               {draft.recovery.revision === site.revision
                 ? "이 기기에서 마지막으로 작성한 내용을 불러올까요?"
-                : "서버에 더 최근 변경이 있어요. 내 초안을 내려받고 최신 버전을 여세요. 파일은 보관함에서 다시 열 수 있어요."}
+                : "다른 창에서 더 최근에 저장한 초안이 있어요. 서버에 저장된 내용을 사용하면 이 기기에서 저장하지 못한 수정 내용이 사라져요."}
             </DialogDescription>
-            <Button
-              variant="outline"
-              onClick={() => downloadDraft(draft.recovery!.content, draft.recovery!.slug)}
-            >
-              미저장 초안 내려받기
-            </Button>
             <Button variant="outline" onClick={draft.discardBackup}>
               서버에 저장된 내용 사용
             </Button>

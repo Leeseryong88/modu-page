@@ -157,6 +157,7 @@ try {
     const dialog = second.locator(".recovery-dialog");
     await dialog.waitFor();
     assert.equal(await dialog.getByText("이어서 편집하기").count(), 0);
+    assert.equal(await dialog.getByText(/내려받|다운로드/).count(), 0);
     await dialog.getByText("서버에 저장된 내용 사용").click();
     await dialog.waitFor({ state: "detached" });
     await step(second, "hero");

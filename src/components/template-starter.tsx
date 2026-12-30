@@ -8,7 +8,6 @@ import { api, ApiError } from "@/lib/api-client";
 import type { SiteRecord } from "@/lib/schema";
 import { designExample } from "@/lib/starter";
 import { studioDesigns } from "@/lib/site-structure";
-import { downloadDraft } from "@/hooks/use-draft-save";
 import { galleryExamples, resolveTemplate, type TemplateSelection } from "@/lib/template-catalog";
 import { readProgress, readSession } from "@/lib/start-photo";
 import { clearExampleStart, matchesExampleStart } from "@/lib/example-start";
@@ -409,9 +408,6 @@ function SelectTemplate({ site, exampleSlug, onStarted, onContinue, onLatest }: 
             working
           ) : (
             <div>
-              <Button variant="ghost" onClick={() => downloadDraft(site.draft, site.slug ?? site.draftSlug)}>
-                지금 저장된 초안 파일 내려받기
-              </Button>
               <Button variant="outline" onClick={() => setConfirm(false)}>
                 돌아가기
               </Button>

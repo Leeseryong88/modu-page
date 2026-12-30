@@ -8,7 +8,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { CheckCircle2, Inbox, Settings2, Send } from "lucide-react";
+import { CheckCircle2, Settings2, Send } from "lucide-react";
 import { INQUIRY_KINDS } from "@/lib/inquiry-kinds";
 import { experiences, type Experience } from "@/lib/experience";
 import { type InquiryInput } from "@/lib/inquiries";
@@ -87,6 +87,7 @@ export function InquiryForm({
     },
   }));
   function change<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
+    if (readOnly || busy) return;
     setForm((previous) => ({ ...previous, [key]: value }));
     setRequestId("");
     setErrors((previous) => ({ ...previous, [key]: "" }));
@@ -175,7 +176,14 @@ export function InquiryForm({
             {intro.text}
           </p>
         )}
-        {!onConfigure && mode !== "public" && (
+        {onConfigure ? (
+          <div className="inquiry-settings">
+            <button type="button" data-path="inquiryEnabled" onClick={onConfigure}>
+              <Settings2 size={16} aria-hidden /> 문의 접수 설정
+            </button>
+            <p>방문자용 양식이에요. 편집 중에는 입력하거나 보낼 수 없어요.</p>
+          </div>
+        ) : mode !== "public" && (
           <p className="inquiry-demo-label">
             {mode === "example"
               ? "예시 양식 · 실제 문의는 전송되지 않아요."
@@ -183,15 +191,7 @@ export function InquiryForm({
           </p>
         )}
       </div>
-      {onConfigure ? (
-        <div className="inquiry-settings">
-          <strong><Inbox size={19} aria-hidden /> 방문자용 문의 양식</strong>
-          <p>공개한 홈페이지에서 방문자가 남긴 문의는 내 사이트의 문의함에서 확인할 수 있어요.</p>
-          <button type="button" data-path="inquiryEnabled" onClick={onConfigure}>
-            <Settings2 size={16} aria-hidden /> 문의 접수 설정
-          </button>
-        </div>
-      ) : received ? (
+      {received && !readOnly ? (
         <div className="inquiry-received" role="status">
           <CheckCircle2 size={28} />
           <h4>문의가 접수됐어요.</h4>
@@ -330,7 +330,7 @@ export function InquiryForm({
             )}
             <button type={readOnly ? "button" : "submit"} className="business-button inquiry-submit" disabled={busy || readOnly}>
               <Send size={17} />
-              {busy ? "접수하고 있어요…" : mode === "example" ? "문의 양식 체험하기" : "문의 보내기"}
+              {busy ? "접수하고 있어요…" : !readOnly && mode === "example" ? "문의 양식 체험하기" : "문의 보내기"}
             </button>
           </fieldset>
         </Form>

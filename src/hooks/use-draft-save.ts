@@ -25,7 +25,6 @@ type Failure = {
   issues?: ValidationIssue[];
   conflict?: boolean;
   retry?: boolean;
-  expired?: boolean;
   publish?: boolean;
   finish?: boolean;
   removeSlide?: SectionId;
@@ -40,17 +39,6 @@ type SaveOptions = {
   finish?: boolean;
   removeSlide?: SectionId;
 };
-
-export function downloadDraft(content: SiteContent, slug: string) {
-  const href = URL.createObjectURL(
-    new Blob([JSON.stringify({ content, slug }, null, 2)], { type: "application/json" }),
-  );
-  const link = document.createElement("a");
-  link.download = "modu-draft.json";
-  link.href = href;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(href), 1000);
-}
 
 function readBackup(initial: SiteRecord) {
   const owner = initial.ownerId;
@@ -331,11 +319,10 @@ export function useDraftSave(
           removeSlide,
           finish: removing && !publish,
           message: conflict
-            ? "다른 창에서 수정했어요. 이 창의 내용을 내려받은 뒤 최신 초안을 확인하세요."
+            ? "다른 창에서 먼저 저장했어요. 이 창에서 수정한 내용은 아직 저장되지 않았어요."
             : (response?.message ?? "저장하지 못했어요. 연결을 확인해 주세요."),
           issues,
           conflict,
-          expired: response?.status === 401,
           retry: !response || response.status === 401 || response.status >= 500,
         });
         return false;

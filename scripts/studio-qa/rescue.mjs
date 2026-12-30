@@ -114,14 +114,10 @@ try {
   const collision = p.waitForResponse(put);
   await p.keyboard.press("Control+s");
   assert.equal((await collision).status(), 409);
-  await button(p, "내 초안 내려받기").waitFor();
+  await button(p, "최신 초안 열기").waitFor();
+  assert.equal(await p.getByText(/내려받|다운로드/).count(), 0);
+  assert.equal(await field(p, "name").inputValue(), "현재 창 작성본");
   await screen(p, "stress-conflict");
-  const download = p.waitForEvent("download");
-  await button(p, "내 초안 내려받기").click();
-  const buffer = await (await download).createReadStream();
-  let text = "";
-  for await (const chunk of buffer) text += chunk.toString();
-  assert.equal(JSON.parse(text).content.name, "현재 창 작성본");
   const reloading = p.waitForEvent("load");
   await button(p, "최신 초안 열기").click();
   await reloading;
@@ -129,7 +125,7 @@ try {
   assert.equal(await field(p, "name").inputValue(), "다른 창 최신 초안");
   await v.reload();
   assert.equal(await v.locator("h1").textContent(), "방문자 화면");
-  checks.push("다른 탭 저장 이후 충돌 409, 현재 내용 JSON 보존, 최신 초안 재조회, 공개 페이지 불변");
+  checks.push("다른 탭 저장 이후 충돌 409, 확인 전 현재 내용 유지, 최신 초안 재조회, 공개 페이지 불변");
   await record("scenario-d-save", { checks, errors });
 } catch (e) {
   console.log("failed", stage, (await p.locator("body").innerText()).slice(0, 260));
