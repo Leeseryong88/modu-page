@@ -186,7 +186,7 @@ export function InquiryForm({
         ) : mode !== "public" && (
           <p className="inquiry-demo-label">
             {mode === "example"
-              ? "예시 양식 · 실제 문의는 전송되지 않아요."
+              ? "실제 문의는 전송되지 않아요."
               : "미리보기에서는 입력할 수 없어요."}
           </p>
         )}

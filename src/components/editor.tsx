@@ -216,7 +216,8 @@ function EditorWorkspace({
   const [device, setDevice] = useState(() => deviceFor(viewport));
   // Use the visitor's natural layout for the current screen. Simulate a
   // different device only when requested, without stretching phone content.
-  const renderWidth = device === deviceFor(viewport) ? viewport : previewWidths[device];
+  const currentDevice = device === deviceFor(viewport);
+  const renderWidth = currentDevice ? viewport : previewWidths[device];
   // A legacy position is read without rewriting the original site on open.
   const [progress, setProgress] = useState<GuideState | undefined>(() => {
     if (new URLSearchParams(window.location.search).get("step") === "5")
@@ -248,6 +249,7 @@ function EditorWorkspace({
   const [reviewIndex, setReviewIndex] = useState(0);
   const returnSlide = useRef<SlideLabel>("hero");
   const [preview, setPreview] = useState(false);
+  const nativePreview = preview && currentDevice;
   // On a phone the device picker is only available inside full preview.
   // Opening a narrow window or rotating must not leave tiny PC links in the editor.
   useEffect(() => {
@@ -1035,7 +1037,9 @@ function EditorWorkspace({
   // a true desktop/tablet layout instead of showing the same mobile layout.
   useLayoutEffect(() => {
     const frame = canvas.current;
-    if (!frame || device === "mobile") return;
+    // At native size the visitor page already fits. Scaling it again by the
+    // scrollbar width changes type sizes and can alter menu breakpoints.
+    if (!frame || device === "mobile" || nativePreview) return;
     const width = renderWidth;
     let lastWidth = 0;
     const resize = () => {
@@ -1054,7 +1058,7 @@ function EditorWorkspace({
       frame.style.removeProperty("--visitor-fit");
       frame.style.removeProperty("--visitor-width");
     };
-  }, [device, preview, renderWidth, step]);
+  }, [device, nativePreview, preview, renderWidth, step]);
   const { required, suggestions } = useMemo(() => {
     if (step !== "review") return { required: [], suggestions: [] };
     const candidate = finishSections(content);
@@ -1555,6 +1559,7 @@ function EditorWorkspace({
           {!reviewing && feedback}
           <div
             ref={canvas}
+            data-native-preview={nativePreview || undefined}
             role="region"
             aria-label={preview ? "홈페이지 전체 미리보기" : "홈페이지 작업 화면"}
             tabIndex={!preview && !comparison ? 0 : undefined}

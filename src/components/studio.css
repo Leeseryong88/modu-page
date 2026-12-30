@@ -158,6 +158,13 @@
     overflow-y: scroll;
   }
 }
+/* Only the scaled editor and simulated devices need a fixed gutter. The
+   full-size preview should use the same scrollbar as the visitor's page. */
+.studio .work-canvas[data-native-preview] {
+  scrollbar-gutter: auto;
+  scrollbar-width: auto;
+  overflow-y: auto;
+}
 .studio .work-canvas.tablet {
   width: min(768px, 100%);
 }

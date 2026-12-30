@@ -144,7 +144,46 @@ try {
   }
   await p.locator(".work-bar .button").click();
   await p.locator(".studio[data-full-preview]").waitFor();
-  await observe("preview");
+  async function nativeSize(label) {
+    await observe(label);
+    const widths = await canvas.evaluate((frame) => {
+      const probe = document.createElement("div");
+      probe.style.cssText = "position:fixed;left:-200px;top:0;width:100px;height:100px;overflow:scroll";
+      document.body.append(probe);
+      const gutter = probe.offsetWidth - probe.clientWidth;
+      probe.remove();
+      const root = frame.querySelector(":scope > .business-site");
+      return {
+        expected: window.innerWidth - gutter,
+        actual: Math.round(root.getBoundingClientRect().width),
+        scale: getComputedStyle(root).zoom,
+      };
+    });
+    assert.equal(widths.actual, widths.expected, label + " keeps the same width as a visitor");
+    assert.equal(widths.scale, "1", label + " does not shrink the native layout");
+  }
+  await nativeSize("preview desktop");
+  await observe("desktop in tablet window", [768, 1024]);
+  await p.getByRole("button", { name: "태블릿 화면", exact: true }).click();
+  await nativeSize("preview tablet");
+  await p.setViewportSize({ width: 320, height: 640 });
+  await p.getByRole("button", { name: "모바일 화면", exact: true }).click();
+  await nativeSize("preview narrow phone");
+  // Even a single extra line in the demo notice pushes the visitor footer down.
+  // Check a desktop browser with its classic scrollbar in a narrow window.
+  const example = await context.newPage();
+  try {
+    await example.setViewportSize({ width: 320, height: 640 });
+    await example.goto("/examples/chef");
+    await example.evaluate(() => document.fonts.ready);
+    const height = (locator) => locator.locator(".inquiry-demo-label").evaluate((el) => el.clientHeight);
+    assert.equal(await height(canvas), await height(example), "inquiry notices use the same space");
+  } finally {
+    await example.close();
+  }
+  await p.setViewportSize({ width: 1650, height: 985 });
+  await p.getByRole("button", { name: "데스크톱 화면", exact: true }).click();
+  await nativeSize("preview desktop after switch");
   await p.locator(".work-bar .button").click();
   await step(p, "schedule");
   await observe("return");
