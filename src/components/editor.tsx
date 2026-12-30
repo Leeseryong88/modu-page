@@ -1180,7 +1180,11 @@ function EditorWorkspace({
       onFocus={(e) => {
         const target = e.target;
         if (!target.closest(".canvas-writing")) highlight(target.dataset.field);
-        if (target.closest(".content-panel") && target.dataset.field && target.dataset.field !== focusRequest?.field)
+        if (
+          target.closest(".content-panel") &&
+          target.dataset.field &&
+          target.dataset.field !== focusRequest?.field
+        )
           requestFocus({ field: target.dataset.field, highlightOnly: true });
         if (
           target.matches(".sidebar-body :is(textarea,select,input:not([type]))") &&
@@ -1616,9 +1620,22 @@ function EditorWorkspace({
                     : {
                         slide: menuSlide ? "menu" : current,
                         menu: openMenu,
-                        menuNotice: device === "desktop"
-                          ? (count, characters) => <MenuNotice count={count} characters={characters} />
-                          : undefined,
+                        highlightAction: current === "hero" && item && !!content.highlights?.length && (
+                          <button
+                            type="button"
+                            disabled={locked}
+                            className="slide-add-highlight"
+                            aria-label={item.label}
+                            onClick={addSlideItem}
+                          >
+                            <Plus size={18} aria-hidden />
+                            <span>{item.label}</span>
+                          </button>
+                        ),
+                        menuNotice:
+                          device === "desktop"
+                            ? (count, characters) => <MenuNotice count={count} characters={characters} />
+                            : undefined,
                         addDate:
                           !locked && item?.field === "addEvent"
                             ? (date) => {
@@ -1681,7 +1698,7 @@ function EditorWorkspace({
                 }
               />
             )}
-            {focusSlide && item && (
+            {focusSlide && item && (current !== "hero" || !content.highlights?.length) && (
               <button type="button" disabled={locked} className="slide-add-item" onClick={addSlideItem}>
                 {available.gallery ? <ImagePlus size={18} /> : <Plus size={17} />}
                 {item.label}

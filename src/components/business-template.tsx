@@ -55,6 +55,7 @@ export type LiveEditing = {
   drop: (part: SitePart, target: ImageTarget, id: string) => void;
   menu?: (id: SectionId | "name") => void;
   menuNotice?: (count: number, characters: number) => ReactNode;
+  highlightAction?: ReactNode;
   addDate?: (date: string) => void;
   separateTitle?: boolean;
   controls?: (part: SitePart) => ReactNode;
@@ -849,7 +850,12 @@ export function BusinessTemplate({
                   </section>
                 </div>
               )}
-              <Highlights rows={c.highlights ?? []} inline={cover} />
+              {editing?.slide === "hero" ? (
+                <div className="slide-highlights">
+                  <Highlights rows={c.highlights ?? []} inline={cover} />
+                  {editing.highlightAction}
+                </div>
+              ) : <Highlights rows={c.highlights ?? []} inline={cover} />}
             </>,
           )}
           {sections.map(({ id }) => {

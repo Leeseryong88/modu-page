@@ -567,12 +567,7 @@ export function ContentPanel({
                 </details>
               );
             })}
-            {highlights.length < 4 &&
-              add(
-                "핵심 정보 추가",
-                (o) => ({ ...o, highlights: [...(o.highlights ?? []), { value: "", label: "" }] }),
-                `highlights.${highlights.length}.value`,
-              )}
+            {row?.append && add(row.label, row.append, row.field)}
           </details>
         </>
       )}

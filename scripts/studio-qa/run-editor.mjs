@@ -97,6 +97,7 @@ async function runWithServer() {
       "course",
       "linked",
       "desktop-menu",
+      "highlights",
       "touch",
       "keyboard",
       "rotation",

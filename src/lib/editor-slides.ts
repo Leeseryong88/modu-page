@@ -163,6 +163,18 @@ type RowInsertion = {
 export function nextItem(c: SiteContent, part: SitePart): RowInsertion | undefined {
   const v = sectionView(c, part);
   switch (kindFor(c, part)) {
+    case "hero":
+      if ((v.highlights?.length ?? 0) < 4)
+        return {
+          label: "핵심 정보 추가",
+          field: "highlights." + (v.highlights?.length ?? 0) + ".value",
+          append: (old) => {
+            const rows = old.highlights ?? [];
+            if (rows.length >= 4) return old;
+            return { ...old, highlights: [...rows, { value: "", label: "" }] };
+          },
+        };
+      break;
     case "services":
       if (v.services.length < 6)
         return {

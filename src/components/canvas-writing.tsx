@@ -143,6 +143,18 @@ export function useCanvasWriting(
         continue;
       list.push(target);
     }
+    // The description list's markup is label then value, while the cover
+    // presents the value above the label. Follow the visible order.
+    for (let i = 1; i < list.length; i++) {
+      const path = list[i].field.path;
+      if (
+        path.startsWith("highlights.") &&
+        path.endsWith(".value") &&
+        list[i - 1].field.path === path.replace(/\.value$/, ".label")
+      ) {
+        [list[i - 1], list[i]] = [list[i], list[i - 1]];
+      }
+    }
     const index = list.findIndex(
       ({ field }) => field.part === selection?.part && field.path === selection?.path,
     );
@@ -179,7 +191,11 @@ export function useCanvasWriting(
         input={selection}
         value={value}
         change={write}
-        done={finish}
+        done={() => {
+          const match = /^highlights\.(\d+)\.value$/.exec(selection.path);
+          if (match && value.trim() && !content.highlights?.[Number(match[1])]?.label) step(1);
+          else finish();
+        }}
         cancel={cancel}
         step={step}
       />

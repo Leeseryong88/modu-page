@@ -41,6 +41,26 @@ const nav = navigationFor(cafe);
 const workingOrder = (c: SiteContent) => editorSections(c).filter((k) => !c.navigation?.hidden.includes(k));
 
 describe("자유편집 슬라이드", () => {
+  it("대표 화면에서 핵심 정보를 최대 네 개까지 기존 정보 뒤에 추가한다", () => {
+    let view: SiteContent = { ...cafe, highlights: undefined };
+    const first = nextItem(view, "hero")!;
+    for (let i = 0; i < 4; i++) {
+      const next = nextItem(view, "hero")!;
+      expect(next.field).toBe("highlights." + i + ".value");
+      const changed = updateSection(view, "hero", next.append!);
+      expect(changed.highlights).toEqual([...(view.highlights ?? []), { value: "", label: "" }]);
+      expect(changed.projects).toEqual(cafe.projects);
+      expect(contentSchema.safeParse(changed).success).toBe(true);
+      view = {
+        ...changed,
+        highlights: changed.highlights!.map((row, k) =>
+          i === k ? { value: i + "시간", label: "운영" } : row,
+        ),
+      };
+    }
+    expect(nextItem(view, "hero")).toBeUndefined();
+    expect(first.append!(view)).toBe(view);
+  });
   it("예시와 업종별 메뉴 및 기존 페이지 순서를 그대로 읽는다", () => {
     const templates = [
       ...galleryExamples.map(({ slug }) => resolveTemplate({ kind: "example", slug })!.content),
