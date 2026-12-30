@@ -90,8 +90,14 @@
     0 0 0 1px #10172412;
   overflow: auto;
   scrollbar-width: thin;
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
   container-type: inline-size;
+}
+@supports not (scrollbar-gutter: stable) {
+  .comparison-scroll {
+    overflow-y: scroll;
+  }
 }
 .comparison-pane[data-version="after"] .comparison-scroll {
   box-shadow:

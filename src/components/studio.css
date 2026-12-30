@@ -146,7 +146,17 @@
   box-shadow:
     0 1px 4px #1626420d,
     0 0 0 1px #1017200d;
+  /* The desktop/tablet zoom uses this scrollport's width. Keep it independent
+     of whether the scaled slide is tall enough to need a scrollbar. */
   scrollbar-gutter: stable;
+}
+.studio .work-canvas.mobile {
+  scrollbar-gutter: auto;
+}
+@supports not (scrollbar-gutter: stable) {
+  .studio .work-canvas:is(.desktop, .tablet) {
+    overflow-y: scroll;
+  }
 }
 .studio .work-canvas.tablet {
   width: min(768px, 100%);
@@ -160,9 +170,6 @@
 .studio .workspace-preview .work-canvas.desktop {
   max-width: none;
   border-radius: 0;
-}
-.studio .workspace-preview .work-canvas {
-  scrollbar-gutter: auto;
 }
 .studio .editor-sidebar .sidebar-tabs {
   display: grid;
@@ -931,9 +938,6 @@
   }
   .studio .work-bar > span {
     font-size: 13px;
-  }
-  .studio .work-canvas {
-    scrollbar-gutter: auto;
   }
   .studio .cp-field :is(input, textarea, select) {
     font-size: 16px;

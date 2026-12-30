@@ -18,7 +18,6 @@
 .studio[data-free] .work-canvas:has(> [data-slide-view]) {
   background: transparent;
   box-shadow: none;
-  scrollbar-gutter: auto;
   scroll-padding: 12px;
 }
 .studio[data-free] .work-canvas > [data-slide-view] {

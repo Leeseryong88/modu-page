@@ -67,7 +67,10 @@ async function runWithServer() {
     async function check(suites) {
       for (const suite of suites) {
         try {
-          await command([scripts + "editor-" + suite + ".mjs"], { QA_RUN: run + "-" + suite });
+          await command([scripts + "editor-" + suite + ".mjs"], {
+            QA_RUN: run + "-" + suite,
+            ...(suite === "stability" && { QA_SHOW_SCROLLBARS: "1" }),
+          });
         } catch (e) {
           failed.push(suite);
           console.error(e.message);
@@ -116,6 +119,7 @@ async function runWithServer() {
       "keyboard",
       "rotation",
       "resize",
+      "stability",
       "visitor",
       "schedule",
       "schedule-access",

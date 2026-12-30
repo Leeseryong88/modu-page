@@ -1036,8 +1036,12 @@ function EditorWorkspace({
     const frame = canvas.current;
     if (!frame || device === "mobile") return;
     const width = renderWidth;
+    let lastWidth = 0;
     const resize = () => {
-      const fit = Math.min(1, frame.clientWidth / width);
+      const available = frame.clientWidth;
+      if (!available || available === lastWidth) return;
+      lastWidth = available;
+      const fit = Math.min(1, available / width);
       frame.style.setProperty("--visitor-fit", String(fit));
       frame.style.setProperty("--visitor-width", fit < 1 ? width + "px" : "100%");
     };

@@ -8,7 +8,14 @@ export const browser = await (engine === "webkit"
   ? webkit.launch()
   : engine === "firefox"
     ? firefox.launch()
-    : chromium.launch(engine === "chromium" ? { executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium", headless: true } : { channel: "msedge", headless: true }));
+    : chromium.launch({
+        ...(engine === "chromium"
+          ? { executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium" }
+          : { channel: "msedge" }),
+        headless: true,
+        // Exercise the real Windows/Linux scroll gutter in the stability suite.
+        ignoreDefaultArgs: process.env.QA_SHOW_SCROLLBARS === "1" ? ["--hide-scrollbars"] : undefined,
+      }));
 export const errors = [];
 export const out = process.env.MODU_UX_QA === "1" ? ".local/modu-qa/regression" : "docs/modu-studio";
 export const scratch = ".local/modu-qa";
