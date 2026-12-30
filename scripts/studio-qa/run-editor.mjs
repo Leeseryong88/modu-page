@@ -3,6 +3,8 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { createServer } from "node:net";
 import assert from "node:assert/strict";
 import { setTimeout as pause } from "node:timers/promises";
@@ -94,6 +96,8 @@ async function runWithServer() {
       "billing",
       "card-registration",
       "dashboard",
+      "versions",
+      "sns",
       "home-delete",
       "operations",
       "support",
@@ -102,7 +106,6 @@ async function runWithServer() {
       "safety",
       "receipt",
       "compare",
-      "import",
       "gallery",
       "course",
       "linked",
@@ -153,16 +156,27 @@ else {
   await once(testPort, "close");
   console.log("Editor evidence", report);
   await command([scripts + "serve.mjs", "build"]);
-  await command([
-    "node_modules/firebase-tools/lib/bin/firebase.js",
-    "emulators:exec",
-    "--non-interactive",
-    "--config",
-    cloud ? "firebase.cloud.json" : "firebase.json",
-    "--project",
-    "demo-woori",
-    "--only",
-    "auth,firestore,storage",
-    "node scripts/studio-qa/run-editor.mjs --inside",
-  ]);
+  // Firebase Storage's emulator uses a single folder under the OS temp
+  // directory even across project IDs and ports. Isolate photos for this
+  // run so a second emulator exiting cannot discard this run's uploads.
+  const temp = await mkdtemp(resolve(tmpdir(), "modu-qa-"));
+  try {
+    await command(
+      [
+        "node_modules/firebase-tools/lib/bin/firebase.js",
+        "emulators:exec",
+        "--non-interactive",
+        "--config",
+        cloud ? "firebase.cloud.json" : "firebase.json",
+        "--project",
+        "demo-woori",
+        "--only",
+        "auth,firestore,storage",
+        "node scripts/studio-qa/run-editor.mjs --inside",
+      ],
+      { TMPDIR: temp, TEMP: temp, TMP: temp },
+    );
+  } finally {
+    await rm(temp, { recursive: true, force: true, maxRetries: 3 });
+  }
 }

@@ -326,7 +326,7 @@
 }
 @media (min-width: 701px) and (max-width: 960px) {
   .studio[data-free] .assembly-header .brand.modu-logo,
-  .studio[data-free] .assembly-header .studio-share span {
+  .studio[data-free] .assembly-header .studio-checkpoint span {
     display: none;
   }
   .studio[data-free] .assembly-header .gs-jump {

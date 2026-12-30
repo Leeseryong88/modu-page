@@ -365,11 +365,12 @@ export function useDraftSave(
   function clearFailure() {
     setFailure((old) => (old?.conflict ? old : null));
   }
-  // A version request only operates on an acknowledged revision. Keep the
-  // same writer lock as autosave, and never send the page's public slug here.
-  async function version(id?: string) {
-    if (lock.current || recovery || failure?.conflict || dirty || offline || paused)
-      throw new Error("저장 상태와 인터넷 연결을 확인한 뒤 다시 시도해 주세요.");
+  // Wait for the latest edits to be acknowledged before creating a
+  // checkpoint. A competing writer invalidates this exact revision.
+  async function checkpoint() {
+    if (lock.current || recovery || failure?.conflict || offline || paused) return false;
+    const saved = dirty ? await save() : site;
+    if (!saved || lock.current) return false;
     lock.current = true;
     setMode("saving");
     try {
@@ -378,18 +379,11 @@ export function useDraftSave(
         {
           method: "POST",
           signal: AbortSignal.timeout(30000),
-          body: JSON.stringify({
-            revision: site.revision,
-            ...(id ? { action: "restore", id } : { action: "keep" }),
-          }),
+          body: JSON.stringify({ revision: saved.revision, action: "keep" }),
         },
         owner,
       );
       setSite(next);
-      if (id) {
-        setSaved(JSON.stringify([next.draft, trackedSlug]));
-        setSavedPosition(guidePosition(next.guide));
-      }
       return next;
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) setFailure({ message: e.message, conflict: true });
@@ -423,7 +417,7 @@ export function useDraftSave(
     mode,
     offline,
     save,
-    version,
+    checkpoint,
     failure,
     clearFailure,
     recovery,

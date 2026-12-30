@@ -198,15 +198,6 @@
 .publication-dialog .field {
   margin-bottom: 8px;
 }
-.publication-dialog .publish-extras {
-  font-size: 14px;
-  margin: 6px 0;
-}
-.publication-dialog .publish-extras summary {
-  font-weight: 600;
-  min-height: 44px;
-  padding: 10px 0;
-}
 .publication-dialog .preview-link {
   font-size: 14px;
   min-height: 44px;

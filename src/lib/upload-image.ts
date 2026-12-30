@@ -8,6 +8,7 @@ let processing = Promise.resolve();
 export async function uploadLibraryImage(
   file: File,
   onProgress: (status: string) => void,
+  expectedOwner?: string,
 ): Promise<SiteImage> {
   const task = processing.then(() => prepareImage(file, onProgress));
   processing = task.then(
@@ -15,16 +16,20 @@ export async function uploadLibraryImage(
     () => {},
   );
   const prepared = await task;
-  return uploadPreparedImage(prepared, onProgress);
+  return uploadPreparedImage(prepared, onProgress, expectedOwner);
 }
 
 export async function uploadPreparedImage(
   prepared: Blob,
   onProgress: (status: string) => void,
+  expectedOwner?: string,
 ): Promise<SiteImage> {
   onProgress("전송 준비 중");
-  const token = await firebaseClient().auth.currentUser?.getIdToken();
-  if (!token) throw new Error("로그인을 다시 확인해주세요.");
+  const auth = firebaseClient().auth;
+  const user = auth.currentUser;
+  if (!user || (expectedOwner && user.uid !== expectedOwner)) throw new Error("로그인을 다시 확인해주세요.");
+  const token = await user.getIdToken();
+  if (!token || auth.currentUser !== user) throw new Error("로그인을 다시 확인해주세요.");
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/media/upload");

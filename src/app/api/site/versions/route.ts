@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { assertOrigin, errorResponse, jsonBody, noStore, requireUser } from "@/lib/server/http";
-import { checkpoint, readVersion } from "@/lib/server/versions";
+import { checkpoint, deleteVersion, readVersion } from "@/lib/server/versions";
 import { saveSite } from "@/lib/server/sites";
 
 export const runtime = "nodejs";
@@ -25,11 +25,14 @@ export async function POST(req: NextRequest) {
     const body = z
       .discriminatedUnion("action", [
         z.object({ action: z.literal("keep"), revision }).strict(),
+        z.object({ action: z.literal("delete"), id: z.uuid(), revision }).strict(),
         z.object({ action: z.literal("restore"), id: z.uuid(), revision }).strict(),
       ])
       .parse(await jsonBody(req));
     if (body.action === "keep")
       return NextResponse.json(await checkpoint(uid, body.revision), { headers: noStore });
+    if (body.action === "delete")
+      return NextResponse.json(await deleteVersion(uid, body.id, body.revision), { headers: noStore });
     const version = await readVersion(uid, body.id);
     const restored = await saveSite(
       uid,

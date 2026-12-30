@@ -1,5 +1,4 @@
 import { acknowledgesWrite } from "@/lib/editor-recovery";
-import { parseDraftFile } from "@/lib/draft-file";
 import { EXAMPLES } from "@/lib/examples";
 import { statSync, readFileSync } from "node:fs";
 import { imageSize } from "image-size";
@@ -236,7 +235,7 @@ describe("순서와 보존", () => {
   });
 });
 
-describe("다른 예시를 백업한 파일", () => {
+describe("다른 예시의 내용을 포함한 이전 초안", () => {
   const cafe = resolveTemplate({ kind: "example", slug: "cafe" })!.content;
   const site = { exampleOrigin: { slug: "cafe", baseline: cafe, images: [], personalized: false } };
   it("이전 초안의 상담처가 다른 양식의 버튼이나 일정으로 옮겨져도 차단", () => {
@@ -247,7 +246,7 @@ describe("다른 예시를 백업한 파일", () => {
       phone: moving.phone.replace(/\D/g, ""),
       schedule: [{ ...event, url: moving.kakao + "?ref=calendar" }],
     };
-    const incoming = parseDraftFile(JSON.stringify({ content: source, slug: "" }), cafe)!;
+    const incoming = contentSchema.parse(source);
     expect(incoming).toBeTruthy();
     const restored = remainingExamples(incoming, site);
     const required = pendingExamples(restored, confirmExamples([], restored, true));
@@ -265,7 +264,7 @@ describe("다른 예시를 백업한 파일", () => {
   });
   it("직접 수정한 경력, 가격과 새 후기는 예시로 남기지 않고 원본은 다시 확인", () => {
     const trainer = resolveTemplate({ kind: "example", slug: "trainer" })!.content;
-    const imported = parseDraftFile(JSON.stringify({ content: trainer, slug: "" }), cafe)!;
+    const imported = contentSchema.parse(trainer);
     const rows = remainingExamples(imported, site);
     const approved = confirmExamples([], remainingExamples(cafe, site), true);
     const required = pendingExamples(rows, approved);

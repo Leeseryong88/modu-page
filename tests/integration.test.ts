@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { EMPTY_CONTENT, contentSchema, imageIds, publishIssues, type SiteContent } from "@/lib/schema";
 import { EXAMPLES } from "@/lib/examples";
 import { startSite } from "@/lib/server/start-site";
-import { checkpoint, readVersion } from "@/lib/server/versions";
+import { checkpoint, deleteVersion, readVersion } from "@/lib/server/versions";
 import { isUnusedMedia } from "../scripts/media-retention.mjs";
 import { VERSION_LIMIT } from "@/lib/schema";
 import { projectBefore } from "@/lib/experience";
@@ -95,6 +95,26 @@ describe("소유자만 열 수 있는 이전 버전",()=>{
     expect(await getPublicSite(slug)).toEqual(live);
     await expect(saveSite(owner,snap.draft,back.revision,slug,undefined,undefined,false,snap)).rejects.toMatchObject({status:400});
   },60000);
+  it("이전 버전 삭제는 목록과 원본 하나만 지우고 다른 사람·옛 화면의 요청은 막는다", async () => {
+    const owner = uid();
+    const draft = await startSite(owner, "cafe", 0, false, undefined, true);
+    const kept = await checkpoint(owner, draft.revision);
+    const id = kept.versions![0].id;
+    const snap = await readVersion(owner, id);
+    const live = await saveSite(owner, { ...draft.draft, name: "내 커피집" }, draft.revision, "my-" + crypto.randomUUID().slice(0,8));
+    const other = uid();
+    const another = await startSite(other, null, 0);
+    await expect(deleteVersion(other, id, another.revision)).rejects.toMatchObject({ status: 404 });
+    await expect(deleteVersion(owner, id, kept.revision)).rejects.toMatchObject({ status: 409 });
+    expect(await readVersion(owner, id)).toEqual(snap);
+    const next = await deleteVersion(owner, id, live.revision);
+    expect(next).toEqual({ ...live, versions: live.versions!.filter((row) => row.id !== id) });
+    expect((await getPublicSite(live.slug!))?.content).toEqual(live.published);
+    await expect(readVersion(owner, id)).rejects.toMatchObject({ status: 404 });
+    await expect(deleteVersion(owner, id, next.revision)).rejects.toMatchObject({ status: 404 });
+    await expect(saveSite(owner, snap.draft, next.revision, undefined, undefined, undefined, false, snap)).rejects.toMatchObject({ status: 409 });
+    expect((await readVersion(owner, next.versions![0].id)).draft).toEqual(live.draft);
+  }, 60000);
   it("기록은 최근 여덟 개만 남기며 사이트 삭제 후에는 버전도 남지 않는다",async()=>{
     const owner=uid();
     let site=await startSite(owner,null,0);

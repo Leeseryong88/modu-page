@@ -1,8 +1,22 @@
 "use client";
 import { clearEditorData } from "@/lib/editor-recovery";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpRight, Check, Copy, Eye, Globe2, Link2, Pencil, Plus, Share2, Trash2 } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  ChevronRight,
+  Copy,
+  History,
+  Eye,
+  Globe2,
+  Link2,
+  Pencil,
+  Plus,
+  Share2,
+  Trash2,
+} from "lucide-react";
 import { dateK } from "@/lib/subscription";
 import { publicSiteUrl } from "@/lib/brand";
 import { formatDate } from "@/lib/utils";
@@ -20,6 +34,9 @@ import { ShareActions } from "./share-actions";
 import { SiteQr } from "./site-qr";
 import { ChangeAddress } from "./change-address";
 import "./dashboard-home.css";
+
+const VersionDialog = dynamic(() => import("./version-dialog").then((mod) => mod.VersionDialog));
+const DashboardSharing = dynamic(() => import("./dashboard-sharing").then((mod) => mod.DashboardSharing));
 
 function PublicationLink({ site }: { site: SiteRecord }) {
   const plan = usePublishPlan(site.ownerId, site.status === "published", false);
@@ -78,11 +95,13 @@ function SiteHome({
   share,
   copy,
   deleteButton,
+  history,
 }: {
   site: SiteRecord;
   share: () => void;
   copy: () => void;
   deleteButton: ReactNode;
+  history: () => void;
 }) {
   const live = site.status === "published";
   const changed = !!(live && site.published && unpublishedChanges(site.draft, site.published));
@@ -165,12 +184,27 @@ function SiteHome({
           </div>
         )}
       </section>
+      <div className="home-panel home-versions">
+        <History size={21} aria-hidden />
+        <span>
+          <button type="button" aria-describedby="history-summary" aria-haspopup="dialog" onClick={history}>
+            이전 버전 관리
+          </button>
+          <small id="history-summary">
+            {site.versions?.length
+              ? `최근 저장 ${formatDate(site.versions[0].createdAt)} · ${site.versions.length}개 보관 중`
+              : "편집기에서 저장한 버전을 확인하고 복원할 수 있어요."}
+          </small>
+        </span>
+        <ChevronRight size={17} aria-hidden />
+      </div>
     </>
   );
 }
 
-export function Dashboard({ view = "home" }: { view?: "home" | "settings" | "stats" }) {
+export function Dashboard({ view = "home" }: { view?: "home" | "settings" | "stats" | "sharing" }) {
   const { site, setSite, loading, error, reload } = useSite();
+  const [versionsOpen, setVersionsOpen] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -280,6 +314,8 @@ export function Dashboard({ view = "home" }: { view?: "home" | "settings" | "sta
                 </Link>
               </Button>
             </section>
+          ) : view === "sharing" ? (
+            <DashboardSharing site={site} onSaved={setSite} />
           ) : view === "stats" ? (
             site.slug && site.status === "published" && site.published ? (
               <VisitStats
@@ -366,6 +402,11 @@ export function Dashboard({ view = "home" }: { view?: "home" | "settings" | "sta
             </>
           ) : (
             <SiteHome
+              history={() => {
+                setActionError("");
+                setNotice("");
+                setVersionsOpen(true);
+              }}
               deleteButton={deleteButton}
               site={site}
               copy={() => void copy()}
@@ -389,6 +430,16 @@ export function Dashboard({ view = "home" }: { view?: "home" | "settings" | "sta
           </p>
         )}
       </ManagementFrame>
+      {versionsOpen && site && view === "home" && (
+        <VersionDialog
+          site={site}
+          close={() => setVersionsOpen(false)}
+          onChange={(next, message) => {
+            setSite(next);
+            setNotice(message);
+          }}
+        />
+      )}
       {sharing && site?.slug && site.published && site.status === "published" && (
         <Dialog open onOpenChange={setSharing}>
           <DialogContent className="home-share">

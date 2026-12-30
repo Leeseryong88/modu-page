@@ -36,7 +36,7 @@
 }
 /* Match the visitor's photo cover height, without removing the canvas
    height container that keeps the open menu scrollable above the tools. */
-.studio:is([data-full-preview], [data-free]) .work-canvas:not(.work-sharing) {
+.studio:is([data-full-preview], [data-free]) .work-canvas {
   --fo-cover-limit: 84svh;
 }
 .studio .work-canvas:is(.desktop, .tablet) > .business-site {

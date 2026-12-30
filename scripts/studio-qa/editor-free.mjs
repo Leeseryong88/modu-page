@@ -148,7 +148,11 @@ async function workspace(size) {
     await tool("글자 서식").click();
     await props.getByRole("button", { name: "왼쪽 정렬" }).click();
     await props.getByRole("button", { name: "글자 크게" }).click();
-    await props.getByRole("button", { name: "투명 배경" }).click();
+    await props.getByRole("button", { name: /^배경색 선택/ }).click();
+    await props
+      .getByRole("group", { name: "배경색 목록" })
+      .getByRole("button", { name: "투명 배경" })
+      .click();
     await props.getByRole("button", { name: "굵게" }).click();
     await check("text style");
     await selectionInView("edit text");

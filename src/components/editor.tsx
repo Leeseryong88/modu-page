@@ -3,6 +3,7 @@ import { positionKey } from "@/lib/editor-recovery";
 import { newSlugError } from "@/lib/domains";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import {
   freePosition,
   insertSlide,
@@ -15,7 +16,7 @@ import {
   type Slide,
   type SlideLabel,
 } from "@/lib/editor-slides";
-import { StudioSettings, SlideActions } from "./slide-actions";
+import { SlideActions } from "./slide-actions";
 import { StudioMap, MapDrawer } from "./studio-map";
 import { blankEvent } from "@/lib/schedule";
 import { ScheduleItemDialog } from "./schedule-editor";
@@ -40,7 +41,6 @@ import type { PendingCheckout } from "@/lib/checkout-flow";
 import { CheckoutDialog } from "./checkout-dialog";
 import { visitorView } from "@/lib/visitor-view";
 import { confirmExamples, sampleNotices, remainingExamples } from "@/lib/sample-review";
-import type { ReviewRequest } from "./studio-review";
 import Link from "next/link";
 import {
   Type,
@@ -52,7 +52,7 @@ import {
   Undo2,
   Redo2,
   Eye,
-  Settings2,
+  Save,
   LayoutTemplate,
   Monitor,
   Pencil,
@@ -118,11 +118,8 @@ import { EditorSidebar, type DropDestination, type SidebarTab } from "./editor-s
 import { ImageCropDialog } from "./image-crop-dialog";
 import { IMAGE_DRAG_TYPE, defaultCrop, placeImage, type ImageTarget } from "@/lib/image-layout";
 import { mediaUrl } from "@/lib/media";
-import { SharingPreview } from "./sharing";
-import { CARD_RATIO } from "@/lib/sharing";
 import { AddSectionDialog, type Design, type ChangeSite } from "./site-builder";
 import { PublishDialog } from "./publish-dialog";
-import { DraftFiles } from "./draft-files";
 import { PublicationResult } from "./publication-result";
 
 import "./studio.css";
@@ -135,7 +132,6 @@ import "./free-studio.css";
 import "./slide-studio.css";
 import "./slide-comparison.css";
 const StudioReview = dynamic(() => import("./studio-review").then((mod) => mod.StudioReview));
-const VersionDialog = dynamic(() => import("./version-dialog").then((mod) => mod.VersionDialog));
 const previewWidths = { mobile: 390, tablet: 768, desktop: 1280 };
 function deviceFor(width: number): keyof typeof previewWidths {
   if (width <= 700) return "mobile";
@@ -209,6 +205,7 @@ function EditorWorkspace({
   previous?: SiteRecord;
   initialDesign?: Design;
 }) {
+  const router = useRouter();
   const [history, setHistory] = useState(() => ({
     before: previous && !initial.exampleOrigin?.baseline ? [withLayout(previous.draft)] : [],
     current: withLayout(initial.draft),
@@ -244,7 +241,6 @@ function EditorWorkspace({
     step === "review" ? suggestedAddress(initial.draft.name, crypto.randomUUID()) : "",
   );
   const slug = customSlug ?? automaticSlug;
-  const [settings, showSettings] = useState(false);
   const [galleryInsert, setGalleryInsert] = useState(false);
   const [rename, setRename] = useState<SlideLabel>();
   const [comparison, compare] = useState<CompareRequest | undefined>(
@@ -296,7 +292,7 @@ function EditorWorkspace({
     }
     if (!previous) return "";
     return initial.exampleOrigin?.baseline
-      ? "홈페이지 설정의 이전 버전에서 기존 초안을 복원할 수 있어요."
+      ? "‘내 사이트’의 이전 버전에서 기존 초안을 복원할 수 있어요."
       : "실행 취소로 이전 초안을 되돌릴 수 있어요.";
   });
   const [success, setSuccess] = useState<"published" | "updated" | null>(null);
@@ -312,13 +308,13 @@ function EditorWorkspace({
 
   const [after, setAfter] = useState<SitePart>();
   const [calendarItem, setCalendarItem] = useState<SiteEvent>();
-  const [review, setReview] = useState<ReviewRequest>();
-  const [versionsOpen, showVersions] = useState(false);
-  const [arranging, setArranging] = useState(false);
+  const [comparingLive, setComparingLive] = useState(false);
+  const [checkpointQueued, queueCheckpoint] = useState(false);
+  const [checkpointNotice, setCheckpointNotice] = useState("");
+  const checkpointLock = useRef(false);
   const [solo, setSolo] = useState<string>();
   const [focusRequest, requestFocus] = useState<{ field: string; highlightOnly?: boolean }>();
   const projectMatch = focusRequest?.field.match(/^projects\.(\d+)\./);
-  const [pickerKey, setPickerKey] = useState(0);
   const lastChange = useRef({ key: "", time: 0 });
   const inputTime = useRef(0);
   const fileDrop = useRef<((files: File[], destination?: DropDestination) => void) | null>(null);
@@ -345,7 +341,31 @@ function EditorWorkspace({
     customSlug === null,
   );
   const { site, dirty, saving, failure, offline } = draft;
-  const busy = draft.mode === "publishing" || draft.mode === "finishing";
+  const busy = draft.mode === "publishing" || draft.mode === "finishing" || checkpointQueued;
+  // The click can arrive during autosave or an inline blur. Use the next
+  // render's values and let the current write settle before making a version.
+  useEffect(() => {
+    if (!checkpointQueued || saving || checkpointLock.current) return;
+    checkpointLock.current = true;
+    draft
+      .checkpoint()
+      .then((next) => {
+        if (next) setCheckpointNotice("이전 버전에 현재 상태를 저장했어요.");
+        else if (!draft.failure) setError("저장 상태와 연결을 확인한 후 다시 시도해 주세요.");
+      })
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : "이전 버전에 저장하지 못했어요. 다시 시도해 주세요.");
+      })
+      .finally(() => {
+        checkpointLock.current = false;
+        queueCheckpoint(false);
+      });
+  }, [draft, saving, checkpointQueued]);
+  useEffect(() => {
+    if (!checkpointNotice) return;
+    const timer = setTimeout(() => setCheckpointNotice(""), 3400);
+    return () => clearTimeout(timer);
+  }, [checkpointNotice]);
   useEffect(() => {
     if (!draftGuide) return;
     try {
@@ -414,7 +434,6 @@ function EditorWorkspace({
     setPicking(null);
     setSidebarOpen(viewport > 900);
     setSidebarTab("content");
-    setArranging(false);
     requestFocus({ field, highlightOnly: true });
     setSolo(undefined);
     setNotice("");
@@ -425,12 +444,11 @@ function EditorWorkspace({
     writing.close();
   }
   function openPhoto(part: SitePart, target: ImageTarget, field?: string) {
-    if (preview || comparison || sharing || locked) return;
+    if (preview || comparison || locked) return;
     finishEditing();
     if (target !== "logo" || step !== "menu") setCurrent(part);
     requestFocus(field ? { field, highlightOnly: true } : undefined);
     setSolo(undefined);
-    setArranging(false);
     setSidebarTab("images");
     setSidebarOpen(true);
     setPicking({ target, label: target === "hero" ? "대표 사진" : target === "logo" ? "로고" : "사진" });
@@ -511,6 +529,8 @@ function EditorWorkspace({
       try {
         const page = await api<{ images: SiteImage[]; examples?: string[]; cursor: string | null }>(
           "/api/media" + (cursor ? "?cursor=" + encodeURIComponent(cursor) : ""),
+          undefined,
+          site.ownerId,
         );
         setLibrary((old) => [
           ...new Map([...old, ...page.images].map((image) => [image.id, image])).values(),
@@ -524,7 +544,7 @@ function EditorWorkspace({
         setLibraryLoading(false);
       }
     },
-    [setLibrary, setLibraryCursor, setLibraryLoading, setLibraryError, setKnownExamples],
+    [setLibrary, setLibraryCursor, setLibraryLoading, setLibraryError, setKnownExamples, site.ownerId],
   );
   useEffect(() => {
     const timer = window.setTimeout(() => void loadLibrary(), 0);
@@ -554,8 +574,8 @@ function EditorWorkspace({
     }
     const { target } = picking;
     putImage(current, target, image);
-    setSidebarTab(target === "share" ? "sharing" : "content");
-    setSidebarOpen(target === "share" || viewport > 900);
+    setSidebarTab("content");
+    setSidebarOpen(viewport > 900);
     setNotice("사진을 교체했어요.");
   }
   const locked = busy || uploads > 0 || cropTarget !== null || preparingPayment || !!payment;
@@ -569,7 +589,6 @@ function EditorWorkspace({
     enabled:
       !preview &&
       !comparison &&
-      !arranging &&
       (sidebarTab === "content" || sidebarTab === "images") &&
       step !== "menu" &&
       step !== "review",
@@ -583,7 +602,6 @@ function EditorWorkspace({
       writing.close();
       compare(undefined);
       setPicking(null);
-      setArranging(false);
       setSolo(undefined);
       requestFocus(undefined);
       setCurrent(item.part);
@@ -655,7 +673,6 @@ function EditorWorkspace({
     setSidebarTab("content");
     setSidebarOpen(true);
     setCurrent(path === "name" || path === "region" ? "hero" : part);
-    setArranging(false);
     const mobile = single && window.matchMedia("(max-width:900px)").matches;
 
     if (path === "addAction") {
@@ -708,12 +725,10 @@ function EditorWorkspace({
     choose(part);
     edit(part, path);
   }
-  function openTool(tab: SidebarTab, automatic = false) {
+  function openTool(tab: SidebarTab) {
     finishEditing();
     setPicking(null);
     setSolo(undefined);
-    setArranging(automatic);
-    if (automatic) setPickerKey((key) => key + 1);
     setSidebarTab(tab);
     setSidebarOpen(true);
   }
@@ -783,11 +798,14 @@ function EditorWorkspace({
     }
     jump(partFor(path), path);
   }
-  function openSharing() {
-    compare(undefined);
-    setPreview(false);
-    setPicking(null);
-    openTool("sharing");
+  // Only a flagged SNS field can lead here from the publication review.
+  async function openSharing() {
+    if (locked || saving || offline || failure?.conflict) {
+      setError("저장 상태를 확인한 뒤 내 사이트의 SNS 공유설정을 열어 주세요.");
+      return;
+    }
+    if (dirty && !(await draft.save())) return;
+    router.push("/dashboard?view=sharing");
   }
   function openPublish() {
     navigateMap("review");
@@ -887,11 +905,9 @@ function EditorWorkspace({
       setError((e as Error).message);
     }
   }
-  const sharing = !preview && (sidebarTab === "sharing" || picking?.target === "share");
-  const globalTool = sharing || arranging || sidebarTab === "files";
-  const reviewing = step === "review" && !preview && !globalTool;
-  const menuSlide = step === "menu" && !preview && !globalTool;
-  const focusSlide = !preview && !globalTool && !reviewing && !menuSlide;
+  const reviewing = step === "review" && !preview;
+  const menuSlide = step === "menu" && !preview;
+  const focusSlide = !preview && !reviewing && !menuSlide;
   const allIssues = failure?.issues ?? issues;
   const problem = failure?.message || error || (offline ? "오프라인 · 연결되면 다시 저장해요." : "");
   const feedback = problem && (
@@ -960,7 +976,6 @@ function EditorWorkspace({
     setPicking(null);
     setSidebarTab("content");
     setSidebarOpen(viewport > 900);
-    setArranging(false);
     setSolo(undefined);
     requestFocus(undefined);
     compare(undefined);
@@ -1010,19 +1025,17 @@ function EditorWorkspace({
     finishEditing();
     if (preview && viewport < 1024) setDevice(deviceFor(viewport));
     setPreview(!preview);
-    setArranging(false);
     setSolo(undefined);
     if (preview) setSidebarOpen(viewport > 900);
     setPicking(null);
     setNotice("");
-    if (sharing) setSidebarTab("content");
     if (!preview) requestAnimationFrame(() => canvas.current?.scrollTo({ top: 0 }));
   }
   // The canvas may be narrower than the device the owner selected. Scale
   // a true desktop/tablet layout instead of showing the same mobile layout.
   useLayoutEffect(() => {
     const frame = canvas.current;
-    if (!frame || sharing || device === "mobile") return;
+    if (!frame || device === "mobile") return;
     const width = renderWidth;
     const resize = () => {
       const fit = Math.min(1, frame.clientWidth / width);
@@ -1037,7 +1050,7 @@ function EditorWorkspace({
       frame.style.removeProperty("--visitor-fit");
       frame.style.removeProperty("--visitor-width");
     };
-  }, [device, sharing, preview, renderWidth, step]);
+  }, [device, preview, renderWidth, step]);
   const { required, suggestions } = useMemo(() => {
     if (step !== "review") return { required: [], suggestions: [] };
     const candidate = finishSections(content);
@@ -1127,7 +1140,6 @@ function EditorWorkspace({
           restore={restorePart}
         />
       }
-      content={content}
       slug={slug}
       onAddressChange={(change) => {
         draft.acceptAddress(change);
@@ -1144,12 +1156,11 @@ function EditorWorkspace({
       blocked={!!failure?.conflict || offline || !!draft.recovery}
       save={() => (hasRemovals ? setConfirmRemoval(true) : void finishPrivate())}
       close={closePublish}
-      share={openSharing}
       submit={(trial) => void publish(trial)}
       checkout={(live) => void publish(undefined, live ? "live" : "test")}
       feedback={feedback}
       notice={notice}
-      compareLive={hasLive ? () => setReview({ mode: "compare", returnToPublish: false }) : undefined}
+      compareLive={hasLive ? () => setComparingLive(true) : undefined}
     />
   );
   return (
@@ -1224,7 +1235,6 @@ function EditorWorkspace({
             setSidebarOpen(false);
             setSolo(undefined);
             setPicking(null);
-            setArranging(false);
             compare(undefined);
             setSidebarTab("content");
           }
@@ -1281,17 +1291,21 @@ function EditorWorkspace({
           {!preview && (
             <button
               type="button"
-              className="studio-share"
+              className="studio-checkpoint"
               onClick={() => {
                 finishEditing();
-                showSettings(true);
+                setCheckpointNotice("");
+                setError("");
+                queueCheckpoint(true);
               }}
-              disabled={locked || !!comparison}
-              aria-label="홈페이지 설정"
-              title="홈페이지 설정"
+              disabled={locked || offline || !!draft.recovery || !!failure?.conflict || !!comparison}
+              aria-label="현재 상태 저장하기"
+              aria-busy={checkpointQueued}
+              title="현재 상태를 이전 버전에 저장하기"
             >
-              <Settings2 />
-              <span>홈페이지 설정</span>
+              {checkpointQueued ? <LoaderCircle className="studio-spin" /> : <Save />}
+              <span>현재 상태 저장하기</span>
+              <small aria-hidden>저장</small>
             </button>
           )}
           <Button
@@ -1305,6 +1319,12 @@ function EditorWorkspace({
           </Button>
         </div>
       </header>
+      {checkpointNotice && (
+        <div role="status" className="checkpoint-notice">
+          <Check size={18} aria-hidden />
+          {checkpointNotice}
+        </div>
+      )}
       <main
         id="main"
         className={`assembly-main sidebar-workspace ${preview ? "workspace-preview" : menuSlide && !picking ? "menu-wide" : reviewing || sidebarOpen ? "tools-open" : "canvas-first"}`}
@@ -1340,43 +1360,20 @@ function EditorWorkspace({
             badge={badge}
             industry={site.exampleOrigin?.industry}
             galleryInsert={galleryInsert}
-            key={pickerKey}
             writing={!!writing.inline && viewport <= 900}
             selectedField={focusRequest?.field}
             objectTools={objects.tools}
             objectType={objects.active?.type}
             solo={solo}
             expand={() => setSolo(undefined)}
-            arranging={arranging}
-            setArranging={setArranging}
-            reviewArrangement={(selection) => setReview({ mode: "arrange", selection })}
             content={content}
             ownerId={site.ownerId}
             tab={sidebarTab}
             fileDrop={fileDrop}
-            draftFiles={
-              <DraftFiles
-                content={content}
-                ownerId={site.ownerId}
-                disabled={locked}
-                canRestore={!dirty && !saving && !offline && !failure?.conflict}
-                restore={(file) => {
-                  setContent(() => withLayout(file));
-                  // The file cannot confer approval. Keep the free editor open
-                  // and require the same final review when importing to an older site.
-                  setProgress({ ...newGuide(), mode: "free", current: "hero" });
-                  setPicking(null);
-                  setSidebarTab("content");
-                  setSidebarOpen(false);
-                  choose("hero");
-                  setNotice("파일을 불러왔어요. 실행 취소로 되돌릴 수 있어요.");
-                }}
-              />
-            }
             sampleImages={knownExamples}
             setTab={(tab) => openTool(tab)}
             cancelPick={() => {
-              setSidebarTab(picking?.target === "share" ? "sharing" : "content");
+              setSidebarTab("content");
               setPicking(null);
             }}
             open={sidebarOpen}
@@ -1386,9 +1383,8 @@ function EditorWorkspace({
                 compare(undefined);
                 setPicking(null);
                 setGalleryInsert(false);
-                if (globalTool || picking || galleryInsert) setSidebarTab("content");
+                if (picking || galleryInsert) setSidebarTab("content");
                 setSolo(undefined);
-                setArranging(false);
               }
             }}
             disabled={locked}
@@ -1399,7 +1395,6 @@ function EditorWorkspace({
             picking={picking?.label ?? ""}
             media={{
               pick: (target, label) => {
-                setArranging(false);
                 setGalleryInsert(target === null && available.gallery);
                 setPicking(target ? { target, label } : null);
                 setSidebarTab("images");
@@ -1416,7 +1411,7 @@ function EditorWorkspace({
                 setCropTarget({
                   target,
                   image,
-                  ratio: target === "share" ? CARD_RATIO : rect?.height ? rect.width / rect.height : 1,
+                  ratio: rect?.height ? rect.width / rect.height : 1,
                 });
               },
             }}
@@ -1461,30 +1456,28 @@ function EditorWorkspace({
               </div>
             )}
             {!writing.inline && !preview && (
-              <strong className="slide-name">{sharing ? "공유 설정" : stepTitle(content, step)}</strong>
+              <strong className="slide-name">{stepTitle(content, step)}</strong>
             )}
             <span role="status">{preview ? "방문자 화면" : notice}</span>
-            {!sharing && (
-              <div className="work-size">
-                {(
-                  [
-                    ["desktop", "데스크톱", Monitor],
-                    ["tablet", "태블릿", Tablet],
-                    ["mobile", "모바일", Smartphone],
-                  ] as const
-                ).map(([value, title, Icon]) => (
-                  <button
-                    key={value}
-                    aria-label={title + " 화면"}
-                    title={title}
-                    aria-pressed={device === value}
-                    onClick={() => setDevice(value)}
-                  >
-                    <Icon />
-                  </button>
-                ))}
-              </div>
-            )}
+            <div className="work-size">
+              {(
+                [
+                  ["desktop", "데스크톱", Monitor],
+                  ["tablet", "태블릿", Tablet],
+                  ["mobile", "모바일", Smartphone],
+                ] as const
+              ).map(([value, title, Icon]) => (
+                <button
+                  key={value}
+                  aria-label={title + " 화면"}
+                  title={title}
+                  aria-pressed={device === value}
+                  onClick={() => setDevice(value)}
+                >
+                  <Icon />
+                </button>
+              ))}
+            </div>
             <Button
               size="sm"
               variant={preview ? "default" : "outline"}
@@ -1493,7 +1486,7 @@ function EditorWorkspace({
               onClick={togglePreview}
             >
               {preview ? <Pencil size={16} /> : <Eye size={16} />}
-              {preview ? "편집으로 돌아가기" : sharing ? "홈페이지 보기" : "미리보기"}
+              {preview ? "편집으로 돌아가기" : "미리보기"}
             </Button>
           </div>
           {focusSlide && !writing.inline && (
@@ -1559,10 +1552,10 @@ function EditorWorkspace({
             ref={canvas}
             role="region"
             aria-label={preview ? "홈페이지 전체 미리보기" : "홈페이지 작업 화면"}
-            tabIndex={!preview && !sharing && !comparison ? 0 : undefined}
-            className={`work-canvas ${sharing ? "work-sharing" : device}`}
+            tabIndex={!preview && !comparison ? 0 : undefined}
+            className={`work-canvas ${device}`}
             onClickCapture={(e) => {
-              if (preview || reviewing || globalTool || locked) return;
+              if (preview || reviewing || locked) return;
               if ((e.target as Element).closest(".free-frame")) return;
               if (objects.active) objects.clear();
               const image = (e.target as Element).closest<HTMLElement>("[data-picture]");
@@ -1609,7 +1602,7 @@ function EditorWorkspace({
             onDrop={(e) => {
               if (!e.dataTransfer.files.length) return;
               e.preventDefault();
-              if (locked || preview || globalTool || reviewing) return;
+              if (locked || preview || reviewing) return;
               finishEditing();
               const element = e.target as HTMLElement;
               const part = (element.closest<HTMLElement>("[data-part]")?.dataset.part as SitePart) ?? "hero";
@@ -1627,7 +1620,6 @@ function EditorWorkspace({
               }
               if (!menuSlide) setCurrent(part);
               setSolo(undefined);
-              setArranging(false);
               setSidebarTab("images");
               setSidebarOpen(true);
               setPicking(
@@ -1639,100 +1631,96 @@ function EditorWorkspace({
               requestAnimationFrame(() => fileDrop.current?.(files, destination));
             }}
           >
-            {sharing ? (
-              <SharingPreview content={content} ownerId={site.ownerId} slug={slug} />
-            ) : (
-              <BusinessTemplate
-                key={preview ? "visitor" : reviewing ? "review" : globalTool ? "settings" : "slide-" + step}
-                content={visibleContent}
-                ownerId={site.ownerId}
-                preview
-                current={focusSlide ? current : undefined}
-                onSection={focusSlide ? navigateMap : undefined}
-                editing={
-                  !focusSlide && !menuSlide
-                    ? undefined
-                    : {
-                        slide: menuSlide ? "menu" : current,
-                        menu: openMenu,
-                        highlightAction: current === "hero" && item && !!content.highlights?.length && (
-                          <button
-                            type="button"
-                            disabled={locked}
-                            className="slide-add-highlight"
-                            aria-label={item.label}
-                            onClick={addSlideItem}
-                          >
-                            <Plus size={18} aria-hidden />
-                            <span>{item.label}</span>
-                          </button>
-                        ),
-                        menuNotice:
-                          device === "desktop"
-                            ? (count, characters) => <MenuNotice count={count} characters={characters} />
-                            : undefined,
-                        addDate:
-                          !locked && item?.field === "addEvent"
-                            ? (date) => {
-                                finishEditing();
-                                setCalendarItem(blankEvent(date));
-                              }
-                            : undefined,
-                        layer: objects.layer,
-                        separateTitle: true,
-                        open: (part, path) => edit(part, path === "layout" ? undefined : path),
-                        inline: writing.inline,
-                        reviewIndex,
-                        setReviewIndex,
-                        gallery: {
-                          index: projectMatch ? Number(projectMatch[1]) : undefined,
-                          select: (index) => {
-                            finishEditing();
-                            setPicking(null);
-                            setSidebarTab("content");
-                            setSidebarOpen(viewport > 900);
-                            setSolo(undefined);
-                            requestFocus({ field: "projects." + index + ".title", highlightOnly: true });
-                          },
+            <BusinessTemplate
+              key={preview ? "visitor" : reviewing ? "review" : "slide-" + step}
+              content={visibleContent}
+              ownerId={site.ownerId}
+              preview
+              current={focusSlide ? current : undefined}
+              onSection={focusSlide ? navigateMap : undefined}
+              editing={
+                !focusSlide && !menuSlide
+                  ? undefined
+                  : {
+                      slide: menuSlide ? "menu" : current,
+                      menu: openMenu,
+                      highlightAction: current === "hero" && item && !!content.highlights?.length && (
+                        <button
+                          type="button"
+                          disabled={locked}
+                          className="slide-add-highlight"
+                          aria-label={item.label}
+                          onClick={addSlideItem}
+                        >
+                          <Plus size={18} aria-hidden />
+                          <span>{item.label}</span>
+                        </button>
+                      ),
+                      menuNotice:
+                        device === "desktop"
+                          ? (count, characters) => <MenuNotice count={count} characters={characters} />
+                          : undefined,
+                      addDate:
+                        !locked && item?.field === "addEvent"
+                          ? (date) => {
+                              finishEditing();
+                              setCalendarItem(blankEvent(date));
+                            }
+                          : undefined,
+                      layer: objects.layer,
+                      separateTitle: true,
+                      open: (part, path) => edit(part, path === "layout" ? undefined : path),
+                      inline: writing.inline,
+                      reviewIndex,
+                      setReviewIndex,
+                      gallery: {
+                        index: projectMatch ? Number(projectMatch[1]) : undefined,
+                        select: (index) => {
+                          finishEditing();
+                          setPicking(null);
+                          setSidebarTab("content");
+                          setSidebarOpen(viewport > 900);
+                          setSolo(undefined);
+                          requestFocus({ field: "projects." + index + ".title", highlightOnly: true });
                         },
-                        controls: (part) => (
-                          <div className="slide-corner-tools">
-                            {available.layout && (
-                              <button
-                                type="button"
-                                disabled={locked}
-                                className="slide-layout"
-                                onClick={() => showComparison({ kind: "layout", part })}
-                              >
-                                <LayoutTemplate size={16} />
-                                배치
-                              </button>
-                            )}
-                            {part === "hero" && !!content.hero && (
-                              <button
-                                type="button"
-                                className="slide-change-photo"
-                                disabled={locked}
-                                onClick={() => openPhoto("hero", "hero")}
-                              >
-                                <ImagePlus size={16} />
-                                사진 교체
-                              </button>
-                            )}
-                          </div>
-                        ),
-                        drop: (part, target, id) => {
-                          const image = images.find((i) => i.id === id);
-                          if (!locked && image) {
-                            finishEditing();
-                            putImage(part, target, image);
-                            if (!menuSlide) setCurrent(part);
-                          }
-                        },
-                      }
-                }
-              />
-            )}
+                      },
+                      controls: (part) => (
+                        <div className="slide-corner-tools">
+                          {available.layout && (
+                            <button
+                              type="button"
+                              disabled={locked}
+                              className="slide-layout"
+                              onClick={() => showComparison({ kind: "layout", part })}
+                            >
+                              <LayoutTemplate size={16} />
+                              배치
+                            </button>
+                          )}
+                          {part === "hero" && !!content.hero && (
+                            <button
+                              type="button"
+                              className="slide-change-photo"
+                              disabled={locked}
+                              onClick={() => openPhoto("hero", "hero")}
+                            >
+                              <ImagePlus size={16} />
+                              사진 교체
+                            </button>
+                          )}
+                        </div>
+                      ),
+                      drop: (part, target, id) => {
+                        const image = images.find((i) => i.id === id);
+                        if (!locked && image) {
+                          finishEditing();
+                          putImage(part, target, image);
+                          if (!menuSlide) setCurrent(part);
+                        }
+                      },
+                    }
+              }
+            />
             {focusSlide && item && (current !== "hero" || !content.highlights?.length) && (
               <button type="button" disabled={locked} className="slide-add-item" onClick={addSlideItem}>
                 {available.gallery ? <ImagePlus size={18} /> : <Plus size={17} />}
@@ -1768,58 +1756,7 @@ function EditorWorkspace({
           }}
         />
       )}
-      {settings && (
-        <StudioSettings
-          polish={() => setReview({ mode: "polish" })}
-          close={() => showSettings(false)}
-          openTool={openTool}
-          menu={() => navigateMap("menu")}
-          versions={() => showVersions(true)}
-          photos={() => openTool("images", true)}
-          hasLive={hasLive}
-          compare={() => setReview({ mode: "compare" })}
-        />
-      )}
-      {versionsOpen && (
-        <VersionDialog
-          site={site}
-          canWrite={!dirty && !saving && !offline && !locked && !failure?.conflict}
-          close={() => showVersions(false)}
-          version={async (id) => {
-            const next = await draft.version(id);
-            if (id) {
-              setKnownExamples((ids) => [...new Set([...ids, ...(next.exampleOrigin?.images ?? [])])]);
-              setContent(() => withLayout(next.draft));
-              setPicking(null);
-              setSidebarOpen(false);
-              setSidebarTab("content");
-              setProgress(next.guide);
-              setNotice("초안을 복원했어요. 공개 화면은 그대로예요.");
-              showVersions(false);
-            }
-          }}
-        />
-      )}
-      {review && (
-        <StudioReview
-          request={review}
-          samplePhotos={knownExamples}
-          site={site}
-          content={content}
-          close={() => {
-            if (review.mode === "compare" && review.returnToPublish) openPublish();
-            setReview(undefined);
-          }}
-          apply={(value, message) => {
-            setReview(undefined);
-            setArranging(false);
-            setSidebarOpen(false);
-            setContent(() => value);
-            setNotice(message + " 실행 취소로 되돌릴 수 있어요.");
-            choose("hero");
-          }}
-        />
-      )}
+      {comparingLive && <StudioReview site={site} content={content} close={() => setComparingLive(false)} />}
       {after && (
         <AddSectionDialog
           content={content}
@@ -1892,7 +1829,9 @@ function EditorWorkspace({
                 onClick={() => {
                   const local = draft.recovery!;
                   if (payment?.result === "finish")
-                    setNotice("미저장 초안을 불러왔어요. 다시 결제하기 전에 구독 관리에서 등록 여부를 확인해 주세요.");
+                    setNotice(
+                      "미저장 초안을 불러왔어요. 다시 결제하기 전에 구독 관리에서 등록 여부를 확인해 주세요.",
+                    );
                   setPayment(undefined);
                   setCheckoutContent(null);
                   setAccepted(false);

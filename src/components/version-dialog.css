@@ -20,6 +20,25 @@
 .version-list > button:hover {
   background: #f6f7f7;
 }
+.version-photos {
+  display: inline-block;
+  white-space: nowrap;
+}
+.version-photos:before {
+  content: " · ";
+}
+@media (max-width: 460px) {
+  .version-photos {
+    display: block;
+  }
+  .version-photos:before {
+    content: none;
+  }
+  .version-list small {
+    font-size: 12px;
+    word-break: keep-all;
+  }
+}
 .version-list strong,
 .version-list small {
   display: block;
@@ -87,5 +106,63 @@
   }
   .version-dialog .version-list > button {
     grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+}
+
+.version-view .version-canvas {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.version-view h2,
+.version-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-right: 24px;
+}
+.version-name {
+  margin-top: 8px;
+  color: #1d2024;
+}
+.version-dialog .version-warning {
+  line-height: 1.65;
+  font-size: 15px;
+  margin-top: 14px;
+}
+.version-dialog .version-actions .button {
+  min-height: 44px;
+}
+.version-view .version-actions .version-delete {
+  color: #b82e22;
+  margin-right: auto;
+}
+.version-dialog .version-list button:disabled {
+  opacity: 0.65;
+}
+@media (max-width: 480px) {
+  .version-view .version-actions {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+  .version-view .version-actions .button {
+    padding-inline: 8px;
+    font-size: 13px;
+    min-width: 0;
+  }
+  .version-view .version-actions .version-delete {
+    width: 44px;
+    padding: 0;
+  }
+  .version-delete span {
+    display: none;
+  }
+  .version-dialog .version-list > button {
+    gap: 5px;
+  }
+  .version-dialog .version-list em {
+    font-size: 12px;
   }
 }

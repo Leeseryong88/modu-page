@@ -21,7 +21,7 @@
   width: 27px;
 }
 .studio-exit,
-.studio-share,
+.studio-checkpoint,
 .studio-save,
 .studio .sidebar-close {
   display: inline-flex;
@@ -64,7 +64,7 @@
   gap: 8px;
 }
 .studio-save svg,
-.studio-share svg {
+.studio-checkpoint svg {
   width: 17px;
   height: 17px;
 }
@@ -84,7 +84,7 @@
 .studio-save .lucide-check {
   color: #19764d;
 }
-.studio .studio-share {
+.studio .studio-checkpoint {
   border: 1px solid var(--ui-line);
 }
 .studio .assembly-header .studio-publish {
@@ -98,7 +98,7 @@
   background: #393a40;
 }
 .studio-exit:hover,
-.studio-share:hover,
+.studio-checkpoint:hover,
 .studio-save:not(:disabled):hover {
   background: #f4f5f6;
 }
@@ -333,7 +333,14 @@
   text-decoration: underline;
 }
 .studio .share-cancel-pick {
-  min-height: 42px;
+  min-height: 44px;
+  margin: 0 0 12px;
+  color: #a63c1b;
+  font-weight: 580;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 .studio .sidebar-body .library-upload {
   padding: 22px 14px;
@@ -347,7 +354,9 @@
   outline: 3px solid var(--ui-orange);
   outline-offset: 1px;
 }
-.studio :is(.sidebar-body, .sidebar-tabs, .assembly-header, .work-bar, .canvas-tools) :is(button, a):focus-visible {
+.studio
+  :is(.sidebar-body, .sidebar-tabs, .assembly-header, .work-bar, .canvas-tools)
+  :is(button, a):focus-visible {
   outline: 3px solid #446ec6;
   outline-offset: 2px;
 }
@@ -963,7 +972,7 @@
 }
 @media (max-width: 700px) {
   .studio .assembly-header .brand.modu-logo,
-  .studio .studio-share span {
+  .studio .studio-checkpoint span {
     display: none;
   }
   .studio .assembly-header-actions {
@@ -976,7 +985,7 @@
     gap: 4px;
     font-size: 13px;
   }
-  .studio .assembly-header .studio-share {
+  .studio .assembly-header .studio-checkpoint {
     width: 42px;
     padding: 0;
     border: 0;
@@ -1088,55 +1097,45 @@
     padding-inline: 9px;
   }
 }
-.draft-files-trigger {
-  min-height: 44px;
+.studio-checkpoint small {
+  display: none;
+}
+.checkpoint-notice {
+  position: fixed;
+  top: calc(72px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
+  width: max-content;
+  max-width: calc(100vw - 24px);
   gap: 8px;
   align-items: center;
+  border-radius: 10px;
+  padding: 12px 16px;
+  color: white;
+  background: #202328;
   font-size: 14px;
-  color: #404747;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  line-height: 1.5;
+  z-index: 100;
+  pointer-events: none;
+  box-shadow: 0 6px 20px #13161b20;
 }
-.draft-files > .button:not(.dialog-close) {
-  width: 100%;
-  margin-bottom: 10px;
-  gap: 8px;
+.checkpoint-notice svg {
+  color: #8ee3b9;
+  flex: none;
 }
-.draft-files [role="status"] p {
-  font-size: 14px;
-  margin-top: 12px;
-  line-height: 1.7;
-  word-break: keep-all;
-}
-.draft-files-summary {
-  margin-top: 12px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  overflow-wrap: anywhere;
-}
-.draft-files-summary img {
-  width: 72px;
-  height: 60px;
-  object-fit: cover;
-  border-radius: 6px;
-}
-.draft-files-summary span {
-  display: block;
-  font-size: 14px;
-  color: #505658;
-}
-@media (max-width: 380px) {
-  .draft-files .dialog-actions {
-    display: grid;
-    grid-template-columns: minmax(62px, 1fr) minmax(0, 2fr);
-    gap: 8px;
-    margin-top: 16px;
+@media (max-width: 960px) {
+  .studio .assembly-header .studio-checkpoint {
+    flex-direction: column;
+    gap: 1px;
+    min-width: 42px;
+    min-height: 42px;
+    padding: 0 5px;
+    justify-content: center;
   }
-  .draft-files .dialog-actions .button {
-    width: 100%;
-    font-size: 14px;
-    padding-inline: 8px;
+  .studio-checkpoint small {
+    display: block;
+    font-size: 11px;
+    line-height: 1.2;
   }
 }

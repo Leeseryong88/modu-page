@@ -65,7 +65,8 @@ async function check(size) {
         right = await main.boundingBox();
       assert.ok(left.x + left.width <= right.x);
     }
-    assert.equal(await nav.locator("a").count(), 6);
+    assert.equal(await nav.locator("a").count(), 7);
+    assert.equal(await nav.getByRole("link", { name: "SNS 공유설정" }).count(), 1);
   }
   async function visit(page, selector) {
     stage = page;

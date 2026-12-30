@@ -4,6 +4,7 @@ import { defaultCrop, dragCrop, imageStyle } from "@/lib/image-layout";
 import type { ImageCrop, SiteImage } from "@/lib/schema";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { Button } from "./ui/button";
+import "./image-crop-dialog.css";
 
 export function ImageCropDialog({ image, src, ratio, position, logo, onApply, onClose, restoreFocus }: {
   image: SiteImage; src: string; ratio: number; position: string; logo: boolean;

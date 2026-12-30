@@ -17,7 +17,6 @@ import {
 import {
   openMap,
   closeReview,
-  settings,
   exampleDetails,
   restoreSlide,
   closeMap,
@@ -94,11 +93,13 @@ async function previous(p, user) {
   await saved(p, uid);
   await closeReview(p);
   await saved(p, uid);
-  await settings(p, "이전 버전");
+  await p.goto("/dashboard");
+  await p.getByRole("button", { name: "이전 버전 관리" }).click();
   await p.locator(".version-list button").first().click();
   await p.getByRole("button", { name: "이 버전으로 초안 복원" }).click();
+  await p.getByRole("button", { name: "초안 복원하기", exact: true }).click();
   await p.locator(".version-dialog").waitFor({ state: "detached" });
-  const restored = await saved(p, uid);
+  const restored = (await db.doc("sites/" + uid).get()).data();
   assert.deepEqual(restored.draft, site.draft);
   assert.deepEqual(restored.exampleOrigin, site.exampleOrigin);
   assert.deepEqual((await db.doc("publicSites/" + site.slug).get()).data(), live);

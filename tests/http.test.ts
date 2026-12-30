@@ -53,7 +53,7 @@ describe("브라우저가 사용하는 실제 HTTP 흐름", () => {
     expect((await pub(1,POLICY)).status).toBe(402);
     expect((await (await request(u,"/api/site")).json()).draft.name).toBe(content.name);
   },30000);
-  it("버전 조회와 복원이 계정별로 분리되고 현재 수정과 충돌하면 초안이 보존된다", async () => {
+  it("버전 조회·복원·삭제가 계정별로 분리되고 현재 수정과 충돌하면 초안이 보존된다", async () => {
     const owner = await account();
     const path = "/api/site/versions";
     const first = { ...EMPTY_CONTENT, name: "첫 초안", tagline: "처음 쓴 글" };
@@ -81,6 +81,17 @@ describe("브라우저가 사용하는 실제 HTTP 흐름", () => {
     expect(restored.draft).toEqual(draft.draft);
     expect(restored.published).toBeNull();
     expect(restored.versions?.[0]).toMatchObject({ reason: "restored", name: "새 초안" });
+    const remove = { action: "delete", id, revision: restored.revision };
+    expect((await request(b, path, "POST", remove)).status).toBe(404);
+    expect((await request(owner, path, "POST", { ...remove, ownerId: "another" })).status).toBe(400);
+    expect((await request(owner, path, "POST", { ...remove, revision: edited.revision })).status).toBe(409);
+    const removed = await request(owner, path, "POST", remove);
+    expect(removed.status).toBe(200);
+    expect(await removed.json()).toEqual({ ...restored, versions: restored.versions!.slice(0, 1) });
+    expect((await request(owner, path + "?id=" + id)).status).toBe(404);
+    expect((await request(owner, path, "POST", remove)).status).toBe(404);
+    expect((await request(owner, path + "?id=" + restored.versions![0].id)).status).toBe(200);
+    expect((await (await request(owner, "/api/site")).json()).draft).toEqual(restored.draft);
   });
 
   it("추가 영역을 숨겨 공개하면 HTML·초기 데이터·사진에서 빠지고 초안에는 보존된다", async () => {

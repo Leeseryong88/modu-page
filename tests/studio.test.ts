@@ -1,4 +1,3 @@
-import { parseDraftFile } from "@/lib/draft-file";
 import { canvasField, readCanvasText, writeCanvasText } from "@/lib/canvas-text";
 import { contactCopy } from "@/lib/business-copy";
 import { defaultCoverAction } from "@/lib/page-model";
@@ -410,33 +409,4 @@ it("공개 상태 안내는 저장 키 순서와 숨긴 내용은 무시하고 �
   const reordered = Object.fromEntries(Object.entries(published).reverse()) as SiteContent;
   expect(unpublishedChanges({ ...draft, about: "비공개 편집 중" }, reordered)).toBe(false);
   expect(unpublishedChanges({ ...draft, projects: [...draft.projects].reverse() }, published)).toBe(true);
-});
-
-describe("내려받은 초안 파일", () => {
-  const serialize = (content: SiteContent) => JSON.stringify({ content, slug: "yesterday" });
-  const modern = { ...sample(), hero: image };
-  const tabs = { ...modern, navigation: { ...navigationFor(modern), mode: "tabs" as const } };
-  it("사진과 글을 복원해도 주소·계정·저장 번호를 가져오지 않는다", () => {
-    const valid = contentSchema.parse(modern);
-    expect(parseDraftFile(serialize(valid), EMPTY_CONTENT)).toEqual(valid);
-    expect(parseDraftFile(JSON.stringify({ ...JSON.parse(serialize(valid)), revision: 81 }), modern)).toBeNull();
-    expect(
-      parseDraftFile(JSON.stringify({ ...JSON.parse(serialize(valid)), ownerId: "someone" }), modern),
-    ).toBeNull();
-  });
-  it("초안 교체로 기존 탭이나 새 원페이지 표시 방식을 변경하지 않는다", () => {
-    expect(parseDraftFile(serialize(modern), tabs)?.navigation?.mode).toBe("tabs");
-    expect(parseDraftFile(serialize(tabs), modern)?.navigation?.mode).toBe("scroll");
-  });
-  it("작성 중인 번호는 보존하고 형식이 맞지 않는 파일과 외부 링크는 거절한다", () => {
-    expect(parseDraftFile(serialize({ ...modern, phone: "010-4" }), modern)?.phone).toBe("010-4");
-    expect(parseDraftFile("{}", modern)).toBeNull();
-    expect(parseDraftFile("not json", modern)).toBeNull();
-    expect(
-      parseDraftFile(
-        serialize({ ...modern, links: [{ id: crypto.randomUUID(), label: "홈", url: "invalid" }] }),
-        modern,
-      ),
-    ).toBeNull();
-  });
 });

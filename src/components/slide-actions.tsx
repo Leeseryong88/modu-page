@@ -1,94 +1,10 @@
 "use client";
 import { useState } from "react";
-import {
-  ArrowDown,
-  ArrowUp,
-  Archive,
-  Clock3,
-  Copy,
-  Ellipsis,
-  Images,
-  Paintbrush,
-  ListTree,
-  Share2,
-  Trash2,
-  Columns2,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, Ellipsis, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { editorSections, labelFor, sectionOrder, sectionPeers, type SectionId } from "@/lib/page-model";
 import { slideTools } from "@/lib/editor-slides";
 import type { SiteContent } from "@/lib/schema";
-import type { SidebarTab } from "./editor-sidebar";
-
-export function StudioSettings({
-  close,
-  openTool,
-  versions,
-  compare,
-  menu,
-  photos,
-  polish,
-  hasLive,
-}: {
-  close: () => void;
-  openTool: (tab: SidebarTab) => void;
-  versions: () => void;
-  compare: () => void;
-  menu: () => void;
-  photos: () => void;
-  polish: () => void;
-  hasLive: boolean;
-}) {
-  function open(action: () => void) {
-    close();
-    action();
-  }
-  return (
-    <Dialog
-      open
-      onOpenChange={(show) => {
-        if (!show) close();
-      }}
-    >
-      <DialogContent className="slide-settings">
-        <DialogTitle>홈페이지 설정</DialogTitle>
-        <DialogDescription>홈페이지 전체에 적용할 설정을 선택하세요.</DialogDescription>
-        <div>
-          <button onClick={() => open(menu)}>
-            <ListTree />
-            이름과 메뉴
-          </button>
-          <button onClick={() => open(polish)}>
-            <Paintbrush />
-            디자인 다듬기
-          </button>
-          <button onClick={() => open(() => openTool("sharing"))}>
-            <Share2 />
-            공유 설정
-          </button>
-          <button onClick={() => open(photos)}>
-            <Images />
-            사진 자동 배치
-          </button>
-          <button onClick={() => open(() => openTool("files"))}>
-            <Archive />
-            초안 파일
-          </button>
-          <button onClick={() => open(versions)}>
-            <Clock3 />
-            이전 버전
-          </button>
-          {hasLive && (
-            <button onClick={() => open(compare)}>
-              <Columns2 />
-              공개본과 비교
-            </button>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 export function SlideActions({
   content,

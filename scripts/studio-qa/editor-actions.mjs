@@ -81,10 +81,6 @@ export async function step(p, id) {
   await assertLayout(p, id);
 }
 
-export async function settings(p, title) {
-  await p.locator(".studio-share").click();
-  await p.locator(".slide-settings").getByRole("button", { name: title, exact: true }).click();
-}
 export async function addSlide(p, after, kind) {
   const map = await openMap(p);
   await map.locator(".strip-add").click();

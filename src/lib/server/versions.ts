@@ -1,5 +1,5 @@
 import "server-only";
-import {inPeriod} from "@/lib/subscription";
+import { inPeriod } from "@/lib/subscription";
 import type { Transaction } from "firebase-admin/firestore";
 import { randomUUID } from "node:crypto";
 import {
@@ -61,7 +61,7 @@ export async function checkpoint(uid: string, revision: number): Promise<SiteRec
     if (!site || !site.revision) throw new AppError(400, "초안을 먼저 저장해 주세요.");
     if (site.revision !== revision)
       throw new AppError(409, "다른 창에서 수정했어요. 새로고침 후 다시 시도해 주세요.");
-    if(site.status==="published"&&!inPeriod(site))site.status="private";
+    if (site.status === "published" && !inPeriod(site)) site.status = "private";
     if (site.versions?.[0]?.reason === "manual" && site.versions[0].revision === revision) return site;
     const versions = archive(tx, uid, site.versions, site, "manual", new Date().toISOString());
     tx.update(ref, { versions });
@@ -78,4 +78,23 @@ export async function readVersion(uid: string, id: string): Promise<SavedVersion
   const parsed = contentSchema.safeParse(value.draft);
   if (!parsed.success) throw new AppError(400, "저장한 버전의 내용을 확인할 수 없어 복원하지 않았어요.");
   return { ...value, draft: parsed.data };
+}
+
+// Only the history changes. A newer editor save must neither be reverted nor
+// receive an obsolete version list from a dashboard that was open before it.
+export async function deleteVersion(uid: string, id: string, revision: number): Promise<SiteRecord> {
+  const { db } = admin();
+  return db.runTransaction(async (tx) => {
+    const ref = db.doc(`sites/${uid}`);
+    const site = (await tx.get(ref)).data() as SiteRecord | undefined;
+    if (!site || site.ownerId !== uid || !site.versions?.some((version) => version.id === id))
+      throw new AppError(404, "이전 버전을 찾을 수 없어요. 목록을 새로 확인해 주세요.");
+    if (site.revision !== revision)
+      throw new AppError(409, "다른 곳에서 홈페이지를 수정했어요. 새로고침 후 다시 시도해 주세요.");
+    const versions = site.versions.filter((version) => version.id !== id);
+    tx.delete(ref.collection("versions").doc(id));
+    tx.update(ref, { versions });
+    if (site.status === "published" && !inPeriod(site)) site.status = "private";
+    return { ...site, versions };
+  });
 }

@@ -84,7 +84,7 @@
     overflow: hidden;
     white-space: nowrap;
   }
-  .studio[data-free] .work-canvas:not(.work-sharing) {
+  .studio[data-free] .work-canvas {
     --fo-cover-limit: 84svh;
   }
 }

@@ -7,11 +7,10 @@ import { identitySchema, type StartPreferences } from "@/lib/personalize";
 import { parseStartBrief, recommendedDesign, incompleteOffer } from "@/lib/start-brief";
 import { getExample } from "@/lib/examples";
 import { recipes, matchRecipe, suggestedSpecialty } from "@/lib/site-recipes";
-import { recommendedCover, planPhotos, startWithPhotos, START_PHOTO_LIMIT } from "@/lib/photo-plan";
+import { recommendedCover, startWithPhotos, START_PHOTO_LIMIT } from "@/lib/photo-plan";
 import { remainingExamples } from "@/lib/sample-review";
-import { applyStudioDesign, navigationFor, sectionOrder, onlyVisible } from "@/lib/site-structure";
-import { insertSection, toggleSection, photoCount } from "@/lib/section-edit";
-import { polishDesign } from "@/lib/design-assist";
+import { applyStudioDesign, navigationFor, sectionOrder } from "@/lib/site-structure";
+import { insertSection, toggleSection } from "@/lib/section-edit";
 import { qualityCheck } from "@/lib/quality-check";
 import { colorForPixels } from "@/lib/photo-color";
 import { suggestedGallery } from "@/lib/photo-layout";
@@ -28,7 +27,6 @@ const example = getExample("trainer")!;
 const sample = () => contentSchema.parse(startContent(example, undefined, true));
 const identity = { name: "오늘의 정원", specialty: "꽃집", tagline: "계절을 담아요." };
 const start = () => startContent(example, identity, true);
-const options = { samples: [], replace: false, useServices: false };
 describe("업종별 예시와 공개 전 품질", () => {
   it.each(experienceKeys)("%s 예시는 사진이 중복되지 않고 안내 버튼과 실제 섹션이 일치한다", (key) => {
     const source = starters.find((s) => s.example.slug === key)!.example;
@@ -227,76 +225,6 @@ describe("업종과 내 사진으로 시작", () => {
     const c = startWithPhotos(start(), [image(), image(), image()]);
     for (const { design } of starters) expect(imageIds(applyStudioDesign(c, design))).toEqual(imageIds(c));
     expect(example).toEqual(original);
-  });
-});
-describe("수정 전 사진 배치와 다듬기", () => {
-  it("세로 소개와 가로 표지, 빈 영역을 먼저 채움", () => {
-    const c = sample(),
-      saved = structuredClone(c),
-      landscape = image(),
-      portrait = image(700, 1300),
-      extra = image(720, 740);
-    const result = planPhotos(c, [portrait, landscape, extra, extra], { ...options, samples: imageIds(c) });
-    expect(result.placements).toHaveLength(3);
-    expect(result.content.hero).toEqual(landscape);
-    expect(result.content.sectionPhotos?.about).toEqual(portrait);
-    expect(result.content.projects[0].image).toEqual(extra);
-    expect(result.content.projects[0].title).toBe(c.projects[0].title);
-    expect(result.content.services).toEqual(c.services);
-    expect(c).toEqual(saved);
-    contentSchema.parse(result.content);
-  });
-  it("직접 지정한 표지·소개 사진과 숨긴 영역은 기본적으로 보호", () => {
-    const original = startWithPhotos(start(), [image(), image(), image()]);
-    const c = toggleSection(original, "projects");
-    const result = planPhotos(c, [image(), image()], options);
-    expect(result.unused).toBe(2);
-    expect(result.content).toEqual(c);
-    const swap = planPhotos(c, [image(), image()], { ...options, replace: true });
-    expect(swap.content.projects).toEqual(original.projects);
-    expect(swap.content.hero).not.toEqual(c.hero);
-    expect(swap.content.sectionPhotos).not.toEqual(c.sectionPhotos);
-    expect(swap.content.navigation).toEqual(c.navigation);
-  });
-  it("서비스 사진은 요청한 경우에만 적용", () => {
-    const c = sample();
-    c.services = c.services.map((row) => ({ ...row, image: null }));
-    c.sectionPhotos = { about: image() };
-    const plan = planPhotos(c, [image(), image()], { ...options, useServices: true });
-    expect(plan.content.services[0].image).toBeTruthy();
-    expect(plan.content.projects).toHaveLength(c.projects.length + 1);
-  });
-  it("복제한 영역을 포함해서 60장 제한", () => {
-    const c = startWithPhotos(
-      start(),
-      Array.from({ length: 32 }, () => image()),
-    );
-    const x = insertSection(c, "projects", "projects", "projects");
-    const result = planPhotos(x.content, [image(), image()], options);
-    expect(photoCount(result.content)).toBe(60);
-    expect(result.unused).toBe(2);
-  });
-  it("글자와 화면 비율에 따라 다듬고 사용자 자료 및 수동 사진 보존", () => {
-    const c = sample();
-    c.name = "꽃과 식물이 가득한 우리들의 작은 작업실";
-    c.layout = { ...c.layout, top: "cinema" };
-    c.sectionPhotos = { about: image() };
-    c.projects[0].image = image(700, 1700);
-    c.projects[1].image = image();
-    const copy = structuredClone(c);
-    const result = polishDesign(c);
-    expect(result.content.finish).toMatchObject({ shade: true, longTitle: true });
-    expect(result.content.gallery).toBe("masonry");
-    expect(imageIds(result.content)).toEqual(imageIds(c));
-    expect(result.content.projects).toEqual(c.projects);
-    expect(result.content.sectionPhotos?.about).toEqual(c.sectionPhotos.about);
-    expect(c).toEqual(copy);
-    expect(polishDesign(contentSchema.parse(result.content)).notes).toEqual([]);
-  });
-  it("기존 비공개 영역은 그대로 유지", () => {
-    const hidden = toggleSection(sample(), "about");
-    expect(polishDesign(hidden).content.aboutLayout).toBe(hidden.aboutLayout);
-    expect(onlyVisible(polishDesign(hidden).content).about).toBe("");
   });
 });
 describe("공개 전 확인", () => {

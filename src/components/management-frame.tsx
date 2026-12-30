@@ -12,6 +12,7 @@ import {
   Menu,
   PanelsTopLeft,
   Settings,
+  Share2,
   ShieldCheck,
   UserRound,
 } from "lucide-react";
@@ -26,6 +27,7 @@ const items = [
   ["schedule", "일정 관리", "/dashboard/schedule", CalendarDays],
   ["inquiries", "문의함", "/dashboard/inquiries", Inbox],
   ["stats", "방문 통계", "/dashboard?view=stats", ChartNoAxesColumn],
+  ["sharing", "SNS 공유설정", "/dashboard?view=sharing", Share2],
   ["subscription", "구독 관리", "/dashboard/subscription", CreditCard],
   ["settings", "사이트 설정", "/dashboard?view=settings", Settings],
 ] as const;

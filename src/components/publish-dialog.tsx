@@ -9,8 +9,7 @@ import { newSlugError, type AddressUpdate } from "@/lib/domains";
 import { ChangeAddress } from "./change-address";
 import { api } from "@/lib/api-client";
 import { useStartKeyboard } from "@/hooks/use-start-keyboard";
-import type { SiteContent, SiteRecord } from "@/lib/schema";
-import { PublishSharing } from "./sharing";
+import type { SiteRecord } from "@/lib/schema";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import "./publication-dialog.css";
 
@@ -20,14 +19,12 @@ export function PublishDialog({
   rights,
   setRights,
   site,
-  content,
   slug,
   setSlug,
   onAddressChange,
   busy,
   saving,
   close,
-  share,
   submit,
   checkout,
   feedback,
@@ -45,14 +42,12 @@ export function PublishDialog({
   setRights: (checked: boolean) => void;
   compareLive?: () => void;
   site: SiteRecord;
-  content: SiteContent;
   slug: string;
   setSlug: (value: string) => void;
   onAddressChange: (change: AddressUpdate) => void;
   busy: boolean;
   saving: boolean;
   close: () => void;
-  share: () => void;
   submit: (trial?: string) => void;
   checkout: (live: boolean) => void;
   feedback: ReactNode;
@@ -232,10 +227,6 @@ export function PublishDialog({
                 )}
               </div>
 
-              <details className="publish-extras">
-                <summary>공유 사진과 검색 정보</summary>
-                <PublishSharing content={content} ownerId={site.ownerId} open={share} />
-              </details>
               {compareLive && (
                 <button type="button" className="preview-link" onClick={compareLive}>
                   <Eye size={18} /> 현재 공개본과 비교
