@@ -128,7 +128,6 @@
 }
 .insert-ribbon button,
 .object-tools button,
-.object-colors label,
 .edit-crop {
   display: flex;
   align-items: center;
@@ -146,7 +145,6 @@
 }
 .insert-ribbon button:hover,
 .object-tools button:hover,
-.object-colors label:hover,
 .edit-crop:hover {
   background: #f2f3f5;
 }
@@ -328,8 +326,7 @@
   width: 100%;
   resize: vertical;
 }
-.object-tools button,
-.object-colors label {
+.object-tools button {
   background: #f5f6f8;
   flex: 1;
   min-width: 0;
@@ -355,19 +352,86 @@
   justify-content: space-between;
   gap: 6px;
 }
-.object-colors input {
-  appearance: none;
-  cursor: pointer;
-  width: 29px;
-  height: 30px;
-  padding: 1px;
-  margin: 0;
-  background: none;
-  border: 0;
+.box-palette {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: none;
+  scroll-margin-block: 12px;
 }
-.object-colors input::-webkit-color-swatch {
-  border-radius: 5px;
-  border: 1px solid #c2c5cb;
+.object-tools .object-colors button {
+  gap: 7px;
+  border: 1px solid #dde1e6;
+  background: #fff;
+}
+.object-tools .object-colors button[aria-expanded="true"] {
+  background: #fff3e9;
+  color: #88330f;
+  border-color: #cd5820;
+}
+.box-swatch {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border: 1px solid #0002;
+  border-radius: 6px;
+}
+.box-swatch[data-clear] {
+  background: linear-gradient(135deg, transparent 46%, #c8392f 47% 53%, transparent 54%), white;
+}
+.box-colors {
+  margin-top: 6px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid #dee2e5;
+}
+.studio .box-palette p {
+  font-size: 13px;
+  color: #424850;
+  margin: 4px;
+}
+.box-color-list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.object-tools .box-color-list button {
+  background: transparent;
+  padding: 0;
+}
+.object-tools .box-color-list button:hover {
+  background: #f0f1f3;
+}
+.box-color-list .box-swatch {
+  width: min(30px, 85%);
+  height: 30px;
+  border-radius: 8px;
+}
+.box-color-list [aria-pressed="true"] .box-swatch {
+  outline: 2px solid #242832;
+  outline-offset: 2px;
+}
+.box-color-list .box-swatch svg {
+  stroke: white;
+  mix-blend-mode: difference;
+}
+.object-tools .box-choice {
+  width: 100%;
+  margin-top: 5px;
+  gap: 8px;
+}
+/* On a phone, give the open color list the whole drawer. Keep the
+   two toggles in place and bring the other tools back on selection. */
+@media (max-width: 900px) {
+  .studio[data-free] .sidebar-open .sidebar-body:has(.box-colors) {
+    max-height: min(62dvh, 398px);
+    padding-bottom: 8px;
+  }
+  .studio[data-free] .object-tools:has(.box-colors) > :not(legend, .box-palette) {
+    display: none;
+  }
+  .box-colors {
+    padding: 4px 8px;
+  }
 }
 .object-group button:has(svg):not(:only-child) {
   flex-direction: column;

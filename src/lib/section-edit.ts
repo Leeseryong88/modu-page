@@ -1,4 +1,5 @@
 import type { ExtraSection, SiteContent } from "./schema";
+import { galleryFocus } from "./gallery-focus";
 import { copyObject, MAX_OBJECTS } from "./canvas-objects";
 import type { GuideState } from "./editor-guide";
 import {
@@ -34,7 +35,12 @@ function dataFor(c: SiteContent, kind: Repeatable, fresh = false): ExtraSection[
   if ((kind === "about" || kind === "career") && c.sectionPhotos?.[kind] !== undefined)
     data.sectionPhotos = { [kind]: c.sectionPhotos[kind] };
   if (kind === "about" && c.aboutLayout) data.aboutLayout = c.aboutLayout;
-  if (kind === "projects" && c.gallery) data.gallery = c.gallery;
+  if (kind === "projects") {
+    if (c.gallery) data.gallery = c.gallery;
+    if (c.featureGallery !== undefined) data.featureGallery = c.featureGallery;
+    if (c.featureGalleryCount !== undefined) data.featureGalleryCount = c.featureGalleryCount;
+    if (c.featureGalleryStyle) data.featureGalleryStyle = c.featureGalleryStyle;
+  }
   if (kind === "services" && c.serviceLayout) data.serviceLayout = c.serviceLayout;
   if (kind === "reviews" && c.reviewLayout) data.reviewLayout = c.reviewLayout;
   return data;
@@ -58,6 +64,14 @@ export function insertSection(
     throw new Error("갤러리 사진은 모든 영역을 합쳐 60장까지예요.");
   const id = `block-${crypto.randomUUID()}` as const;
   const data = structuredClone(dataFor(source, kind, !copy));
+  if (copy === "projects" && kind === "projects") {
+    // Copies no longer qualify for template defaults. Keep what the owner saw.
+    const focus = galleryFocus(source, copy);
+    if (focus.count) {
+      data.featureGallery = true;
+      data.featureGalleryStyle = focus.style;
+    }
+  }
   // A borrowed gallery photo is a real part of the visible section. Snapshot
   // its placement before detaching the copy from the automatic illustrations.
   if (copy && source.illustrate) {

@@ -12,6 +12,7 @@ import {
   SendToBack,
   Trash2,
 } from "lucide-react";
+import { ObjectColors } from "./object-colors";
 import { constrainBox } from "@/lib/canvas-objects";
 import type { CanvasObject, SiteContent } from "@/lib/schema";
 import type { SitePart } from "@/lib/page-model";
@@ -100,31 +101,7 @@ export function ObjectTools({
               </button>
             ))}
           </div>
-          <div className="object-colors">
-            <label>
-              <input
-                type="color"
-                value={item.color}
-                onChange={(e) => update({ ...item, color: e.target.value })}
-              />
-              글자
-            </label>
-            <label>
-              <input
-                type="color"
-                value={item.fill ?? "#ffffff"}
-                onChange={(e) => update({ ...item, fill: e.target.value })}
-              />
-              배경
-            </label>
-            <button
-              type="button"
-              aria-pressed={item.fill === null}
-              onClick={() => update({ ...item, fill: item.fill ? null : "#ffffff" })}
-            >
-              투명 배경
-            </button>
-          </div>
+          <ObjectColors key={item.id} item={item} update={update} />
         </>
       ) : (
         <>

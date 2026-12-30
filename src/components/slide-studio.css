@@ -421,3 +421,34 @@
   min-height: max(30px, calc(28px / var(--visitor-fit, 1)));
   min-width: max(30px, calc(28px / var(--visitor-fit, 1)));
 }
+
+.slide-menu-notice {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 20px auto 0;
+  max-width: 710px;
+  padding: 16px 20px;
+  border: 1px solid #eed9c6;
+  border-radius: 14px;
+  background: #fff8f0;
+  color: #673417;
+  line-height: 1.65;
+  letter-spacing: -0.025em;
+  text-align: left;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.slide-menu-notice svg {
+  flex: none;
+  margin-top: 2px;
+}
+.slide-menu-notice p {
+  margin: 3px 0 0;
+  color: #655349;
+  font-size: 13px;
+}
+.slide-menu-notice + .slide-menu-form {
+  margin-top: 12px;
+}

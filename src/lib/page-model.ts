@@ -108,6 +108,9 @@ export function sectionView(c: SiteContent, id: SitePart): SiteContent {
     serviceLayout: data.serviceLayout,
     reviewLayout: data.reviewLayout,
     gallery: data.gallery,
+    featureGallery: data.featureGallery,
+    featureGalleryCount: data.featureGalleryCount,
+    featureGalleryStyle: data.featureGalleryStyle,
     illustrate: false,
   };
 }

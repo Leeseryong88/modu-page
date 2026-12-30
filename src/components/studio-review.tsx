@@ -49,7 +49,6 @@ function changedParts(left: SiteContent, right: SiteContent) {
         c.color,
         c.typography,
         c.experience,
-        c.featureGallery,
         c.subtleMotion,
         c.finish?.shade || false,
         c.finish?.longTitle || false,
@@ -74,7 +73,7 @@ function changedParts(left: SiteContent, right: SiteContent) {
       (c.navigation?.mode === "tabs" ? c.navigation.pageHidden : c.navigation?.menuHidden)?.includes(id) ?? false,
       c.navigation?.mode === "tabs" ? c.navigation.groups?.[id] : undefined,
       k === "projects"
-        ? v.gallery
+        ? [v.gallery, v.featureGallery, v.featureGalleryStyle, v.featureGalleryCount]
         : k === "services"
           ? v.serviceLayout
           : k === "about"

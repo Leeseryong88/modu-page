@@ -13,6 +13,8 @@ import { mediaUrl } from "@/lib/media";
 import { PHOTO_ACCEPT, PHOTO_LIMIT_MB } from "@/lib/photo-limits";
 import { uploadLibraryImage } from "@/lib/upload-image";
 import type { SiteContent, SiteImage } from "@/lib/schema";
+import { useSidebarHighlight } from "@/hooks/use-sidebar-highlight";
+import "./sidebar-highlight.css";
 import { Button } from "./ui/button";
 
 export type SidebarTab = "images" | "content" | "sharing" | "files";
@@ -64,6 +66,7 @@ export function EditorSidebar({
   fileDrop,
   draftFiles,
   solo,
+  selectedField,
   expand,
   arranging,
   setArranging,
@@ -76,6 +79,7 @@ export function EditorSidebar({
   objectTools?: ReactNode;
   objectType?: "text" | "image";
   solo?: string;
+  selectedField?: string;
   expand: () => void;
   arranging: boolean;
   setArranging: (next: boolean) => void;
@@ -137,6 +141,12 @@ export function EditorSidebar({
       for (const ancestor of branches) delete ancestor.dataset.soloBranch;
     };
   }, [solo, part, tab, content]);
+  useSidebarHighlight(
+    panel,
+    part,
+    open && !writing && !objectTools && tab === "content" ? selectedField : undefined,
+    !!solo,
+  );
   const available = slideTools(content, part);
   const gallery = galleryTarget(content, part);
   const galleryContent = sectionView(content, gallery);
@@ -470,6 +480,7 @@ export function EditorSidebar({
                   {picked && pickTarget && !galleryInsert && (
                     <button
                       className="edit-crop"
+                      data-linked-field={pickTarget}
                       disabled={disabled}
                       onClick={() => media.crop(pickTarget, picked)}
                     >
@@ -504,6 +515,7 @@ export function EditorSidebar({
               )}
               <div
                 className="library-upload"
+                data-linked-field={!picked && picking ? pickTarget : undefined}
                 onDragOver={(event) => {
                   if (!disabled && !uploading && event.dataTransfer.types.includes("Files"))
                     event.preventDefault();

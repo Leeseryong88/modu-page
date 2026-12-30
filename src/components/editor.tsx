@@ -21,7 +21,7 @@ import { blankEvent } from "@/lib/schedule";
 import { ScheduleItemDialog } from "./schedule-editor";
 import { ObjectPicker } from "./object-picker";
 import { RemovalSummary, RemovedSlideDialog } from "./section-removal";
-import { SiteIdentity } from "./slide-identity";
+import { MenuNotice, SiteIdentity } from "./slide-identity";
 import { FinalReview, useFieldBadges } from "./guide-panels";
 import {
   editorSteps,
@@ -298,7 +298,8 @@ function EditorWorkspace({
   const [versionsOpen, showVersions] = useState(false);
   const [arranging, setArranging] = useState(false);
   const [solo, setSolo] = useState<string>();
-  const [focusRequest, requestFocus] = useState<{ field: string }>();
+  const [focusRequest, requestFocus] = useState<{ field: string; highlightOnly?: boolean }>();
+  const projectMatch = focusRequest?.field.match(/^projects\.(\d+)\./);
   const [pickerKey, setPickerKey] = useState(0);
   const lastChange = useRef({ key: "", time: 0 });
   const inputTime = useRef(0);
@@ -390,14 +391,14 @@ function EditorWorkspace({
     changed();
   }
   const [selection, selectObject] = useState<ObjectSelection>();
-  const writing = useCanvasWriting(canvas, content, setContent, (part) => {
+  const writing = useCanvasWriting(canvas, content, setContent, (part, field) => {
     selectObject(undefined);
     setCurrent(part);
     setPicking(null);
-    if (viewport <= 900) setSidebarOpen(false);
+    setSidebarOpen(viewport > 900);
     setSidebarTab("content");
     setArranging(false);
-    requestFocus(undefined);
+    requestFocus({ field, highlightOnly: true });
     setSolo(undefined);
     setNotice("");
   });
@@ -406,10 +407,11 @@ function EditorWorkspace({
     setGalleryInsert(false);
     writing.close();
   }
-  function openPhoto(part: SitePart, target: ImageTarget) {
+  function openPhoto(part: SitePart, target: ImageTarget, field?: string) {
     if (preview || comparison || sharing || locked) return;
     finishEditing();
     if (target !== "logo" || step !== "menu") setCurrent(part);
+    requestFocus(field ? { field, highlightOnly: true } : undefined);
     setSolo(undefined);
     setArranging(false);
     setSidebarTab("images");
@@ -440,6 +442,7 @@ function EditorWorkspace({
     if (!previous) return;
     setAccepted(false);
     finishEditing();
+    requestFocus(undefined);
     setHistory(
       back
         ? { current: previous, before: history.before.slice(0, -1), after: [content, ...history.after] }
@@ -651,7 +654,7 @@ function EditorWorkspace({
   // Mobile sheets start hidden. Wait for React to commit the correct field
   // before focusing it, even when the action came from a closing dialog.
   useLayoutEffect(() => {
-    if (!focusRequest) return;
+    if (!focusRequest || focusRequest.highlightOnly) return;
     const { field } = focusRequest;
     const frame = requestAnimationFrame(() => {
       const input = root.current?.querySelector<HTMLElement>(
@@ -1177,6 +1180,8 @@ function EditorWorkspace({
       onFocus={(e) => {
         const target = e.target;
         if (!target.closest(".canvas-writing")) highlight(target.dataset.field);
+        if (target.closest(".content-panel") && target.dataset.field && target.dataset.field !== focusRequest?.field)
+          requestFocus({ field: target.dataset.field, highlightOnly: true });
         if (
           target.matches(".sidebar-body :is(textarea,select,input:not([type]))") &&
           window.matchMedia("(max-width: 900px)").matches
@@ -1297,6 +1302,7 @@ function EditorWorkspace({
             galleryInsert={galleryInsert}
             key={pickerKey}
             writing={!!writing.inline && viewport <= 900}
+            selectedField={focusRequest?.field}
             objectTools={objects.tools}
             objectType={objects.active?.type}
             solo={solo}
@@ -1526,7 +1532,7 @@ function EditorWorkspace({
               e.preventDefault();
               e.stopPropagation();
               const part = image.closest<HTMLElement>("[data-part]")?.dataset.part as SitePart;
-              openPhoto(part || "hero", target);
+              openPhoto(part || "hero", target, image.dataset.path);
             }}
             aria-busy={busy}
             onDragOver={(event) => {
@@ -1610,6 +1616,9 @@ function EditorWorkspace({
                     : {
                         slide: menuSlide ? "menu" : current,
                         menu: openMenu,
+                        menuNotice: device === "desktop"
+                          ? (count, characters) => <MenuNotice count={count} characters={characters} />
+                          : undefined,
                         addDate:
                           !locked && item?.field === "addEvent"
                             ? (date) => {
@@ -1623,6 +1632,17 @@ function EditorWorkspace({
                         inline: writing.inline,
                         reviewIndex,
                         setReviewIndex,
+                        gallery: {
+                          index: projectMatch ? Number(projectMatch[1]) : undefined,
+                          select: (index) => {
+                            finishEditing();
+                            setPicking(null);
+                            setSidebarTab("content");
+                            setSidebarOpen(viewport > 900);
+                            setSolo(undefined);
+                            requestFocus({ field: "projects." + index + ".title", highlightOnly: true });
+                          },
+                        },
                         controls: (part) => (
                           <div className="slide-corner-tools">
                             {available.layout && (

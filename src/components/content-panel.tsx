@@ -20,6 +20,7 @@ import { experiences, experienceKeys, type Experience } from "@/lib/experience";
 import type { BadgeFor } from "./guide-panels";
 import { careerFields, requiredForPublication } from "@/lib/editor-guide";
 import { nextItem, slideTools } from "@/lib/editor-slides";
+import { GalleryFocusTools } from "./gallery-focus-tools";
 import { ComparisonPicker } from "./comparison-picker";
 
 export type MediaTools = {
@@ -319,6 +320,14 @@ export function ContentPanel({
         return null;
     }
   }
+  // These two values also appear on the cover. Use the site-wide fields
+  // even in a copied slide, whose local data cannot own the name or region.
+  const identity = (part === "contact" || (part === "about" && c.region)) && (
+    <>
+      {input("name", "홈페이지 이름", content.name, 30, (name) => global((old) => ({ ...old, name })))}
+      {input("region", copy.region, content.region, 50, (region) => global((old) => ({ ...old, region })))}
+    </>
+  );
   const row = nextItem(content, id);
   const titles = sectionTitles();
   const career = c.career ?? [];
@@ -470,8 +479,7 @@ export function ContentPanel({
               </select>
             </label>
             <p>
-              방문자가 고른 항목을 문의 양식에 담아요. 셰프와 꽃집은 갤러리 앞부분에서 코스나 꽃 선물도 고를
-              수 있어요.
+              방문자가 고른 항목을 문의 양식에 담아요. 사진을 코스로 보여 줄지는 갤러리마다 따로 정할 수 있어요.
             </p>
           </details>
           {photo("logo", "로고", c.logo, () => change((old) => ({ ...old, logo: null })))}
@@ -574,6 +582,7 @@ export function ContentPanel({
           {field("about", "소개글", 1000, "어떻게 시작했나요? 어떤 사람과 어떤 방식으로 일하나요?", 8)}
           {illustration("about")}
           {heading("aboutKicker", "작은 제목", "ABOUT", 30)}
+          {identity}
         </>
       )}
       {part === "reviews" && (
@@ -740,23 +749,7 @@ export function ContentPanel({
       )}
       {part === "projects" && (
         <>
-          {id === "projects" &&
-            (c.experience === "chef" || c.experience === "florist") &&
-            c.projects.length > 1 && (
-              <label className="cp-check">
-                <input
-                  type="checkbox"
-                  checked={c.featureGallery !== false}
-                  onChange={(e) => {
-                    const checked = e.target.checked;
-                    change((o) => ({ ...o, featureGallery: checked }));
-                  }}
-                />
-                {c.experience === "chef"
-                  ? "앞의 다섯 사진을 코스로 보여주기"
-                  : "앞의 세 사진을 꽃 선물 선택지로 보여주기"}
-              </label>
-            )}
+          <GalleryFocusTools view={c} part={id} change={change} />
           <button className="cp-add" onClick={() => media.pick(null, "")}>
             <ImagePlus size={17} />
             사진 여러 장 추가 · {photoCount(content)}/60
@@ -883,6 +876,7 @@ export function ContentPanel({
               `links.${c.links.length}.url`,
             )}
           {field("hours", "운영 시간", 100, "예시 · 평일 오전 10시부터 오후 6시")}
+          {identity}
           {field("businessInfo", "사업자 정보", 400, "상호 · 대표자 · 사업자등록번호 등 필요한 정보", 3)}
           {c.links.map((row, i) => (
             <details className="cp-row" key={row.id}>

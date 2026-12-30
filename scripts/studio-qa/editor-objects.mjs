@@ -59,10 +59,44 @@ async function verify(size) {
     await dialog.waitFor({ state: "detached" });
     assert.equal(await frame.getAttribute("data-object"), first.id);
     await props.getByLabel("글상자 문구").fill("다시 고친 제목");
+    stage = "text and fill palettes";
+    assert.equal(await props.locator("input[type=color]").count(), 0);
+    const choose = async (which, name, screen = false) => {
+      const toggle = props.getByRole("button", { name: new RegExp("^" + which + " 선택") });
+      await toggle.click();
+      const palette = props.getByRole("group", { name: which + " 목록" });
+      await palette.waitFor();
+      assert.equal(await palette.locator(".box-color-list button").count(), 20);
+      assert.ok(await palette.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+      if (screen) {
+        await assertLayout(p, stage);
+        if (width === 1440 || width === 320) {
+          const problems = await accessibilityIssues(p);
+          if (problems.length) console.error("palette issues", JSON.stringify(problems).slice(0, 1800));
+          assert.deepEqual(problems, [], "palette accessibility");
+        }
+        await capture(p, "palette-" + width);
+      }
+      const choice = palette.getByRole("button", { name, exact: true });
+      if (width <= 768) await choice.tap();
+      else await choice.click();
+      await palette.waitFor({ state: "detached" });
+      assert.ok((await toggle.getAttribute("aria-label")).includes(name.split(" ")[0]));
+    };
+    await choose("글자색", "남색");
+    await choose("배경색", "투명 배경");
+    await choose("배경색", "크림", true);
+    const face = frame.locator(".layer-copy");
+    assert.deepEqual(await face.evaluate((el) => [el.style.color, el.style.backgroundColor]), [
+      "rgb(23, 58, 112)",
+      "rgb(255, 241, 199)",
+    ]);
     await props.getByRole("button", { name: "맨 앞" }).click();
     const reordered = (await saved(p, uid)).draft.objects;
     assert.deepEqual(reordered[0], after[1]);
     assert.equal(reordered[1].text, "다시 고친 제목");
+    assert.equal(reordered[1].color, "#173a70");
+    assert.equal(reordered[1].fill, "#fff1c7");
     stage = "move to another section";
     await props.locator("summary").click();
     await props.getByLabel("놓을 영역").selectOption("about");

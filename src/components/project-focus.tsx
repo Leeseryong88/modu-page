@@ -11,17 +11,24 @@ export function ProjectFocus({
   children,
   flowers,
   action,
+  at,
+  editing,
 }: {
   rows: Rows;
   children: ReactNode;
   flowers: boolean;
   action: (title: string) => ReactNode;
+  at: (path: string) => ReactNode;
+  editing?: { index?: number; select: (index: number) => void };
 }) {
   const [selected, setSelected] = useState("");
-  const index = Math.max(
-    0,
-    rows.findIndex((p) => p.id === selected),
-  );
+  const index =
+    editing?.index !== undefined && rows[editing.index]
+      ? editing.index
+      : Math.max(
+          0,
+          rows.findIndex((p) => p.id === selected),
+        );
   const item = rows[index];
   const path = "projects." + index;
   if (!item) return null;
@@ -35,21 +42,28 @@ export function ProjectFocus({
               type="button"
               aria-pressed={i === index}
               key={r.id}
-              onClick={() => setSelected(r.id)}
+              onClick={() => {
+                setSelected(r.id);
+                editing?.select(i);
+              }}
               aria-label={r.title || i + 1 + "번째 사진"}
             >
-              {flowers ? r.meta || r.title : String(i + 1).padStart(2, "0")}
+              {flowers ? r.meta || r.title || i + 1 + "번째 사진" : String(i + 1).padStart(2, "0")}
             </button>
           ))}
         </div>
         <div aria-live="polite" aria-atomic="true">
-          {!flowers && item.meta && (
+          {!flowers && (item.meta || at(path + ".meta")) && (
             <span className="fo-num" data-path={path + ".meta"}>
-              {item.meta}
+              {at(path + ".meta") ?? item.meta}
             </span>
           )}
-          <h3 data-path={path + ".title"}>{item.title}</h3>
-          {item.description && <p data-path={path + ".description"}>{item.description}</p>}
+          <h3 data-path={path + ".title"}>
+            {at(path + ".title") ?? (item.title || (editing && "사진 제목"))}
+          </h3>
+          {(item.description || at(path + ".description")) && (
+            <p data-path={path + ".description"}>{at(path + ".description") ?? item.description}</p>
+          )}
         </div>
         {action(item.title)}
       </div>

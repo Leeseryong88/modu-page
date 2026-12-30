@@ -1,8 +1,26 @@
-import { ImagePlus, X } from "lucide-react";
+import { ImagePlus, Menu, X } from "lucide-react";
 import { mediaUrl } from "@/lib/media";
 import type { SiteContent } from "@/lib/schema";
 import type { ChangeSite } from "./site-builder";
 import type { BadgeFor } from "./guide-panels";
+
+export function MenuNotice({ count, characters }: { count: number; characters: number }) {
+  return (
+    <div className="slide-menu-notice" role="status">
+      <Menu size={20} aria-hidden />
+      <div>
+        <strong>
+          {count > 8 ? "상단 메뉴가 " + count + "개라서" : "메뉴 이름을 합쳐 " + characters + "자라서"}{" "}
+          데스크톱에서도 메뉴를 접어 보여요.
+        </strong>
+        <p>
+          오른쪽 위 메뉴 버튼을 눌러 항목을 확인하세요. 메뉴가 8개 이하이고 이름이 모두 합쳐 36자 이내면
+          펼쳐서 보여요.
+        </p>
+      </div>
+    </div>
+  );
+}
 
 export function SiteIdentity({
   content: c,

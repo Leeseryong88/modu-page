@@ -97,14 +97,14 @@ export function useCanvasWriting(
   frame: RefObject<HTMLDivElement | null>,
   content: SiteContent,
   change: ChangeSite,
-  begin: (part: SitePart) => void,
+  begin: (part: SitePart, path: string) => void,
 ) {
   const [selection, setSelection] = useState<Selection>();
   const close = () => setSelection(undefined);
   const value = selection ? (readCanvasText(content, selection) ?? selection.fallback) : "";
   function activate({ node, field }: Target) {
     const initial = readCanvasText(content, field);
-    begin(field.part);
+    begin(field.part, field.path);
     setSelection({
       ...field,
       initial,
@@ -167,7 +167,7 @@ export function useCanvasWriting(
   function startField(part: SitePart, path: string) {
     const field = canvasField(part, path);
     if (!field) return;
-    begin(part);
+    begin(part, path);
     setSelection({ ...field, initial: "", fallback: "" });
   }
   const inline = selection && {

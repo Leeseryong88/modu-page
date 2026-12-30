@@ -1,0 +1,39 @@
+.studio .sidebar-body {
+  --linked-tint: #fff3e9;
+  --linked-edge: #cd5820;
+  --linked-ink: #88330f;
+}
+
+/* The extra space is painted, so switching fields cannot move the layout. */
+.studio .sidebar-body .content-panel [data-linked-field] {
+  background-color: var(--linked-tint);
+  border-radius: 6px;
+  box-shadow: 0 0 0 6px var(--linked-tint);
+  scroll-margin-block: 14px;
+}
+.studio .sidebar-body .content-panel [data-linked-field] > span:first-child {
+  color: var(--linked-ink);
+  font-weight: 700;
+}
+.studio .sidebar-body .content-panel [data-linked-field] :is(input:not([type="checkbox"]), textarea, select),
+.studio .sidebar-body .content-panel [data-linked-field] > button:first-child,
+.studio .sidebar-body .object-tools > textarea {
+  border-color: var(--linked-edge);
+  box-shadow: inset 3px 0 var(--linked-edge);
+}
+.studio .sidebar-body :is(.edit-crop, .library-upload)[data-linked-field],
+.studio .sidebar-body .object-replace {
+  color: var(--linked-ink);
+  border-color: var(--linked-edge);
+  background: var(--linked-tint);
+  box-shadow: inset 3px 0 var(--linked-edge);
+}
+.studio .sidebar-body .cp-row:has([data-linked-field]) > summary {
+  color: var(--linked-ink);
+}
+@media (forced-colors: active) {
+  .studio .sidebar-body [data-linked-field] {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
+}

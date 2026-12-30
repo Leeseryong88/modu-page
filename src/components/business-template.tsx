@@ -37,6 +37,7 @@ import {
 } from "@/lib/page-model";
 import { InquiryForm, type InquiryHandle } from "./inquiry-form";
 import { experienceInfo, projectBefore } from "@/lib/experience";
+import { galleryFocus, galleryWindow } from "@/lib/gallery-focus";
 import { OfferLink, ProjectFocus } from "./project-focus";
 import { IMAGE_DRAG_TYPE, imageStyle, type ImageTarget } from "@/lib/image-layout";
 
@@ -49,9 +50,11 @@ export type LiveEditing = {
   inline?: { part: SitePart; path: string; editor: ReactNode };
   reviewIndex: number;
   setReviewIndex: (index: number) => void;
+  gallery?: { index?: number; select: (index: number) => void };
   open: (section: SitePart, path?: string) => void;
   drop: (part: SitePart, target: ImageTarget, id: string) => void;
   menu?: (id: SectionId | "name") => void;
+  menuNotice?: (count: number, characters: number) => ReactNode;
   addDate?: (date: string) => void;
   separateTitle?: boolean;
   controls?: (part: SitePart) => ReactNode;
@@ -128,7 +131,8 @@ export function BusinessTemplate({
     sections.map((s) => s.id),
   );
   const menuItems = sections.filter(({ id }) => menuIds.includes(id));
-  const compact = menuItems.length > 8 || menuItems.reduce((n, item) => n + item.label.length, 0) > 36;
+  const menuCharacters = menuItems.reduce((n, item) => n + item.label.length, 0);
+  const compact = menuItems.length > 8 || menuCharacters > 36;
 
   useEffect(() => {
     const bar = header.current;
@@ -383,15 +387,9 @@ export function BusinessTemplate({
       ),
       projects: () => {
         const rows = editing ? c.projects : c.projects.filter((p) => p.image && p.title.trim());
-        const photoCount = limits[part] ?? 12;
+        const { count: featureCount, style } = galleryFocus(c, part, rows.length);
+        const photoCount = galleryWindow(rows.length, featureCount, limits[part]);
         const displayed = editing ? rows : rows.slice(0, photoCount);
-        const featureCount =
-          part === "projects" &&
-          c.featureGallery !== false &&
-          rows.length >= 2 &&
-          (c.experience === "chef" || c.experience === "florist")
-            ? Math.min(rows.length, c.experience === "chef" ? 5 : 3)
-            : 0;
         const frame = (p: SiteContent["projects"][number], i: number) => (
           <button
             key={p.id}
@@ -435,7 +433,13 @@ export function BusinessTemplate({
               h.projectsIntro,
             )}
             {!!featureCount && (
-              <ProjectFocus rows={featured} flowers={c.experience === "florist"} action={offerAction}>
+              <ProjectFocus
+                rows={featured}
+                flowers={style === "petals"}
+                action={offerAction}
+                at={at}
+                editing={editing?.gallery}
+              >
                 {featured.map(frame)}
               </ProjectFocus>
             )}
@@ -470,7 +474,7 @@ export function BusinessTemplate({
             {!editing && rows.length > photoCount && (
               <button
                 className="gallery-more"
-                onClick={() => setLimits((old) => ({ ...old, [part]: photoCount + 12 }))}
+                onClick={() => setLimits((old) => ({ ...old, [part]: (old[part] ?? 0) + 12 }))}
               >
                 사진 더 보기 ({photoCount}/{rows.length})
               </button>
@@ -930,6 +934,7 @@ export function BusinessTemplate({
           </Suspense>
         )}
       </div>
+      {slide === "menu" && compact && editing?.menuNotice?.(menuItems.length, menuCharacters)}
       {!preview && c.phone && (
         <div
           className="business-mobile-contact public-mobile-contact"

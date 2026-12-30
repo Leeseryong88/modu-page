@@ -106,6 +106,8 @@ const fields = z
     experience: z.enum(experienceKeys).optional(),
     subtleMotion: z.boolean().optional(),
     featureGallery: z.boolean().optional(),
+    featureGalleryCount: z.number().int().min(1).max(MAX_PHOTOS).optional(),
+    featureGalleryStyle: z.enum(["course", "petals"]).optional(),
     textCover: z.boolean().optional(),
     coverArt: z.enum(coverArtKeys).optional(),
     finish: z.object({
@@ -282,6 +284,9 @@ const blockData = fields
     serviceLayout: true,
     projects: true,
     gallery: true,
+    featureGallery: true,
+    featureGalleryCount: true,
+    featureGalleryStyle: true,
     reviews: true,
     reviewLayout: true,
     faq: true,
@@ -305,6 +310,7 @@ const block = z
       }[kind],
     ];
     if (kind === "career" || kind === "about") allowed.push("sectionPhotos");
+    if (kind === "projects") allowed.push("featureGallery", "featureGalleryCount", "featureGalleryStyle");
     const invalid =
       data[kind] === undefined ||
       Object.keys(data).some((k) => !allowed.includes(k)) ||

@@ -278,3 +278,16 @@
   font-size: 14px;
   line-height: 1.6;
 }
+
+/* Long courses keep the current picture next to its controls. */
+.fo-selection .fo-choices:has(> button:nth-child(11)) {
+  max-height: clamp(156px, 26cqw, 250px);
+  overflow-y: auto;
+  padding: 6px;
+  margin: -6px -6px clamp(12px, 3cqw, 48px);
+  overscroll-behavior: contain;
+}
+.fo-selection .fo-pick-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
