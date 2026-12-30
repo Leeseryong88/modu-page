@@ -25,6 +25,63 @@ assert.match(run, /^[a-z0-9-]{1,40}$/);
 assert.notEqual(base, prior);
 const requested = process.argv.slice(2).map(Number);
 
+// A translated service credit may naturally wrap the last flex row.
+// Verify the actual links, icon, text and bounds. If that row's height
+// changed, measure a detached copy with the old wording to prove that
+// only the new credit caused it. Keep all other geometry checks intact.
+async function comparePublication(old, now) {
+  const [a, b] = await Promise.all([geometry(old), geometry(now)]);
+  const read = (page) =>
+    page.locator(".fo-footer").evaluate((footer) => ({
+      name: footer.querySelector("strong").textContent,
+      links: [...footer.querySelectorAll("a")].map((link) => [
+        link.getAttribute("href").replace(location.origin, ""),
+        link.getAttribute("target"),
+        link.getAttribute("rel"),
+        link.getAttribute("aria-label"),
+      ]),
+      label: footer.querySelector("div a").textContent.trim(),
+    }));
+  const [before, after] = await Promise.all([read(old), read(now)]);
+  assert.deepEqual(after, { ...before, label: "Made with IsMyPage" });
+  const index = a.findIndex((e) => e.asset === "fo-footer");
+  assert.ok(index >= 0 && b[index]?.asset === "fo-footer");
+  const heightChange = b[index].layout[3] - a[index].layout[3];
+  const probe = await now.locator(".fo-footer").evaluate(
+    (el, [change, label]) => {
+      const credit = el.querySelector(".fo-credit");
+      const rect = credit.getBoundingClientRect();
+      const bounds = el.getBoundingClientRect();
+      const visible =
+        credit.lang === "en" &&
+        credit.querySelector("use").getBBox().width > 0 &&
+        rect.width > 80 &&
+        rect.left >= bounds.left - 1 &&
+        rect.right <= bounds.right + 1 &&
+        rect.top >= bounds.top - 1 &&
+        rect.bottom <= bounds.bottom + 1;
+      if (!change) return { visible };
+      const probe = el.cloneNode(true);
+      probe.setAttribute("aria-hidden", "true");
+      probe.style.visibility = "hidden";
+      probe.querySelector(".fo-credit").replaceWith(label);
+      el.after(probe);
+      try {
+        return { visible, originalHeight: Math.round(probe.getBoundingClientRect().height) };
+      } finally {
+        probe.remove();
+      }
+    },
+    [heightChange, before.label],
+  );
+  assert.ok(probe.visible, "service credit must be visible");
+  if (heightChange) {
+    assert.equal(probe.originalHeight, a[index].layout[3], "unexpected change to original footer height");
+    b[index].layout[3] = probe.originalHeight;
+  }
+  return { count: a.length, issues: differences(a, b), creditHeightChange: heightChange };
+}
+
 // Use the old version's API to write the old schema, including approvals,
 // user-owned media and a public record. No field is synthesized in Firestore.
 async function existing(user, profile) {
@@ -141,21 +198,22 @@ async function check(index) {
     await Promise.all([old.locator(".business-site").waitFor(), now.locator(".business-site").waitFor()]);
     // Compare destinations as well as layout and copy. A path used only
     // by the editor's miniature must not leak into the visitor's links.
-    const actions = (page) => page.locator(".pc-more > *").evaluateAll((nodes) => nodes.map((node) => ({
-      tag: node.tagName,
-      label: node.textContent.trim(),
-      href: node.getAttribute("href"),
-      target: node.getAttribute("target"),
-      rel: node.getAttribute("rel"),
-      field: node.getAttribute("data-path"),
-    })));
+    const actions = (page) =>
+      page.locator(".pc-more > *").evaluateAll((nodes) =>
+        nodes.map((node) => ({
+          tag: node.tagName,
+          label: node.textContent.trim(),
+          href: node.getAttribute("href"),
+          target: node.getAttribute("target"),
+          rel: node.getAttribute("rel"),
+          field: node.getAttribute("data-path"),
+        })),
+      );
     assert.deepEqual(await actions(now), await actions(old), "cover links");
     for (const [width, height] of sizes) {
       await Promise.all([old, now].map((page) => page.setViewportSize({ width, height })));
-      const [a, b] = await Promise.all([geometry(old), geometry(now)]);
-      const issues = differences(a, b);
-      assert.ok(a.length > 0);
-      results.push({ width, count: a.length, issues });
+      const { count, issues, creditHeightChange } = await comparePublication(old, now);
+      results.push({ width, count, issues, creditHeightChange });
       if (issues.length)
         console.log(
           "DIFF",
@@ -176,9 +234,9 @@ async function check(index) {
           await header.locator('nav a[href$="#' + id + '"]').click();
           await page.locator(part).waitFor();
         }
-        const [a, b] = await Promise.all([geometry(old), geometry(now)]);
-        assert.deepEqual(differences(a, b), [], "old tab " + id);
-        tabs.push({ id, count: a.length });
+        const { count, issues, creditHeightChange } = await comparePublication(old, now);
+        assert.deepEqual(issues, [], "old tab " + id);
+        tabs.push({ id, count, creditHeightChange });
       }
     }
     await p.goto("/dashboard/editor");

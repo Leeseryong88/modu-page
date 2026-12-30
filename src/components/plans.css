@@ -448,12 +448,6 @@
     gap: 12px;
     font-size: 14px;
   }
-  .modu-account .modu-desktop-schedule {
-    display: none;
-  }
-  .modu-nav .modu-mobile-schedule {
-    display: block;
-  }
   .modu-bar {
     width: 96%;
   }

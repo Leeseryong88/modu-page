@@ -101,6 +101,9 @@ html:has(.business-site.folio:not(.is-preview)){scroll-padding-top:0;scroll-beha
 .fo-footer>a:last-child{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--rule);flex-shrink:0}
 .fo-footer{flex-wrap:wrap}
 .fo-footer strong{overflow-wrap:anywhere}
+.fo-credit{display:inline-flex;align-items:center;gap:6px;vertical-align:middle;white-space:nowrap;letter-spacing:normal;font-family:system-ui,sans-serif}
+.fo-credit svg{flex:none}
+.fo-credit b{font-weight:730;letter-spacing:-.035em;color:var(--ink)}
 .theme-studio .fo-eyebrow,.theme-studio .fo-caption h3{font:italic 500 clamp(22px,2.8cqw,44px)/1.2 Georgia,serif;letter-spacing:-.04em;text-transform:capitalize}
 .theme-studio .fo-title h2{font-weight:480}
 .theme-studio .fo-story .fo-photo{border-radius:48% 48% 0 0}

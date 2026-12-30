@@ -121,6 +121,14 @@ async function visit(p, site) {
       await part("contact").getByText(email, { exact: true }).getAttribute("href"),
       "mailto:" + email,
     );
+    const credit=p.locator(".fo-footer a .fo-credit");
+    assert.equal(await credit.innerText(), "Made with IsMyPage");
+    assert.equal(await credit.locator("..").getAttribute("href"),base);
+    await credit.scrollIntoViewIfNeeded();
+    await p.waitForFunction(()=>document.querySelector(".fo-credit use")?.getBBox().width>0);
+    const bounds=await credit.boundingBox();
+    assert.ok(bounds.x>=0 && bounds.x+bounds.width<=width+1,"footer credit clipped");
+    if([320,390,1440].includes(width))await capture(p,"visitor-credit-"+width);
     await assertLayout(p, "footer " + width);
     await menu(p, "services");
     await part("services").waitFor();

@@ -1,3 +1,4 @@
+import { demoTransport } from "./editor-popup.mjs";
 import { layoutIssues } from "./editor-layout.mjs";
 // Optional second engine with the system's Firefox via WebDriver BiDi.
 import puppeteer from "puppeteer-core";
@@ -70,14 +71,30 @@ try {
   await click(".example-use");
   log("login");
   await click('.auth-card a[href^="/signup"]');
-  await show("#confirmation:enabled");
-  for (const [s, value] of [
-    ["#email", user.email],
-    ["#password", user.password],
-    ["#confirmation", user.password],
-  ])
-    await fill(s, value);
-  await click(".auth-card button[type=submit]");
+  await show('.auth-card a[href^="/login"]');
+  await show(".google-auth-button:enabled");
+  const authHost = "http://127.0.0.1:9099";
+  await p.evaluate(demoTransport, base, authHost);
+  const popupPage = new Promise((resolve) => p.once("popup", resolve));
+  await click(".google-auth-button");
+  log("provider frame");
+  const frame = await p.waitForFrame((frame) => frame.url().startsWith(authHost + "/emulator/auth/iframe"));
+  await frame.waitForFunction(() => typeof window.gapi_onload === "function");
+  await frame.evaluate(demoTransport, base, authHost);
+  log("provider account");
+  const popup = await Promise.race([
+    popupPage,
+    new Promise((_, reject) => {
+      const timer = setTimeout(() => reject(Error("Google popup not opened")), 20000);
+      timer.unref();
+    }),
+  ]);
+  await popup.waitForSelector("#add-account-button button", { visible: true });
+  assert.equal(new URL(popup.url()).origin, authHost);
+  await popup.click("#add-account-button button");
+  await popup.locator("#email-input").fill(user.email);
+  await popup.locator("#display-name-input").fill("모두 연습");
+  await popup.click("#sign-in");
   log("consent");
   await show(".mp-consent");
   for (const option of await p.$$(".mp-consent input")) await option.click();

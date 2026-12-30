@@ -61,6 +61,17 @@ export type LiveEditing = {
   controls?: (part: SitePart) => ReactNode;
 };
 
+function SiteCredit() {
+  return (
+    <span className="fo-credit" lang="en">
+      <svg aria-hidden="true" width="19" height="19" viewBox="0 0 64 64">
+        <use href={BRAND.mark + "#mark"} />
+      </svg>
+      <span>Made with <b>{BRAND.logoText}</b></span>
+    </span>
+  );
+}
+
 export function BusinessTemplate({
   content,
   ownerId,
@@ -883,7 +894,7 @@ export function BusinessTemplate({
           {!slide && <footer className="fo-footer">
             <strong>{c.name}</strong>
             {preview ? (
-              <button onClick={() => showDestination("/")}>{BRAND.name}로 만든 홈페이지</button>
+              <button onClick={() => showDestination("/")}><SiteCredit /></button>
             ) : (
               <div
                 style={{
@@ -894,7 +905,7 @@ export function BusinessTemplate({
                   minWidth: 0,
                 }}
               >
-                <a href={SITE_ORIGIN}>{BRAND.name}로 만든 홈페이지</a>
+                <a href={SITE_ORIGIN}><SiteCredit /></a>
                 {slug && (
                   <a
                     href={SITE_ORIGIN + "/service/report?site=" + encodeURIComponent(slug)}

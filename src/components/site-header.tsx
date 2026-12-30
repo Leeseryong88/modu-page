@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { useAuth } from "./auth-provider";
@@ -20,9 +19,6 @@ export function BrandLogo() {
 
 export function SiteHeader() {
   const { user } = useAuth();
-  const managementPage = ["/dashboard", "/dashboard/schedule", "/dashboard/inquiries","/dashboard/subscription","/dashboard/admin"].includes(
-    usePathname() ?? "",
-  );
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -52,31 +48,20 @@ export function SiteHeader() {
             ["pricing", "요금제"],
             ["faq", "자주 묻는 질문"],
           ].map(([id, title]) => (
-            <Link key={id} href={id === "pricing" ? "/service/pricing" : id === "examples" ? "/examples" : `/#${id}`} onClick={() => setOpen(false)}>
+            <Link
+              key={id}
+              href={id === "pricing" ? "/service/pricing" : id === "examples" ? "/examples" : `/#${id}`}
+              onClick={() => setOpen(false)}
+            >
               {title}
             </Link>
           ))}
-          {user && !managementPage && (
-            <Link className="modu-mobile-schedule" href="/dashboard/schedule" onClick={() => setOpen(false)}>
-              일정 관리
-            </Link>
-          )}
         </nav>
         <div className="modu-account">
           {user ? (
-            <>
-              {!managementPage && (
-                <>
-                  <Link className="modu-desktop-schedule" href="/dashboard/schedule">
-                    일정 관리
-                  </Link>
-                  <Link href="/dashboard/inquiries">문의함</Link>
-                </>
-              )}
-              <Link href="/dashboard" className="modu-small">
-                내 사이트
-              </Link>
-            </>
+            <Link href="/dashboard" className="modu-small" onClick={() => setOpen(false)}>
+              내 사이트
+            </Link>
           ) : (
             <Link href="/login">로그인</Link>
           )}

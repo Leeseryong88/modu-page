@@ -83,8 +83,25 @@ async function check(size) {
       await field(p, "name", "아주 긴 홈페이지 이름을 한 줄에 다 쓰기 어려운 공방");
       await saved(p, site.ownerId, "menu");
     }
+    stage = "signed in home";
+    await p.goto("/");
+    const header = p.locator(".modu-header");
+    const mySite = header.getByRole("link", { name: "내 사이트", exact: true });
+    await mySite.waitFor();
+    assert.equal(await header.locator(".modu-account a").count(), 1);
+    assert.equal(await header.locator('a[href^="/dashboard"]').count(), 1);
+    assert.equal(await mySite.getAttribute("href"), "/dashboard");
+    if (width <= 890) {
+      await tap(header.getByRole("button", { name: "메뉴 열기" }));
+      await header.locator(".modu-nav.open").waitFor();
+      assert.equal(await header.getByText(/문의함|일정 관리/).count(), 0);
+      await tap(header.getByRole("button", { name: "메뉴 닫기" }));
+    }
+    assert.ok(await header.evaluate((el) => el.scrollWidth <= innerWidth + 1));
+    if ([320, 390, 1440].includes(width)) await capture(p, "home-header-" + width);
+    await tap(mySite);
+    await p.waitForURL("**/dashboard");
     stage = "saved draft";
-    await p.goto("/dashboard");
     await main.locator('.home-status[data-visibility="draft"]').waitFor();
     await main.locator(".home-cover [data-part=hero]").waitFor();
     await main.locator(".home-publish").filter({ hasText: /무료/ }).waitFor();

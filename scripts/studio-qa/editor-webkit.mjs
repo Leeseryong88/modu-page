@@ -1,3 +1,4 @@
+import { demoTransport } from "./editor-popup.mjs";
 import { layoutIssues } from "./editor-layout.mjs";
 // Optional WebKitGTK coverage through a local W3C WebKitWebDriver.
 // MiniBrowser's own toolbar imposes a minimum outer width. A same-origin
@@ -93,14 +94,38 @@ try {
   await click(".example-use");
   log("signup");
   await click('.auth-card a[href^="/signup"]');
-  await exists("#confirmation:enabled");
-  for (const [id, text] of [
-    ["email", user.email],
-    ["password", user.password],
-    ["confirmation", user.password],
-  ])
-    await fill("#" + id, text);
-  await click(".auth-card button[type=submit]");
+  const authHost = "http://127.0.0.1:9099";
+  const transport = () => js("(" + demoTransport.toString() + ")(arguments[0],arguments[1])", base, authHost);
+  await exists('a[href^="/login"]');
+  await exists(".google-auth-button:enabled");
+  const parent = await command("/window");
+  await transport();
+  await click(".google-auth-button");
+  log("provider frame");
+  const iframe = 'iframe[src^="' + authHost + '/emulator/auth/iframe"]';
+  await exists(iframe);
+  const frame = await command("/element", { using: "css selector", value: iframe });
+  await command("/frame", { id: frame });
+  await until(() => js("return typeof window.gapi_onload==='function'"));
+  await transport();
+  await command("/frame", { id: null });
+  log("provider account");
+  if (await js("return document.querySelector('.auth-card [role=alert]')?.innerText.includes('팝업이 차단')")) {
+    log("blocked first popup, retry with initialized iframe");
+    await click(".google-auth-button:enabled");
+  }
+  const popup = await until(async () => {
+    const problem = await js("return document.querySelector('.auth-card [role=alert]')?.innerText");
+    if (problem) throw Error(problem);
+    return (await command("/window/handles")).find((id) => id !== parent);
+  });
+  await command("/window", { handle: popup });
+  await until(() => js("return location.origin===arguments[0]", authHost));
+  await click("#add-account-button button");
+  await fill("#email-input", user.email);
+  await fill("#display-name-input", "모두 연습");
+  await click("#sign-in");
+  await command("/window", { handle: parent });
   log("consent");
   await exists(".mp-consent input");
   for (const input of await command("/elements", { using: "css selector", value: ".mp-consent input" })) {
