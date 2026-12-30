@@ -18,8 +18,8 @@ const stats = {
   ending: 7,
   pending: 2,
   approved: 1,
-  pendingAmount: 39600,
-  approvedAmount: 19800,
+  pendingAmount: 2 * 9900,
+  approvedAmount: 9900,
 };
 const list = (filter) =>
   Array.from({ length: filter === "pending" ? 2 : 4 }, (_, i) => ({
@@ -34,7 +34,7 @@ const list = (filter) =>
     version: 1,
     agreedAt: now,
     end: now + 86400000 * (i + 3),
-    refund: filter === "pending" ? { status: "pending", requested: now, amount: 19800 } : undefined,
+    refund: filter === "pending" ? { status: "pending", requested: now, amount: 9900, paidAmount: 9900 } : undefined,
   }));
 const quote = (reports) => ({
   id: "demo",
@@ -170,7 +170,7 @@ async function test(size, allowed = true) {
     await p
       .locator(".ops-time")
       .first()
-      .getByText(/19,800원/)
+      .getByText(/9,900원/)
       .waitFor();
     assert.equal(await p.locator(".ops-stats button").count(), 2);
     await check("refunds");

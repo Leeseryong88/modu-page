@@ -1,6 +1,6 @@
 import "server-only";
 import { admin, AppError } from "./firebase";
-import { FREE_PERIOD, POLICY, PRICE, monthAfter, type Subscription } from "@/lib/subscription";
+import { FREE_PERIOD, POLICY, PREVIOUS_PRICE, PRICE, monthAfter, type Subscription } from "@/lib/subscription";
 import { record } from "./subscriptions";
 
 // Only server-confirmed payment receipts can extend access.
@@ -10,11 +10,24 @@ export type BillingConsent = {
   firstChargeAt: number;
   methodRef: string;
   monthlyKRW: number;
+  pendingAmount?: number | null;
   policy: string;
   revoked: boolean;
   restart?: boolean;
   registrationTrial?: boolean;
 };
+// Only existing consents at the former rate can renew at the lower rate.
+// New enrollments must always quote PRICE exactly.
+function eligibleRate(consent: BillingConsent) {
+  return consent.monthlyKRW === PRICE || consent.monthlyKRW === PREVIOUS_PRICE;
+}
+
+// An order already sent before the price change can only be looked up.
+// All new claims persist the amount independently of the original agreement.
+export function pendingAmount(consent: BillingConsent) {
+  return consent.pendingAmount ?? consent.monthlyKRW;
+}
+
 export function duePeriod(uid: string, s: Subscription, consent: BillingConsent, now: number) {
   const first = s.plan === "trial";
   if (
@@ -28,7 +41,7 @@ export function duePeriod(uid: string, s: Subscription, consent: BillingConsent,
     consent.revoked ||
     consent.policy !== POLICY ||
     !consent.methodRef ||
-    consent.monthlyKRW !== PRICE ||
+    !eligibleRate(consent) ||
     (!consent.restart && consent.firstChargeAt !==
       (consent.registrationTrial ? s.trialAt + FREE_PERIOD : monthAfter(s.trialAt))) ||
     !Number.isSafeInteger(consent.acceptedAt) ||
@@ -52,7 +65,7 @@ export async function applyVerifiedPeriod(
   receipt: { orderId: string; amount: number; version: number; start: number },
   paymentKey?: string,
 ) {
-  if (!/^[A-Za-z0-9_-]{6,64}$/.test(receipt.orderId) || receipt.amount !== PRICE)
+  if (!/^[A-Za-z0-9_-]{6,64}$/.test(receipt.orderId) || (receipt.amount !== PRICE && receipt.amount !== PREVIOUS_PRICE))
     throw new AppError(400, "결제 정보를 확인해 주세요.");
   const { db } = admin();
   await db.runTransaction(async (tx) => {
@@ -66,7 +79,7 @@ export async function applyVerifiedPeriod(
     );
     const conflict = () => new AppError(409, "구독과 승인 상태를 대조해 주세요.");
     if (prior.exists) {
-      if (prior.data()?.uid !== uid || prior.data()?.start !== receipt.start) throw conflict();
+      if (prior.get("uid") !== uid || prior.get("start") !== receipt.start || prior.get("amount") !== receipt.amount) throw conflict();
       return;
     }
     if (!sub.exists || !permission.exists) throw conflict();
@@ -74,12 +87,14 @@ export async function applyVerifiedPeriod(
     const consent = permission.data() as BillingConsent;
     const restart = consent.restart && receipt.start === consent.firstChargeAt && s.end && s.end <= receipt.start;
     const due = restart && !s.suspended && !s.renew && !consent.revoked &&
-      consent.uid === uid && consent.policy === POLICY && consent.monthlyKRW === PRICE &&
+      consent.uid === uid && consent.policy === POLICY && eligibleRate(consent) &&
       consent.acceptedAt === receipt.start && receipt.start <= Date.now() && Date.now() < monthAfter(receipt.start)
       ? { start: receipt.start, end: monthAfter(receipt.start), version: s.version }
       : duePeriod(uid, s, consent, Date.now());
     if (!due || receipt.version !== due.version || receipt.start !== due.start) throw conflict();
     const operational = permission.get("mode") === "live";
+    const expected = operational ? pendingAmount(consent) : PRICE;
+    if (receipt.amount !== expected || receipt.amount > consent.monthlyKRW) throw conflict();
     if (operational || paymentKey || consent.restart) {
       if (!paymentKey || permission.get("mode") !== "live" || permission.get("pending") !== receipt.orderId ||
         permission.get("due") !== due.start || permission.get("subVersion") !== s.version) throw conflict();
@@ -93,10 +108,10 @@ export async function applyVerifiedPeriod(
       tx.update(owner, { accessUntil: due.end });
     }
     if (operational)
-      tx.update(permission.ref, { pending: null, due: due.end, checkAt: due.end, lastOrder: receipt.orderId, error: null });
+      tx.update(permission.ref, { pending: null, pendingAmount: null, due: due.end, checkAt: due.end, lastOrder: receipt.orderId, error: null });
     tx.create(order, { uid, ...receipt, end: due.end, recordedAt: Date.now(), ...(paymentKey && { paymentKey }) });
     const renewed = { ...s, plan: "paid" as const, start: due.start, end: due.end, paidUntil: due.end,
-      paymentId: receipt.orderId, renew: true };
+      paymentId: receipt.orderId, paidAmount: receipt.amount, renew: true };
     delete renewed.cancelledAt;
     record(
       tx,

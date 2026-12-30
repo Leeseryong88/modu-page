@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api-client";
-import { dateK } from "@/lib/subscription";
+import { dateK, MONTHLY_PRICE } from "@/lib/subscription";
 import "./billing.css";
 
 type Status = {
@@ -38,7 +38,7 @@ export default function Health() {
     <h1>토스페이먼츠 정기결제</h1>
     {data && <>
       <p>실결제 · 상점아이디 {data.mid}</p>
-      <p>최초 구독은 결제카드 등록과 함께 시작됩니다. 첫 30일 무료, 이후 월 19,800원 자동결제입니다.</p>
+      <p>최초 구독은 결제카드 등록과 함께 시작됩니다. 첫 30일 무료, 이후 월 {MONTHLY_PRICE} 자동결제입니다.</p>
       <section className="tb-health">
         <h2>정기결제 실행 기록</h2>
         <p>5분 간격 · {data.cron ? dateK(data.cron.at) + " 실행 · 대상 " + data.cron.due + "건 · 오류 " + data.cron.failed + "건" : "첫 실행 대기 중"}</p>

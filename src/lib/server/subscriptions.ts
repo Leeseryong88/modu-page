@@ -7,6 +7,7 @@ import {
   monthAfter,
   POLICY,
   PRICE,
+  PREVIOUS_PRICE,
   refundAmount,
   type Refund,
   type Subscription,
@@ -138,12 +139,14 @@ function summarize(
 ): Summary & { uid: string; refund?: Refund } {
   const state = access(s, site);
   const paidUntil = state === "paid" ? (s.paidUntil ?? s.end) : undefined;
+  const paidAmount = s.paymentId ? (s.paidAmount ?? PREVIOUS_PRICE) : undefined;
   return {
     uid,
     state,
     version: s.version,
     end: s.end,
     paidUntil,
+    paidAmount,
     start: s.start,
     plan: s.plan,
     trialAt: s.trialAt,
@@ -163,7 +166,7 @@ function summarize(
     refund,
     estimate:
       paidUntil && s.paymentId && s.start && paidUntil > Date.now() && refund?.paymentId !== s.paymentId
-        ? refundAmount(s.start, paidUntil, Date.now())
+        ? refundAmount(s.start, paidUntil, Date.now(), paidAmount)
         : undefined,
   };
 }
@@ -372,12 +375,14 @@ export async function change(uid: string, actor: string, input: Change) {
           refund?.status === "approved"
         )
           throw conflict();
+        const paidAmount = s.paidAmount ?? PREVIOUS_PRICE;
         const value: Refund = {
           id: crypto.randomUUID(),
           uid,
           paymentId: s.paymentId,
           status: "pending",
-          amount: refundAmount(s.start, s.paidUntil ?? s.end, now),
+          paidAmount,
+          amount: refundAmount(s.start, s.paidUntil ?? s.end, now, paidAmount),
           reason: note,
           requested: now,
         };
@@ -396,7 +401,9 @@ export async function change(uid: string, actor: string, input: Change) {
           throw conflict();
         const status = action === "reject" ? "rejected" : action === "approve" ? "approved" : "settled";
         if (action === "approve") {
-          if (!input.amount || input.amount < refund.amount || input.amount > PRICE) throw conflict();
+          const limit = refund.paidAmount ?? PREVIOUS_PRICE;
+          if (!input.amount || !Number.isSafeInteger(input.amount) || input.amount < refund.amount || input.amount > limit)
+            throw conflict();
           if (s.paymentId === refund.paymentId) {
             hide();
             s.end = now;

@@ -5,7 +5,7 @@ import { AppError } from "@/lib/server/firebase";
 import { isOperator, change } from "@/lib/server/subscriptions";
 import { addNote, directory, overview } from "@/lib/server/operator";
 import { listQuotes, quoteList, quoteChange, updateQuote } from "@/lib/server/quotes";
-import { PRICE, memberFilters, type MemberFilter } from "@/lib/subscription";
+import { PREVIOUS_PRICE, memberFilters, type MemberFilter } from "@/lib/subscription";
 const target = z.string().regex(/^[\w-]{1,128}$/);
 const reason = z.string().trim().min(2).max(300);
 const command = z.discriminatedUnion("action", [
@@ -40,7 +40,7 @@ const command = z.discriminatedUnion("action", [
       version: z.number().int().nonnegative(),
       note: reason,
       days: z.number().int().min(1).max(365).optional(),
-      amount: z.number().int().positive().max(PRICE).optional(),
+      amount: z.number().int().positive().max(PREVIOUS_PRICE).optional(),
       payoutConfirmed: z.literal(true).optional(),
       requestId: z.string().uuid().optional(),
     })

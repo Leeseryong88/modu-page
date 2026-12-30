@@ -3,7 +3,7 @@ import { SiteHeader } from "./site-header";
 import { CompanyFooter } from "./company-footer";
 import { AuthProvider } from "./auth-provider";
 import { Check, ArrowUpRight } from "lucide-react";
-import { PRICE } from "@/lib/subscription";
+import { MONTHLY_PRICE } from "@/lib/subscription";
 import "@/app/management.css";
 import "@fontsource-variable/noto-sans-kr";
 import "./plans.css";
@@ -22,7 +22,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
 export function Pricing() {
   const sandbox = process.env.MODU_TOSS_MODE === "test";
   const live = process.env.MODU_TOSS_MODE === "live";
-  const monthly = PRICE.toLocaleString("ko-KR") + "원";
   return (
     <Shell>
       <header className="mp-lead">
@@ -33,7 +32,7 @@ export function Pricing() {
         <div>
           <h2>이즈마이페이지 월 구독</h2>
           <div className="mp-offer">
-            <b>{monthly}</b>
+            <b>{MONTHLY_PRICE}</b>
             <span>/ 월</span>
             <small>
               부가세 포함 · <strong>{live ? "첫 1개월(30일) 무료" : "첫 달 무료"}</strong>
@@ -85,7 +84,7 @@ export function Pricing() {
         {sandbox && (
           <details className="mp-test-detail">
             <summary>테스트 결제 안내</summary>
-            <p>테스트 카드를 등록하고 첫 공개를 완료하면 한 달 뒤 {monthly} 테스트 승인을 한 번 요청해요.</p>
+            <p>테스트 카드를 등록하고 첫 공개를 완료하면 한 달 뒤 {MONTHLY_PRICE} 테스트 승인을 한 번 요청해요.</p>
             <Link href="/dashboard/subscription/checkout?preview=1">한 달 뒤 결제 미리 체험하기</Link>
           </details>
         )}
@@ -94,7 +93,7 @@ export function Pricing() {
         <h2>언제부터 요금을 내나요?</h2>
         <p>
           무료 혜택은 계정당 한 번입니다.
-          {live && <> 첫 구독은 카드 등록 완료 시점부터 30일간 0원입니다. 홈페이지 공개 여부와 관계없이 무료 기간 종료 시점부터 매월 {monthly}이 자동 결제됩니다.
+          {live && <> 첫 구독은 카드 등록 완료 시점부터 30일간 0원입니다. 홈페이지 공개 여부와 관계없이 무료 기간 종료 시점부터 매월 {MONTHLY_PRICE}이 자동 결제됩니다.
             이용 기간이 끝난 후 정기구독을 신청하면 첫 결제는 즉시 진행됩니다.</>}
         </p>
         <h2>해지하면 홈페이지는 어떻게 되나요?</h2>
@@ -122,7 +121,7 @@ const policies = {
       ],
       [
         "구독 시작과 정기결제",
-        "최초 구독은 월 자동결제에 동의하고 결제카드 등록을 완료한 시점부터 시작됩니다. 이미 등록한 카드가 있는 경우에는 정기구독에 동의하여 신청한 시점부터 시작됩니다. 최초 1개월(30일)은 계정당 한 번 무료입니다. 홈페이지 공개 여부와 관계없이 무료 기간 종료 시점부터 매월 19,800원(부가세 포함)이 자동 결제됩니다. 무료 이용 후 재구독하면 즉시 결제됩니다. 매월 한국 시간 기준 첫 결제일과 같은 일시에 결제되며 해당 일이 없으면 말일입니다. 결제가 확인되지 않으면 다음 기간에는 공개가 중단됩니다. 기존 이용 기간과 결제 동의는 유지하며 과거 이용료를 소급 청구하지 않습니다.",
+        `최초 구독은 월 자동결제에 동의하고 결제카드 등록을 완료한 시점부터 시작됩니다. 이미 등록한 카드가 있는 경우에는 정기구독에 동의하여 신청한 시점부터 시작됩니다. 최초 1개월(30일)은 계정당 한 번 무료입니다. 홈페이지 공개 여부와 관계없이 무료 기간 종료 시점부터 매월 ${MONTHLY_PRICE}(부가세 포함)이 자동 결제됩니다. 무료 이용 후 재구독하면 즉시 결제됩니다. 매월 한국 시간 기준 첫 결제일과 같은 일시에 결제되며 해당 일이 없으면 말일입니다. 결제가 확인되지 않으면 다음 기간에는 공개가 중단됩니다. 기존 이용 기간과 결제 동의는 유지하며 과거 이용료를 소급 청구하지 않습니다.`,
       ],
       [
         "해지와 탈퇴",

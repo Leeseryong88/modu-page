@@ -11,6 +11,7 @@ import {
   testCharge,
   testConfig,
   testRefund,
+  testLookup,
   issueTestKey,
 } from "@/lib/server/toss-test-api";
 
@@ -127,6 +128,15 @@ it("운영 주문과 상점, 통화, 잔액이 모두 일치해야 승인한다"
   mock.mockResolvedValueOnce(Response.json(receipt));
   expect(await authorizedPayment(orderId, card)).toBe(valid.paymentKey);
   expect(mock.mock.calls[1][1].headers["Idempotency-Key"]).toBe("pay-" + orderId);
+  expect(JSON.parse(mock.mock.calls[1][1].body).amount).toBe(9900);
+  await expect(authorizedPayment(orderId, card, 19800)).rejects.toThrow();
+  expect(mock).toHaveBeenCalledTimes(2);
+  const prior = { ...receipt, totalAmount: 19800, balanceAmount: 19800 };
+  mock.mockResolvedValueOnce(Response.json(prior));
+  expect(await authorizedPayment(orderId, undefined, 19800)).toBe(valid.paymentKey);
+  expect(mock.mock.calls.at(-1)?.[1].method).toBe("GET");
+  mock.mockResolvedValueOnce(Response.json(prior));
+  await expect(authorizedPayment(orderId)).rejects.toThrow();
   for (const mismatch of [{ mId: "other" }, { totalAmount: 0 }, { orderId: "other" }, { currency: "USD" },
     { balanceAmount: 0 }, { status: "IN_PROGRESS" }]) {
     mock.mockResolvedValueOnce(Response.json({ ...receipt, ...mismatch }));
@@ -140,8 +150,8 @@ const valid = {
   orderId: "mp_test_123",
   paymentKey: "test-payment",
   status: "DONE",
-  totalAmount: 19800,
-  balanceAmount: 19800,
+  totalAmount: 9900,
+  balanceAmount: 9900,
   currency: "KRW",
 };
 beforeEach(() => {
@@ -226,12 +236,23 @@ it("잘못된 고객 매핑, 주문, 금액, 취소 결과를 승인하지 않�
     code: "INVALID_CANCEL_RESPONSE",
   });
 });
+it("이전 테스트 주문은 원금으로만 조회·취소하고 신규 승인 응답은 9,900원만 허용한다", async () => {
+  const previous = { ...valid, totalAmount: 19800, balanceAmount: 19800 };
+  mock.mockResolvedValueOnce(Response.json(previous));
+  expect((await testLookup(previous.orderId, 19800)).stage).toBe("paid");
+  mock.mockResolvedValueOnce(Response.json({ ...previous, status: "CANCELED", balanceAmount: 0 }));
+  expect((await testRefund(previous.orderId, previous.paymentKey, 19800)).stage).toBe("refunded");
+  mock.mockResolvedValueOnce(Response.json(previous));
+  await expect(testCharge(valid.orderId, "customer", "bk")).rejects.toMatchObject({
+    code: "INVALID_PAYMENT_RESPONSE",
+  });
+});
 it("정액 승인에는 고정 멱등키, 전체 취소에는 별도 멱등키 사용", async () => {
   mock.mockResolvedValueOnce(Response.json(valid));
   expect((await testCharge(valid.orderId, "customer", "bk")).stage).toBe("paid");
   const options = mock.mock.calls[0][1];
   expect(options.headers["Idempotency-Key"]).toBe("pay-" + valid.orderId);
-  expect(JSON.parse(options.body).amount).toBe(19800);
+  expect(JSON.parse(options.body).amount).toBe(9900);
   mock.mockResolvedValueOnce(Response.json({ ...valid, status: "CANCELED", balanceAmount: 0 }));
   expect((await testRefund(valid.orderId, valid.paymentKey)).stage).toBe("refunded");
   expect(mock.mock.calls[1][1].headers["Idempotency-Key"]).toBe("cancel-" + valid.orderId);

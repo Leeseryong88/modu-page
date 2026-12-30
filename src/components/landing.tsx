@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, Plus } from "lucide-react";
 import type { BusinessExample } from "@/lib/examples";
 import { starters } from "@/lib/starter";
+import { MONTHLY_PRICE } from "@/lib/subscription";
 import { studioDesigns as designs } from "@/lib/site-structure";
 import { GuideButton } from "./guide-button";
 import { SiteHeader } from "./site-header";
@@ -54,7 +55,7 @@ const faq = [
   ],
   [
     "홈페이지를 만들려면 결제해야 하나요?",
-    "제작과 저장은 무료예요. 처음 공개하려면 구독이 필요해요. 정기결제에 동의하고 결제카드를 등록하면 구독이 시작돼요. 첫 1개월(30일)은 무료이고, 이후 매월 19,800원(부가세 포함)이 자동 결제돼요.",
+    `제작과 저장은 무료예요. 처음 공개하려면 구독이 필요해요. 정기결제에 동의하고 결제카드를 등록하면 구독이 시작돼요. 첫 1개월(30일)은 무료이고, 이후 매월 ${MONTHLY_PRICE}(부가세 포함)이 자동 결제돼요.`,
   ],
   [
     "공개 후에도 수정할 수 있나요?",

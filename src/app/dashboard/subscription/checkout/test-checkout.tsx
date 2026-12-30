@@ -9,13 +9,12 @@ import { CONTENT_POLICY } from "@/lib/content-policy";
 import { api } from "@/lib/api-client";
 import { checkout, checkoutApi } from "@/lib/checkout";
 import { publicSiteUrl } from "@/lib/brand";
-import { PRICE, POLICY, dateK, monthAfter, type Summary } from "@/lib/subscription";
+import { formatKRW, MONTHLY_PRICE, POLICY, dateK, monthAfter, type Summary } from "@/lib/subscription";
 import type { Registration, TestView } from "@/lib/toss-test";
 import type { SiteRecord } from "@/lib/schema";
 import "@/components/plans.css";
 import "./checkout.css";
 
-const amount = PRICE.toLocaleString("ko-KR") + "원";
 const management = "/dashboard/subscription";
 const editor = "/dashboard/editor?step=5";
 type Published = { slug: string; end: number };
@@ -148,14 +147,14 @@ export default function TestCheckout() {
             {published ? (
               <>
                 <p>오늘 결제 금액은 0원이에요. {dateK(published.end)}까지 무료로 이용할 수 있어요.</p>
-                <p>무료 기간이 끝나면 {amount} 테스트 승인을 한 번 요청해요. 실제 청구는 없어요.</p>
+                <p>무료 기간이 끝나면 {MONTHLY_PRICE} 테스트 승인을 한 번 요청해요. 실제 청구는 없어요.</p>
                 <a className="mp-primary" href={publicSiteUrl(published.slug)}>
                   내 홈페이지 보기
                 </a>
               </>
             ) : (
               <>
-                <p>테스트 주문 금액 {amount} · 실제 청구 0원</p>
+                <p>테스트 주문 금액 {done?.orderAmount ? formatKRW(done.orderAmount) : MONTHLY_PRICE} · 실제 청구 0원</p>
                 <p>주문번호 {done?.orderId}</p>
               </>
             )}
@@ -231,22 +230,22 @@ export default function TestCheckout() {
                     <h2>결제 금액</h2>
                     <div className="co-line">
                       <span>월 이용료</span>
-                      <b>{amount}</b>
+                      <b>{MONTHLY_PRICE}</b>
                     </div>
                     {trial && (
                       <div className="co-line co-saving">
                         <span>첫 달 무료</span>
-                        <b>−{amount}</b>
+                        <b>−{MONTHLY_PRICE}</b>
                       </div>
                     )}
                     <div className="co-line co-sum">
                       <b>{preview ? "테스트 결제" : "오늘 결제"}</b>
-                      <strong>{trial ? "0원" : amount}</strong>
+                      <strong>{trial ? "0원" : MONTHLY_PRICE}</strong>
                     </div>
                     <small>부가세 포함 · 실제 청구 0원</small>
                     {trial ? (
                       <p>
-                        첫 공개 후 한 달 뒤 {amount}의 테스트 결제가 한 번 예약돼요.
+                        첫 공개 후 한 달 뒤 {MONTHLY_PRICE}의 테스트 결제가 한 번 예약돼요.
                         {fromEditor && (
                           <>
                             {" "}
@@ -293,7 +292,7 @@ export default function TestCheckout() {
                             />
                             {trial
                               ? "현재 초안 공개와 첫 달 무료 구독, 한 달 뒤 1회 테스트 결제에 동의합니다."
-                              : "19,800원 테스트 결제를 1회 진행하는 데 동의합니다."}
+                              : MONTHLY_PRICE + " 테스트 결제를 1회 진행하는 데 동의합니다."}
                           </label>
                         )}
                         <button
@@ -309,7 +308,7 @@ export default function TestCheckout() {
                               ? "결제카드 등록"
                               : trial
                                 ? "0원으로 구독하고 공개하기"
-                                : amount + " 테스트 결제하기"}
+                                : MONTHLY_PRICE + " 테스트 결제하기"}
                         </button>
                       </>
                     )}

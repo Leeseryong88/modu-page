@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { api, ApiError } from "@/lib/api-client";
 import { periodBlocked, periodInput, periodIssue, periodTime } from "@/lib/access-period";
-import { dateK, labels, PRICE, type Member } from "@/lib/subscription";
+import { dateK, labels, PREVIOUS_PRICE, type Member } from "@/lib/subscription";
 
 const actions = {
   setEnd: "이용 기간 수정",
@@ -324,7 +324,7 @@ export function MemberDetail({
                 type="number"
                 required
                 min={refund?.amount}
-                max={PRICE}
+                max={refund?.paidAmount ?? PREVIOUS_PRICE}
                 value={amount || ""}
                 onChange={(e) => setAmount(+e.target.value)}
               />

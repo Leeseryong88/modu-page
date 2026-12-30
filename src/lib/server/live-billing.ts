@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { access, firstChargeDay, FREE_PERIOD, monthAfter, POLICY, PRICE, type Subscription } from "@/lib/subscription";
 import { admin, AppError } from "./firebase";
 import { record } from "./subscriptions";
-import { applyVerifiedPeriod, duePeriod, type BillingConsent } from "./billing-cycle";
+import { applyVerifiedPeriod, duePeriod, pendingAmount, type BillingConsent } from "./billing-cycle";
 import { authorizedPayment, BillingError, deleteCard, issueCard, liveConfig } from "./toss-live-api";
 
 const day = 86400000;
@@ -12,7 +12,7 @@ const consentRef = (uid: string) => admin().db.doc("billingConsents/" + uid);
 const subRef = (uid: string) => admin().db.doc("subscriptions/" + uid);
 const conflict = () => new AppError(409, "결제 상태가 바뀌었어요. 구독 관리에서 다시 확인해 주세요.");
 type Card = { customerKey: string; billingKey: string };
-type Job = { uid: string; orderId: string; start: number; version: number; card?: Card };
+type Job = { uid: string; orderId: string; start: number; version: number; amount: number; card?: Card };
 
 export async function billingView(uid: string) {
   liveConfig();
@@ -85,7 +85,7 @@ async function activate(tx: FirebaseFirestore.Transaction, uid: string, card: Ca
     uid, acceptedAt: now, firstChargeAt: due, methodRef: card.customerKey,
     monthlyKRW: PRICE, policy: POLICY, revoked: false, restart, registrationTrial,
   };
-  tx.set(consentRef(uid), { ...terms, mode: "live", due, pending: orderId, subVersion: s.version + 1,
+  tx.set(consentRef(uid), { ...terms, mode: "live", due, pending: orderId, pendingAmount: orderId ? PRICE : null, subVersion: s.version + 1,
     claimedAt: restart ? now : null, checkAt: restart ? now + 120000 : due });
   const next: Subscription = registrationTrial
     ? { plan: "trial", trialAt: now, start: now, end: due, renew: true, version: s.version }
@@ -94,7 +94,7 @@ async function activate(tx: FirebaseFirestore.Transaction, uid: string, card: Ca
     method: "CARD", requestedAt: requestedAt ?? now, acceptedAt: now, firstChargeAt: due,
     policy: POLICY, price: PRICE, restart, registrationTrial,
   });
-  return orderId ? { uid, orderId, version: s.version + 1, start: now, card } : null;
+  return orderId ? { uid, orderId, version: s.version + 1, start: now, amount: PRICE, card } : null;
 }
 
 export async function finishRegistration(uid: string, customerKey: string, authKey: string) {
@@ -166,10 +166,10 @@ export async function subscribe(uid: string, input: Enrollment) {
 
 // A committed claim is never resubmitted. A timeout or a worker crash only triggers GETs.
 async function settle(job: Job) {
-  const { uid, orderId, version, start } = job;
+  const { uid, orderId, version, start, amount } = job;
   let paymentKey;
   try {
-    paymentKey = await authorizedPayment(orderId, job.card);
+    paymentKey = await authorizedPayment(orderId, job.card, amount);
   } catch (e) {
     const code = e instanceof BillingError ? e.code : "UNKNOWN";
     const rejected = e instanceof BillingError && !e.uncertain && (!!job.card || code === "PAYMENT_NOT_ACTIVE");
@@ -185,14 +185,14 @@ async function settle(job: Job) {
         tx.update(consent.ref, { error: code, missing, checkAt: now + 300000 });
         return false;
       }
-      tx.update(consent.ref, { error: code, revoked: true, pending: null, due: null, checkAt: null });
+      tx.update(consent.ref, { error: code, revoked: true, pending: null, pendingAmount: null, due: null, checkAt: null });
       record(tx, uid, { ...sub.data() as Subscription, renew: false }, "billing", "결제 미승인", "", { orderId, code });
       return true;
     });
     throw new AppError(502, definitive ? "결제가 승인되지 않았어요. 결제수단을 확인해 주세요." :
       "승인 결과를 확인 중이에요. 중복 결제하지 말고 구독 관리에서 확인해 주세요.");
   }
-  await applyVerifiedPeriod(uid, { orderId, amount: PRICE, version, start }, paymentKey);
+  await applyVerifiedPeriod(uid, { orderId, amount, version, start }, paymentKey);
 }
 
 async function claim(uid: string): Promise<Job | null> {
@@ -208,7 +208,7 @@ async function claim(uid: string): Promise<Job | null> {
     if (!c || c.mode !== "live" || !c.checkAt || c.checkAt > now || c.revoked) return null;
     if (c.pending) {
       tx.update(consent.ref, { checkAt: now + 300000 });
-      return { uid, orderId: c.pending, start: c.due, version: c.subVersion };
+      return { uid, orderId: c.pending, start: c.due, version: c.subVersion, amount: pendingAmount(c as BillingConsent) };
     }
     const s = sub.data() as Subscription;
     const period = s && duePeriod(uid, s, c as BillingConsent, now);
@@ -219,8 +219,8 @@ async function claim(uid: string): Promise<Job | null> {
       return null;
     }
     const orderId = "mp_live_" + randomUUID();
-    tx.update(consent.ref, { pending: orderId, subVersion: period.version, claimedAt: now, missing: 0, checkAt: now + 120000 });
-    return { uid, orderId, start: period.start, version: period.version, card: cardData(card) };
+    tx.update(consent.ref, { pending: orderId, pendingAmount: period.amount, subVersion: period.version, claimedAt: now, missing: 0, checkAt: now + 120000 });
+    return { uid, orderId, start: period.start, version: period.version, amount: period.amount, card: cardData(card) };
   });
 }
 

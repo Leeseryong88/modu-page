@@ -12,8 +12,8 @@ const mock = vi.fn();
 const payment = (id: string) => ({
   paymentKey: "mock-payment",
   orderId: id,
-  totalAmount: 19800,
-  balanceAmount: 19800,
+  totalAmount: 9900,
+  balanceAmount: 9900,
   status: "DONE",
   currency: "KRW",
 });

@@ -13,10 +13,9 @@ import {
   type CheckoutStatus,
   type CheckoutRequest,
 } from "@/lib/checkout-flow";
-import { PRICE, type Summary } from "@/lib/subscription";
+import { MONTHLY_PRICE, type Summary } from "@/lib/subscription";
 import "./checkout-dialog.css";
 
-const amount = PRICE.toLocaleString("ko-KR") + "원";
 const failure = (e: unknown) => (e instanceof Error ? e.message : "결제 상태를 확인하지 못했어요.");
 
 // A mobile browser can restore the page without completing the SDK promise
@@ -138,12 +137,12 @@ export function CheckoutDialog({
     };
   }, [canPay, registered, sdk]);
 
-  const charge = offer?.restart ? amount : "0원";
+  const charge = offer?.restart ? MONTHLY_PRICE : "0원";
   const label = !registered
     ? test
       ? "테스트 카드 등록"
       : offer?.restart
-        ? "카드 등록 후 " + amount + " 결제"
+        ? "카드 등록 후 " + MONTHLY_PRICE + " 결제"
         : "카드 등록하고 구독하기"
     : test
       ? "테스트 카드로 공개하기"
@@ -151,7 +150,7 @@ export function CheckoutDialog({
         ? "첫 달 무료로 구독하기"
         : offer?.canSchedule
           ? "정기구독 신청"
-          : amount + " 결제하고 구독하기";
+          : MONTHLY_PRICE + " 결제하고 구독하기";
 
   async function perform(confirm: boolean) {
     if (busy || pending.current || (confirm && (!enabled || !state))) return;
@@ -297,7 +296,7 @@ export function CheckoutDialog({
                     <div>
                       <dt>매월 결제</dt>
                       <dd>
-                        {amount} <small>부가세 포함</small>
+                        {MONTHLY_PRICE} <small>부가세 포함</small>
                       </dd>
                     </div>
                   </dl>
@@ -313,7 +312,7 @@ export function CheckoutDialog({
                     "테스트 카드만 등록해요. 홈페이지 공개와 결제 체험은 별도로 진행할 수 있어요."
                   ) : (
                     <>
-                      첫 30일은 무료예요. 이후 {amount}의 테스트 승인을 한 번 요청해요. 실제로 결제되지
+                      첫 30일은 무료예요. 이후 {MONTHLY_PRICE}의 테스트 승인을 한 번 요청해요. 실제로 결제되지
                       않아요.
                     </>
                   )}
@@ -380,7 +379,7 @@ export function CheckoutDialog({
                       ? offer.chargeLabel + "부터"
                       : "오늘부터") +
                   " 매월 " +
-                  amount +
+                  MONTHLY_PRICE +
                   " 자동 결제에 동의합니다."}
             </label>
           )}

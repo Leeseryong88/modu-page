@@ -30,6 +30,7 @@ export type TestView = {
   version: number;
   registered: boolean;
   orderId: string | null;
+  orderAmount?: number;
   updated: number | null;
   due: number | null;
   cronAt: number | null;

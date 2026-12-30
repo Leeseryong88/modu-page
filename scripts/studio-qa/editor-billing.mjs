@@ -179,8 +179,8 @@ async function verify(variant, size) {
     await consent.waitFor();
     const charge = card.locator("button.checkout-pay");
     assert.ok(await charge.isDisabled());
-    assert.ok((await card.innerText()).includes("19,800원"));
-    assert.equal(await card.locator(".checkout-order strong").innerText(), fresh ? "0원" : "19,800원");
+    assert.ok((await card.innerText()).includes("9,900원"));
+    assert.equal(await card.locator(".checkout-order strong").innerText(), fresh ? "0원" : "9,900원");
     assert.equal((await card.locator(".checkout-order dd").first().innerText()) === "오늘", !fresh);
     await assertLayout(p, "payment " + variant);
     await capture(p, "checkout-" + variant);
@@ -328,7 +328,7 @@ async function verify(variant, size) {
           : ["status", "subscribe"],
     );
     assert.equal(commands[1].recurring, true);
-    assert.equal(commands[1].monthlyKRW, 19800);
+    assert.equal(commands[1].monthlyKRW, 9900);
     assert.equal(commands[1].accept, catalog.POLICY);
     if (fresh) assert.match(commands[1].firstChargeAt, /^\d{4}-\d\d-\d\d$/);
     else assert.equal(commands[1].firstChargeAt, null);

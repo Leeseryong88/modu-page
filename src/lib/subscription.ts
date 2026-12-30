@@ -1,5 +1,9 @@
 export const POLICY = "2026-12-27.1";
-export const PRICE = 19800;
+export const PRICE = 9900;
+// Before the reduction, all paid periods had this price and no paidAmount field.
+export const PREVIOUS_PRICE = 19800;
+export const formatKRW = (value: number) => value.toLocaleString("ko-KR") + "원";
+export const MONTHLY_PRICE = formatKRW(PRICE);
 export const FREE_PERIOD = 30 * 86400000;
 export const firstChargeDay = (start: number) =>
   new Date(start + FREE_PERIOD + 9 * 3600000).toISOString().slice(0, 10);
@@ -13,6 +17,7 @@ export type Subscription = {
   suspended?: boolean;
   cancelledAt?: number;
   paymentId?: string;
+  paidAmount?: number;
   /** End of the purchased cycle, excluding any additional time granted by support. */
   paidUntil?: number;
   version: number;
@@ -52,15 +57,16 @@ export function access(s: Subscription, site?: Entitlement & { status: string },
   if (s.cancelledAt) return "cancelled";
   return s.plan ? "expired" : "free";
 }
-export function refundAmount(start: number, end: number, request: number) {
+export function refundAmount(start: number, end: number, request: number, paidAmount = PRICE) {
   if (end <= start || request >= end) return 0;
-  if (request <= start + 7 * 86400000) return PRICE;
-  return Math.ceil((PRICE * (end - request)) / (end - start));
+  if (request <= start + 7 * 86400000) return paidAmount;
+  return Math.ceil((paidAmount * (end - request)) / (end - start));
 }
 export type Refund = {
   id: string;
   uid: string;
   paymentId: string;
+  paidAmount?: number;
   requested: number;
   amount: number;
   status: "pending" | "approved" | "rejected" | "settled";
@@ -79,6 +85,7 @@ export type Summary = {
   end?: number;
   renew: boolean;
   paidUntil?: number;
+  paidAmount?: number;
   canStart: boolean;
   refund?: Pick<Refund, "status" | "requested" | "amount" | "answer">;
   estimate?: number;

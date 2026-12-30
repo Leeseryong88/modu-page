@@ -149,7 +149,7 @@ async function verify(variant, size) {
     await charge.filter({ hasNotText: /준비 중/ }).waitFor();
     assert.ok(await charge.isDisabled());
     assert.equal(await checkbox.isChecked(), false);
-    assert.equal(await dialog.locator(".checkout-order strong").innerText(), expired ? "19,800원" : "0원");
+    assert.equal(await dialog.locator(".checkout-order strong").innerText(), expired ? "9,900원" : "0원");
     assert.equal(await dialog.locator("input:not([type=checkbox])").count(), 0);
     assert.equal(new URL(p.url()).pathname, route);
     assert.deepEqual(destinations, []);
@@ -230,7 +230,7 @@ async function verify(variant, size) {
     if (!test) {
       assert.equal(cmd.mode, "live");
       assert.equal(cmd.subVersion, 5);
-      assert.equal(cmd.monthlyKRW, 19800);
+      assert.equal(cmd.monthlyKRW, 9900);
       assert.equal(cmd.recurring, true);
       if (scheduled) assert.equal(cmd.firstChargeAt, until);
       else if (expired) assert.equal(cmd.firstChargeAt, null);

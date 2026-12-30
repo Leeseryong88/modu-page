@@ -280,18 +280,21 @@ it("서버의 별도 동의와 승인 기록이 있는 경우에만 기간을 �
   expect(duePeriod(uid, trial, { ...consent, acceptedAt: end - 31 * 86400000 }, end)).toBeNull();
   expect(duePeriod(uid, trial, { ...consent, revoked: true }, end)).toBeNull();
   await Promise.all([sub.set(trial), pub.update({ accessUntil: end }), owner.update({ accessUntil: end })]);
-  const receipt = { orderId: crypto.randomUUID(), amount: 19800, start: end, version: 1 };
+  const receipt = { orderId: crypto.randomUUID(), amount: 9900, start: end, version: 1 };
   await expect(applyVerifiedPeriod(uid, receipt)).rejects.toMatchObject({ status: 409 });
   await db.doc("billingConsents/" + uid).set(consent);
+  // An old agreement can only renew at the lower rate, even if its original amount was higher.
+  await expect(applyVerifiedPeriod(uid, { ...receipt, amount: 19800 })).rejects.toMatchObject({ status: 409 });
   await applyVerifiedPeriod(uid, receipt);
   await applyVerifiedPeriod(uid, receipt);
-  expect((await summary(uid)).version).toBe(2);
+  expect(await summary(uid)).toMatchObject({ version: 2, paidAmount: 9900, estimate: 9900 });
+  await expect(applyVerifiedPeriod(uid, { ...receipt, amount: 19800 })).rejects.toMatchObject({ status: 409 });
   expect(await getPublicSite(slug)).not.toBeNull();
   await change(uid, uid, { action: "cancel", version: 2, note: "" });
   expect(duePeriod(uid, (await sub.get()).data() as typeof trial, consent, monthAfter(end))).toBeNull();
   expect(await getPublicSite(slug)).not.toBeNull();
 });
-it("유료 해지·중복 요청·환불 신청·지급 기록을 구분한다", async () => {
+it("요금 변경 전 결제액으로 해지·환불 신청·지급 기록을 구분한다", async () => {
   const { uid, slug, sub, publish } = await fixture();
   await sub.set({
     version: 1,
@@ -311,6 +314,7 @@ it("유료 해지·중복 요청·환불 신청·지급 기록을 구분한다",
   await change(uid, uid, { action: "refund", version: 2, note: "환불 요청" });
   const requestId = (await summary(uid)).refund!.id;
   const view = await memberSummary(uid);
+  expect(view.paidAmount).toBe(19800);
   expect(view.refund).toMatchObject({ status: "pending", amount: 19800 });
   expect(JSON.stringify(view)).not.toContain(uid);
   expect(view.refund).not.toHaveProperty("paymentId");
@@ -322,6 +326,22 @@ it("유료 해지·중복 요청·환불 신청·지급 기록을 구분한다",
   expect(await getPublicSite(slug)).toBeNull();
   await change(uid, operator, { action: "settle", version: 4, requestId, note: "시험용 지급 확인" });
   expect((await summary(uid)).refund?.status).toBe("settled");
+});
+it("인하 후 회차는 9,900원으로 환불액과 승인 한도를 계산한다", async () => {
+  const { uid, sub } = await fixture();
+  const start = Date.now() - 10 * 86400000;
+  await sub.set({
+    version: 1, plan: "paid", renew: true, paymentId: "new-receipt", paidAmount: 9900,
+    start, end: start + 30 * 86400000,
+  });
+  expect(await memberSummary(uid)).toMatchObject({ estimate: 6600, paidAmount: 9900 });
+  await change(uid, uid, { action: "refund", version: 1, note: "환불 요청" });
+  const request = (await summary(uid)).refund!;
+  expect(request).toMatchObject({ paidAmount: 9900, amount: 6600 });
+  const approval = { action: "approve" as const, version: 2, requestId: request.id, note: "승인" };
+  await expect(change(uid, operator, { ...approval, amount: 9901 })).rejects.toMatchObject({ status: 409 });
+  await change(uid, operator, { ...approval, amount: 9900 });
+  expect((await summary(uid)).refund).toMatchObject({ status: "approved", amount: 9900 });
 });
 
 it("운영 메모는 회원의 이용권 버전과 공개 상태를 변경하지 않고 재시도에도 한 번만 저장된다", async () => {

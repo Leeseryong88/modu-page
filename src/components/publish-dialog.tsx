@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import { Eye, Globe2 } from "lucide-react";
-import { POLICY, labels, dateK, PRICE } from "@/lib/subscription";
+import { POLICY, labels, dateK, MONTHLY_PRICE } from "@/lib/subscription";
 import "./plans.css";
 import type { PublishPlan } from "@/hooks/use-publish-plan";
 import { publicSiteUrl, SITE_ORIGIN, siteSuffix } from "@/lib/brand";
@@ -152,8 +152,8 @@ export function PublishDialog({
                 ? "첫 달 무료 · 자동 결제 없이 한 달간 공개돼요."
                 : needsSubscription && info?.liveBilling
                   ? info.canStart
-                    ? "첫 달 무료 · 이후 월 19,800원 자동 결제"
-                    : "월 19,800원 자동 결제 · 결제 전 다시 확인해요."
+                    ? `첫 달 무료 · 이후 월 ${MONTHLY_PRICE} 자동 결제`
+                    : `월 ${MONTHLY_PRICE} 자동 결제 · 결제 전 다시 확인해요.`
                   : site.status === "published"
                     ? "기존 주소에 지금 내용이 표시돼요."
                     : "내용을 바꾸지 않아도 공개할 수 있어요."}
@@ -249,7 +249,7 @@ export function PublishDialog({
                     <strong>
                       {info.canStart
                         ? "첫 1개월(30일) 무료"
-                        : "월 " + PRICE.toLocaleString("ko-KR") + "원 구독"}
+                        : `월 ${MONTHLY_PRICE} 구독`}
                     </strong>
                     {info.liveBilling ? (
                       <>
@@ -257,7 +257,7 @@ export function PublishDialog({
                           {info.canStart
                             ? "카드를 등록해 구독하면 첫 30일은 0원이에요. 이후 "
                             : "첫 달 무료 혜택을 이미 사용했어요. 구독하면 오늘부터 "}
-                          매월 19,800원(부가세 포함)이 자동 결제돼요.
+                          매월 {MONTHLY_PRICE}(부가세 포함)이 자동 결제돼요.
                         </p>
                         <p>초안을 저장하고 결제 창을 열어요. 구독을 마치면 여기서 바로 공개할 수 있어요.</p>
                       </>

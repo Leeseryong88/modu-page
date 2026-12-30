@@ -68,7 +68,7 @@ try {
   await page.goto("/service/pricing");
   await page.locator(".mp-offer b").waitFor();
   assert.equal(await page.locator(".mp-offer").count(), 1);
-  assert.match(await page.locator(".mp-offer b").innerText(), /19,800원/);
+  assert.match(await page.locator(".mp-offer b").innerText(), /9,900원/);
   assert.doesNotMatch(await page.locator("main").innerText(), /무료 제작/);
   assert.match(await page.locator(".mp-offer strong").innerText(), /첫 달 무료/);
   for (const w of widths) await shot("pricing", w);

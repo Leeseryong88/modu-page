@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { TestAction, TestStage, TestView } from "@/lib/toss-test";
 import { admin, AppError } from "./firebase";
 import { isOperator } from "./subscriptions";
-import { POLICY } from "@/lib/subscription";
+import { POLICY, PREVIOUS_PRICE, PRICE } from "@/lib/subscription";
 import {
   issueTestKey,
   removeTestKey,
@@ -69,6 +69,7 @@ export async function readTest(uid: Subject): Promise<TestView> {
     stage,
     version,
     orderId,
+    ...(orderId && { orderAmount: s.orderAmount ?? PREVIOUS_PRICE }),
     updated,
     due,
     error,
@@ -146,7 +147,7 @@ function transition(s: Run, action: Action, version: number): Run {
     (action === "charge" && canCharge(s.stage)) ||
     (action === "cron" && s.stage === "scheduled" && s.due && s.due <= now)
   ) {
-    return { ...s, stage: "charging", due: null, orderId: "mp_test_" + randomUUID(), error: null };
+    return { ...s, stage: "charging", due: null, orderId: "mp_test_" + randomUUID(), orderAmount: PRICE, error: null };
   }
   if (action === "refund" && s.stage === "paid" && s.paymentKey && s.orderId)
     return { ...s, stage: "refunding", error: null };
@@ -193,9 +194,9 @@ export async function actOnTest(uid: Subject, action: Action, version: number) {
     } else {
       const payment =
         action === "refund"
-          ? await testRefund(job.orderId!, job.paymentKey!)
+          ? await testRefund(job.orderId!, job.paymentKey!, job.orderAmount ?? PREVIOUS_PRICE)
           : action === "check"
-            ? await testLookup(job.orderId!)
+            ? await testLookup(job.orderId!, job.orderAmount ?? PREVIOUS_PRICE)
             : await testCharge(job.orderId!, job.customerKey!, job.billingKey!);
       next = { ...job, ...payment, error: null };
     }

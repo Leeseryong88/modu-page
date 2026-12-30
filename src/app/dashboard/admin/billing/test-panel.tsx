@@ -4,7 +4,7 @@ import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 import { Clock3, CreditCard, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api-client";
-import { PRICE } from "@/lib/subscription";
+import { formatKRW, MONTHLY_PRICE } from "@/lib/subscription";
 import type { TestStage, TestAction, TestView, Registration } from "@/lib/toss-test";
 import "./billing.css";
 
@@ -21,7 +21,6 @@ const labels: Record<TestStage, string> = {
   unknown: "주문 확인 필요",
   removing: "등록 해제 중",
 };
-const price = PRICE.toLocaleString("ko-KR") + "원";
 const when = (date: number | null) =>
   date
     ? new Date(date).toLocaleString("ko-KR", {
@@ -157,7 +156,7 @@ export default function TestPanel() {
             <dl>
               <div>
                 <dt>테스트 승인 금액</dt>
-                <dd>{price}</dd>
+                <dd>{info.orderAmount ? formatKRW(info.orderAmount) : MONTHLY_PRICE}</dd>
               </div>
               <div>
                 <dt>결제수단</dt>
@@ -198,7 +197,7 @@ export default function TestPanel() {
               {available && (
                 <>
                   <button disabled={busy} onClick={() => run("charge")}>
-                    지금 {price} 테스트 승인
+                    지금 {MONTHLY_PRICE} 테스트 승인
                   </button>
                   <button disabled={busy} onClick={() => run("schedule")}>
                     <Clock3 size={17} /> 다음 실행에 1회 예약

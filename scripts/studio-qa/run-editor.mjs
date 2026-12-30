@@ -94,6 +94,7 @@ async function runWithServer() {
       "publication-modal",
       "sample-location",
       "billing",
+      "pricing",
       "card-registration",
       "dashboard",
       "versions",

@@ -83,6 +83,7 @@ it("첫 공개 차단 → 카드 인증으로 30일 무료와 자동결제 동�
   const { uid, db, slug, publish } = await newMember();
   await expect(publish()).rejects.toMatchObject({ status: 402 });
   await expect(publish(1, POLICY)).rejects.toMatchObject({ status: 402 });
+  await expect(beginRegistration(uid, { ...enrollment(), monthlyKRW: 19800 })).rejects.toMatchObject({ status: 409 });
   await expect(beginRegistration(uid, { ...enrollment(), monthlyKRW: 0 })).rejects.toMatchObject({ status: 409 });
   await expect(beginRegistration(uid, { ...enrollment(), firstChargeAt: null })).rejects.toMatchObject({ status: 409 });
   const { customerKey } = await beginRegistration(uid, enrollment());
@@ -149,6 +150,9 @@ it("카드 등록일에서 30일 뒤 첫 승인, 월말에는 첫 유료 결제�
   const c = { uid: "a", acceptedAt: start, firstChargeAt: end, methodRef: "card", monthlyKRW: PRICE,
     policy: POLICY, revoked: false, registrationTrial: true };
   expect(duePeriod("a", s, c, end - 1)).toBeNull();
+  expect(duePeriod("a", s, { ...c, monthlyKRW: 19800 }, end)?.amount).toBe(9900);
+  for (const monthlyKRW of [0, 9800, 10000, 20000])
+    expect(duePeriod("a", s, { ...c, monthlyKRW }, end)).toBeNull();
   const feb = duePeriod("a", s, c, end)!.end;
   expect(feb).toBe(Date.parse("2027-02-28T10:00:00+09:00"));
   expect(duePeriod("a", { ...s, plan: "paid", start: end, end: feb }, c, feb)?.end)
@@ -224,6 +228,44 @@ it("동시 실행 중 주문당 한 번만 승인하고 공개본을 연장하�
   expect(authorizedPayment).toHaveBeenCalledTimes(2);
 });
 
+it("19,800원 동의 회원도 첫 결제와 갱신은 9,900원으로만 청구한다", async () => {
+  const { uid, schedule } = await fixture();
+  await schedule();
+  const db = admin().db;
+  const consent = db.doc("billingConsents/" + uid);
+  await consent.update({ monthlyKRW: 19800 });
+  for (const paid of [false, true]) {
+    await makeDue(uid, paid);
+    await runBillingCron();
+    const [orderId, card, amount] = vi.mocked(authorizedPayment).mock.calls.at(-1)!;
+    expect(card).toBeTruthy();
+    expect(amount).toBe(9900);
+    expect((await db.doc("billingOrders/" + orderId).get()).get("amount")).toBe(9900);
+    expect(await memberSummary(uid)).toMatchObject({ state: "paid", paidAmount: 9900, renew: true });
+    expect((await consent.get()).get("monthlyKRW")).toBe(19800);
+  }
+  expect(authorizedPayment).toHaveBeenCalledTimes(2);
+});
+it("인하 전에 승인 요청한 주문은 조회로만 복구하고 다음 회차부터 낮은 요금을 쓴다", async () => {
+  const { uid, schedule } = await fixture();
+  await schedule();
+  await makeDue(uid);
+  const db = admin().db;
+  const permission = db.doc("billingConsents/" + uid);
+  const pending = "mp_live_" + crypto.randomUUID();
+  const consent = (await permission.get()).data()!;
+  delete consent.pendingAmount;
+  await permission.set({ ...consent, monthlyKRW: 19800, pending, subVersion: 2 });
+  await runBillingCron();
+  expect(authorizedPayment).toHaveBeenCalledTimes(1);
+  expect(authorizedPayment).toHaveBeenCalledWith(pending, undefined, 19800);
+  expect(await memberSummary(uid)).toMatchObject({ paidAmount: 19800, estimate: 19800, renew: true });
+  await makeDue(uid, true);
+  await runBillingCron();
+  expect(vi.mocked(authorizedPayment).mock.calls[1][2]).toBe(9900);
+  expect(await memberSummary(uid)).toMatchObject({ paidAmount: 9900, estimate: 9900 });
+  expect((await db.doc("billingOrders/" + pending).get()).get("amount")).toBe(19800);
+});
 it("만료 후 즉시 결제 응답 유실 시 동일 주문 조회만 하고 사이트는 자동 공개하지 않는다", async () => {
   const { uid, schedule, pub, end } = await fixture(Date.now() - 45 * day);
   vi.mocked(authorizedPayment).mockRejectedValueOnce(new BillingError("RESPONSE_UNKNOWN"));
@@ -233,7 +275,7 @@ it("만료 후 즉시 결제 응답 유실 시 동일 주문 조회만 하고 �
   await expect(schedule(null)).rejects.toMatchObject({ status: 409 });
   await admin().db.doc("billingConsents/" + uid).update({ checkAt: Date.now() - 1 });
   await runBillingCron();
-  expect(authorizedPayment).toHaveBeenNthCalledWith(2, view.orderId, undefined);
+  expect(authorizedPayment).toHaveBeenNthCalledWith(2, view.orderId, undefined, 9900);
   expect(await memberSummary(uid)).toMatchObject({ state: "paid", renew: true, live: false });
   expect((await pub.get()).get("accessUntil")).toBe(end);
 });

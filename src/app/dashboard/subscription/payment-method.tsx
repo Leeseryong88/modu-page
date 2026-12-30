@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { CreditCard } from "lucide-react";
 import type { TestView } from "@/lib/toss-test";
 import { checkout, checkoutPath } from "@/lib/checkout";
-import { dateK, PRICE } from "@/lib/subscription";
+import { dateK, formatKRW, MONTHLY_PRICE } from "@/lib/subscription";
 
 const titles = {
   empty: "결제수단을 등록해 주세요",
@@ -120,7 +120,7 @@ export function PaymentMethod({
               {(data.due || data.orderId) && (
                 <>
                   <dt>테스트 금액</dt>
-                  <dd>{PRICE.toLocaleString("ko-KR")}원</dd>
+                  <dd>{data.orderAmount ? formatKRW(data.orderAmount) : MONTHLY_PRICE}</dd>
                 </>
               )}
               {data.orderId && (

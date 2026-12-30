@@ -1,5 +1,5 @@
 import "server-only";
-import { PRICE } from "@/lib/subscription";
+import { PREVIOUS_PRICE, PRICE } from "@/lib/subscription";
 import { AppError } from "./firebase";
 
 export function liveConfig() {
@@ -64,19 +64,26 @@ export async function deleteCard(billingKey: string) {
   }
 }
 
-export async function authorizedPayment(orderId: string, card?: { customerKey: string; billingKey: string }) {
+export async function authorizedPayment(
+  orderId: string,
+  card?: { customerKey: string; billingKey: string },
+  expectedAmount = PRICE,
+) {
+  // Prior rates are only valid when reconciling a previously submitted order by GET.
+  if (expectedAmount !== PRICE && (card || expectedAmount !== PREVIOUS_PRICE))
+    throw new BillingError("INVALID_PAYMENT_AMOUNT");
   const result = card
     ? await request("billing/" + encodeURIComponent(card.billingKey), "POST", {
         customerKey: card.customerKey, amount: PRICE, taxFreeAmount: 0,
         orderId, orderName: "이즈마이페이지 월 구독",
       }, "pay-" + orderId)
     : await request("payments/orders/" + encodeURIComponent(orderId), "GET");
-  if (result.mId !== liveConfig().mid || result.orderId !== orderId || result.totalAmount !== PRICE ||
+  if (result.mId !== liveConfig().mid || result.orderId !== orderId || result.totalAmount !== expectedAmount ||
       result.currency !== "KRW" || typeof result.paymentKey !== "string" || !result.paymentKey)
     throw new BillingError("INVALID_PAYMENT_RESPONSE");
   if (["CANCELED", "ABORTED", "EXPIRED"].includes(String(result.status)))
     throw new BillingError("PAYMENT_NOT_ACTIVE", false);
-  if (result.status !== "DONE" || result.balanceAmount !== PRICE)
+  if (result.status !== "DONE" || result.balanceAmount !== expectedAmount)
     throw new BillingError("PAYMENT_NOT_CONFIRMED");
   return result.paymentKey;
 }

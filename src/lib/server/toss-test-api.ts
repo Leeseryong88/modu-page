@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { PRICE } from "@/lib/subscription";
+import { PREVIOUS_PRICE, PRICE } from "@/lib/subscription";
 import { AppError } from "./firebase";
 
 // Deliberately no production fallback. Never allow a live key, even with a changed mode.
@@ -80,16 +80,17 @@ export async function removeTestKey(key: string) {
   await toss("billing/" + encodeURIComponent(key), "DELETE");
 }
 
-function payment(r: Record<string, unknown>, orderId: string) {
+function payment(r: Record<string, unknown>, orderId: string, amount = PRICE) {
   if (
     !r ||
     r.orderId !== orderId ||
-    r.totalAmount !== PRICE ||
+    (amount !== PRICE && amount !== PREVIOUS_PRICE) ||
+    r.totalAmount !== amount ||
     r.currency !== "KRW" ||
     typeof r.paymentKey !== "string" ||
     !r.paymentKey ||
     !["DONE", "CANCELED"].includes(String(r.status)) ||
-    r.balanceAmount !== (r.status === "DONE" ? PRICE : 0)
+    r.balanceAmount !== (r.status === "DONE" ? amount : 0)
   )
     throw new TestFailure("INVALID_PAYMENT_RESPONSE");
   return { paymentKey: r.paymentKey, stage: r.status === "DONE" ? ("paid" as const) : ("refunded" as const) };
@@ -110,21 +111,21 @@ export async function testCharge(orderId: string, customerKey: string, billingKe
   return payment(r, orderId);
 }
 
-export async function testRefund(orderId: string, paymentKey: string) {
+export async function testRefund(orderId: string, paymentKey: string, amount = PRICE) {
   const r = await toss(
     "payments/" + encodeURIComponent(paymentKey) + "/cancel",
     "POST",
     { cancelReason: "이즈마이페이지 테스트 승인 전액 취소" },
     "cancel-" + orderId,
   );
-  const checked = payment(r, orderId);
+  const checked = payment(r, orderId, amount);
   if (checked.paymentKey !== paymentKey || checked.stage !== "refunded")
     throw new TestFailure("INVALID_CANCEL_RESPONSE");
   return checked;
 }
 
-export async function testLookup(orderId: string) {
-  return payment(await toss("payments/orders/" + encodeURIComponent(orderId), "GET"), orderId);
+export async function testLookup(orderId: string, amount = PRICE) {
+  return payment(await toss("payments/orders/" + encodeURIComponent(orderId), "GET"), orderId, amount);
 }
 
 // Never query any pre-existing merchant orders or expose their details.

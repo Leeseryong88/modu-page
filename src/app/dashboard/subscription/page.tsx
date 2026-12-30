@@ -6,7 +6,7 @@ import { checkoutRevision } from "@/lib/publication";
 import type { ManagementCheckout } from "@/lib/checkout-flow";
 import Link from "next/link";
 import { api } from "@/lib/api-client";
-import { dateK, labels, type Summary } from "@/lib/subscription";
+import { dateK, labels, formatKRW, MONTHLY_PRICE, type Summary } from "@/lib/subscription";
 import { ManagementFrame } from "@/components/management-frame";
 import { PaymentMethod } from "./payment-method";
 import { LivePayment } from "./live-payment";
@@ -152,11 +152,11 @@ function Subscription({ owner }: { owner: string }) {
                     ? "고객센터에 문의해 주세요."
                     : data.state === "trial"
                       ? data.renew
-                        ? "무료 기간이 끝나면 공개 여부와 관계없이 등록 카드로 매월 19,800원을 결제해요."
+                        ? `무료 기간이 끝나면 공개 여부와 관계없이 등록 카드로 매월 ${MONTHLY_PRICE}을 결제해요.`
                         : "유료 전환에 동의하지 않으면 무료 기간 만료 시 청구 없이 비공개로 바뀌어요."
                       : data.state === "paid"
                         ? data.renew
-                          ? "다음 결제 예정 금액은 19,800원이에요."
+                          ? `다음 결제 예정 금액은 ${MONTHLY_PRICE}이에요.`
                           : "정기결제가 취소됐어요. 결제한 기간까지 공개할 수 있고, 이용 종료 시 비공개로 바뀌어요."
                         : data.state === "support"
                           ? "지원 기간 동안 별도 결제 없이 공개할 수 있어요."
@@ -169,10 +169,12 @@ function Subscription({ owner }: { owner: string }) {
                 <dt>{data.renew ? "다음 결제" : "이용 종료"}</dt>
                 <dd>{dateK(data.end)}</dd>
                 <dt>정기결제</dt>
-                <dd>{data.renew ? "매월 19,800원" : "없음"}</dd>
+                <dd>{data.renew ? `매월 ${MONTHLY_PRICE}` : "없음"}</dd>
               </dl>
             )}
-            {paid && data.start && <p>해당 회차 결제액 · 19,800원 (부가세 포함)</p>}
+            {paid && data.start && data.paidAmount !== undefined && (
+              <p>해당 회차 결제액 · {formatKRW(data.paidAmount)} (부가세 포함)</p>
+            )}
             <div className="mp-actions">
               <Link className="mp-primary" href="/dashboard/editor">
                 {data.renew && !data.live && data.state === "trial"

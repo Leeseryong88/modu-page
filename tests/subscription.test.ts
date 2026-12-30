@@ -35,7 +35,10 @@ it("해지 예약은 남은 유료 기간을 없애지 않는다", () => {
 it("환불은 결제 후 7일까지 전액, 이후 잔여 시간 기준 원 단위 올림", () => {
   const d = 86400000;
   expect(refundAmount(0, 30 * d, 7 * d)).toBe(PRICE);
-  expect(refundAmount(0, 30 * d, 10 * d)).toBe(13200);
+  expect(PRICE).toBe(9900);
+  expect(refundAmount(0, 30 * d, 10 * d)).toBe(6600);
+  expect(refundAmount(0, 30 * d, 7 * d, 19800)).toBe(19800);
+  expect(refundAmount(0, 30 * d, 10 * d, 19800)).toBe(13200);
   expect(refundAmount(0, 30 * d, 30 * d - 1)).toBe(1);
   expect(refundAmount(0, 30 * d, 30 * d)).toBe(0);
 });
