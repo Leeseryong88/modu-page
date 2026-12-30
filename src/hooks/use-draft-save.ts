@@ -7,6 +7,8 @@ import { guideFor, guideSchema, type GuideState } from "@/lib/editor-guide";
 import type { AddressUpdate } from "@/lib/domains";
 import { api, ApiError } from "@/lib/api-client";
 import { CONTENT_POLICY } from "@/lib/content-policy";
+import { checkout } from "@/lib/checkout";
+import { POLICY } from "@/lib/subscription";
 import {
   contentSchema,
   recoveryContentSchema,
@@ -34,6 +36,7 @@ type SaveOptions = {
   publishAsIs?: true;
   trial?: string;
   beforeCheckout?: boolean;
+  testCheckoutVersion?: number;
   finish?: boolean;
   removeSlide?: SectionId;
 };
@@ -198,6 +201,7 @@ export function useDraftSave(
       publishAsIs,
       trial,
       beforeCheckout = false,
+      testCheckoutVersion,
       finish = false,
       removeSlide,
     }: SaveOptions = {}) => {
@@ -267,22 +271,39 @@ export function useDraftSave(
           write = { writeId: crypto.randomUUID(), revision, ...sent };
           setPending(write);
         }
-        const next = await api<SiteRecord>(
-          publish ? "/api/site/publish" : "/api/site",
-          {
-            method: publish ? "POST" : "PUT",
-            signal: AbortSignal.timeout(30000),
-            body: JSON.stringify({
-              content: parsed.data,
-              guide: sentGuide,
-              revision,
-              ...(publish
-                ? { slug, trial, rights: CONTENT_POLICY, publishAsIs }
-                : { draftSlug: slug, writeId: write?.writeId }),
-            }),
-          },
-          owner,
-        );
+        // Only the test checkout endpoint can schedule its sandbox transaction.
+        // It publishes the exact saved revision and returns the usual editor receipt.
+        const next =
+          publish && testCheckoutVersion !== undefined
+            ? await checkout<SiteRecord>(
+                "publish",
+                {
+                  editor: true,
+                  revision,
+                  slug,
+                  version: testCheckoutVersion,
+                  accept: POLICY,
+                  rights: CONTENT_POLICY,
+                  publishAsIs,
+                },
+                owner,
+              )
+            : await api<SiteRecord>(
+                publish ? "/api/site/publish" : "/api/site",
+                {
+                  method: publish ? "POST" : "PUT",
+                  signal: AbortSignal.timeout(30000),
+                  body: JSON.stringify({
+                    content: parsed.data,
+                    guide: sentGuide,
+                    revision,
+                    ...(publish
+                      ? { slug, trial, rights: CONTENT_POLICY, publishAsIs }
+                      : { draftSlug: slug, writeId: write?.writeId }),
+                  }),
+                },
+                owner,
+              );
         acknowledge(next, sent);
         return next;
       } catch (e) {

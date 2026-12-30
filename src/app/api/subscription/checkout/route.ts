@@ -37,6 +37,7 @@ const command = z.union([
   z
     .object({
       action: z.literal("publish"),
+      editor: z.literal(true).optional(),
       rights: z.literal(CONTENT_POLICY),
       publishAsIs: z.literal(true).optional(),
       version,
@@ -90,7 +91,7 @@ export async function POST(req: NextRequest) {
           rights: cmd.rights,
           publishAsIs: cmd.publishAsIs,
         });
-        return NextResponse.json({ slug: saved.slug, end: saved.accessUntil }, { headers: noStore });
+        return NextResponse.json(cmd.editor ? saved : { slug: saved.slug, end: saved.accessUntil }, { headers: noStore });
       } else if ("version" in cmd) await actOnTest(subject, cmd.action, cmd.version);
       res = NextResponse.json(await readTest(subject), { headers: noStore });
     }

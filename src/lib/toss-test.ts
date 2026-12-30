@@ -6,7 +6,7 @@ declare global {
           method: "CARD";
           successUrl: string;
           failUrl: string;
-          windowTarget: "self";
+          windowTarget?: "iframe" | "self";
         }): Promise<void>;
       };
     };

@@ -9,6 +9,14 @@ export function usePublishPlan(owner: string, update: boolean, open: boolean) {
   const [problem, setProblem] = useState("");
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  const confirmed = useCallback(
+    (next: Summary) => {
+      setInfo(next);
+      setProblem("");
+      retry();
+    },
+    [retry],
+  );
   useEffect(() => {
     let active = true;
     api<Summary>("/api/subscription", { signal: AbortSignal.timeout(12000) }, owner)
@@ -32,6 +40,6 @@ export function usePublishPlan(owner: string, update: boolean, open: boolean) {
       window.removeEventListener("online", retry);
     };
   }, [attempt, owner, open, retry]);
-  return { info, problem, retry, ...publicationPlan(info, update) };
+  return { info, problem, retry, confirmed, ...publicationPlan(info, update) };
 }
 export type PublishPlan = ReturnType<typeof usePublishPlan>;

@@ -84,6 +84,28 @@ it.each([
   }
   expect(mock).not.toHaveBeenCalled();
 });
+it.each(["live","test"])("편집기 카드 인증 후에는 같은 초안으로만 복귀한다 %s", async (mode) => {
+  if (mode === "live") prepareLiveMock();
+  const key = mode === "live" ? "publish" : "revision";
+  const address = url + "/return?editor=1&redirect=https://example.org&" + key + "=";
+  for (const ok of [true, false]) {
+    const response = await memberReturn(new NextRequest(address + "9" + (ok
+      ? "&authKey=one-time&customerKey=" + crypto.randomUUID() : "&code=FAIL")));
+    const target = new URL(response.headers.get("location")!);
+    expect(target.origin).not.toBe("https://example.org");
+    expect(target.pathname).toBe("/dashboard/editor");
+    expect(target.search).toBe("?step=5&returned=9&payment=" + mode + "&result=" + (ok ? "finish" : "cancel"));
+    expect(response.headers.get("set-cookie")?.includes("HttpOnly") ?? false).toBe(ok);
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+  }
+  for (const bad of ["0", "-1", "123abc", "https://example.org"]) {
+    const invalid = await memberReturn(new NextRequest(address + bad));
+    expect(invalid.headers.get("location")).not.toContain("/editor");
+  }
+  const admin = await callback(new NextRequest(address + "11"));
+  expect(admin.headers.get("location")).toContain("/dashboard/admin/billing");
+  expect(mock).not.toHaveBeenCalled();
+});
 it("운영 주문과 상점, 통화, 잔액이 모두 일치해야 승인한다", async () => {
   prepareLiveMock();
   const orderId = "mp_live_mock", mId = "bill_ismyp5b85";

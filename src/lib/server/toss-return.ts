@@ -12,7 +12,12 @@ export function tossReturn(req: NextRequest, member: boolean) {
   const origin = dashboardOrigin(SITE_ORIGIN, req.headers.get("host"));
   const url = new URL(live ? "/dashboard/subscription" : member ? "/dashboard/subscription/checkout" : "/dashboard/admin/billing", origin);
   const revision = checkoutRevision(query.get(live ? "publish" : "revision"));
-  if (member && revision) url.searchParams.set(live ? "publish" : "revision", revision);
+  if (member && revision && query.get("editor") === "1") {
+    url.pathname = "/dashboard/editor";
+    url.searchParams.set("step", "5");
+    url.searchParams.set("returned", revision);
+    url.searchParams.set("payment", live ? "live" : "test");
+  } else if (member && revision) url.searchParams.set(live ? "publish" : "revision", revision);
   else if (!live && member && query.get("preview") === "1") url.searchParams.set("preview", "1");
   const auth = query.get("authKey");
   const customer = query.get("customerKey");

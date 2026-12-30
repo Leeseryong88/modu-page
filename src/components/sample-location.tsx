@@ -122,7 +122,11 @@ export function SampleLocation({
     if (target) observer.observe(target);
     measure();
     // Scroll inside the review pane only. Keep the owner's editing position intact.
-    const body = parent.closest<HTMLElement>(".publication-body");
+    const column = parent.closest<HTMLElement>(".gs-review");
+    const body =
+      column && getComputedStyle(column).overflowY === "auto"
+        ? column
+        : parent.closest<HTMLElement>(".publication-body");
     if (body) {
       const view = body.getBoundingClientRect();
       const bounds = parent.getBoundingClientRect();

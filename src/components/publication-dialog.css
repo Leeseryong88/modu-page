@@ -449,3 +449,29 @@
   flex: none;
   overflow: visible;
 }
+
+/* Long example lists and subscription details scroll independently on desktop. */
+@media (min-width: 701px) and (min-height: 560px) {
+  .publication-dialog:not([style*="--start-height"]) .publication-body {
+    align-items: stretch;
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+    scrollbar-gutter: auto;
+    gap: 18px;
+    padding-inline-end: 17px;
+  }
+  .publication-dialog:not([style*="--start-height"])
+    .publication-body
+    > :is(.gs-review, .publication-settings) {
+    display: block;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 2px 10px 2px 2px;
+    scrollbar-gutter: stable;
+    scroll-padding-block: 8px;
+  }
+  .publication-dialog .gs-review > * + * {
+    margin-top: 9px;
+  }
+}

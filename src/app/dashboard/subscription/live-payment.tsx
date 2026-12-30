@@ -4,13 +4,10 @@ import Link from "next/link";
 import Script from "next/script";
 import { checkout as request, checkoutApi } from "@/lib/checkout";
 import { checkoutRevision } from "@/lib/publication";
-import { dateK, firstChargeDay, FREE_PERIOD, monthAfter, POLICY, PRICE, type Summary } from "@/lib/subscription";
+import { dateK, PRICE, type Summary } from "@/lib/subscription";
+import { subscriptionOffer, type LiveView as View } from "@/lib/checkout-state";
 import type { Registration } from "@/lib/toss-test";
 
-type View = {
-  registered: boolean; version: number; now: number;
-  pending: boolean; failed: boolean; orderId: string | null;
-};
 const amount = PRICE.toLocaleString("ko-KR") + "원";
 const checkout = <T,>(action: string, values: object = {}) => request<T>(action, { mode: "live", ...values });
 
@@ -55,19 +52,8 @@ export function LivePayment({ info }: { info: Summary }) {
     return () => { active = false; };
   }, [afterSubscription]);
 
-  const first = info.canStart;
-  const trial = info.state === "trial" && !!info.end;
-  const restart = !!info.trialAt && (info.state === "expired" || info.state === "cancelled");
-  const startWindow = (info.end ?? 0) - FREE_PERIOD;
-  const canSchedule = trial && !!data && !!info.trialAt && monthAfter(info.trialAt) === info.end &&
-    data.now >= startWindow && data.now < info.end!;
-  const eligible = (first || canSchedule || restart) && !info.renew && !data?.pending &&
-    info.refund?.status !== "pending" && info.refund?.status !== "approved";
+  const { first, trial, restart, startWindow, canSchedule, eligible, chargeLabel, enrollment } = subscriptionOffer(info, data);
   const registering = data && !data.registered && eligible;
-  const firstDate = data && first ? firstChargeDay(data.now) : undefined;
-  const chargeLabel = firstDate
-    ? new Date(firstDate + "T00:00:00+09:00").toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "long" })
-    : restart ? "오늘" : info.end ? dateK(info.end) : "";
 
   async function act(action: "start" | "subscribe" | "remove") {
     if (busy || !data || (action !== "remove" && (!eligible || !accepted))) return;
@@ -76,10 +62,6 @@ export function LivePayment({ info }: { info: Summary }) {
     setMessage("");
     try {
       const version = data.version;
-      const enrollment = {
-        version, subVersion: info.version, firstChargeAt: firstDate ?? (restart ? null : info.end),
-        monthlyKRW: PRICE, accept: POLICY, recurring: true,
-      };
       if (action === "start") {
         if (!window.TossPayments) throw Error("결제창을 다시 불러와 주세요.");
         const { clientKey, customerKey } = await checkout<Registration>("start", enrollment);

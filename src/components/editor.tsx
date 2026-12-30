@@ -35,12 +35,13 @@ import {
 } from "@/lib/editor-guide";
 import { useFreeObjects, type ObjectSelection } from "@/hooks/use-free-objects";
 import { usePublishPlan } from "@/hooks/use-publish-plan";
-import { rememberReview, hasCheckoutReview } from "@/lib/checkout-review";
+import { rememberReview, hasCheckoutReview, editorCheckoutReturn } from "@/lib/checkout-review";
+import type { PendingCheckout } from "@/lib/editor-checkout";
+import { CheckoutDialog } from "./checkout-dialog";
 import { visitorView } from "@/lib/visitor-view";
 import { confirmExamples, sampleNotices, remainingExamples } from "@/lib/sample-review";
 import type { ReviewRequest } from "./studio-review";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Type,
   Plus,
@@ -268,7 +269,19 @@ function EditorWorkspace({
   }, [preview]);
   const [confirmRemoval, setConfirmRemoval] = useState(false);
   const [removedSlide, setRemovedSlide] = useState<SectionId>();
-  const [checkoutContent] = useState(() => (hasCheckoutReview(initial) ? content : null));
+  const [checkoutContent, setCheckoutContent] = useState(() => (hasCheckoutReview(initial) ? content : null));
+  const [preparingPayment, preparePayment] = useState(false);
+  const [payment, setPayment] = useState<PendingCheckout | undefined>(() => {
+    const resumed = editorCheckoutReturn(initial);
+    const savedSlug = initial.slug || initial.draftSlug;
+    return resumed && savedSlug ? { ...resumed, owner: initial.ownerId, slug: savedSlug } : undefined;
+  });
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("payment")) return;
+    for (const param of ["payment", "result", "returned"]) url.searchParams.delete(param);
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, []);
   const reviewedOnReturn = checkoutContent === content;
   const [accepted, setAccepted] = useState(false);
   const [uploads, setUploads] = useState(0);
@@ -304,7 +317,6 @@ function EditorWorkspace({
   const lastChange = useRef({ key: "", time: 0 });
   const inputTime = useRef(0);
   const fileDrop = useRef<((files: File[], destination?: DropDestination) => void) | null>(null);
-  const router = useRouter();
   const confirmedLeave = useRef(false);
   const returnFocus = useRef<HTMLElement | null>(null);
   const canvas = useRef<HTMLDivElement>(null);
@@ -322,7 +334,7 @@ function EditorWorkspace({
     initial,
     content,
     slug,
-    !!uploads || reviewingRemoval || !!selectedRemoval,
+    !!uploads || reviewingRemoval || !!selectedRemoval || !!payment || preparingPayment,
     started,
     draftGuide,
     customSlug === null,
@@ -541,7 +553,7 @@ function EditorWorkspace({
     setSidebarOpen(target === "share" || viewport > 900);
     setNotice("사진을 교체했어요.");
   }
-  const locked = busy || uploads > 0 || cropTarget !== null;
+  const locked = busy || uploads > 0 || cropTarget !== null || preparingPayment || !!payment;
   const objects = useFreeObjects({
     selection,
     select: selectObject,
@@ -802,19 +814,24 @@ function EditorWorkspace({
         setError("사진 업로드와 초안 저장 상태를 확인해 주세요.");
         return;
       }
-      // A suggested address may have been filled in without marking the draft dirty.
-      const saved = await draft.save({ beforeCheckout: true });
-      if (!saved) return;
-      if (checkout === "live") rememberReview(saved);
-      draft.discardBackup();
-      router.push(
-        checkout === "live"
-          ? "/dashboard/subscription?publish=" + saved.revision
-          : "/dashboard/subscription/checkout?revision=" + saved.revision,
-      );
+      // Freeze the review until the server has acknowledged this exact draft,
+      // including any suggested slug. Cancelling payment preserves staged removals.
+      preparePayment(true);
+      try {
+        const saved = await draft.save({ beforeCheckout: true });
+        if (!saved) return;
+        rememberReview(saved, checkout);
+        draft.discardBackup();
+        setPayment({ mode: checkout, revision: saved.revision, owner: saved.ownerId, slug });
+      } finally {
+        preparePayment(false);
+      }
       return;
     }
-    const saved = await draft.save({ publish: true, publishAsIs: true, trial });
+    await publishConfirmed(trial);
+  }
+  async function publishConfirmed(trial?: string, testCheckoutVersion?: number) {
+    const saved = await draft.save({ publish: true, publishAsIs: true, trial, testCheckoutVersion });
     if (saved) {
       acceptRemovals(saved);
       setAccepted(false);
@@ -1080,7 +1097,7 @@ function EditorWorkspace({
   );
   // Resolve a locally saved draft first. Two dialogs mounting on reload
   // would compete for focus and could leave the recovery choices covered.
-  const reviewPane = reviewing && !draft.recovery && (
+  const reviewPane = reviewing && !draft.recovery && !payment && (
     <PublishDialog
       site={site}
       plan={plan}
@@ -1297,6 +1314,26 @@ function EditorWorkspace({
           </aside>
         )}
         {reviewPane}
+        {reviewing && !draft.recovery && payment && (
+          <CheckoutDialog
+            request={payment}
+            close={() => {
+              setPayment(undefined);
+              plan.retry();
+            }}
+            complete={(info) => {
+              plan.confirmed(info);
+              setCheckoutContent(content);
+              setNotice("구독을 확인했어요. 이제 홈페이지를 공개할 수 있어요.");
+              setPayment(undefined);
+            }}
+            publishTest={async (version) => {
+              if (payment.mode !== "test" || payment.revision !== site.revision || !acknowledged) return;
+              await publishConfirmed(undefined, version);
+              setPayment(undefined);
+            }}
+          />
+        )}
         {!preview && !reviewing && (!menuSlide || picking) && (
           <EditorSidebar
             badge={badge}

@@ -5,13 +5,20 @@ import type { SiteRecord } from "./schema";
 // This never grants access or publishes. The server revalidates the draft.
 export const checkoutReviewKey = (owner: string) => "modu:review-before-checkout:" + owner;
 
-export function rememberReview(site: SiteRecord) {
+export type EditorCheckout = {
+  mode: "live" | "test";
+  revision: number;
+  result?: "finish" | "cancel";
+};
+
+export function rememberReview(site: SiteRecord, mode?: EditorCheckout["mode"]) {
   try {
     sessionStorage.setItem(
       checkoutReviewKey(site.ownerId),
       JSON.stringify({
         owner: site.ownerId,
         revision: site.revision,
+        mode,
         policy: CONTENT_POLICY,
         time: Date.now(),
       }),
@@ -21,7 +28,7 @@ export function rememberReview(site: SiteRecord) {
   }
 }
 
-export function hasCheckoutReview(site: SiteRecord) {
+export function hasCheckoutReview(site: SiteRecord, mode?: EditorCheckout["mode"]) {
   try {
     const params = new URLSearchParams(location.search);
     if (params.get("step") !== "5" || params.get("returned") !== String(site.revision)) return false;
@@ -31,10 +38,20 @@ export function hasCheckoutReview(site: SiteRecord) {
       review.owner === site.ownerId &&
       review.policy === CONTENT_POLICY &&
       review.revision === site.revision &&
+      (!mode || review.mode === mode) &&
       review.time <= Date.now() &&
       Date.now() - review.time < 30 * 60 * 1000
     );
   } catch {
     return false;
   }
+}
+
+export function editorCheckoutReturn(site: SiteRecord): EditorCheckout | undefined {
+  const params = new URLSearchParams(location.search);
+  const mode = params.get("payment");
+  const result = params.get("result");
+  if ((mode !== "live" && mode !== "test") || (result !== "finish" && result !== "cancel")) return;
+  if (!hasCheckoutReview(site, mode)) return;
+  return { mode, result, revision: site.revision };
 }

@@ -24,7 +24,7 @@ import { visitorView } from "@/lib/visitor-view";
 import { blankEvent } from "@/lib/schedule";
 import { resolveTemplate } from "@/lib/template-catalog";
 import { checkoutRevision, publicationPlan } from "@/lib/publication";
-import { hasCheckoutReview, rememberReview } from "@/lib/checkout-review";
+import { editorCheckoutReturn, hasCheckoutReview, rememberReview } from "@/lib/checkout-review";
 import { type Summary } from "@/lib/subscription";
 
 const cafe = resolveTemplate({ kind: "example", slug: "cafe" })!.content;
@@ -273,6 +273,14 @@ describe("최종 확인과 구독", () => {
     expect(hasCheckoutReview(site)).toBe(false);
     rememberReview(site);
     expect(hasCheckoutReview(site)).toBe(true);
+    vi.stubGlobal("location", { search: "?step=5&returned=15&payment=live&result=finish" });
+    expect(editorCheckoutReturn(site)).toBeUndefined();
+    rememberReview(site, "test");
+    expect(editorCheckoutReturn(site)).toBeUndefined();
+    rememberReview(site, "live");
+    expect(editorCheckoutReturn(site)).toEqual({ mode: "live", result: "finish", revision: 15 });
+    expect(editorCheckoutReturn({ ...site, ownerId: "other" })).toBeUndefined();
+    expect(editorCheckoutReturn({ ...site, revision: 16 })).toBeUndefined();
     expect(hasCheckoutReview({ ...site, ownerId: "other" })).toBe(false);
     expect(hasCheckoutReview({ ...site, revision: 16 })).toBe(false);
     vi.stubGlobal("location", { search: "?step=5&returned=16" });
