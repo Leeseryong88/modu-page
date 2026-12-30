@@ -72,7 +72,11 @@ export function EventFields({
         </label>
         <label>
           시작 시각 (선택)
-          <input type="time" value={item.start} onChange={(e) => setItem({ ...item, start: e.target.value })} />
+          <input
+            type="time"
+            value={item.start}
+            onChange={(e) => setItem({ ...item, start: e.target.value })}
+          />
         </label>
         <label>
           종료 시각 (선택)
@@ -117,24 +121,15 @@ export function EventFields({
   );
 }
 
-export function ScheduleEditor({
-  entries,
-  disabled,
-  onChange,
-}: {
+type ScheduleProps = {
   entries: SiteEvent[];
   disabled: boolean;
   onChange: (events: SiteEvent[]) => void;
-}) {
-  const [item, setItem] = useState<SiteEvent | null>(null);
-  const [error, setError] = useState("");
-  const [deleting, setDeleting] = useState(false);
-  function open(e: SiteEvent) {
-    setItem(e);
-    setError("");
-    setDeleting(false);
-  }
-  const exists = entries.some((e) => e.id === item?.id);
+};
+
+export function ScheduleEditor(props: ScheduleProps) {
+  const { entries, disabled } = props;
+  const [item, open] = useState<SiteEvent>();
   return (
     <div className="schedule-builder">
       <button
@@ -161,79 +156,95 @@ export function ScheduleEditor({
           <Pencil size={15} />
         </button>
       ))}
-      <Dialog
-        open={!!item}
-        onOpenChange={(value) => {
-          if (!value) setItem(null);
-        }}
-      >
-        {item && (
-          <DialogContent className="event-dialog">
-            <DialogTitle>{exists ? "일정 수정" : "새 일정"}</DialogTitle>
-            <DialogDescription>
-              한국 시간 기준입니다. 사이트를 공개하거나 업데이트하면 방문자에게 보여요.
-            </DialogDescription>
-            <form
-              onSubmit={(ev) => {
-                ev.preventDefault();
-                if (deleting || disabled) return;
-                const parsed = eventSchema.safeParse(item);
-                if (!parsed.success) {
-                  setError(parsed.error.issues[0].message);
-                  return;
-                }
-                onChange(
-                  exists
-                    ? entries.map((entry) => (entry.id === item.id ? parsed.data : entry))
-                    : [...entries, parsed.data],
-                );
-                setItem(null);
-              }}
-            >
-              <fieldset disabled={disabled || deleting}>
-                <EventFields item={item} setItem={setItem} />
-              </fieldset>
-              {error && (
-                <p className="field-error" role="alert">
-                  {error}
-                </p>
-              )}
-              {deleting ? (
-                <div className="dialog-actions">
-                  <span>초안에서 삭제할까요?</span>
-                  <Button type="button" variant="outline" onClick={() => setDeleting(false)}>
-                    취소
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    onClick={() => {
-                      onChange(entries.filter((row) => row.id !== item.id));
-                      setItem(null);
-                    }}
-                  >
-                    삭제 확인
-                  </Button>
-                </div>
-              ) : (
-                <div className="dialog-actions">
-                  {exists && (
-                    <Button type="button" variant="ghost" onClick={() => setDeleting(true)}>
-                      삭제
-                    </Button>
-                  )}
-                  <Button type="button" variant="outline" onClick={() => setItem(null)}>
-                    취소
-                  </Button>
-                  <Button type="submit" disabled={disabled}>
-                    초안에 적용
-                  </Button>
-                </div>
-              )}
-            </form>
-          </DialogContent>
-        )}
-      </Dialog>
+      {item && <ScheduleItemDialog {...props} initial={item} close={() => open(undefined)} />}
     </div>
+  );
+}
+
+// Both the date on the slide and the sidebar use the same event form.
+// The draft changes only when the owner submits a valid event.
+export function ScheduleItemDialog({
+  entries,
+  disabled,
+  onChange,
+  initial,
+  close,
+}: ScheduleProps & { initial: SiteEvent; close: () => void }) {
+  const [item, setItem] = useState(initial);
+  const [error, setError] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const exists = entries.some((e) => e.id === item.id);
+  return (
+    <Dialog
+      open
+      onOpenChange={(value) => {
+        if (!value) close();
+      }}
+    >
+      <DialogContent className="event-dialog">
+        <DialogTitle>{exists ? "일정 수정" : "새 일정"}</DialogTitle>
+        <DialogDescription>
+          한국 시간 기준입니다. 사이트를 공개하거나 업데이트하면 방문자에게 보여요.
+        </DialogDescription>
+        <form
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            if (deleting || disabled) return;
+            const parsed = eventSchema.safeParse(item);
+            if (!parsed.success) {
+              setError(parsed.error.issues[0].message);
+              return;
+            }
+            onChange(
+              exists
+                ? entries.map((entry) => (entry.id === item.id ? parsed.data : entry))
+                : [...entries, parsed.data],
+            );
+            close();
+          }}
+        >
+          <fieldset disabled={disabled || deleting}>
+            <EventFields item={item} setItem={setItem} />
+          </fieldset>
+          {error && (
+            <p className="field-error" role="alert">
+              {error}
+            </p>
+          )}
+          {deleting ? (
+            <div className="dialog-actions">
+              <span>초안에서 삭제할까요?</span>
+              <Button type="button" variant="outline" onClick={() => setDeleting(false)}>
+                취소
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={() => {
+                  onChange(entries.filter((row) => row.id !== item.id));
+                  close();
+                }}
+              >
+                삭제 확인
+              </Button>
+            </div>
+          ) : (
+            <div className="dialog-actions">
+              {exists && (
+                <Button type="button" variant="ghost" onClick={() => setDeleting(true)}>
+                  삭제
+                </Button>
+              )}
+              <Button type="button" variant="outline" onClick={close}>
+                취소
+              </Button>
+              <Button type="submit" disabled={disabled}>
+                초안에 적용
+              </Button>
+            </div>
+          )}
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -1,4 +1,5 @@
 import type { SitePart, studioDesigns } from "@/lib/site-structure";
+import { CalendarDays } from "lucide-react";
 import { slideNames, slideTypes } from "@/lib/editor-slides";
 import { labelFor, type PageSection } from "@/lib/page-model";
 import "./showcase-editor.css";
@@ -18,6 +19,15 @@ export function AddSectionDialog({
   onAdd: (kind: PageSection) => void;
   onClose: () => void;
 }) {
+  const available = slideTypes(content);
+  const calendarTaken = !available.includes("schedule");
+  const calendarStatus = content.navigation?.hidden.includes("schedule")
+    ? "목록에서 복구 가능"
+    : "이미 사용 중";
+  // Keep the calendar in one predictable spot, including in templates
+  // which already have a timetable or an empty recoverable calendar.
+  const options: PageSection[] = available.filter((kind) => kind !== "schedule");
+  options.splice(2, 0, "schedule");
   const pictures = {
     about: "left",
     services: "cards",
@@ -25,7 +35,6 @@ export function AddSectionDialog({
     career: "rows",
     faq: "rows",
     reviews: "spotlight",
-    schedule: "tiles",
     contact: "left",
   };
   return (
@@ -41,9 +50,23 @@ export function AddSectionDialog({
           ‘{after === "hero" ? "대표 화면" : labelFor(content, after)}’ 다음에 추가해요.
         </DialogDescription>
         <div>
-          {slideTypes(content).map((kind) => (
-            <button type="button" data-slide-type={kind} key={kind} onClick={() => onAdd(kind)}>
-              <LayoutSketch name={pictures[kind]} />
+          {options.map((kind) => (
+            <button
+              type="button"
+              data-slide-type={kind}
+              key={kind}
+              onClick={() => onAdd(kind)}
+              disabled={kind === "schedule" && calendarTaken}
+              title={kind === "schedule" ? "일정은 홈페이지에 하나만 추가할 수 있어요." : undefined}
+            >
+              {kind === "schedule" ? (
+                <span className="calendar-sketch">
+                  <CalendarDays aria-hidden size={32} strokeWidth={1.7} />
+                  {calendarTaken && <small>{calendarStatus}</small>}
+                </span>
+              ) : (
+                <LayoutSketch name={pictures[kind]} />
+              )}
               {slideNames[kind]}
             </button>
           ))}

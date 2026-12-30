@@ -212,9 +212,61 @@
   align-items: center;
   text-align: center;
 }
-.slide-dialog > div > button:hover {
+.slide-dialog > div > button:enabled:hover {
   border-color: #da5d24;
   background: #fff6ef;
+}
+.slide-dialog .calendar-sketch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 1.65;
+  border-radius: 5px;
+  gap: 4px;
+  color: #b94010;
+  background: #fff3eb;
+}
+.slide-dialog > div > button:disabled {
+  cursor: not-allowed;
+  border-color: #e4e5e9;
+  background: #fafbfc;
+  color: #606872;
+  opacity: 1;
+}
+.slide-dialog :disabled .calendar-sketch {
+  background: #f0f2f5;
+  color: #656d77;
+}
+.slide-dialog :disabled .calendar-sketch svg {
+  height: 24px;
+}
+.slide-dialog .calendar-sketch small {
+  font-size: 11px;
+  line-height: 1.3;
+  color: #505761;
+  font-weight: 600;
+}
+/* The calendar is also an input surface. Keep its controls readable when
+   the desktop page is scaled between the two editor sidebars. */
+.studio[data-free] [data-slide-view="schedule"] :is(.event-nav, .event-zone, .month-controls, .month-reset) {
+  zoom: calc(1 / var(--visitor-fit, 1));
+}
+.studio[data-free] [data-slide-view="schedule"] .month-grid :is(span, button) {
+  font-size: max(14px, calc(14px / var(--visitor-fit, 1)));
+}
+.studio[data-free] [data-slide-view="schedule"] .month-grid button {
+  min-height: max(46px, calc(38px / var(--visitor-fit, 1)));
+}
+.studio[data-free] [data-slide-view="schedule"] .month-grid button:enabled:not(:has(i)) {
+  background: transparent;
+  color: inherit;
+  box-shadow: inset 0 0 0 1px #8884;
+}
+.studio[data-free] [data-slide-view="schedule"] .month-grid button:enabled:is(:hover, :focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 @media (min-width: 901px) {
   .studio.new-workspace[data-free] .assembly-main.sidebar-workspace {

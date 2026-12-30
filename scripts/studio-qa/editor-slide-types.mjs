@@ -172,7 +172,7 @@ async function test(size) {
     await p.locator(".gs-review .removal-summary").waitFor({ state: "detached" });
     await saved(p, uid);
     stage = "contact insert";
-    assert.equal(await (await openMap(p)).locator("[data-restore=contact]").count(), 0);
+    assert.equal(await (await openMap(p)).locator("[data-removed=contact]").count(), 0);
     await addSlide(p, anchor, "contact");
     await inspector(p);
     assert.equal(await canvas.locator(".slide-layout").count(), 0, "no layout for contact");

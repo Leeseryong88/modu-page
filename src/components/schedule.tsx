@@ -56,9 +56,10 @@ export function MonthCalendar({
           return (
             <button
               key={date}
+              data-date={date}
               disabled={!allowEmpty && !count}
               aria-current={date === today ? "date" : undefined}
-              aria-label={date + " 일정 " + count + "개"}
+              aria-label={`${month.slice(0, 4)}. ${Number(month.slice(5))}. ${i + 1}. · ${allowEmpty && !count ? "일정 추가" : "일정 " + count + "개"}`}
               aria-pressed={day === date}
               onClick={() => select(day === date ? "" : date)}
             >
@@ -74,6 +75,8 @@ export function MonthCalendar({
 
 export function Schedule({
   entries,
+  startWithCalendar = false,
+  addDate,
   anchor,
   inquiry,
   preview,
@@ -81,6 +84,8 @@ export function Schedule({
   onInquiry,
 }: {
   entries: SiteEvent[];
+  startWithCalendar?: boolean;
+  addDate?: (date: string) => void;
   anchor: string;
   inquiry?: string;
   preview: boolean;
@@ -88,8 +93,8 @@ export function Schedule({
   onInquiry: (name: string) => void;
 }) {
   const events = [...entries].sort(byDate);
-  const [calendar, setCalendar] = useState(false);
-  const [month, setMonth] = useState("");
+  const [calendar, setCalendar] = useState(startWithCalendar);
+  const [chosenMonth, setMonth] = useState("");
   const [day, setDay] = useState("");
   const [demo, setDemo] = useState(false);
   const [share, setShare] = useState("");
@@ -103,11 +108,15 @@ export function Schedule({
       setShare(address);
     }
   }
-  function openCalendar() {
+  function firstMonth() {
     const today = dayInKorea();
     const first = events.find((e) => (e.until || e.date) >= today) ?? events.at(-1);
     const focus = first && includesDate(first, today) ? today : (first?.date ?? today);
-    setMonth(focus.slice(0, 7));
+    return focus.slice(0, 7);
+  }
+  const month = chosenMonth || (calendar ? firstMonth() : "");
+  function openCalendar() {
+    setMonth("");
     setDay("");
     setCalendar(true);
   }
@@ -147,11 +156,18 @@ export function Schedule({
       )}
       {calendar && (
         <>
+          {addDate && <p className="event-zone">빈 날짜를 누르면 일정을 추가할 수 있어요.</p>}
           <MonthCalendar
             month={month}
             day={day}
             events={events}
-            select={setDay}
+            allowEmpty={!!addDate}
+            select={(date) => {
+              if (date && addDate && !events.some((event) => includesDate(event, date))) {
+                setDay("");
+                addDate(date);
+              } else setDay(date);
+            }}
             onMonth={(value) => {
               setMonth(value);
               setDay("");
@@ -166,7 +182,11 @@ export function Schedule({
       )}
       <p className="event-zone">한국 시간 (KST) · {shown.length}개 일정</p>
       {!shown.length && (
-        <p>{edit ? "일정 관리에서 수업, 행사, 상담 가능일을 추가하세요." : "등록된 일정이 없습니다."}</p>
+        <p>
+          {edit && !calendar
+            ? "일정 관리에서 수업, 행사, 상담 가능일을 추가하세요."
+            : "등록된 일정이 없습니다."}
+        </p>
       )}
       {shown.map((e) => (
         <article key={e.id} className="event-row" data-path={"schedule." + e.id}>

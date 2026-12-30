@@ -16,6 +16,7 @@ import {
 } from "./editor-fixtures.mjs";
 import {
   openMap,
+  restoreSlide,
   closeMap,
   labelTools,
   inspector,
@@ -308,8 +309,8 @@ async function pages(p, user) {
   const about = header.locator('[data-menu="about"]');
   await label.locator(".strip-visibility").click();
   assert.equal(await about.count(), 0);
-  await label.getByRole("button", { name: "위로 이동" }).click();
   await label.locator(".strip-done").click();
+  await (await openMap(p)).locator('[data-label="about"] .strip-grip').press("Alt+ArrowUp");
   await go(p, "about", false);
   await p.locator(".work-bar .button").click();
   const sections = p.locator(".work-canvas [data-part]");
@@ -561,11 +562,11 @@ async function items(p, user) {
   assert.deepEqual(reviews.slice(0, j), draft.reviews);
   await go(p, "menu");
   const reviewMenu = await labelTools(p, "reviews");
-  await reviewMenu.getByRole("button", { name: "해당 영역 삭제하기" }).click();
+  await reviewMenu.getByRole("button", { name: "삭제", exact: true }).click();
   await reviewMenu.waitFor({ state: "detached" });
   assert.deepEqual((await getDraft("menu")).reviews, reviews);
   assert.equal(await p.locator('.work-canvas [data-menu="reviews"]').count(), 0);
-  await (await openMap(p)).locator('[data-restore="reviews"]').click();
+  await restoreSlide(p, "reviews");
   await go(p, "reviews");
   await field(p, "reviews." + j + ".author", "수강생");
   await remove(j);

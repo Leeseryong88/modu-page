@@ -17,8 +17,10 @@ import {
 } from "@/lib/editor-slides";
 import { StudioSettings, SlideActions } from "./slide-actions";
 import { StudioMap, MapDrawer } from "./studio-map";
+import { blankEvent } from "@/lib/schedule";
+import { ScheduleItemDialog } from "./schedule-editor";
 import { ObjectPicker } from "./object-picker";
-import { RemovalSummary } from "./section-removal";
+import { RemovalSummary, RemovedSlideDialog } from "./section-removal";
 import { SiteIdentity } from "./slide-identity";
 import { FinalReview, ReviewActions, useFieldBadges } from "./guide-panels";
 import {
@@ -68,11 +70,13 @@ import {
   defaultCoverAction,
   appendPhotos,
   kindFor,
+  labelFor,
   partFor,
   sectionView,
   type SitePart,
   type SectionId,
   type PageSection,
+  type SiteEvent,
 } from "@/lib/site-structure";
 
 import { suggestedAddress } from "@/lib/personalize";
@@ -94,6 +98,7 @@ import {
   moveSection,
   markForRemoval,
   finishSections,
+  historyWithoutSection,
   restoreSection,
   updateSection,
   unpublishedChanges,
@@ -264,6 +269,7 @@ function EditorWorkspace({
     return () => window.removeEventListener("resize", onChange);
   }, [preview]);
   const [confirmRemoval, setConfirmRemoval] = useState(false);
+  const [removedSlide, setRemovedSlide] = useState<SectionId>();
   const [checkoutContent] = useState(() => (hasCheckoutReview(initial) ? content : null));
   const reviewedOnReturn = checkoutContent === content;
   const [accepted, setAccepted] = useState(false);
@@ -289,6 +295,7 @@ function EditorWorkspace({
   const [picking, setPicking] = useState<{ target: ImageTarget; label: string } | null>(null);
 
   const [after, setAfter] = useState<SitePart>();
+  const [calendarItem, setCalendarItem] = useState<SiteEvent>();
   const [review, setReview] = useState<ReviewRequest>();
   const [versionsOpen, showVersions] = useState(false);
   const [arranging, setArranging] = useState(false);
@@ -307,6 +314,8 @@ function EditorWorkspace({
     progress === initial.guide && progress?.mode !== "free" ? progress : progress ? guide : undefined;
   const hasRemovals = !!content.navigation?.pendingRemoval?.length;
   const reviewingRemoval = confirmRemoval && hasRemovals;
+  const selectedRemoval =
+    removedSlide && content.navigation?.hidden.includes(removedSlide) ? removedSlide : undefined;
   // An in-flight save still has to finish. Do not start another one between
   // pressing and releasing the confirmation button. Cancelling resumes
   // autosave, while confirming sends the full current draft in one write.
@@ -314,7 +323,7 @@ function EditorWorkspace({
     initial,
     content,
     slug,
-    !!uploads || reviewingRemoval,
+    !!uploads || reviewingRemoval || !!selectedRemoval,
     started,
     draftGuide,
     customSlug === null,
@@ -801,14 +810,27 @@ function EditorWorkspace({
       setSuccess(site.status === "published" ? "updated" : "published");
     }
   }
-  function acceptRemovals(saved: SiteRecord) {
-    if (!hasRemovals) return;
+  function acceptRemovals(saved: SiteRecord, only?: SectionId) {
+    if (!hasRemovals && !only) return;
     finishEditing();
     setPicking(null);
     lastChange.current.key = "";
-    setHistory({ current: withLayout(saved.draft), before: [], after: [] });
+    setHistory({
+      current: withLayout(saved.draft),
+      before: only ? historyWithoutSection(history.before, content, only) : [],
+      after: [],
+    });
     setProgress(saved.guide);
     setSidebarTab("content");
+  }
+  async function deleteSlide(id: SectionId) {
+    if (locked || offline || saving || selectedRemoval !== id) return;
+    const saved = await draft.save({ removeSlide: id });
+    if (!saved) return;
+    acceptRemovals(saved, id);
+    setAccepted(false);
+    setRemovedSlide(undefined);
+    setNotice("선택한 슬라이드를 초안에서 완전히 삭제했어요.");
   }
   async function finishPrivate() {
     if (saving || locked) return;
@@ -872,6 +894,8 @@ function EditorWorkspace({
           onClick={() => {
             draft.clearFailure();
             if (failure.publish) setError("공개 조건을 확인한 뒤 공개 버튼을 다시 눌러 주세요.");
+            else if (failure.removeSlide && content.navigation?.hidden.includes(failure.removeSlide))
+              setRemovedSlide(failure.removeSlide);
             else if (failure.finish && hasRemovals) setConfirmRemoval(true);
             else void draft.save();
           }}
@@ -928,7 +952,7 @@ function EditorWorkspace({
       const next = before[index + 1];
       navigateMap(stepPart(next === "review" ? before[index - 1] : next));
     }
-    setNotice("최종 저장 전까지 슬라이드 목록에서 복구할 수 있어요.");
+    setNotice("삭제 예정인 슬라이드 옆 설정에서 복구하거나 완전히 삭제할 수 있어요.");
   }
   function restorePart(part: SectionId) {
     if (locked) return;
@@ -1019,7 +1043,12 @@ function EditorWorkspace({
     current: step,
     disabled: locked || !!comparison,
     go: navigateMap,
-    restore: restorePart,
+    manageRemoved: (id: SectionId) => {
+      if (locked) return;
+      finishEditing();
+      setRename(undefined);
+      setRemovedSlide(id);
+    },
     insert: setAfter,
     preview: togglePreview,
     width: renderWidth,
@@ -1623,6 +1652,13 @@ function EditorWorkspace({
                     : {
                         slide: menuSlide ? "menu" : current,
                         menu: openMenu,
+                        addDate:
+                          !locked && item?.field === "addEvent"
+                            ? (date) => {
+                                finishEditing();
+                                setCalendarItem(blankEvent(date));
+                              }
+                            : undefined,
                         layer: objects.layer,
                         separateTitle: true,
                         open: (part, path) => edit(part, path === "layout" ? undefined : path),
@@ -1677,6 +1713,15 @@ function EditorWorkspace({
           </div>
         </div>
       </main>
+      {calendarItem && (
+        <ScheduleItemDialog
+          initial={calendarItem}
+          entries={content.schedule ?? []}
+          disabled={locked}
+          onChange={(schedule) => setContent((old) => ({ ...old, schedule }))}
+          close={() => setCalendarItem(undefined)}
+        />
+      )}
       {comparison && (
         <SlideComparison
           request={comparison}
@@ -1751,6 +1796,22 @@ function EditorWorkspace({
           after={after}
           onClose={() => setAfter(undefined)}
           onAdd={(kind) => insert(kind, after)}
+        />
+      )}
+      {selectedRemoval && (
+        <RemovedSlideDialog
+          title={labelFor(content, selectedRemoval)}
+          locked={locked}
+          saving={saving}
+          offline={offline}
+          conflict={!!failure?.conflict}
+          error={failure?.message}
+          close={() => setRemovedSlide(undefined)}
+          restore={() => {
+            setRemovedSlide(undefined);
+            restorePart(selectedRemoval);
+          }}
+          remove={() => void deleteSlide(selectedRemoval)}
         />
       )}
       {reviewingRemoval && (

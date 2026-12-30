@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { acknowledgesWrite, editorKey, keepCopy, readCopies, type DraftWrite } from "@/lib/editor-recovery";
 import { finishGuide, finishSections } from "@/lib/section-edit";
+import type { SectionId } from "@/lib/page-model";
 import { guideFor, guideSchema, type GuideState } from "@/lib/editor-guide";
 import type { AddressUpdate } from "@/lib/domains";
 import { api, ApiError } from "@/lib/api-client";
@@ -25,9 +26,16 @@ type Failure = {
   expired?: boolean;
   publish?: boolean;
   finish?: boolean;
+  removeSlide?: SectionId;
 };
 type Mode = "idle" | "saving" | "publishing" | "finishing";
-type SaveOptions = { publish?: boolean; trial?: string; beforeCheckout?: boolean; finish?: boolean };
+type SaveOptions = {
+  publish?: boolean;
+  trial?: string;
+  beforeCheckout?: boolean;
+  finish?: boolean;
+  removeSlide?: SectionId;
+};
 
 export function downloadDraft(content: SiteContent, slug: string) {
   const href = URL.createObjectURL(
@@ -184,8 +192,16 @@ export function useDraftSave(
   }, []);
 
   const save = useCallback(
-    async ({ publish = false, trial, beforeCheckout = false, finish = false }: SaveOptions = {}) => {
-      const removing = !!content.navigation?.pendingRemoval?.length && (finish || publish);
+    async ({
+      publish = false,
+      trial,
+      beforeCheckout = false,
+      finish = false,
+      removeSlide,
+    }: SaveOptions = {}) => {
+      if (removeSlide && (publish || beforeCheckout || !content.navigation?.hidden.includes(removeSlide)))
+        return false;
+      const removing = !!removeSlide || (!!content.navigation?.pendingRemoval?.length && (finish || publish));
       if (
         lock.current ||
         recovery ||
@@ -195,8 +211,9 @@ export function useDraftSave(
         return false;
       // Calculate a separate candidate. The live document and undo stack are
       // untouched unless the server acknowledges this exact revision.
-      const payload = removing ? finishSections(content) : content;
-      const sentGuide = removing && guide ? guideFor(payload, finishGuide(content, guide)) : guide;
+      const payload = removing ? finishSections(content, removeSlide) : content;
+      const sentGuide =
+        removing && guide ? guideFor(payload, finishGuide(content, guide, removeSlide)) : guide;
       const sent = removing
         ? { snapshot: JSON.stringify([payload, trackedSlug]), position: guidePosition(sentGuide) }
         : { snapshot, position };
@@ -288,6 +305,7 @@ export function useDraftSave(
         if (!response && !publish && navigator.onLine && attempt !== connection.current) return false;
         setFailure({
           publish,
+          removeSlide,
           finish: removing && !publish,
           message: conflict
             ? "다른 창에서 수정했어요. 이 창의 내용을 내려받은 뒤 최신 초안을 확인하세요."

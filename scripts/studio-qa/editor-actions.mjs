@@ -188,6 +188,24 @@ export async function rename(p, id, title) {
   await closeMap(p);
 }
 
+export async function restoreSlide(p, id) {
+  const map = await openMap(p);
+  const row = map.locator('[data-removed="' + id + '"]');
+  await row.locator("del").click();
+  await row.locator(".removed-settings").waitFor();
+  const dialog = p.locator(".removed-dialog");
+  assert.equal(
+    await dialog.count(),
+    0,
+    "pressing the crossed-out label shouldn't open settings or restore it",
+  );
+  await row.locator(".removed-settings").click();
+  await dialog.getByRole("button", { name: "복구", exact: true }).click();
+  await dialog.waitFor({ state: "detached" });
+  await row.waitFor({ state: "detached" });
+  await closeMap(p);
+}
+
 export async function changeStructure(p, index, first) {
   const link = p.locator('.work-canvas [data-menu="' + first + '"]');
   const name = "우리 소식 " + (index + 1);
@@ -206,9 +224,10 @@ export async function changeStructure(p, index, first) {
   const section = await addSlide(p, first, "about");
   const extra = await labelTools(p, section);
   await extra.locator("input").fill("특별 안내");
-  await extra.getByRole("button", { name: "위로 이동" }).click();
-  await extra.getByRole("button", { name: "아래로 이동" }).click();
   await extra.locator(".strip-done").click();
+  const handle = (await openMap(p)).locator('[data-label="' + section + '"] .strip-grip');
+  await handle.press("Alt+ArrowUp");
+  await handle.press("Alt+ArrowDown");
   await closeMap(p);
   await field(p, "about", "작성 중인 임시 안내 " + index);
   await go(p, "menu");
@@ -218,9 +237,9 @@ export async function changeStructure(p, index, first) {
   await settings.locator(".strip-remove").click();
   await added.waitFor({ state: "detached" });
   const map = await openMap(p);
-  const restore = map.locator('[data-restore="' + section + '"]');
+  const restore = map.locator('[data-removed="' + section + '"]');
   assert.equal(await restore.locator("del").textContent(), "특별 안내");
-  await restore.click();
+  await restoreSlide(p, section);
   await go(p, section);
   assert.equal(
     await p.locator('.sidebar-body [data-field="about"]').inputValue(),

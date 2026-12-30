@@ -11,7 +11,15 @@ import {
   slideTypes,
   toggleMenuLabel,
 } from "@/lib/editor-slides";
-import { finishSections, markForRemoval, restoreSection, updateSection } from "@/lib/section-edit";
+import {
+  finishGuide,
+  finishSections,
+  historyWithoutSection,
+  markForRemoval,
+  restoreSection,
+  toggleSection,
+  updateSection,
+} from "@/lib/section-edit";
 import {
   editorSections,
   hasContent,
@@ -167,6 +175,83 @@ describe("자유편집 슬라이드", () => {
     expect(workingOrder(again)[0]).toBe("contact");
     expect(contentSchema.safeParse(again).success).toBe(true);
     expect(() => insertSlide(again, "contact", "hero")).toThrow();
+  });
+
+  it("날짜가 비어 있어도 달력은 하나로 제한하고 삭제 확정 후 다시 넣을 수 있다", () => {
+    const calendar = insertSlide(cafe, "schedule", "hero").content;
+    expect(calendar.scheduleView).toBe("calendar");
+    expect(hasContent(calendar, "schedule")).toBe(true);
+    expect(workingOrder(calendar)[0]).toBe("schedule");
+    expect(menuSections(calendar)).toContain("schedule");
+    expect(slideTools(calendar, "schedule").duplicate).toBe(false);
+    const removed = markForRemoval(calendar, "schedule");
+    const restored = restoreSection(removed, "schedule");
+    const existing = resolveTemplate({ kind: "example", slug: "diver" })!.content;
+    expect(existing.scheduleView).toBeUndefined();
+    for (const draft of [calendar, removed, restored, existing, markForRemoval(existing, "schedule")]) {
+      expect(slideTypes(draft)).not.toContain("schedule");
+      expect(() => insertSlide(draft, "schedule", "hero")).toThrow("하나만");
+      expect(sectionOrder(draft).filter((id) => id === "schedule")).toHaveLength(1);
+      expect(contentSchema.safeParse(draft).success).toBe(true);
+    }
+    const final = finishSections(removed);
+    expect(final.scheduleView).toBeUndefined();
+    expect(slideTypes(final)).toContain("schedule");
+    const next = insertSlide(final, "schedule", "about").content;
+    expect(workingOrder(next).indexOf("schedule")).toBe(workingOrder(next).indexOf("about") + 1);
+    expect(contentSchema.safeParse(next).success).toBe(true);
+    expect(
+      contentSchema.safeParse({
+        ...next,
+        navigation: { ...next.navigation, order: [...sectionOrder(next), "schedule"] },
+      }).success,
+    ).toBe(false);
+  });
+
+  it("톱니바퀴에서 고른 슬라이드와 그 버튼만 지우고 다른 삭제 예정, 숨김, 확인 상태는 보존한다", () => {
+    const initial = toggleSection(cafe, "about");
+    const first = markForRemoval(initial, "services");
+    const staged = markForRemoval(first, "projects");
+    const before = structuredClone(staged);
+    const done = finishSections(staged, "services");
+    expect(staged).toEqual(before);
+    expect(editorSections(done)).not.toContain("services");
+    expect(done.services).toEqual([]);
+    expect(done.navigation?.pendingRemoval).toEqual(["projects"]);
+    expect(done.navigation?.hidden).toContain("about");
+    expect(done.about).toBe(cafe.about);
+    expect(restoreSection(done, "projects").projects).toEqual(cafe.projects);
+    expect(done.actions).toEqual(cafe.actions!.slice(1));
+    const kept = [
+      "hero|actions.0.label|a",
+      "hero|actions.1.label|b",
+      "services|servicesTitle|c",
+      "projects|projectsTitle|d",
+    ];
+    expect(finishGuide(staged, { ...newGuide(), kept }, "services").kept).toEqual([
+      "hero|actions.0.label|b",
+      "projects|projectsTitle|d",
+    ]);
+    expect(finishSections(staged, "contact")).toBe(staged);
+    expect(contentSchema.safeParse(done).success).toBe(true);
+  });
+
+  it("완전 삭제한 복제본을 실행 취소로 되살리지 않고 이전 초안과 다른 수정은 유지한다", () => {
+    const { id, content } = insertSlide(cafe, "about", "hero", "about");
+    const renamed = renameSlide(content, id, "수업 안내");
+    const edited = renameSlide(renamed, "hero", "새로운 제목");
+    const staged = markForRemoval(edited, id);
+    const history = [cafe, content, renamed, edited];
+    const before = structuredClone(history);
+    const retained = historyWithoutSection(history, staged, id);
+    expect(history).toEqual(before);
+    expect(retained[0]).toEqual(cafe);
+    expect(retained.at(-1)?.heroTitle).toEqual(cafe.heroTitle);
+    for (const entry of retained) {
+      expect(JSON.stringify(entry)).not.toContain(id);
+      expect(entry.about).toBe(cafe.about);
+      expect(contentSchema.safeParse(entry).success).toBe(true);
+    }
   });
 
   it("글을 지웠다 다시 입력해도 빈 슬라이드나 사진에 변화가 없다", () => {

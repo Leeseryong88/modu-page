@@ -105,6 +105,7 @@
 }
 .strip-labels [data-step] small {
   font-size: 11px;
+  line-height: 1.12;
   font-weight: 480;
   color: #5f6672;
 }
@@ -121,6 +122,9 @@
   line-height: 1.35;
   word-break: break-all;
   overflow-wrap: anywhere;
+}
+.strip-labels [data-step]:has(small) span {
+  line-height: 1.2;
 }
 .strip-labels svg {
   flex: none;
@@ -170,9 +174,13 @@
   background: #ffe4d6;
   outline: 1px dashed #ec6b2f;
 }
-.studio-map[data-inserting] .strip-labels [data-step] {
-  cursor: default;
-  margin-left: 6px;
+.studio-map[data-inserting] .strip-labels :is(.strip-grip, .strip-edit) {
+  visibility: hidden;
+}
+.studio-map[data-inserting] .strip-body,
+.studio-map[data-inserting] .strip-labels [data-after],
+.studio-map[data-inserting] .strip-zone {
+  cursor: copy;
 }
 .studio-map .strip-finish:hover {
   background: #eff0f2;
@@ -196,8 +204,7 @@
   overflow: hidden;
 }
 
-button.restore-section,
-.gs-review button.restore-section {
+.restore-section {
   width: 100%;
   display: flex;
   min-width: 0;
@@ -208,10 +215,9 @@ button.restore-section,
   border-radius: 8px;
   background: #f7f7f8;
   color: #6b6e75;
-  padding: 6px 10px;
+  padding: 2px 6px 2px 10px;
   font-size: 14px;
   gap: 4px;
-  cursor: pointer;
 }
 .restore-section > span {
   display: flex;
@@ -223,18 +229,48 @@ button.restore-section,
   font-size: 11px;
   flex: none;
 }
-.restore-section b {
-  display: flex;
-  gap: 3px;
+.restore-section button {
+  display: inline-flex;
   flex: none;
   align-items: center;
-  font-size: 13px;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 44px;
+  gap: 4px;
+  padding: 0 8px;
   color: #215f50;
+  font-size: 13px;
   font-weight: 650;
+  border-radius: 8px;
+  cursor: pointer;
 }
-button.restore-section:hover,
-.gs-review button.restore-section:hover {
+.restore-section button:hover {
   background: #ecf5f1;
+}
+.strip-labels .restore-section .removed-settings {
+  color: #495362;
+  padding: 0;
+}
+.strip-labels .restore-section .removed-settings:hover {
+  background: #e5e9ee;
+}
+.removed-dialog > h2 {
+  overflow-wrap: anywhere;
+}
+.removed-dialog .dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.removed-dialog .dialog-actions button {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  min-height: 44px;
+  gap: 6px;
+}
+.removed-dialog [role="alert"] {
+  color: #9f351a;
 }
 .strip-labels .restore-section {
   padding: 2px 4px;
@@ -254,11 +290,6 @@ button.restore-section:hover,
 }
 .strip-labels .restore-section small {
   font-size: 10px;
-}
-.strip-labels .restore-section b {
-  font-size: 11px;
-  flex-direction: column;
-  gap: 0;
 }
 .strip-labels .restore-section svg {
   margin: 0;
@@ -537,46 +568,42 @@ button.restore-section:hover,
   color: #676d76;
 }
 .strip-hint {
-  font-weight: 600;
-  font-size: 14px;
-  padding: 8px 10px;
-  background: #fff4ed;
-  border-radius: 10px;
-  line-height: 1.55;
-  color: #99310d;
-  word-break: keep-all;
-}
-.strip-labels .strip-gap {
-  position: absolute;
-  inset: 53px 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 42px;
-  gap: 2px;
-  border: 1px dashed #bcc3cd;
-  font-size: 12px;
-  color: #555966;
-  font-weight: 600;
-  border-radius: 9px;
-  background: white;
-}
-.strip-labels .strip-gap svg {
+  min-height: 44px;
+  font-weight: 620;
+  font-size: 13px;
   margin: 0;
-  color: inherit;
+  padding: 4px 6px;
+  gap: 6px;
+  background: #fff4ed;
+  border-radius: 10px;
+  line-height: 1.35;
+  color: #99310d;
+  word-break: keep-all;
 }
-.strip-labels .strip-gap[data-hot="true"],
-.strip-gap:is(:focus-visible, :hover) {
-  background: #fff1e8;
-  color: #a03306;
-  border: 1px solid #f07846;
+.strip-hint svg {
+  flex: none;
 }
-.studio-map[data-inserting] .strip-zone {
-  cursor: copy;
+.strip-pin {
+  padding: 0;
+  display: grid;
+  place-items: center;
+  position: absolute;
+  left: 47%;
+  transform: translate(-50%, -50%);
+  width: 26px;
+  height: 26px;
+  background: #c2410c;
+  color: #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #fff;
+  z-index: 3;
 }
-.studio-map[data-inserting] [data-step]:disabled {
-  background: transparent;
-  color: #545761;
+.studio-map[data-inserting] .strip-labels [data-after]:focus-visible {
+  outline: 2px solid #c2410c;
+  outline-offset: -2px;
 }
 .studio-map .strip-labels button {
   letter-spacing: -0.04em;
@@ -720,14 +747,24 @@ button.restore-section:hover,
   background: white;
   border-radius: 7px;
   border: 1px solid #e2e6eb;
-  flex: 1;
+  flex: 1 0 auto;
   min-height: 40px;
-  min-width: 36px;
+  min-width: 0;
   font-size: 12px;
   white-space: nowrap;
 }
-.strip-arrange :is(.strip-visibility, .strip-remove) {
-  flex: auto;
+.strip-arrange button svg {
+  flex: none;
+}
+@media (min-width: 1024px) and (max-width: 1240px), (max-width: 359px), (max-height: 500px) {
+  .strip-editor .strip-arrange button {
+    gap: 2px;
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+  .strip-editor .strip-arrange button svg {
+    width: 14px;
+  }
 }
 .strip-arrange button.strip-remove {
   color: #a53a12;

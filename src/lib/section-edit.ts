@@ -187,15 +187,32 @@ export function removeSection(c: SiteContent, id: SectionId): SiteContent {
 }
 
 // Do not mutate the undo stack or the saved draft while staging a deletion.
-// Only an explicit final save or a successful publish commits this projection.
-export function finishSections(content: SiteContent) {
+// The per-slide dialog commits only the selected row. A final save/publish
+// commits all pending rows, never other hidden content from older editors.
+export function finishSections(content: SiteContent, only?: SectionId) {
+  if (only) return content.navigation?.hidden.includes(only) ? removeSection(content, only) : content;
   return content.navigation?.pendingRemoval?.reduce(removeSection, content) ?? content;
+}
+
+// Permanent deletion must not come back on Undo. Keep unrelated edits and
+// collapse the history entries that differ only by the deleted slide.
+export function historyWithoutSection(before: SiteContent[], current: SiteContent, id: SectionId) {
+  const history: SiteContent[] = [];
+  let last = JSON.stringify(removeSection(current, id));
+  for (let i = before.length - 1; i >= 0; i--) {
+    const old = before[i];
+    const next = isBlock(id) && !old.blocks?.some((block) => block.id === id) ? old : removeSection(old, id);
+    const key = JSON.stringify(next);
+    if (key !== last) history.unshift(next);
+    last = key;
+  }
+  return history;
 }
 
 // Confirmations follow the same surviving button, not the index left by a
 // removed button. Keep unrelated hidden content and its decisions intact.
-export function finishGuide(content: SiteContent, guide: GuideState): GuideState {
-  const removed = new Set(content.navigation?.pendingRemoval);
+export function finishGuide(content: SiteContent, guide: GuideState, only?: SectionId): GuideState {
+  const removed = new Set(only ? [only] : content.navigation?.pendingRemoval);
   if (!removed.size) return guide;
   const indices = new Map<number, number>();
   content.actions?.forEach(({ target }, i) => {

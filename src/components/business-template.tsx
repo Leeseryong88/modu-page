@@ -52,6 +52,7 @@ export type LiveEditing = {
   open: (section: SitePart, path?: string) => void;
   drop: (part: SitePart, target: ImageTarget, id: string) => void;
   menu?: (id: SectionId | "name") => void;
+  addDate?: (date: string) => void;
   separateTitle?: boolean;
   controls?: (part: SitePart) => ReactNode;
 };
@@ -492,6 +493,8 @@ export function BusinessTemplate({
           <Schedule
             onInquiry={(name) => inquiryTarget.current?.selectEvent(name)}
             entries={c.schedule ?? []}
+            startWithCalendar={c.scheduleView === "calendar"}
+            addDate={editing?.addDate}
             anchor={anchor("schedule")}
             inquiry={c.inquiryEnabled !== false ? anchor("inquiry") : undefined}
             preview={preview || isExample}

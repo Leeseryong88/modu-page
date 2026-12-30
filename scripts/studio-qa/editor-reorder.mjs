@@ -37,7 +37,7 @@ async function check([width, height]) {
       await frame();
       return map.locator(".strip-zone").evaluateAll((nodes) => nodes.map((el) => el.dataset.region));
     }
-    async function visible(index, focused = true) {
+    async function visible(index) {
       await frame();
       const position = await grip.evaluate((el) => {
         const box = el.closest(".strip-viewport"),
@@ -50,7 +50,7 @@ async function check([width, height]) {
         };
       });
       assert.equal(position.index, index);
-      if (focused) assert.ok(position.focus, "keyboard focus after moving " + index);
+      assert.ok(position.focus, "keyboard focus after moving " + index);
       assert.ok(position.visible, "visible label after moving " + index);
     }
     const rows = await order();
@@ -85,13 +85,17 @@ async function check([width, height]) {
       await visible(i);
     }
     assert.deepEqual(await order(), rows);
-    stage = "buttons";
+    stage = "actions";
     const tools = await labelTools(p, id);
-    for (let i = 1; i < count; i++) {
-      await tools.getByRole("button", { name: "아래로 이동" }).click();
-      await visible(i, false);
-    }
+    const actions = tools.locator(".strip-arrange button");
+    assert.equal(await actions.count(), 3);
+    assert.equal(
+      await actions.evaluateAll((nodes) => new Set(nodes.map((el) => el.getBoundingClientRect().y)).size),
+      1,
+    );
+    assert.equal(await tools.getByRole("button", { name: /위로 이동|아래로 이동/ }).count(), 0);
     await tools.locator(".strip-done").click();
+    await dragSlide(p, grip, "end", touch);
     await closeMap(p);
     await assertLayout(p, stage);
     stage = "restore";

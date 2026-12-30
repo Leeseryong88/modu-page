@@ -157,6 +157,7 @@ const fields = z
     navigation: navigationSchema.optional(),
     gallery: gallerySchema.optional(),
     schedule: scheduleSchema.optional(),
+    scheduleView: z.literal("calendar").optional(),
     illustrate: z.boolean().optional(),
     sectionPhotos: z
       .object({

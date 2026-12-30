@@ -116,6 +116,8 @@ export function hasContent(c: SiteContent, id: SectionId) {
   if (c.objects?.some((o)=>o.part===id && (o.type==="image" || o.text.trim()))) return true;
   const view = sectionView(c, id);
   const kind = kindFor(c, id);
+  // An explicitly added calendar is useful even before the first event.
+  if (kind === "schedule" && view.scheduleView === "calendar") return true;
   // An explicitly inserted photo-and-text slide can contain just a photo.
   // Borrowed template illustrations must never create a new public section.
   if (kind === "about" && isBlock(id) && (view.sectionPhotos?.about || view.headings?.aboutTitle?.trim())) return true;
@@ -183,6 +185,7 @@ export function onlyVisible(content: SiteContent): SiteContent {
       continue;
     }
     if (id === "about" || id === "career" || id === "schedule") delete photos[id];
+    if (id === "schedule") delete result.scheduleView;
     if (id === "about") result.about = "";
     else result[id] = [];
     for (const key of Object.keys(headings) as (keyof typeof headings)[]) {

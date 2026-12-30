@@ -110,6 +110,8 @@ export function insertSlide(original: SiteContent, kind: PageSection, after: Sit
   const c = onePage(original);
   const at = editorSections(c);
   if (after !== "hero" && !at.includes(after)) throw new Error("슬라이드를 추가할 위치를 다시 골라 주세요.");
+  if (kind === "schedule" && at.includes(kind))
+    throw new Error("일정(달력)은 한 홈페이지에 하나만 추가할 수 있어요.");
   if (!slideTypes(c).includes(kind)) throw new Error("추가할 수 있는 슬라이드 형식을 다시 골라 주세요.");
   const nav = navigationFor(c);
   const order = sectionOrder(c);
@@ -123,6 +125,7 @@ export function insertSlide(original: SiteContent, kind: PageSection, after: Sit
     delete groups[id];
     content = {
       ...c,
+      ...(kind === "schedule" && { scheduleView: "calendar" as const }),
       navigation: {
         ...nav,
         order: nextOrder.filter((key, i) => key !== id || i === index),
@@ -145,7 +148,7 @@ export const slideNames: Record<PageSection, string> = {
   career: "이력 · 연혁",
   reviews: "후기",
   faq: "자주 묻는 질문",
-  schedule: "일정",
+  schedule: "일정(달력)",
   contact: "연락처와 문의",
 };
 
