@@ -406,3 +406,68 @@
     padding: 15px;
   }
 }
+
+.home-site-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block: -7px -2px;
+}
+.manager-home .home-site-tools .home-delete {
+  min-height: 44px;
+  font-size: 14px;
+  color: #a23626;
+  background: transparent;
+  border-color: transparent;
+  padding: 8px 10px;
+  font-weight: 550;
+}
+.manager-home .home-site-tools .home-delete:hover {
+  background: #fff1ef;
+}
+.home-delete-dialog.dialog-content > h2 {
+  padding-right: 34px;
+  font-size: clamp(19px, 5.1vw, 23px);
+}
+.home-delete-details {
+  margin: 18px 0 24px;
+  color: #454e5b;
+  font-size: 15px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.home-delete-details > div {
+  background: #f5f6f8;
+  border-radius: 10px;
+  padding: 14px 16px;
+  color: #1b2028;
+}
+.home-delete-details strong {
+  font-size: 17px;
+}
+.home-delete-details span {
+  display: block;
+  color: #535e6a;
+  font-size: 14px;
+  word-break: break-all;
+}
+.home-delete-details p {
+  margin-top: 13px;
+}
+.home-delete-details p:last-child {
+  color: #58616c;
+  font-size: 14px;
+}
+@media (max-width: 540px) {
+  .dialog-content.home-delete-dialog {
+    padding: 24px 18px 18px;
+    width: calc(100% - 24px);
+  }
+  .home-delete-dialog .dialog-actions .button {
+    flex: 1;
+    min-height: 46px;
+    padding-inline: 8px;
+  }
+}

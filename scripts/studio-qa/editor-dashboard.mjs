@@ -109,7 +109,26 @@ async function check(size) {
       .locator(".home-cover img")
       .first()
       .evaluate((i) => i.decode());
-    assert.equal(await main.getByRole("button", { name: "삭제하기" }).count(), 0);
+    const remove = main.getByRole("button", { name: "삭제하기", exact: true });
+    assert.equal(await remove.count(), 1);
+    assert.ok(await remove.isVisible());
+    const deleteRequests = [];
+    p.on("request", (req) => {
+      if (req.url() === base + "/api/site/delete") deleteRequests.push(req.method());
+    });
+    await tap(remove);
+    const confirmation = p.locator(".home-delete-dialog");
+    await confirmation.waitFor();
+    assert.equal(
+      await confirmation.locator("strong").innerText(),
+      await main.locator(".home-content h2").innerText(),
+    );
+    await confirmation.getByText(/구독은 유지/).waitFor();
+    await layout(width === 320 || width === 1440);
+    if ([320, 390, 1440].includes(width)) await shoot("delete");
+    await tap(confirmation.getByRole("button", { name: "취소" }));
+    await confirmation.waitFor({ state: "hidden" });
+    assert.deepEqual(deleteRequests, []);
     assert.equal(await main.locator(".visit-stats,.site-qr,.dashboard-help,.welcome-steps").count(), 0);
     await layout(width === 320 || width === 1440);
     await shoot("draft");
@@ -132,6 +151,12 @@ async function check(size) {
     assert.ok((await main.locator(".home-url a").getAttribute("href")).includes(live.slug));
     await layout(width === 390 || width === 1440);
     await shoot("published");
+    await tap(remove);
+    await confirmation.getByText(/공개 중인 홈페이지도 즉시/).waitFor();
+    assert.ok((await confirmation.locator(".home-delete-details span").innerText()).includes(live.slug));
+    await p.keyboard.press("Escape");
+    await confirmation.waitFor({ state: "hidden" });
+    assert.deepEqual(deleteRequests, []);
     stage = "share dialog";
     await tap(button("공유하기"));
     await p.locator(".home-share .site-qr img").waitFor();
@@ -177,6 +202,7 @@ async function check(size) {
     assert.deepEqual(latest.draft, published.draft);
     assert.deepEqual(latest.published, published.published);
     assert.equal(latest.status, "published");
+    assert.deepEqual(deleteRequests, []);
     assert.deepEqual(errors, []);
     console.log(
       "PASS dashboard",

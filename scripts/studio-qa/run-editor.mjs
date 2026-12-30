@@ -93,6 +93,7 @@ async function runWithServer() {
       "billing",
       "card-registration",
       "dashboard",
+      "home-delete",
       "operations",
       "support",
       "google-auth",

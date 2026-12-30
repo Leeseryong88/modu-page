@@ -1,7 +1,7 @@
 "use client";
 import { clearEditorData } from "@/lib/editor-recovery";
 import Link from "next/link";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, Check, Copy, Eye, Globe2, Link2, Pencil, Plus, Share2, Trash2 } from "lucide-react";
 import { dateK } from "@/lib/subscription";
 import { publicSiteUrl } from "@/lib/brand";
@@ -73,7 +73,17 @@ function SiteStatus({ site }: { site: SiteRecord }) {
   );
 }
 
-function SiteHome({ site, share, copy }: { site: SiteRecord; share: () => void; copy: () => void }) {
+function SiteHome({
+  site,
+  share,
+  copy,
+  deleteButton,
+}: {
+  site: SiteRecord;
+  share: () => void;
+  copy: () => void;
+  deleteButton: ReactNode;
+}) {
   const live = site.status === "published";
   const changed = !!(live && site.published && unpublishedChanges(site.draft, site.published));
   return (
@@ -86,7 +96,10 @@ function SiteHome({ site, share, copy }: { site: SiteRecord; share: () => void; 
         <div className="home-site">
           <DraftCover site={site} />
           <div className="home-content">
-            <SiteStatus site={site} />
+            <div className="home-site-tools">
+              <SiteStatus site={site} />
+              {deleteButton}
+            </div>
             <h2>{site.draft.name || "이름 없는 홈페이지"}</h2>
             {changed && <p className="home-pending">아직 공개하지 않은 수정 내용이 있어요.</p>}
             <dl className="home-dates">
@@ -187,8 +200,25 @@ export function Dashboard({ view = "home" }: { view?: "home" | "settings" | "sta
       setBusy(false);
     }
   }
+  const deleteButton = (
+    <Button
+      type="button"
+      className="home-delete"
+      variant="outline"
+      aria-haspopup="dialog"
+      disabled={busy}
+      onClick={() => {
+        setActionError("");
+        setNotice("");
+        setConfirmDelete(true);
+      }}
+    >
+      <Trash2 size={16} aria-hidden />
+      삭제하기
+    </Button>
+  );
   async function remove() {
-    if (!site) return;
+    if (!site?.revision || busy || !confirmDelete) return;
     setBusy(true);
     setActionError("");
     try {
@@ -330,24 +360,13 @@ export function Dashboard({ view = "home" }: { view?: "home" | "settings" | "sta
                     <h2>홈페이지 삭제</h2>
                     <p>삭제한 홈페이지와 사진은 복구할 수 없어요.</p>
                   </div>
-                  <Button
-                    className="home-delete"
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() => {
-                      setActionError("");
-                      setNotice("");
-                      setConfirmDelete(true);
-                    }}
-                  >
-                    <Trash2 size={16} aria-hidden />
-                    삭제하기
-                  </Button>
+                  {deleteButton}
                 </div>
               </section>
             </>
           ) : (
             <SiteHome
+              deleteButton={deleteButton}
               site={site}
               copy={() => void copy()}
               share={() => {
@@ -419,11 +438,21 @@ export function Dashboard({ view = "home" }: { view?: "home" | "settings" | "sta
           if (!busy) setConfirmDelete(v);
         }}
       >
-        <DialogContent>
-          <DialogTitle>정말 홈페이지를 삭제할까요?</DialogTitle>
-          <DialogDescription>
-            초안과 공개본, 이전 버전, 보관함 사진을 지우면 복구할 수 없어요. 기존 문의와 주소 예약은 남아요.
-            홈페이지를 삭제해도 구독은 유지되며 해지는 구독 관리에서 할 수 있어요.
+        <DialogContent className="home-delete-dialog">
+          <DialogTitle>홈페이지를 삭제할까요?</DialogTitle>
+          <DialogDescription asChild>
+            <div className="home-delete-details">
+              <div>
+                <strong>{site?.draft.name || "이름 없는 홈페이지"}</strong>
+                {site?.slug && <span>{publicSiteUrl(site.slug)}</span>}
+              </div>
+              <p>
+                {site?.status === "published" && "공개 중인 홈페이지도 즉시 내려갑니다. "}
+                초안{site?.published ? "과 공개본" : ""}, 이전 버전, 보관함 사진과 방문 통계를 삭제하면 복구할
+                수 없어요.
+              </p>
+              <p>기존 문의와 주소 예약은 남아요. 구독은 유지되며 구독 관리에서 해지할 수 있어요.</p>
+            </div>
           </DialogDescription>
           <div className="dialog-actions">
             <Button variant="outline" onClick={() => setConfirmDelete(false)} disabled={busy}>
