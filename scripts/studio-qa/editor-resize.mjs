@@ -39,6 +39,8 @@ try {
           ),
       );
       const issues = await p.evaluate(layoutIssues);
+      if (width <= 700 && !(await p.locator(".gs-jump strong").isVisible()))
+        issues.push("missing slide list label");
       if (stage === "hero") {
         const map = await openMap(p);
         issues.push(...(await p.evaluate(layoutIssues)));

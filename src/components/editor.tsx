@@ -305,10 +305,22 @@ function EditorWorkspace({
   const root = useRef<HTMLDivElement>(null);
   const draftGuide =
     progress === initial.guide && progress?.mode !== "free" ? progress : progress ? guide : undefined;
-  const draft = useDraftSave(initial, content, slug, !!uploads, started, draftGuide, customSlug === null);
+  const hasRemovals = !!content.navigation?.pendingRemoval?.length;
+  const reviewingRemoval = confirmRemoval && hasRemovals;
+  // An in-flight save still has to finish. Do not start another one between
+  // pressing and releasing the confirmation button. Cancelling resumes
+  // autosave, while confirming sends the full current draft in one write.
+  const draft = useDraftSave(
+    initial,
+    content,
+    slug,
+    !!uploads || reviewingRemoval,
+    started,
+    draftGuide,
+    customSlug === null,
+  );
   const { site, dirty, saving, failure, offline } = draft;
   const busy = draft.mode === "publishing" || draft.mode === "finishing";
-  const hasRemovals = !!content.navigation?.pendingRemoval?.length;
   useEffect(() => {
     if (!draftGuide) return;
     try {
@@ -1741,12 +1753,18 @@ function EditorWorkspace({
           onAdd={(kind) => insert(kind, after)}
         />
       )}
-      {confirmRemoval && hasRemovals && (
+      {reviewingRemoval && (
         <Dialog open onOpenChange={(open) => !busy && setConfirmRemoval(open)}>
           <DialogContent className="recovery-dialog confirm-removal">
             <DialogTitle>삭제를 확정하고 저장할까요?</DialogTitle>
             <DialogDescription>저장 후에는 편집 중 실행 취소로 복구할 수 없어요.</DialogDescription>
-            {saving && <p role="status">초안을 저장한 후 삭제를 확정할 수 있어요.</p>}
+            {offline ? (
+              <p role="status">인터넷에 다시 연결되면 저장할 수 있어요.</p>
+            ) : failure?.conflict ? (
+              <p role="alert">다른 창에서 초안이 바뀌었어요. 계속 편집을 눌러 저장 상태를 확인하세요.</p>
+            ) : saving ? (
+              <p role="status">진행 중인 저장이 끝나면 삭제를 확정할 수 있어요.</p>
+            ) : null}
             <RemovalSummary
               content={content}
               disabled={locked}

@@ -79,6 +79,7 @@ async function runWithServer() {
       "cover",
       "removal",
       "delayed-save",
+      "save-press",
       "free",
       "objects",
       "free-resize",

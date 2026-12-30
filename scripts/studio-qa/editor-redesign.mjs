@@ -5,6 +5,7 @@ import { appendFile } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
 import {
   begin,
+  browser,
   cases,
   catalog,
   cleanup,
@@ -294,7 +295,9 @@ async function create(index, choice, viewport, user, result, progress) {
 let count = 0,
   failed = 0;
 async function worker() {
-  while (queue.length) {
+  // Do not generate failure records for scenarios that were never started
+  // if the shared browser exits during a run. Always clean active accounts.
+  while (queue.length && browser.isConnected()) {
     const index = queue.shift();
     const choice = cases[index];
     const viewport = sizes[Number(process.env.QA_WIDTH_INDEX ?? index % sizes.length)];
@@ -343,8 +346,10 @@ async function worker() {
 }
 
 try {
-  await Promise.all(Array.from({ length: concurrency }, worker));
-  console.log({ count, failed });
+  const workers = await Promise.allSettled(Array.from({ length: concurrency }, worker));
+  for (const result of workers) if (result.status === "rejected") throw result.reason;
+  console.log({ count, failed, notStarted: queue.length });
+  assert.equal(queue.length, 0, "Browser stopped before all scenarios were started");
   if (failed) process.exitCode = 1;
 } finally {
   await closeQA();

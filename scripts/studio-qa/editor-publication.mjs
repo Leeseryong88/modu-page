@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { appendFile } from "node:fs/promises";
 import {
   begin,
+  browser,
   cases,
   catalog,
   cleanup,
@@ -158,7 +159,7 @@ async function test(index) {
   }
 }
 async function worker() {
-  while (work.length) await test(work.shift());
+  while (work.length && browser.isConnected()) await test(work.shift());
 }
 try {
   // A failing worker must not close the shared browser under its peers.
@@ -166,6 +167,7 @@ try {
   for (const result of results) {
     if (result.status === "rejected") throw result.reason;
   }
+  assert.equal(work.length, 0, "Browser stopped before publication checks finished");
 } finally {
   await closeQA();
 }

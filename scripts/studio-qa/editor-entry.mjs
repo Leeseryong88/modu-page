@@ -27,6 +27,22 @@ async function start(p, user, i) {
   const input = async (button) => (width <= 768 ? button.tap() : button.click());
   await p.goto("/");
   await assertLayout(p, "home");
+  // Check the visible instructions against current controls before starting.
+  for (const [question, answer] of [
+    ["어떤 내용을", "슬라이드 추가"],
+    ["표지 제목이나", "연필"],
+    ["디자인을 바꾸기", "적용"],
+    ["사진을 한 번에", "60장"],
+    ["편집 중인 사진", "비공개 초안"],
+  ]) {
+    const panel = p.locator(".mp-faq details").filter({ hasText: question });
+    const trigger = panel.locator("summary");
+    await input(trigger);
+    await panel.locator("p").waitFor();
+    assert.ok((await panel.locator("p").textContent()).includes(answer));
+    await assertLayout(p, "answer " + question);
+    await input(trigger);
+  }
   const buttons = p.locator(".mp-designs button");
   assert.equal(await buttons.count(), 8);
   const link = p.locator('.mp-caption [data-guide="example"]');
