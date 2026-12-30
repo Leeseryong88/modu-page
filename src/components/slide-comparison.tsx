@@ -86,6 +86,7 @@ export function SlideComparison({
   owner,
   width,
   close,
+  restoreFocus,
   apply,
 }: {
   request: CompareRequest;
@@ -93,6 +94,7 @@ export function SlideComparison({
   owner: string;
   width: number;
   close: () => void;
+  restoreFocus: () => void;
   apply: (next: SiteContent) => void;
 }) {
   const design = request.kind === "design";
@@ -128,7 +130,14 @@ export function SlideComparison({
         if (!open) close();
       }}
     >
-      <DialogContent className="slide-comparison" data-compare={request.kind}>
+      <DialogContent
+        className="slide-comparison"
+        data-compare={request.kind}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          restoreFocus();
+        }}
+      >
         <div className="comparison-header">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>

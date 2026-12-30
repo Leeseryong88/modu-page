@@ -53,7 +53,6 @@ import {
   Redo2,
   Eye,
   Save,
-  LayoutTemplate,
   Monitor,
   Pencil,
   Tablet,
@@ -1083,6 +1082,7 @@ function EditorWorkspace({
     width: renderWidth,
     ownerId: site.ownerId,
     design: () => showComparison({ kind: "design" }),
+    layout: (part: SitePart) => showComparison({ kind: "layout", part }),
     rename,
     editLabel: (id?: SlideLabel) => {
       finishEditing();
@@ -1305,7 +1305,7 @@ function EditorWorkspace({
             >
               {checkpointQueued ? <LoaderCircle className="studio-spin" /> : <Save />}
               <span>현재 상태 저장하기</span>
-              <small aria-hidden>저장</small>
+              <small aria-hidden>저장하기</small>
             </button>
           )}
           <Button
@@ -1686,17 +1686,6 @@ function EditorWorkspace({
                       },
                       controls: (part) => (
                         <div className="slide-corner-tools">
-                          {available.layout && (
-                            <button
-                              type="button"
-                              disabled={locked}
-                              className="slide-layout"
-                              onClick={() => showComparison({ kind: "layout", part })}
-                            >
-                              <LayoutTemplate size={16} />
-                              배치
-                            </button>
-                          )}
                           {part === "hero" && !!content.hero && (
                             <button
                               type="button"
@@ -1747,9 +1736,19 @@ function EditorWorkspace({
           owner={site.ownerId}
           width={renderWidth}
           close={() => compare(undefined)}
+          restoreFocus={() => {
+            // The phone drawer is already closed and the viewport can change during comparison.
+            const trigger =
+              comparison.kind === "design"
+                ? ".strip-design"
+                : '[data-layout-for="' + CSS.escape(comparison.part) + '"]';
+            const target = root.current?.querySelector<HTMLElement>(".gs-jump, " + trigger);
+            (target ?? canvas.current)?.focus({ preventScroll: true });
+          }}
           apply={(next) => {
             if (locked) return;
             setContent(() => next);
+            if (comparison.kind === "layout" && comparison.part !== step) navigateMap(comparison.part);
             if (comparison.kind === "design" && comparison.suggestion) navigateMap("hero");
             compare(undefined);
             setNotice(comparison.kind === "design" ? "디자인을 적용했어요." : "배치를 적용했어요.");

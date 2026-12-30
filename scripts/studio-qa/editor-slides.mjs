@@ -12,6 +12,7 @@ import {
   inspector,
   labelTools,
   manage,
+  openLayout,
   openMap,
   rename,
   saved,
@@ -101,6 +102,18 @@ async function check(size) {
     assert.deepEqual(order.slice(0, 2), ["menu", "hero"]);
     assert.deepEqual(await map.locator(".mode-slider,.gs-toggle,.gm-mode,.structure-panel").all(), []);
     assert.equal(await map.locator(".strip-add + .strip-finish").count(), 1);
+    assert.equal(await canvas.locator(".slide-layout").count(), 0);
+    assert.equal(await map.locator(".strip-edit, .lucide-pencil").count(), 0);
+    assert.equal(await map.locator(".strip-title[data-rename]").count(), 2);
+    assert.equal(await map.locator(".strip-grip:not([data-rename])").count(), 0);
+    for (const id of ["menu", "contact"]) {
+      assert.equal(await map.locator('[data-layout-for="' + id + '"]').count(), 0);
+    }
+    for (const id of ["hero", "about", "services", "projects"]) {
+      const row = map.locator('[data-label="' + id + '"]');
+      assert.equal(await row.locator('[data-step] + [data-layout-for="' + id + '"]').count(), 1);
+    }
+    await take("map");
     await map.locator('.strip-zone[data-region="about"]').click();
     await step(p, "about");
     stage = "inline";
@@ -221,20 +234,23 @@ async function check(size) {
     for (const key of ["name", "hero", "about", "services", "blocks", "projects", "navigation"])
       assert.deepEqual(styled.draft[key], before.draft[key]);
     stage = "layout";
-    await go(p, "about", false);
-    const about = await saved(p, uid);
-    await canvas.locator(".slide-layout").click();
+    // Start on a different slide. Cancel must preserve both the draft and editing position.
+    const about = await saved(p, uid, faq);
+    await openLayout(p, "about");
     await comparison.locator('[data-preset="right"]').click();
     assert.equal(await version("after").locator(".fo-story").getAttribute("data-layout"), "right");
-    assert.notEqual(await canvas.locator(".fo-story").getAttribute("data-layout"), "right");
+    assert.notEqual(await version("before").locator(".fo-story").getAttribute("data-layout"), "right");
+    assert.equal(await canvas.locator('[data-part="' + faq + '"]').count(), 1);
     assert.equal(await version("after").locator("[data-part]").count(), 1);
     await take("layout");
     await comparison.getByRole("button", { name: "취소", exact: true }).click();
-    assert.deepEqual(await saved(p, uid), about);
-    await canvas.locator(".slide-layout").click();
+    await step(p, faq);
+    assert.deepEqual(await saved(p, uid, faq), about);
+    await openLayout(p, "about");
     await comparison.locator('[data-preset="right"]').click();
     await comparison.locator(".apply-appearance").click();
-    const applied = await saved(p, uid);
+    await step(p, "about");
+    const applied = await saved(p, uid, "about");
     assert.deepEqual(applied.draft, { ...about.draft, aboutLayout: "right" });
     await p.locator('.work-history [aria-label="실행 취소"]').click();
     assert.deepEqual((await saved(p, uid)).draft, about.draft);
@@ -251,7 +267,13 @@ async function check(size) {
     await manage(p, "슬라이드 복제");
     const dup = await canvas.locator(".fo-section-about").getAttribute("data-part");
     assert.notEqual(dup, extra);
+    await openLayout(p, dup);
+    assert.equal(await version("after").locator("[data-part]").getAttribute("data-part"), dup);
+    await comparison.locator(".dialog-close").click();
     await manage(p, "해당 영역 삭제하기");
+    const deleted = (await openMap(p)).locator('[data-label="' + dup + '"]');
+    assert.equal(await deleted.locator(".removed-settings").count(), 1);
+    assert.equal(await deleted.locator(".strip-layout,[data-rename]").count(), 0);
     await go(p, extra, false);
     const done = await saved(p, uid, extra);
     await p.reload();

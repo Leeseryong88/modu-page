@@ -10,6 +10,8 @@ import {
   go,
   inspector,
   manage,
+  closeMap,
+  openLayout,
   openMap,
   saved,
   step,
@@ -29,6 +31,13 @@ async function test(size) {
   const activate = (locator) => (mobile ? locator.tap() : locator.click());
   const click = (selector) => activate(canvas.locator(selector).first());
   const editor = p.locator(".canvas-writing textarea");
+  async function expectLayout(id, visible, label) {
+    const row = (await openMap(p)).locator('[data-label="' + id + '"]');
+    assert.equal(await row.count(), 1, label);
+    assert.equal(await row.locator(".strip-layout").count(), visible ? 1 : 0, label);
+    assert.equal(await canvas.locator(".slide-layout").count(), 0);
+    await closeMap(p);
+  }
   async function write(text) {
     await editor.waitFor();
     await editor.fill(text);
@@ -61,7 +70,7 @@ async function test(size) {
       added.push(id);
       assert.equal(await picked.getAttribute("data-part"), id);
       await assertLayout(p, stage);
-      assert.equal(await canvas.locator(".slide-layout").count(), 0, "no layout for empty " + kind);
+      await expectLayout(id, false, "no layout for empty " + kind);
       const hasLibrary = kind !== "faq" && kind !== "reviews";
       assert.equal(await p.locator(".slide-tabs button").count(), hasLibrary ? 2 : 1);
       if (kind !== "about") await activate(button);
@@ -115,10 +124,10 @@ async function test(size) {
         }
       }
       const layout = { about: "right", services: "rows", reviews: "spotlight", projects: "strip" }[kind];
-      assert.equal(await canvas.locator(".slide-layout").count(), layout ? 1 : 0, "layout for " + kind);
+      await expectLayout(id, !!layout, "layout for " + kind);
       if (layout) {
         stage = kind + " layout";
-        await click(".slide-layout");
+        await openLayout(p, id);
         const dialog = p.locator('.slide-comparison[data-compare="layout"]');
         const before = await saved(p, uid, id);
         await dialog.locator('[data-preset="' + layout + '"]').click();
@@ -175,7 +184,7 @@ async function test(size) {
     assert.equal(await (await openMap(p)).locator("[data-removed=contact]").count(), 0);
     await addSlide(p, anchor, "contact");
     await inspector(p);
-    assert.equal(await canvas.locator(".slide-layout").count(), 0, "no layout for contact");
+    await expectLayout("contact", false, "no layout for contact");
     await field(p, "hours", "월요일부터 토요일까지");
     await field(p, "email", "coffee@example.test");
     const result = await saved(p, uid, "contact");

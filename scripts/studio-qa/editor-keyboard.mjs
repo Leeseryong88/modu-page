@@ -41,6 +41,14 @@ async function test(p, user) {
   await p.keyboard.insertText("키보드로 만든 찻집");
   await enter("hero", "Space");
   await enter("services");
+  const layoutKey = '[data-layout-for="about"]';
+  await (await strip()).locator(layoutKey).press("Enter");
+  const layout = p.locator('.slide-comparison[data-compare="layout"]');
+  await layout.locator('[data-preset="right"]').press("Space");
+  await p.keyboard.press("Escape");
+  await layout.waitFor({ state: "detached" });
+  await step(p, "services");
+  await p.locator((compact ? ".gs-jump" : layoutKey) + ":focus").waitFor({ timeout: 2500 });
   const map = await strip();
   await map.locator('[data-rename="services"]').press("Enter");
   const input = map.locator('[data-menu-input="services"]');
@@ -80,6 +88,7 @@ async function test(p, user) {
   assert.equal(result.draft.blocks.find((b) => b.id === faq).data.faq[0].question, "영업시간은요?");
   assert.deepEqual(result.draft.projects, site.draft.projects);
 }
+const selected = process.argv.slice(2).map(Number);
 try {
   for (const size of [
     [320, 640],
@@ -88,6 +97,7 @@ try {
     [1024, 768],
     [1440, 900],
   ]) {
+    if (selected.length && !selected.includes(size[0])) continue;
     const user = identity();
     const ctx = await contextAt(size);
     const p = await ctx.newPage();

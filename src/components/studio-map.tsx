@@ -10,13 +10,14 @@ import {
   Eye,
   EyeOff,
   GripVertical,
+  LayoutTemplate,
   ListTree,
   MousePointerClick,
   Paintbrush,
   PanelsTopLeft,
-  Pencil,
   Plus,
   Trash2,
+  Type,
   X,
 } from "lucide-react";
 import { stepTitle } from "@/lib/editor-guide";
@@ -40,6 +41,7 @@ type MapProps = {
   insert: (after: SitePart) => void;
   preview: () => void;
   design: () => void;
+  layout: (part: SitePart) => void;
   rename?: SlideLabel;
   editLabel: (id?: SlideLabel) => void;
   name: (id: SlideLabel, value: string) => void;
@@ -79,6 +81,7 @@ function PageStrip({
   disabled,
   adding,
   insert,
+  layout,
   editLabel,
   rename,
   move,
@@ -137,7 +140,7 @@ function PageStrip({
   useLayoutEffect(() => {
     const box = viewport.current;
     if (box && !adding)
-      revealLabel(box, '.strip-edit[aria-expanded="true"], .strip-labels :focus', labelHeight);
+      revealLabel(box, '[data-rename][aria-expanded="true"], .strip-labels :focus', labelHeight);
   }, [metric, rename, adding]);
 
   const offset = (metric.length - metric.height) / 2;
@@ -308,93 +311,99 @@ function PageStrip({
           className="strip-labels"
           onKeyDown={keyPosition}
         >
-          {rows.map((id, i) => (
-            <div
-              key={id}
-              style={{ top: labels[i] }}
-              onPointerEnter={() => setHover(id)}
-              data-label={id}
-              data-dragging={marker?.id === id || undefined}
-              data-active={rename === id || current === id || hover === id}
-              onKeyDown={(e) => {
-                if (id !== "hero" && id !== "menu") nudge(id, e);
-              }}
-            >
-              {id !== "menu" && id !== "hero" && content.navigation?.hidden.includes(id) ? (
-                <RestoreSection
-                  content={content}
-                  id={id}
-                  disabled={disabled || adding}
-                  manage={manageRemoved}
-                />
-              ) : (
-                <>
-                  {id !== "menu" && id !== "hero" && (
+          {rows.map((id, i) => {
+            const fixed = id === "hero" || id === "menu";
+            const title = stepTitle(content, id);
+            const nameAction =
+              id === "menu" ? "홈페이지 이름 변경" : id === "hero" ? "표지 제목 변경" : undefined;
+            return (
+              <div
+                key={id}
+                style={{ top: labels[i] }}
+                onPointerEnter={() => setHover(id)}
+                data-label={id}
+                data-dragging={marker?.id === id || undefined}
+                data-active={rename === id || current === id || hover === id}
+                onKeyDown={(e) => {
+                  if (!fixed) nudge(id, e);
+                }}
+              >
+                {!fixed && content.navigation?.hidden.includes(id) ? (
+                  <RestoreSection
+                    content={content}
+                    id={id}
+                    disabled={disabled || adding}
+                    manage={manageRemoved}
+                  />
+                ) : (
+                  <>
                     <button
-                      className="strip-grip"
+                      className={fixed ? "strip-title" : "strip-grip"}
                       type="button"
+                      data-rename={id}
                       disabled={disabled || adding}
                       aria-hidden={adding || undefined}
-                      title="끌어서 순서를 바꾸거나 눌러서 설정"
-                      aria-label={stepTitle(content, id) + " 순서 변경"}
-                      aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-                      onPointerDown={(e) => begin(e, id)}
-                      onClick={() => editLabel(id)}
+                      aria-expanded={rename === id}
+                      title={nameAction ?? "눌러서 이름과 설정 변경 · 끌어서 순서 변경"}
+                      aria-label={nameAction ?? title + " 이름 및 순서 변경"}
+                      aria-keyshortcuts={fixed ? undefined : "Alt+ArrowUp Alt+ArrowDown"}
+                      onPointerDown={(e) => {
+                        if (!fixed) begin(e, id);
+                      }}
+                      onClick={() => editLabel(rename === id ? undefined : id)}
                     >
-                      <GripVertical size={15} />
+                      {fixed ? <Type size={15} /> : <GripVertical size={15} />}
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    data-step={id}
-                    data-after={adding && id !== "menu" ? id : undefined}
-                    aria-describedby={adding && id !== "menu" ? insertHelp : undefined}
-                    aria-current={current === id ? "page" : undefined}
-                    data-hover={!adding && id === hover}
-                    title={stepTitle(content, id)}
-                    disabled={disabled || (adding && id === "menu")}
-                    onFocus={() => {
-                      if (adding && id !== "menu") setGap(id);
-                    }}
-                    onPointerDown={(e) => {
-                      if (id !== "menu" && id !== "hero") begin(e, id);
-                    }}
-                    onClick={(e) => {
-                      if (!adding) go(id);
-                      else if (id !== "menu" && !e.detail) {
-                        e.stopPropagation();
-                        chooseGap(id);
-                      }
-                    }}
-                  >
-                    <span>
-                      {id === "hero"
-                        ? content.heroTitle || content.name || "대표 화면"
-                        : stepTitle(content, id)}
-                    </span>
-                    {id === "hero" && (content.heroTitle || content.name) ? (
-                      <small>대표 화면</small>
-                    ) : id !== "menu" && id !== "hero" && content.navigation?.menuHidden?.includes(id) ? (
-                      <small>메뉴 제외</small>
-                    ) : null}
-                  </button>
-                  <button
-                    type="button"
-                    className="strip-edit"
-                    data-rename={id}
-                    disabled={disabled || adding}
-                    aria-hidden={adding || undefined}
-                    aria-label={(id === "hero" ? "표지" : stepTitle(content, id)) + " 이름 변경"}
-                    title="이름 변경 및 설정"
-                    aria-expanded={rename === id}
-                    onClick={() => editLabel(rename === id ? undefined : id)}
-                  >
-                    <Pencil size={14} />
-                  </button>
-                </>
-              )}
-            </div>
-          ))}
+                    <button
+                      type="button"
+                      data-step={id}
+                      data-after={adding && id !== "menu" ? id : undefined}
+                      aria-describedby={adding && id !== "menu" ? insertHelp : undefined}
+                      aria-current={current === id ? "page" : undefined}
+                      data-hover={!adding && id === hover}
+                      title={title}
+                      disabled={disabled || (adding && id === "menu")}
+                      onFocus={() => {
+                        if (adding && id !== "menu") setGap(id);
+                      }}
+                      onPointerDown={(e) => {
+                        if (!fixed) begin(e, id);
+                      }}
+                      onClick={(e) => {
+                        if (!adding) go(id);
+                        else if (id !== "menu" && !e.detail) {
+                          e.stopPropagation();
+                          chooseGap(id);
+                        }
+                      }}
+                    >
+                      <span>{id === "hero" ? content.heroTitle || content.name || "대표 화면" : title}</span>
+                      {id === "hero" && (content.heroTitle || content.name) ? (
+                        <small>대표 화면</small>
+                      ) : !fixed && content.navigation?.menuHidden?.includes(id) ? (
+                        <small>메뉴 제외</small>
+                      ) : null}
+                    </button>
+                    {id !== "menu" && slideTools(content, id).layout && (
+                      <button
+                        type="button"
+                        className="strip-layout"
+                        data-layout-for={id}
+                        disabled={disabled || adding}
+                        aria-hidden={adding || undefined}
+                        aria-haspopup="dialog"
+                        aria-label={title + " 배치 변경"}
+                        title={title + " 배치 변경"}
+                        onClick={() => layout(id)}
+                      >
+                        <LayoutTemplate size={16} />
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            );
+          })}
         </nav>
       </div>
     </div>
@@ -644,6 +653,10 @@ export function MapDrawer(props: MapProps) {
             design={() => {
               close();
               props.design();
+            }}
+            layout={(id) => {
+              close();
+              props.layout(id);
             }}
             duplicate={(id) => {
               close();

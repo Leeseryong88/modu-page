@@ -1128,9 +1128,9 @@
   .studio .assembly-header .studio-checkpoint {
     flex-direction: column;
     gap: 1px;
-    min-width: 42px;
-    min-height: 42px;
-    padding: 0 5px;
+    min-width: 46px;
+    min-height: 44px;
+    padding: 0 2px;
     justify-content: center;
   }
   .studio-checkpoint small {

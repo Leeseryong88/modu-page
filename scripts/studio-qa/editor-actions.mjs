@@ -45,6 +45,17 @@ export async function openMap(p) {
   await map.locator('[data-region="hero"]').waitFor();
   return map;
 }
+export async function openLayout(p, id) {
+  const map = await openMap(p);
+  const target = map.locator('[data-layout-for="' + id + '"]');
+  assert.equal(await target.getAttribute("aria-haspopup"), "dialog");
+  assert.equal(await p.locator(".work-canvas .slide-layout").count(), 0);
+  if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await target.tap();
+  else await target.click();
+  await p.locator('.slide-comparison[data-compare="layout"]').waitFor();
+  await p.locator(".studio-map-dialog").waitFor({ state: "detached" });
+}
+
 export async function inspector(p) {
   if (await p.locator(".studio:is([data-slide=menu],[data-slide=review])").count()) return;
   const toggle = p.locator(".slide-tabs button").first();

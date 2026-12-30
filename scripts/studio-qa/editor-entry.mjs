@@ -30,7 +30,7 @@ async function start(p, user, i) {
   // Check the visible instructions against current controls before starting.
   for (const [question, answer] of [
     ["어떤 내용을", "슬라이드 추가"],
-    ["표지 제목이나", "연필"],
+    ["표지 제목이나", "점 여섯 개"],
     ["디자인을 바꾸기", "적용"],
     ["사진을 한 번에", "60장"],
     ["편집 중인 사진", "비공개 초안"],

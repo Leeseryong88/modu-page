@@ -109,9 +109,6 @@
   font-weight: 480;
   color: #5f6672;
 }
-.strip-labels [data-step]:first-child {
-  padding-left: 9px;
-}
 .strip-labels [data-step] span,
 .restore-section del {
   min-width: 0;
@@ -142,23 +139,25 @@
 .strip-labels > div:has([aria-expanded="true"]) {
   box-shadow: inset 0 0 0 1px #f09d76;
 }
-.strip-labels :is(.strip-grip, .strip-edit) {
+.strip-labels :is([data-rename], .strip-layout) {
   display: grid;
   place-items: center;
   flex: none;
   height: 44px;
   color: #6a717d;
 }
-.strip-labels .strip-edit {
-  width: 30px;
+.strip-labels .strip-layout {
+  width: 34px;
+}
+.strip-labels [data-rename] {
+  width: 26px;
 }
 .strip-labels .strip-grip {
-  width: 26px;
   touch-action: none;
   cursor: grab;
 }
-.strip-labels .strip-grip:hover,
-.strip-labels .strip-edit:hover {
+.strip-labels [data-rename]:hover,
+.strip-labels .strip-layout:hover {
   color: #96360e;
   background: #20202009;
   border-radius: 8px;
@@ -174,7 +173,7 @@
   background: #ffe4d6;
   outline: 1px dashed #ec6b2f;
 }
-.studio-map[data-inserting] .strip-labels :is(.strip-grip, .strip-edit) {
+.studio-map[data-inserting] .strip-labels :is([data-rename], .strip-layout) {
   visibility: hidden;
 }
 .studio-map[data-inserting] .strip-body,
@@ -664,11 +663,11 @@
   }
 }
 @media (max-width: 1023px) {
-  .strip-labels .strip-grip {
+  .strip-labels [data-rename] {
     width: 32px;
   }
-  .strip-labels .strip-edit {
-    width: 36px;
+  .strip-labels .strip-layout {
+    width: 40px;
   }
   .strip-editor input {
     font-size: 16px;
@@ -702,10 +701,10 @@
     grid-area: 1/2;
     align-self: center;
   }
-  .studio-map-dialog .strip-labels .strip-grip {
+  .studio-map-dialog .strip-labels [data-rename] {
     width: 26px;
   }
-  .studio-map-dialog .strip-labels .strip-edit {
+  .studio-map-dialog .strip-labels .strip-layout {
     width: 28px;
   }
 }

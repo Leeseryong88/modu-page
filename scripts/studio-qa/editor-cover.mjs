@@ -6,6 +6,7 @@ import {
   capture,
   field,
   go,
+  openLayout,
   openMap,
   publish,
   review,
@@ -22,7 +23,6 @@ p.on("pageerror", (e) => errors.push(e.name));
 const canvas = p.locator(".work-canvas");
 const modal = p.locator(".slide-comparison");
 const preview = p.locator(".work-bar .button");
-const layout = canvas.locator(".slide-layout");
 const apply = modal.locator(".apply-appearance");
 
 async function readStyles() {
@@ -70,7 +70,7 @@ try {
   const top = original.draft.layout.top;
   const next = top === "noir" ? "bloom" : "noir";
   stage = "cover";
-  await layout.click();
+  await openLayout(p, "hero");
   const choose = modal.locator('[data-preset="' + next + '"]');
   await choose.click();
   const panel = modal.locator('[data-version="after"]');

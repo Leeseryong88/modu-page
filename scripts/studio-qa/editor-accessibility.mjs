@@ -2,7 +2,17 @@
 import { accessibilityIssues } from "./editor-axe.mjs";
 import { writeFile } from "node:fs/promises";
 import { begin, cleanup, closeQA, contextAt, identity, out, sizes } from "./editor-fixtures.mjs";
-import { assertLayout, go, saved, step, openMap, closeMap, closeReview, labelTools } from "./editor-actions.mjs";
+import {
+  assertLayout,
+  go,
+  saved,
+  step,
+  openLayout,
+  openMap,
+  closeMap,
+  closeReview,
+  labelTools,
+} from "./editor-actions.mjs";
 
 const report = [];
 async function check(p, label) {
@@ -81,7 +91,7 @@ async function test(p, user) {
     await p.locator(".library-upload").waitFor();
     await check(p, "photos");
     await go(p, "about", false);
-    await p.locator(".slide-layout").click();
+    await openLayout(p, "about");
     await check(p, "layout");
     await p.locator(".slide-comparison .dialog-close").click();
     for (const id of ["services", "projects", "contact", "review"]) {
