@@ -9,7 +9,7 @@ import {
   Copy,
   Eye,
   EyeOff,
-  GripVertical,
+  Pencil,
   LayoutTemplate,
   ListTree,
   MousePointerClick,
@@ -17,7 +17,6 @@ import {
   PanelsTopLeft,
   Plus,
   Trash2,
-  Type,
   X,
 } from "lucide-react";
 import { stepTitle } from "@/lib/editor-guide";
@@ -56,6 +55,7 @@ type Area = { id: Region; top: number; height: number };
 type StripProps = MapProps & { adding: boolean };
 
 const labelHeight = 52;
+const actionHeight = 52;
 // Reuse the live page while the pointer moves between labels and drop zones.
 const StripTemplate = memo(BusinessTemplate);
 
@@ -71,22 +71,24 @@ function labelPositions(rows: Region[], areas: Area[], height: number, spacing: 
   });
 }
 
-function PageStrip({
-  content,
-  current,
-  ownerId,
-  width,
-  go,
-  manageRemoved,
-  disabled,
-  adding,
-  insert,
-  layout,
-  editLabel,
-  rename,
-  move,
-}: StripProps) {
+function PageStrip(props: StripProps) {
+  const {
+    content,
+    current,
+    ownerId,
+    width,
+    go,
+    manageRemoved,
+    disabled,
+    adding,
+    insert,
+    layout,
+    editLabel,
+    rename,
+    move,
+  } = props;
   const insertHelp = useId();
+  const returnTo = useRef<SlideLabel | undefined>(undefined);
   const live = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const [metric, measure] = useState({ scale: 0.1, height: 1, length: 1, width: 1, areas: [] as Area[] });
@@ -132,22 +134,35 @@ function PageStrip({
 
   useLayoutEffect(() => {
     const box = viewport.current;
-    if (box) revealLabel(box, '[aria-current="page"]', labelHeight);
+    if (box) revealLabel(box, '.strip-labels [aria-current="page"]');
   }, [current, metric.length]);
 
-  // Moving a row doesn't change the slide on the canvas. Keep the name
-  // being moved visible after the page and connector positions settle.
   useLayoutEffect(() => {
     const box = viewport.current;
-    if (box && !adding)
-      revealLabel(box, '[data-rename][aria-expanded="true"], .strip-labels :focus', labelHeight);
+    if (!box || adding) return;
+    if (returnTo.current && !rename) {
+      box.querySelector<HTMLElement>('[data-rename="' + returnTo.current + '"]')?.focus({ preventScroll: true });
+      returnTo.current = undefined;
+    }
+    revealLabel(box, rename ? ".strip-editor" : ".strip-labels :focus");
   }, [metric, rename, adding]);
 
   const offset = (metric.length - metric.height) / 2;
   const areas = metric.areas.map((a) => ({ ...a, top: a.top + offset }));
   const labels = labelPositions(rows, areas, metric.length, labelHeight);
+  // Only push the following labels down where needed. The miniature and
+  // the selected name stay anchored while the inline actions are open.
+  const expanded = rename && rename !== "menu" && rename !== "hero" ? rows.indexOf(rename) : -1;
+  if (expanded >= 0) {
+    let bottom = labels[expanded] + labelHeight + actionHeight;
+    for (let i = expanded + 1; i < rows.length; i++) {
+      labels[i] = Math.max(labels[i], bottom);
+      bottom = labels[i] + labelHeight;
+    }
+  }
+  const length = Math.max(metric.length, labels.at(-1)! + labelHeight + (expanded === rows.length - 1 ? actionHeight : 0));
   const paperRight = metric.width * 0.19 + (width * metric.scale) / 2;
-  const labelLeft = metric.width * 0.47;
+  const labelLeft = Math.min(metric.width * 0.47, Math.max(metric.width * 0.405, metric.width - 162));
   // The right edge of each real thumbnail and its label share a connector,
   // including when the ordering or wrapped text changes the measured height.
   const connectors = areas.flatMap((area) => {
@@ -158,7 +173,7 @@ function PageStrip({
     .filter((a): a is typeof a & { id: SitePart } => a.id !== "menu")
     .map((area) => {
       const bottom = area.top + area.height;
-      const next = labels[rows.indexOf(area.id) + 1] ?? metric.length;
+      const next = labels[rows.indexOf(area.id) + 1] ?? length;
       // Cross the thumbnail at the true edge, then pass between the two
       // names. Neither the miniature nor the list grows in insertion mode.
       const line = Math.min(next, Math.max(area.label + labelHeight / 2, bottom));
@@ -219,7 +234,7 @@ function PageStrip({
     >
       <div
         className="strip-body"
-        style={{ height: metric.length }}
+        style={{ height: length }}
         onPointerMove={adding ? (e) => setGap(nearest(e)) : undefined}
         onClick={
           adding
@@ -309,6 +324,7 @@ function PageStrip({
         <nav
           aria-label={adding ? "새 슬라이드를 넣을 위치" : "홈페이지 슬라이드"}
           className="strip-labels"
+          style={{ left: labelLeft }}
           onKeyDown={keyPosition}
         >
           {rows.map((id, i) => {
@@ -319,7 +335,7 @@ function PageStrip({
             return (
               <div
                 key={id}
-                style={{ top: labels[i] }}
+                style={{ top: labels[i], height: labelHeight + (i === expanded ? actionHeight : 0) }}
                 onPointerEnter={() => setHover(id)}
                 data-label={id}
                 data-dragging={marker?.id === id || undefined}
@@ -335,25 +351,17 @@ function PageStrip({
                     disabled={disabled || adding}
                     manage={manageRemoved}
                   />
+                ) : rename === id ? (
+                  <LabelPanel
+                    id={id}
+                    props={props}
+                    done={() => {
+                      returnTo.current = id;
+                      editLabel();
+                    }}
+                  />
                 ) : (
                   <>
-                    <button
-                      className={fixed ? "strip-title" : "strip-grip"}
-                      type="button"
-                      data-rename={id}
-                      disabled={disabled || adding}
-                      aria-hidden={adding || undefined}
-                      aria-expanded={rename === id}
-                      title={nameAction ?? "눌러서 이름과 설정 변경 · 끌어서 순서 변경"}
-                      aria-label={nameAction ?? title + " 이름 및 순서 변경"}
-                      aria-keyshortcuts={fixed ? undefined : "Alt+ArrowUp Alt+ArrowDown"}
-                      onPointerDown={(e) => {
-                        if (!fixed) begin(e, id);
-                      }}
-                      onClick={() => editLabel(rename === id ? undefined : id)}
-                    >
-                      {fixed ? <Type size={15} /> : <GripVertical size={15} />}
-                    </button>
                     <button
                       type="button"
                       data-step={id}
@@ -384,6 +392,22 @@ function PageStrip({
                         <small>메뉴 제외</small>
                       ) : null}
                     </button>
+                    <button
+                      className={fixed ? "strip-title" : "strip-grip"}
+                      type="button"
+                      data-rename={id}
+                      disabled={disabled || adding}
+                      aria-hidden={adding || undefined}
+                      title={nameAction ?? "눌러서 이름과 설정 변경 · 끌어서 순서 변경"}
+                      aria-label={nameAction ?? title + " 이름 및 순서 변경"}
+                      aria-keyshortcuts={fixed ? undefined : "Alt+ArrowUp Alt+ArrowDown"}
+                      onPointerDown={(e) => {
+                        if (!fixed) begin(e, id);
+                      }}
+                      onClick={() => editLabel(id)}
+                    >
+                      <Pencil size={15} aria-hidden />
+                    </button>
                     {id !== "menu" && slideTools(content, id).layout && (
                       <button
                         type="button"
@@ -410,14 +434,16 @@ function PageStrip({
   );
 }
 
-function revealLabel(box: HTMLElement, selector: string, height: number) {
+function revealLabel(box: HTMLElement, selector: string) {
   const row = box.querySelector(selector)?.closest("[data-label]");
   if (!row) return;
   const top = row.getBoundingClientRect().top - box.getBoundingClientRect().top;
-  if (top < 0 || top + height > box.clientHeight) box.scrollTop += top - (box.clientHeight - height) / 2;
+  const height = row.getBoundingClientRect().height;
+  if (top < 0) box.scrollTop += top;
+  else if (top + height > box.clientHeight) box.scrollTop += top + height - box.clientHeight;
 }
 
-function LabelPanel({ id, props }: { id: SlideLabel; props: MapProps }) {
+function LabelPanel({ id, props, done }: { id: SlideLabel; props: MapProps; done: () => void }) {
   const { content, editLabel, disabled } = props;
   const section = id !== "hero" && id !== "menu" ? id : null;
   const hidden = section && content.navigation?.menuHidden?.includes(section);
@@ -431,17 +457,9 @@ function LabelPanel({ id, props }: { id: SlideLabel; props: MapProps }) {
     field.current?.focus({ preventScroll: true });
     field.current?.select();
   }, []);
-  function done() {
-    editLabel();
-    field.current
-      ?.closest(".studio-map")
-      ?.querySelector<HTMLElement>('[data-rename="' + id + '"]')
-      ?.focus({ preventScroll: true });
-  }
   return (
-    <fieldset className="strip-editor" disabled={disabled}>
-      <label>
-        <span>{title}</span>
+    <fieldset className="strip-editor" disabled={disabled} aria-label={title + " 편집"}>
+      <div className="strip-name">
         <input
           ref={field}
           aria-label={title}
@@ -456,17 +474,17 @@ function LabelPanel({ id, props }: { id: SlideLabel; props: MapProps }) {
           }}
           onKeyDown={(e) => {
             if (e.nativeEvent.isComposing) return;
-            if (e.key === "Enter") {
+            if (e.key === "Enter" || e.key === "Escape") {
               e.preventDefault();
+              e.stopPropagation();
               done();
             }
           }}
         />
-      </label>
-      <button type="button" className="strip-done" aria-label="이름 변경 완료" onClick={done}>
-        <Check size={16} />
-        완료
-      </button>
+        <button type="button" className="strip-done" aria-label="이름 변경 완료" title="완료" onClick={done}>
+          <Check size={16} />
+        </button>
+      </div>
       {section && (
         <div className="strip-arrange">
           <button
@@ -475,7 +493,7 @@ function LabelPanel({ id, props }: { id: SlideLabel; props: MapProps }) {
             onClick={() => props.hide(section)}
             className="strip-visibility"
           >
-            {hidden ? <EyeOff size={16} /> : <Eye size={16} />}
+            {hidden ? <Eye size={15} /> : <EyeOff size={15} />}
             {hidden ? "메뉴 표시" : "메뉴 제외"}
           </button>
           {slideTools(content, section).duplicate && (
@@ -550,7 +568,6 @@ export function StudioMap(props: MapProps) {
           props.insert(part);
         }}
       />
-      {editing && <LabelPanel key={editing} id={editing} props={props} />}
       <button
         type="button"
         className="strip-add"
@@ -632,6 +649,9 @@ export function MapDrawer(props: MapProps) {
         <DialogContent
           ref={setDialog}
           className="gs-dialog studio-map-dialog"
+          onEscapeKeyDown={(e) => {
+            if (props.rename) e.preventDefault();
+          }}
           onOpenAutoFocus={(e) => {
             if (props.rename) e.preventDefault();
           }}

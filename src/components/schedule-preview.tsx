@@ -173,7 +173,7 @@ export function SchedulePreview({
               previewPart="schedule"
               previewSeats={counts}
               previewPath={selected ? "schedule." + selected.id : undefined}
-              content={content}
+              content={booking && !selected ? { ...content, schedulePurpose: "booking" } : content}
               ownerId={site.ownerId}
               slug={draft ? undefined : (site.slug ?? undefined)}
             />

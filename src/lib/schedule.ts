@@ -16,16 +16,38 @@ export function offersBookings(content?: Pick<SiteContent,"navigation"|"schedule
 }
 
 export function blankEvent(date=dayInKorea(), purpose: SchedulePurpose = "share"):SiteEvent {
-  return {id:crypto.randomUUID(),date,until:"",start:"",end:"",place:"",title:"",detail:"",status:"open",url:"",...(purpose==="booking" && { bookingCapacity:1 })};
+  return {id:crypto.randomUUID(),date,until:"",start:"",end:"",place:"",title:"",detail:"",status:purpose === "booking" ? "open" : "notice",url:"",...(purpose==="booking" && { bookingCapacity:1 })};
 }
 
-export function copyEvent(event:SiteEvent):SiteEvent {
-  function nextWeek(date:string) {
-    const d=new Date(date+"T00:00:00Z");
-    d.setUTCDate(d.getUTCDate()+7);
-    return d.toISOString().slice(0,10);
-  }
-  return {...event,id:crypto.randomUUID(),date:nextWeek(event.date),until:event.until?nextWeek(event.until):""};
+export function shiftDate(date: string, days: number) {
+  const d = new Date(date + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return Number.isFinite(d.valueOf()) && d.getUTCFullYear() <= 9999 ? d.toISOString().slice(0, 10) : "";
+}
+
+export function moveEvent(event: SiteEvent, date: string): SiteEvent {
+  if (!date || !event.date || !event.until) return { ...event, date };
+  const delta = (Date.parse(date) - Date.parse(event.date)) / 86_400_000;
+  return { ...event, date, until: shiftDate(event.until, delta) };
+}
+
+export function withDuration(event: SiteEvent, minutes: number): SiteEvent {
+  if (!event.start || !event.date) return event;
+  const end = new Date(event.date + "T" + event.start + ":00Z");
+  end.setUTCMinutes(end.getUTCMinutes() + minutes);
+  if (!Number.isFinite(end.valueOf()) || end.getUTCFullYear() > 9999) return event;
+  const iso = end.toISOString();
+  const date = iso.slice(0, 10);
+  return { ...event, until: date === event.date ? "" : date, end: iso.slice(11, 16) };
+}
+
+// Normalize on explicit save only. Reading older public schedules must not rewrite them.
+export function submittedEvent(event: SiteEvent): SiteEvent {
+  return event.bookingCapacity === undefined ? { ...event, status: "notice" } : event;
+}
+
+export function copyEvent(event: SiteEvent): SiteEvent {
+  return { ...moveEvent(event, shiftDate(event.date, 7)), id: crypto.randomUUID() };
 }
 
 const revision = z.number().int().nonnegative();

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { CalendarDays, CalendarCheck2, Pencil, Plus } from "lucide-react";
-import { blankEvent, byDate, dateLabel, statuses, type SchedulePurpose } from "@/lib/schedule";
+import { blankEvent, byDate, dateLabel, dayInKorea, moveEvent, shiftDate, statuses, submittedEvent, withDuration, type SchedulePurpose } from "@/lib/schedule";
 import { eventSchema, MAX_EVENTS, type SiteEvent } from "@/lib/site-structure";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { Button } from "./ui/button";
@@ -45,6 +45,73 @@ export function SchedulePurposeButtons({
   );
 }
 
+function EventTiming({ item, setItem }: { item: SiteEvent; setItem: (item: SiteEvent) => void }) {
+  const today = dayInKorea();
+  const tomorrow = shiftDate(today, 1);
+  const [manualRange, setManualRange] = useState(!!item.until);
+  const multiple = manualRange || !!item.until;
+  const timed = !!(item.start || item.end);
+  const [duration, setDuration] = useState<number>();
+  function updateTime(start: string) {
+    const next = { ...item, start, end: start ? item.end : "", until: !start && duration ? "" : item.until };
+    setItem(duration && start ? withDuration(next, duration) : next);
+  }
+  return (
+    <div className="event-timing">
+      <div className="timing-choices" role="group" aria-label="날짜 빠른 선택">
+        <button type="button" aria-pressed={item.date === today} onClick={() => setItem(moveEvent(item, today))}>오늘</button>
+        <button type="button" aria-pressed={item.date === tomorrow} onClick={() => setItem(moveEvent(item, tomorrow))}>내일</button>
+        <button type="button" aria-pressed={multiple} onClick={() => {
+          setDuration(undefined);
+          setManualRange(!multiple);
+          const date = item.date || today;
+          setItem({ ...item, date, until: multiple ? "" : shiftDate(date, 1) });
+        }}>여러 날</button>
+      </div>
+      <div className="event-pair">
+        <label>
+          시작일
+          <input type="date" required max="9999-12-31" value={item.date} onChange={(e) => setItem(moveEvent(item, e.target.value))} />
+        </label>
+        {multiple && (
+          <label>
+            종료일
+            <input type="date" min={item.date} max="9999-12-31" required value={item.until}
+              onChange={(e) => { setManualRange(true); setDuration(undefined); setItem({ ...item, until: e.target.value }); }} />
+          </label>
+        )}
+      </div>
+      <div className="event-pair">
+        <label>
+          시작 시각 (선택)
+          <input type="time" value={item.start} onChange={(e) => updateTime(e.target.value)} />
+        </label>
+        <label>
+          종료 시각 (선택)
+          <input type="time" value={item.end}
+            onChange={(e) => { setDuration(undefined); setItem({ ...item, end: e.target.value }); }} />
+        </label>
+      </div>
+      <div className="timing-choices" role="group" aria-label="소요 시간">
+        <button type="button" aria-pressed={!timed} onClick={() => {
+          setDuration(undefined);
+          setItem({ ...item, start: "", end: "", until: duration ? "" : item.until });
+        }}>종일</button>
+        {(!multiple || duration) && [30, 60, 90, 120].map((minutes) => (
+          <button key={minutes} type="button" disabled={!item.date || !item.start}
+            aria-pressed={duration === minutes} onClick={() => {
+              setDuration(minutes);
+              setItem(withDuration(item, minutes));
+            }}>
+            {minutes % 60 ? minutes + "분" : minutes / 60 + "시간"}
+          </button>
+        ))}
+      </div>
+      {!timed && <p>시각을 비워 두면 종일 일정으로 표시돼요.</p>}
+    </div>
+  );
+}
+
 export function EventFields({
   item,
   setItem,
@@ -57,16 +124,19 @@ export function EventFields({
   bookingOnly?: boolean;
 }) {
   const isBooking = item.bookingCapacity !== undefined;
+  const [bookingStatus, rememberBookingStatus] = useState<SiteEvent["status"]>(isBooking ? item.status : "open");
   const [capacity, rememberCapacity] = useState(item.bookingCapacity ?? 1);
   function setPurpose(value: SchedulePurpose) {
     if ((value === "booking") === isBooking) return;
     const next = { ...item };
     if (value === "booking") {
       next.bookingCapacity = capacity;
-      if (next.status === "notice") next.status = "open";
+      next.status = bookingStatus;
     } else {
+      rememberBookingStatus(item.status);
       rememberCapacity(item.bookingCapacity || 1);
       delete next.bookingCapacity;
+      next.status = "notice";
     }
     setItem(next);
   }
@@ -74,7 +144,7 @@ export function EventFields({
   const optional = (
     <>
       <label>
-        {isBooking ? "상세 안내 링크 (선택)" : "신청·안내 링크 (선택)"}
+        안내 링크 (선택)
         <input
           type="url"
           maxLength={500}
@@ -87,6 +157,7 @@ export function EventFields({
         상세 설명
         <textarea
           rows={2}
+          placeholder={isBooking ? "준비물, 예약 변경 방법 등을 적어 주세요." : "방문 방법이나 참고할 내용을 적어 주세요."}
           maxLength={300}
           value={item.detail}
           onChange={(e) => setItem({ ...item, detail: e.target.value })}
@@ -125,76 +196,38 @@ export function EventFields({
         <input
           required
           maxLength={70}
-          placeholder="예: 제주 프리다이빙 입문반"
+          placeholder={isBooking ? "예: 1:1 상담, 주말 체험 수업" : "예: 신작 전시, 정기 모임, 휴무일"}
           value={item.title}
           onChange={(e) => setItem({ ...item, title: e.target.value })}
         />
       </label>
-      <div className="event-pair">
-        <label>
-          시작일
-          <input
-            type="date"
-            required
-            value={item.date}
-            onChange={(e) => setItem({ ...item, date: e.target.value })}
-          />
-        </label>
-        <label>
-          종료일 (선택)
-          <input
-            type="date"
-            min={item.date}
-            value={item.until}
-            onChange={(e) => setItem({ ...item, until: e.target.value })}
-          />
-        </label>
-        <label>
-          시작 시각 (선택)
-          <input
-            type="time"
-            value={item.start}
-            onChange={(e) => setItem({ ...item, start: e.target.value })}
-          />
-        </label>
-        <label>
-          종료 시각 (선택)
-          <input type="time" value={item.end} onChange={(e) => setItem({ ...item, end: e.target.value })} />
-        </label>
-      </div>
+      <EventTiming item={item} setItem={setItem} />
       <label>
         장소
         <input
           maxLength={80}
-          placeholder="예: 제주 서귀포 또는 온라인"
+          placeholder="예: 2층 세미나실 또는 온라인"
           value={item.place}
           onChange={(e) => setItem({ ...item, place: e.target.value })}
         />
       </label>
-      <label>
-        상태
-        <select
-          value={item.status}
-          onChange={(e) => setItem({ ...item, status: e.target.value as SiteEvent["status"] })}
-        >
-          {Object.entries(statuses).map(([key, value]) => (
-            <option key={key} value={key}>
-              {isBooking && key === "open"
-                ? "예약 가능"
-                : isBooking && key === "notice"
-                  ? "접수 중지"
-                  : value}
-            </option>
-          ))}
-        </select>
-      </label>
+      {isBooking && (
+        <label>
+          예약 상태
+          <select value={item.status} onChange={(e) => setItem({ ...item, status: e.target.value as SiteEvent["status"] })}>
+            <option value="open">예약 가능</option>
+            <option value="closed">마감</option>
+            <option value="notice">접수 중지</option>
+          </select>
+        </label>
+      )}
       {compact ? (
         <details
           className="plan-optional"
           open={expanded}
           onToggle={(event) => setExpanded(event.currentTarget.open)}
         >
-          <summary>{isBooking ? "상세 설명과 안내 링크 (선택)" : "신청 링크와 상세 설명 (선택)"}</summary>
+          <summary>안내 링크와 상세 설명 (선택)</summary>
           {optional}
         </details>
       ) : (
@@ -274,7 +307,7 @@ export function ScheduleItemDialog({
           onSubmit={(ev) => {
             ev.preventDefault();
             if (deleting || disabled) return;
-            const parsed = eventSchema.safeParse(item);
+            const parsed = eventSchema.safeParse(submittedEvent(item));
             if (!parsed.success) {
               setError(parsed.error.issues[0].message);
               return;

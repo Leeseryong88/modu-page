@@ -210,23 +210,8 @@
 }
 /* The calendar is also an input surface. Keep its controls readable when
    the desktop page is scaled between the two editor sidebars. */
-.studio[data-free] [data-slide-view="schedule"] :is(.event-nav, .event-zone, .month-controls, .month-reset) {
+.studio[data-free] [data-slide-view="schedule"] :is(.event-tabs, .event-nav, .event-zone, .month-controls, .month-reset, .month-grid) {
   zoom: calc(1 / var(--visitor-fit, 1));
-}
-.studio[data-free] [data-slide-view="schedule"] .month-grid :is(span, button) {
-  font-size: max(14px, calc(14px / var(--visitor-fit, 1)));
-}
-.studio[data-free] [data-slide-view="schedule"] .month-grid button {
-  min-height: max(46px, calc(38px / var(--visitor-fit, 1)));
-}
-.studio[data-free] [data-slide-view="schedule"] .month-grid button:enabled:not(:has(i)) {
-  background: transparent;
-  color: inherit;
-  box-shadow: inset 0 0 0 1px #8884;
-}
-.studio[data-free] [data-slide-view="schedule"] .month-grid button:enabled:is(:hover, :focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
 }
 @media (min-width: 901px) {
   .studio.new-workspace[data-free] .assembly-main.sidebar-workspace {

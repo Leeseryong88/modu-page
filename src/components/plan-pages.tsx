@@ -32,10 +32,15 @@ export function Pricing() {
         <div>
           <h2>이즈마이페이지 월 구독</h2>
           <div className="mp-offer">
-            <b>{MONTHLY_PRICE}</b>
-            <span>/ 월</span>
+            <div className="mp-trial-price">
+              <del>{MONTHLY_PRICE}</del>
+              <b>0원</b>
+              <strong>첫 1개월 무료</strong>
+            </div>
             <small>
-              부가세 포함 · <strong>{live ? "첫 1개월(30일) 무료" : "첫 달 무료"}</strong>
+              {live
+                ? `첫 30일 이후 월 ${MONTHLY_PRICE} 자동 결제`
+                : `첫 달 이후 월 ${MONTHLY_PRICE}`} · 부가세 포함
             </small>
           </div>
         </div>

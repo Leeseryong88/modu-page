@@ -848,7 +848,7 @@ export function ContentPanel({
           />
           <p>{c.schedulePurpose === "booking"
             ? "날짜와 정원을 정한 뒤 홈페이지에 반영해 주세요. 신청은 내 사이트의 ‘예약 관리’에서 확인해요."
-            : "신청 링크가 없는 모집 중 일정은 문의 양식이 켜져 있으면 일정 문의로 연결돼요."}</p>
+            : "내 일정은 안내로 표시돼요. 예약 일정도 등록하면 방문자가 탭으로 구분해 볼 수 있어요."}</p>
           {heading("scheduleTitle", "일정 제목", nav.names.schedule || "공개 일정")}
           {heading("scheduleIntro", "참여 방법 · 공지", "", 300, 4)}
           {illustration("schedule")}

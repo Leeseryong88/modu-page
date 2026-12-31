@@ -211,7 +211,7 @@ export async function labelTools(p, id) {
   if (!(await map.locator('[data-menu-input="' + id + '"]').count())) {
     await map.locator('[data-rename="' + id + '"]').click();
   }
-  const box = map.locator(".strip-editor");
+  const box = map.locator('[data-label="' + id + '"] .strip-editor');
   await box.waitFor();
   return box;
 }
@@ -300,7 +300,8 @@ export async function editEvent(p, index, title) {
   await p.locator('.schedule-builder [data-field^="schedule."]').first().click();
   const form = p.locator(".event-dialog");
   await form.getByLabel("일정 이름").fill(title);
-  await form.getByLabel("종료일", { exact: false }).fill("");
+  const multiple = form.getByRole("button", { name: "여러 날" });
+  if (await multiple.getAttribute("aria-pressed") === "true") await multiple.click();
   await form.getByLabel("시작일").fill("2031-08-" + String((index % 27) + 1).padStart(2, "0"));
   await form.getByLabel("종료 시각", { exact: false }).fill("14:30");
   await form.getByLabel("시작 시각", { exact: false }).fill("13:00");

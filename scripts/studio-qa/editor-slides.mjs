@@ -103,7 +103,7 @@ async function check(size) {
     assert.deepEqual(await map.locator(".mode-slider,.gs-toggle,.gm-mode,.structure-panel").all(), []);
     assert.equal(await map.locator(".strip-add + .strip-finish").count(), 1);
     assert.equal(await canvas.locator(".slide-layout").count(), 0);
-    assert.equal(await map.locator(".strip-edit, .lucide-pencil").count(), 0);
+    assert.equal(await map.locator("[data-rename] .lucide-pencil").count(), await map.locator("[data-rename]").count());
     assert.equal(await map.locator(".strip-title[data-rename]").count(), 2);
     assert.equal(await map.locator(".strip-grip:not([data-rename])").count(), 0);
     for (const id of ["menu", "contact"]) {
@@ -111,7 +111,7 @@ async function check(size) {
     }
     for (const id of ["hero", "about", "services", "projects"]) {
       const row = map.locator('[data-label="' + id + '"]');
-      assert.equal(await row.locator('[data-step] + [data-layout-for="' + id + '"]').count(), 1);
+      assert.equal(await row.locator('[data-step] + [data-rename] + [data-layout-for="' + id + '"]').count(), 1);
     }
     await take("map");
     await map.locator('.strip-zone[data-region="about"]').click();

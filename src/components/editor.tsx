@@ -1672,9 +1672,9 @@ function EditorWorkspace({
                           : undefined,
                       addDate:
                         !locked && item?.field === "addEvent"
-                          ? (date) => {
+                          ? (date, purpose) => {
                               finishEditing();
-                              setCalendarItem(blankEvent(date, content.schedulePurpose));
+                              setCalendarItem(blankEvent(date, purpose));
                             }
                           : undefined,
                       layer: objects.layer,

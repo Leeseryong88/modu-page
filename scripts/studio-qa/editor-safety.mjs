@@ -655,7 +655,7 @@ async function items(p, user) {
     ["시작 시각", "start"],
     ["종료 시각", "end"],
     ["장소", "place"],
-    ["신청·안내 링크", "url"],
+    ["안내 링크", "url"],
     ["상세 설명", "detail"],
   ])
     await form.getByLabel(label).fill(event[k]);
@@ -670,7 +670,7 @@ async function items(p, user) {
   await step(p, "schedule");
   await inspector(p);
   await p.locator(".schedule-builder button").filter({ hasText: event.title }).click();
-  assert.equal(await form.getByLabel("신청·안내 링크").inputValue(), event.url);
+  assert.equal(await form.getByLabel("안내 링크").inputValue(), event.url);
   await form.getByRole("button", { name: "삭제", exact: true }).click();
   await form.getByRole("button", { name: "삭제 확인" }).click();
   await form.waitFor({ state: "detached" });

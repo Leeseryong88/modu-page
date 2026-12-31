@@ -23,8 +23,15 @@ async function pricing(size) {
       assert.doesNotMatch(text, /19,800원/);
       await assertLayout(p, path);
       if (path === "/service/pricing") {
-        assert.equal(await p.locator(".mp-offer b").innerText(), "9,900원");
-        assert.match(await p.locator(".mp-offer").innerText(), /부가세 포함.*무료/);
+        assert.equal(await p.locator(".mp-offer del").innerText(), "9,900원");
+        assert.equal(await p.locator(".mp-offer b").innerText(), "0원");
+        assert.equal(await p.locator(".mp-offer strong").innerText(), "첫 1개월 무료");
+        assert.match(await p.locator(".mp-offer").innerText(), /월 9,900원.*부가세 포함/);
+        const offer = p.locator(".mp-trial-price");
+        await offer.evaluate(async (row) => {
+          await Promise.all(row.getAnimations({ subtree: true }).map((motion) => motion.finished));
+        });
+        assert.ok(await offer.evaluate((row) => row.scrollWidth <= row.clientWidth + 1));
         await capture(p, "pricing-" + width);
       }
     }

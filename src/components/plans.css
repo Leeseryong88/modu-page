@@ -120,26 +120,73 @@
   border-radius: 24px;
   letter-spacing: -0.02em;
 }
+.mp-price > div { min-width: 0; }
 .mp-price .mp-offer {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 8px 12px;
+  container-type: inline-size;
   margin-top: 18px;
-  line-height: 1.25;
   font-variant-numeric: tabular-nums;
 }
-.mp-offer b {
-  font-size: clamp(40px, 5vw, 58px);
-  letter-spacing: -0.055em;
+.mp-trial-price {
+  display: flex;
+  gap: clamp(7px, 3cqw, 15px);
+  align-items: center;
+  white-space: nowrap;
+  line-height: 1.18;
+  letter-spacing: -.055em;
 }
-.mp-offer strong {
-  color: #ffa17d;
+.mp-trial-price del {
+  position: relative;
+  font-weight: 550;
+  font-size: clamp(17px, 7.4cqw, 32px);
+  color: #b4b6b1;
+  text-decoration: none;
+  transform-origin: left center;
+}
+.mp-trial-price del::after {
+  content: "";
+  position: absolute;
+  top: 51%;
+  inset-inline: -2%;
+  background: #ff8158;
+  height: max(2px, .09em);
+  border-radius: 4px;
+  transform-origin: left center;
+}
+.mp-trial-price b {
+  font-size: clamp(35px, 15cqw, 64px);
+  letter-spacing: -.055em;
+}
+.mp-trial-price strong {
+  border-radius: 99px;
+  background: #ff8358;
+  color: #25150e;
+  font-size: clamp(13px, 4.6cqw, 20px);
+  font-weight: 750;
+  letter-spacing: -.04em;
+  padding: .47em .77em .52em;
 }
 .mp-offer small {
-  flex-basis: 100%;
-  font-size: 16px;
+  display: block;
+  margin-top: 13px;
   color: #dededa;
+  font-size: clamp(13px, 4.05cqw, 16px);
+  line-height: 1.6;
+  word-break: keep-all;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mp-trial-price del { animation: plan-discount .38s .62s ease-in-out backwards; }
+  .mp-trial-price del::after { animation: plan-strike .38s .28s ease-out backwards; }
+  .mp-trial-price b { animation: plan-reveal .48s .78s cubic-bezier(.2,.85,.3,1.25) backwards; }
+  .mp-trial-price strong { animation: plan-reveal .42s 1s ease-out backwards; }
+}
+@keyframes plan-strike {
+  from { transform: scaleX(0); }
+}
+@keyframes plan-discount {
+  from { transform: scale(1.65); color: white; }
+}
+@keyframes plan-reveal {
+  from { opacity: 0; transform: translateY(8px) scale(.85); }
 }
 .mp-commission {
   display: flex;
@@ -426,7 +473,6 @@
     gap: 18px;
   }
   .mp-price .mp-offer {
-    gap: 6px 8px;
     margin-top: 14px;
   }
   .mp-lead h1 {

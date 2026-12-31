@@ -63,7 +63,7 @@ export const eventSchema = z
         } catch {
           return false;
         }
-      }, "신청 링크는 https://로 시작하는 주소를 입력하세요."),
+      }, "안내 링크는 https://로 시작하는 주소를 입력하세요."),
     status: z.enum(["open", "closed", "notice"]),
     bookingCapacity: z.number().int("정원은 정수로 입력해 주세요.").min(1, "정원은 1명 이상이어야 해요.").max(999, "정원은 최대 999명이에요.").optional(),
   })

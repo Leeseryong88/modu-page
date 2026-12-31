@@ -77,12 +77,11 @@
 }
 .strip-labels {
   position: absolute;
-  inset: 0 0 0 47%;
+  inset: 0 0 0 auto;
 }
 .strip-labels > div {
   position: absolute;
   inset-inline: 0;
-  height: 52px;
   display: flex;
   align-items: center;
 }
@@ -98,7 +97,7 @@
   line-height: 1.4;
   text-align: left;
   font-size: 13px;
-  padding: 2px;
+  padding: 2px 2px 2px 8px;
   color: #393d46;
   font-weight: 570;
   user-select: none;
@@ -136,8 +135,10 @@
   background: #fff0e9;
   color: #a43710;
 }
-.strip-labels > div:has([aria-expanded="true"]) {
-  box-shadow: inset 0 0 0 1px #f09d76;
+.strip-labels > div:has(.strip-editor) {
+  background: #fff5ee;
+  box-shadow: inset 0 0 0 1px #f0b298;
+  z-index: 3;
 }
 .strip-labels :is([data-rename], .strip-layout) {
   display: grid;
@@ -150,11 +151,11 @@
   width: 34px;
 }
 .strip-labels [data-rename] {
-  width: 26px;
+  width: 30px;
 }
 .strip-labels .strip-grip {
   touch-action: none;
-  cursor: grab;
+  cursor: pointer;
 }
 .strip-labels [data-rename]:hover,
 .strip-labels .strip-layout:hover {
@@ -554,101 +555,68 @@
   background: #fff4ed;
 }
 .strip-editor {
-  position: relative;
-  display: grid;
-  flex: none;
-  min-width: 0;
-  border: 1px solid #e4e6eb;
-  border-radius: 12px;
-  padding: 10px;
-  margin: 0;
-  background: #f8f9fb;
-  gap: 5px;
-  text-align: left;
-  color: #343b46;
-  line-height: 1.4;
-  font-size: 13px;
-  font-weight: 600;
-  max-height: 46%;
-  overflow: auto;
-}
-.strip-editor label {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-.strip-editor label span {
-  min-height: 25px;
-  display: flex;
-  align-items: center;
-}
-.strip-editor input {
-  border: 1px solid #d5dae0;
-  background: white;
-  border-radius: 8px;
-  padding: 0 10px;
   min-width: 0;
   width: 100%;
-  height: 42px;
-  font: 500 15px/1.4 var(--font-sans);
+  margin: 0;
+  border: 0;
+  padding: 0 5px;
+  color: #343b46;
 }
-.strip-editor input:focus-visible {
-  border-color: #d25822;
-  outline: 2px solid #ffc49a5c;
+.strip-name {
+  display: flex;
+  height: 52px;
+  align-items: center;
+  gap: 2px;
+}
+.strip-editor .strip-name input {
+  min-width: 0;
+  flex: 1;
+  width: 100%;
+  height: 36px;
+  padding-inline: 6px;
+  background: white;
+  color: #252a32;
+  font: 550 14px/1.35 var(--font-sans);
+  border: 1px solid #d7dbe2;
+  border-radius: 7px;
+}
+.strip-name input:focus {
+  border-color: #ce602e;
+  outline: 2px solid #ffdbc8;
 }
 .strip-editor .strip-done {
-  position: absolute;
-  right: 5px;
-  top: 0;
-  gap: 3px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 42px;
-  padding-inline: 9px;
-  color: #a03910;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 38px;
+  border-radius: 7px;
+  color: #9c3410;
 }
 .strip-arrange {
   display: flex;
-  align-items: center;
-  gap: 4px;
+  gap: 2px;
+  height: 52px;
+  padding-bottom: 5px;
 }
 .strip-arrange button {
   display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  padding: 5px;
-  background: white;
-  border-radius: 7px;
-  border: 1px solid #e2e6eb;
-  flex: 1 0 auto;
-  min-height: 40px;
-  min-width: 0;
   font-size: 12px;
+  font-weight: 550;
+  line-height: 1.25;
   white-space: nowrap;
-}
-.strip-arrange button svg {
-  flex: none;
-}
-@media (min-width: 1024px) and (max-width: 1240px), (max-width: 359px), (max-height: 500px) {
-  .strip-editor .strip-arrange button {
-    gap: 2px;
-    padding-inline: 3px;
-    font-size: 12px;
-  }
-  .strip-editor .strip-arrange button svg {
-    width: 14px;
-  }
+  border-radius: 7px;
 }
 .strip-arrange button.strip-remove {
-  color: #a53a12;
+  color: #b1231d;
 }
-.strip-arrange button:disabled {
-  opacity: 0.4;
-}
-.strip-arrange button:not(:disabled):hover {
-  border-color: #abb1ba;
+.strip-editor button:enabled:is(:hover, :focus-visible) {
+  background: white;
+  box-shadow: 0 1px 4px #70380d18;
 }
 @media (min-width: 1024px) and (max-width: 1199px), (max-width: 359px) {
   .studio-map .strip-header button {
@@ -658,9 +626,6 @@
   .studio-map .strip-header .strip-design {
     padding-inline: 8px;
   }
-  .strip-editor {
-    padding-inline: 6px;
-  }
 }
 @media (max-width: 1023px) {
   .strip-labels [data-rename] {
@@ -669,15 +634,8 @@
   .strip-labels .strip-layout {
     width: 40px;
   }
-  .strip-editor input {
+  .strip-editor .strip-name input {
     font-size: 16px;
-  }
-  .strip-arrange button {
-    min-height: 44px;
-    font-size: 13px;
-  }
-  .studio-map-dialog .strip-editor {
-    max-height: 45%;
   }
 }
 @media (max-height: 500px) {
@@ -690,16 +648,10 @@
     justify-content: flex-end;
   }
   .studio-map-dialog .studio-map:has(.strip-editor) {
-    grid-template-columns: minmax(0, 1fr) minmax(210px, 40%);
-    grid-template-rows: minmax(0, 1fr);
+    display: flex;
   }
   .studio-map-dialog .studio-map:has(.strip-editor) :is(.strip-add, .strip-finish, .strip-header) {
     display: none;
-  }
-  .studio-map-dialog .strip-editor {
-    max-height: 100%;
-    grid-area: 1/2;
-    align-self: center;
   }
   .studio-map-dialog .strip-labels [data-rename] {
     width: 26px;
@@ -732,17 +684,4 @@
   .studio-map:has(.strip-editor)
   :is(.strip-add, .strip-finish, .strip-header) {
   display: none;
-}
-.studio-map-dialog[style*="--start-height"] .strip-editor {
-  max-height: min(76%, 200px);
-  scroll-padding-block: 8px;
-}
-@media (max-height: 500px) {
-  .studio-map-dialog[style*="--start-height"] .studio-map:has(.strip-editor) {
-    display: flex;
-  }
-  .studio-map-dialog[style*="--start-height"] .strip-editor {
-    width: 100%;
-    max-height: 100%;
-  }
 }

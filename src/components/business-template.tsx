@@ -56,7 +56,7 @@ export type LiveEditing = {
   menu?: (id: SectionId | "name") => void;
   menuNotice?: (count: number, characters: number) => ReactNode;
   highlightAction?: ReactNode;
-  addDate?: (date: string) => void;
+  addDate?: (date: string, purpose: "booking" | "share") => void;
   separateTitle?: boolean;
   controls?: (part: SitePart) => ReactNode;
 };
@@ -503,36 +503,40 @@ export function BusinessTemplate({
           </>
         );
       },
-      schedule: () => (
-        <>
-          <div className="fo-program">
-            {title(
-              "schedule",
-              "SCHEDULE",
-              h.scheduleTitle ?? (c.navigation?.names.schedule || "공개 일정"),
-              h.scheduleIntro,
-            )}
-            {picture(illustrationFor(c, c.sectionPhotos?.schedule, 2), "schedule", "sectionPhotos.schedule")}
-          </div>
-          <Schedule
-            onInquiry={(name) => inquiryTarget.current?.selectEvent(name)}
-            entries={c.schedule ?? []}
-            siteName={c.name}
-            bookingSlug={preview || isExample || editing ? undefined : slug}
-            previewSeats={previewSeats}
-            startWithCalendar={c.scheduleView === "calendar"}
-            shareUrl={preview && slug ? publicSiteUrl(slug) + "#schedule" : undefined}
-            previewDate={previewPath?.startsWith("schedule.")
-              ? c.schedule?.find((event) => event.id === previewPath.split(".")[1])?.date
-              : undefined}
-            addDate={editing?.addDate}
-            anchor={anchor("schedule")}
-            inquiry={c.inquiryEnabled !== false ? anchor("inquiry") : undefined}
-            preview={preview || isExample}
-            edit={editing ? () => editing.open("schedule") : undefined}
-          />
-        </>
-      ),
+      schedule: () => {
+        const selected = previewPath?.startsWith("schedule.")
+          ? c.schedule?.find((event) => event.id === previewPath.split(".")[1])
+          : undefined;
+        return (
+          <>
+            <div className="fo-program">
+              {title(
+                "schedule",
+                "SCHEDULE",
+                h.scheduleTitle ?? (c.navigation?.names.schedule || "공개 일정"),
+                h.scheduleIntro,
+              )}
+              {picture(illustrationFor(c, c.sectionPhotos?.schedule, 2), "schedule", "sectionPhotos.schedule")}
+            </div>
+            <Schedule
+              onInquiry={(name) => inquiryTarget.current?.selectEvent(name)}
+              entries={c.schedule ?? []}
+              siteName={c.name}
+              bookingSlug={preview || isExample || editing ? undefined : slug}
+              previewSeats={previewSeats}
+              startWithCalendar={c.scheduleView === "calendar"}
+              shareUrl={preview && slug ? publicSiteUrl(slug) + "#schedule" : undefined}
+              preferredPurpose={selected ? (selected.bookingCapacity ? "booking" : "share") : c.schedulePurpose}
+              previewDate={selected?.date}
+              addDate={editing?.addDate}
+              anchor={anchor("schedule")}
+              inquiry={c.inquiryEnabled !== false ? anchor("inquiry") : undefined}
+              preview={preview || isExample}
+              edit={editing ? () => editing.open("schedule") : undefined}
+            />
+          </>
+        );
+      },
       reviews: () => (
         <>
           {title("reviews", "REVIEWS", h.reviewsTitle ?? "함께한 분들의 이야기", h.reviewsIntro)}

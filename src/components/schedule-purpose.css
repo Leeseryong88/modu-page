@@ -156,3 +156,49 @@
     padding-inline: 9px;
   }
 }
+
+.event-dialog .event-timing {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding-block: 12px;
+  border-block: 1px solid #e8ebef;
+}
+.event-dialog .event-timing .event-pair { gap: 8px; }
+.event-dialog .event-timing label:only-child { grid-column: 1 / -1; }
+.event-dialog .event-timing input {
+  min-width: 0;
+  width: 100%;
+  height: 43px;
+  padding-inline: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.event-dialog .timing-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.event-dialog .timing-choices button {
+  font-size: 13px;
+  line-height: 1.3;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  background: #f2f4f6;
+  color: #344152;
+  font-weight: 550;
+}
+.event-dialog .timing-choices button[aria-pressed="true"] {
+  background: #203b34;
+  color: white;
+}
+.event-dialog .timing-choices button:disabled { opacity: .62; }
+.event-dialog .timing-choices:first-child button:last-child { margin-left: auto; }
+.event-dialog .event-timing p { font-size: 13px; color: #525e6c; }
+@media(max-width: 480px) {
+  .event-dialog .timing-choices button { padding-inline: 8px; min-height: 40px; }
+  .event-dialog .event-timing input { padding-inline: 4px; }
+}
+@media(max-width: 365px) {
+  .event-dialog .event-timing .event-pair { grid-template-columns: minmax(0, 1fr); }
+}

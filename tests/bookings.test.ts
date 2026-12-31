@@ -3,7 +3,8 @@ import { photoExample, workshop } from "@/app/use-cases/photo-example";
 import { getExample } from "@/lib/examples";
 import { availability, bookingKey, bookingStarted } from "@/lib/booking-details";
 import { bookingInput, bookingUpdate } from "@/lib/bookings";
-import { blankEvent, copyEvent, offersBookings, scheduleAccess, scheduleRows } from "@/lib/schedule";
+import { calendarWeeks } from "@/lib/calendar-weeks";
+import { blankEvent, copyEvent, moveEvent, submittedEvent, withDuration, offersBookings, scheduleAccess, scheduleRows } from "@/lib/schedule";
 import { contentSchema, EMPTY_CONTENT, type SiteRecord } from "@/lib/schema";
 import { eventSchema, navigationFor, onlyVisible } from "@/lib/site-structure";
 
@@ -160,5 +161,45 @@ describe("일정 공유와 예약 받기", () => {
       bookingUpdate.safeParse({ action: "update", id: input.requestId, note: "", status: "confirmed" })
         .success,
     ).toBe(false);
+  });
+});
+
+describe("공개 달력과 일정 입력", () => {
+  it("월 경계에서 자르고 토요일 다음 줄에서 같은 제목을 이어 표시한다", () => {
+    const trip = { ...blankEvent("2031-12-30"), until: "2032-01-05", title: "겨울 기획전" };
+    const january = calendarWeeks("2032-01", [trip]);
+    expect(january[0].segments[0]).toMatchObject({ column: 4, width: 3, before: true, after: true, event: trip });
+    expect(january[1].segments[0]).toMatchObject({ column: 0, width: 2, before: true, after: false, event: trip });
+    expect(january.flatMap((w) => w.days).filter((d) => d.titles.length)).toHaveLength(5);
+    expect(calendarWeeks("2032-02", [trip]).flatMap((w) => w.segments)).toEqual([]);
+  });
+
+  it("여러 날 일정을 먼저 배치하고 겹친 일정의 나머지 개수를 날짜별로 표시한다", () => {
+    const day = { ...blankEvent("2032-01-12"), title: "특강" };
+    const span = { ...blankEvent("2032-01-12"), until: "2032-01-16", title: "전시" };
+    const second = { ...blankEvent("2032-01-12"), title: "모임" };
+    const next = { ...blankEvent("2032-01-13"), title: "상담" };
+    const week = calendarWeeks("2032-01", [day, second, span, next])[2];
+    expect(week.segments.map((s) => [s.event.title, s.lane])).toEqual([["전시", 0], ["특강", 1], ["상담", 1]]);
+    expect(week.days[1]).toMatchObject({ titles: ["전시", "특강", "모임"], more: 1 });
+    expect(week.days[2].more).toBe(0);
+  });
+
+  it("시작일 변경 시 기간을 유지하고 자정을 넘기는 종료 시각도 계산한다", () => {
+    const late = { ...blankEvent("2032-02-28"), title: "야간 작업", start: "23:30" };
+    const event = withDuration(late, 90);
+    expect(event).toMatchObject({ until: "2032-02-29", end: "01:00" });
+    expect(moveEvent(event, "2032-12-31").until).toBe("2033-01-01");
+    expect(withDuration({ ...event, start: "13:00" }, 60)).toMatchObject({ until: "", end: "14:00" });
+    expect(eventSchema.safeParse(event).success).toBe(true);
+  });
+
+  it("내 일정은 안내로 저장하고 예약 마감과 기존 자료는 보존한다", () => {
+    const legacy = { ...blankEvent(), status: "open" as const };
+    expect(blankEvent().status).toBe("notice");
+    expect(submittedEvent(legacy).status).toBe("notice");
+    expect(legacy.status).toBe("open");
+    expect(blankEvent(undefined, "booking").status).toBe("open");
+    expect(submittedEvent({ ...appointment, status: "closed" }).status).toBe("closed");
   });
 });

@@ -5,7 +5,7 @@ import { ArrowUpRight, CalendarDays, Check, Copy, Eye, Link2, MapPin, Pencil, Pl
 import { useSite } from "@/hooks/use-site";
 import { api, ApiError } from "@/lib/api-client";
 import { publicSiteUrl } from "@/lib/brand";
-import { blankEvent, copyEvent, dateLabel, dayInKorea, includesDate, scheduleAccess, scheduleRows, statuses, type ScheduleChange } from "@/lib/schedule";
+import { blankEvent, copyEvent, dateLabel, dayInKorea, includesDate, scheduleAccess, scheduleRows, statuses, submittedEvent, type ScheduleChange } from "@/lib/schedule";
 import { CONTENT_POLICY } from "@/lib/content-policy";
 import type { SiteRecord } from "@/lib/schema";
 import { eventSchema, MAX_EVENTS, type SiteEvent } from "@/lib/site-structure";
@@ -219,7 +219,7 @@ export function EventDialog({action,revision,canPublish,error,busy,conflict,relo
   const published="row" in action && action.row.live;
   const title=bookingOnly ? {add:"예약 일정 추가",edit:"예약 일정 수정",copy:"예약 일정 복제",delete:"예약 일정을 삭제할까요?"}[action.mode] : {add:"새 일정",edit:"일정 수정",copy:"일정 복제",delete:"일정을 삭제할까요?"}[action.mode];
   function save(publish:boolean) {
-    const result=eventSchema.safeParse(entry);
+    const result=eventSchema.safeParse(submittedEvent(entry));
     if (!result.success) {setValidation(result.error.issues[0].message);return;}
     setValidation("");commit({action:"save",revision,entry:result.data,publish,...(publish?{rights:CONTENT_POLICY}:{})});
   }
@@ -227,7 +227,7 @@ export function EventDialog({action,revision,canPublish,error,busy,conflict,relo
     <DialogContent className={"plan-dialog"+(deleting?"":" event-dialog")} onPointerDownOutside={e=>{if (busy || entry!==action.entry) e.preventDefault();}}>
       <DialogTitle>{title}</DialogTitle>
       <DialogDescription>{deleting ? (published?"공개 홈페이지에서도 즉시 사라져요. 삭제한 일정은 복구할 수 없어요.":"초안에서 이 일정을 삭제합니다. 삭제 후 복구할 수 없어요.")
-        : action.mode==="copy"?"기존 일정보다 일주일 뒤로 설정했어요. 날짜와 모집 상태를 확인해 주세요.":"한국 시간 기준입니다. 일정 이름과 시작일만 입력해도 등록할 수 있어요."}</DialogDescription>
+        : action.mode==="copy"?"기존 일정보다 일주일 뒤로 설정했어요. 날짜와 시각을 확인해 주세요.":"한국 시간 기준입니다. 일정 이름과 시작일만 입력해도 등록할 수 있어요."}</DialogDescription>
       <form onSubmit={e=>{e.preventDefault();if(!deleting && !busy && !conflict) save(false);}}>
         {deleting ? <div className="plan-delete"><strong>{entry.title}</strong><p>{dateLabel(entry)} {entry.start}</p>
           {entry.bookingCapacity && <p>이미 받은 신청 내역은 예약 관리에 남아요. 신청자에게 변경 사항을 직접 알려 주세요.</p>}
