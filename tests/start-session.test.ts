@@ -5,7 +5,7 @@ import { clearExampleStart, matchesExampleStart, rememberExampleStart } from "@/
 import { authReturnPath, startEditorHref, startModeFromPath } from "@/lib/start-path";
 
 describe("로그인 후 선택한 작성 방식 열기", () => {
-  it.each(["quick","industry","example"] as const)("작성 방식 %s와 선택 예시만 보존한다", mode => {
+  it.each(["quick","example"] as const)("작성 방식 %s와 선택 예시만 보존한다", mode => {
     const next = startEditorHref("workshop", mode);
     expect(authReturnPath(next)).toBe(next);
     expect(startModeFromPath(next)).toBe(mode);
@@ -13,6 +13,7 @@ describe("로그인 후 선택한 작성 방식 열기", () => {
     expect(next).not.toContain("setup=");
   });
   it.each([
+    "/dashboard/editor?example=cafe&guided=1&start=industry",
     "/login?example=cafe&start=quick", "/dashboard/editor?start=quick",
     "/dashboard/editor?example=cafe&start=bad", "/dashboard/editor?example=cafe&start=quick&start=industry",
     "/dashboard/editor?example=cafe&example=lawyer&start=quick", "/dashboard/editor?example=cafe&start=example&setup=old",

@@ -145,9 +145,12 @@ describe("완성본 카탈로그", () => {
       "schedule." + event.id + ".url",
     );
   });
-  it("임의 경로, 잘못된 업종, 숨겨 넣은 문서를 거절", () => {
+  it("새 초안은 예시만 허용하고 업종 시작, 직접 입력, 임의 경로와 문서를 거절", () => {
+    expect(selectionSchema.safeParse({ kind: "example", slug: "cafe" }).success).toBe(true);
     for (const choice of [
       { kind: "example", slug: "../../private" },
+      { kind: "industry", title: "카페", specialty: "" },
+      { kind: "custom", specialty: "조명 설계사" },
       { kind: "industry", title: "없는 업종", specialty: "" },
       { kind: "example", slug: "cafe", content: { phone: "010-0000-0000" } },
     ])

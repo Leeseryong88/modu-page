@@ -1,10 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
-import { BriefcaseBusiness } from "lucide-react";
-import { clearExampleStart, rememberExampleStart } from "@/lib/example-start";
+import { rememberExampleStart } from "@/lib/example-start";
 import { useDraftAccess } from "@/hooks/use-draft-access";
-import type { GuideMode } from "@/lib/industry-guides";
 import type { Identity } from "@/lib/personalize";
 import type { GuidePosition, PhotoPreview } from "@/lib/start-photo";
 
@@ -20,7 +18,7 @@ function prepareGuide() {
 
 export type GuideProps = {
   source: string;
-  mode: GuideMode;
+  mode: "example";
   initialIdentity?: Identity;
   initialGuide?: GuidePosition;
   initialPhotos?: PhotoPreview[];
@@ -61,16 +59,7 @@ export function GuideButton({
     }
   }
   const trigger = useRef<HTMLButtonElement>(null);
-  const industry = props.mode === "industry";
-  const caption =
-    children ??
-    (industry ? (
-      <>
-        <BriefcaseBusiness size={17} aria-hidden />내 업종으로 시작하기
-      </>
-    ) : (
-      "이 예시로 시작하기"
-    ));
+  const caption = children ?? "이 예시로 시작하기";
   if (!resume && !disabled)
     return (
       <Link
@@ -78,10 +67,7 @@ export function GuideButton({
         aria-label={label}
         data-guide={props.mode}
         prefetch={false}
-        onNavigate={() => {
-          if (props.mode === "example") rememberExampleStart(props.source, accountId);
-          else clearExampleStart();
-        }}
+        onNavigate={() => rememberExampleStart(props.source, accountId)}
         href={editorHref(props.source, props.mode)}
       >
         {caption}

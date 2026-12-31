@@ -5,7 +5,7 @@ import type { GuideStep } from "@/lib/industry-guides";
 
 // Following the buttons and scrolling through the questions share one form.
 // A focus change updates the preview, but must not pull the user back up the page.
-export function useGuideSteps(initial: GuideStep, dialog: HTMLElement | null, picking: boolean) {
+export function useGuideSteps(initial: GuideStep, dialog: HTMLElement | null) {
   const [step, setStep] = useState(initial);
   const [field, setField] = useState("");
   const target = useRef<string | null>("");
@@ -14,23 +14,18 @@ export function useGuideSteps(initial: GuideStep, dialog: HTMLElement | null, pi
     target.current = name;
     setField(name);
     setStep(to);
-    if (to === step && !picking && scroller.current) {
+    if (to === step && scroller.current) {
       reveal(scroller.current, to, name);
       target.current = null;
     }
   }
   useLayoutEffect(() => {
     if (!dialog) return;
-    if (picking) {
-      target.current = "";
-      dialog.querySelector<HTMLElement>(".cg-picker h2")?.focus({ preventScroll: true });
-      return;
-    }
     if (!scroller.current || target.current === null) return;
     const focus = target.current;
     target.current = null;
     reveal(scroller.current, step, focus);
-  }, [step, picking, dialog]);
+  }, [step, dialog]);
 
   function onFocus(event: FocusEvent<HTMLDivElement>) {
     const element = event.target;

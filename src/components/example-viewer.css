@@ -89,8 +89,7 @@
   color: #636466;
   font-size: 14px;
 }
-.site-example-dialog .site-example-dialog-footer > .example-use,
-.site-example-dialog .site-example-dialog-footer > .example-try {
+.site-example-dialog .site-example-dialog-footer > .example-use {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -104,11 +103,7 @@
   background: #1c1c1c;
   color: white;
 }
-.site-example-dialog .site-example-dialog-footer:has(.example-try) > .example-use {
-  color: #343434;
-  background: #f1f1f1;
-}
-.site-example-dialog-footer > .example-try:hover {
+.site-example-dialog-footer > .example-use:hover {
   background: #3e3e3e;
 }
 @media (max-width: 760px) {
@@ -143,11 +138,10 @@
     padding: 9px 10px calc(9px + env(safe-area-inset-bottom));
     gap: 6px;
   }
-  .site-example-dialog .site-example-dialog-footer:has(.example-try) > span {
+  .site-example-dialog .site-example-dialog-footer:has(.example-use) > span {
     display: none;
   }
-  .site-example-dialog .site-example-dialog-footer > .example-use,
-  .site-example-dialog .site-example-dialog-footer > .example-try {
+  .site-example-dialog .site-example-dialog-footer > .example-use {
     flex: 1;
     font-size: 14px;
     padding-inline: 5px;
@@ -158,9 +152,6 @@
 @media (max-width: 359px) {
   .site-example-dialog .site-example-dialog-heading {
     padding-left: 9px;
-  }
-  .site-example-dialog .site-example-dialog-footer > .example-try svg {
-    display: none;
   }
   .site-example-dialog .example-devices button {
     width: 40px;

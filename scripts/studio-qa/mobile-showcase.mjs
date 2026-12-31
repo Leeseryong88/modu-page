@@ -130,7 +130,7 @@ try {
           return {
             height: el.offsetHeight,
             choose: y(".mx-pills,.mx-change,.mx-date"),
-            try: y(".mx-try button"),
+            start: y('.mp-caption [data-guide="example"]'),
             overlap:
               heading.right > full.left &&
               heading.top < full.bottom &&

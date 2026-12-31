@@ -128,14 +128,15 @@ try {
         if (i < 3) assert.equal(w, [1280, 768, 390][i]);
         else assert.equal(await dialog.getAttribute("data-full"), "true");
       }
-      await dialog.locator('[data-guide="industry"]').click();
+      assert.equal(await dialog.locator('[data-guide="industry"]').count(), 0);
+      await dialog.locator('[data-guide="example"]').click();
       await p.waitForURL(url => url.pathname === "/login");
       assert.equal(new URL(p.url()).searchParams.get("next"),
-        "/dashboard/editor?example=florist&guided=1&start=industry");
+        "/dashboard/editor?example=florist&guided=1&start=example");
       assert.equal(await p.locator(".creation-guide,.quick-dialog,input[type=file]").count(), 0);
       await p.goBack();
       await p.locator(".gx-grid article").first().waitFor();
-      checks.push("phone, tablet, desktop, full, sign in before industry and photo selection");
+      checks.push("phone, tablet, desktop, full, sign in with selected example");
     }
     for (const slug of items) {
       const trigger = p.locator('[data-example="' + slug + '"] .gx-cover');

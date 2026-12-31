@@ -108,7 +108,6 @@ export function ExampleGallery() {
         <section className="gx-header">
           <h1>어떤 사이트를 만들고 싶으세요?</h1>
           <p>마음에 드는 예시를 고르고 사진과 글을 바꿔 보세요.</p>
-          <GuideButton source="cafe" mode="industry" className="gx-industry" />
         </section>
         <div className="gx-filter" aria-label="예시 필터" role="group">
           <div className="gx-goals">

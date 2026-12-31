@@ -1,12 +1,12 @@
 // Each pass creates a new emulator account, starts from the public gallery,
 // edits through the real controls, reads the saved copy back and removes it.
+import { creationCases as cases } from "./editor-catalog.mjs";
 import assert from "node:assert/strict";
 import { appendFile } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
 import {
   begin,
   browser,
-  cases,
   catalog,
   cleanup,
   closeQA,

@@ -8,7 +8,6 @@ import { matchRecipe, recipes, suggestedSpecialty } from "@/lib/site-recipes";
 import { START_PHOTO_LIMIT, startWithPhotos } from "@/lib/photo-plan";
 import { PHOTO_ACCEPT } from "@/lib/photo-limits";
 import { incompleteOffer, moods, parseStartBrief, recommendedDesign } from "@/lib/start-brief";
-import { GuideButton } from "./guide-button";
 import { useStartKeyboard } from "@/hooks/use-start-keyboard";
 import { BriefEntry, StartOptions } from "./start-options";
 import { ExamplePreviewDialog } from "./example-preview-dialog";
@@ -266,8 +265,6 @@ function StartForm({ initial, close, initialIdentity, initialPhotos, onPrepared,
               {storageIssue && <p className="field-error" role="alert">이 탭에 임시 저장할 수 없어요. 창을 닫기 전에 초안을 만들어 주세요.</p>}
               <div className="start-methods">
                 <BriefEntry disabled={busy} update={fillBrief} />
-                <GuideButton source={template.slug} mode="industry" initialIdentity={personal ? identity : undefined}
-                  initialPhotos={ordered} disabled={locked} createDraft={createDraft} onPrepared={onPrepared} />
               </div>
               {beforeFill && (
                 <div className="start-resumed">

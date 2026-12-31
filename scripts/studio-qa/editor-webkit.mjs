@@ -187,7 +187,7 @@ try {
   // Resize the real, authenticated editor. Its outer document supplies only
   // the viewport, without overriding any style, request or editor state.
   await command("/url", { url: base + "/examples" });
-  await exists(".gx-industry");
+  await exists(".gx-grid");
   await js(`
     const frame = document.createElement("iframe");
     frame.src = "/dashboard/editor";

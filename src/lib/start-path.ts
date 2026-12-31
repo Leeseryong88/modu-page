@@ -2,7 +2,7 @@ export function exampleEditorHref(slug: string, guided=false) {
   return `/dashboard/editor?example=${encodeURIComponent(slug)}${guided?"&guided=1":""}`;
 }
 
-export type StartMode = "example" | "industry" | "quick";
+export type StartMode = "example" | "quick";
 
 // Only a public example key and the chosen entry point travel through sign-in.
 // Never pass answers, photos, or an instruction to create/replace a site.
@@ -16,7 +16,7 @@ export function startModeFromPath(path: string): StartMode | undefined {
   if (query.has("setup") || query.getAll("start").length !== 1 ||
       query.getAll("example").length !== 1 || !/^[a-z0-9-]{1,60}$/.test(query.get("example") ?? "")) return;
   const mode = query.get("start");
-  if (mode === "quick" || mode === "industry" || mode === "example") return mode;
+  if (mode === "quick" || mode === "example") return mode;
 }
 
 // Only return to this application's dashboard after authentication.

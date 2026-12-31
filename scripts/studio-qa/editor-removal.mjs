@@ -14,7 +14,7 @@ import {
 } from "./editor-actions.mjs";
 
 const dir = ".local/modu-qa/editor";
-const choice = cases.find((c) => c.kind === "industry" && c.title === "카페");
+const choice = cases.find((c) => c.slug === "cafe");
 async function verify(viewport) {
   const user = identity(),
     context = await contextAt(viewport);

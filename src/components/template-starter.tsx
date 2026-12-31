@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { ArrowRight, BriefcaseBusiness, Check, LoaderCircle } from "lucide-react";
+import { ArrowRight, Check, LoaderCircle } from "lucide-react";
 import { api, ApiError } from "@/lib/api-client";
 import type { SiteRecord } from "@/lib/schema";
 import { sameSiteContent } from "@/lib/section-edit";
@@ -13,13 +13,11 @@ import { galleryExamples, resolveTemplate, type TemplateSelection } from "@/lib/
 import { readProgress, readSession } from "@/lib/start-photo";
 import { clearExampleStart, matchesExampleStart } from "@/lib/example-start";
 import { startModeFromPath } from "@/lib/start-path";
-import { IndustryPicker, type PickIndustry } from "./industry-picker";
 import { ExamplePreviewDialog } from "./example-preview-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { BrandLogo } from "./site-header";
 import { Button } from "./ui/button";
 import type { Design } from "./site-builder";
-import "./creation-guide.css";
 import "./template-starter.css";
 
 // Only unfinished, owner-matched sessions made by an older app use these chunks.
@@ -162,20 +160,13 @@ function OpenExample({ site, slug, onStarted, onLatest }: Props & { slug: string
 }
 
 function SelectTemplate({ site, exampleSlug, onStarted, onContinue, onLatest }: Props) {
-  const [mode] = useState(() =>
-    typeof window === "undefined"
-      ? undefined
-      : startModeFromPath(window.location.pathname + window.location.search),
-  );
   const [prior] = useState(() => ({
     guide: readProgress(site.ownerId, "guide"),
     quick: readProgress(site.ownerId),
   }));
   const [resume, setResume] = useState<"guide" | "quick">();
-  const [picking, setPicking] = useState(mode === "industry" || mode === "quick");
-  const [custom, setCustom] = useState(false);
   const [selection, select] = useState<TemplateSelection | undefined>(() =>
-    !picking && exampleSlug && designExample(exampleSlug)
+    exampleSlug && designExample(exampleSlug)
       ? { kind: "example", slug: exampleSlug }
       : undefined,
   );
@@ -203,10 +194,8 @@ function SelectTemplate({ site, exampleSlug, onStarted, onContinue, onLatest }: 
   function close() {
     if (lock.current) return;
     select(undefined);
-    setPicking(false);
     showExisting(false);
     setConfirm(false);
-    setCustom(false);
     if (!stale) setError("");
   }
   async function create(template: TemplateSelection, replaceDraft = false) {
@@ -231,19 +220,6 @@ function SelectTemplate({ site, exampleSlug, onStarted, onContinue, onLatest }: 
       setBusy(false);
     }
   }
-  const choose: PickIndustry = (title, specialty) => {
-    if (lock.current) return;
-    if (title === "직접 입력" && !specialty) {
-      setCustom(true);
-      return;
-    }
-    const next: TemplateSelection =
-      title === "직접 입력" ? { kind: "custom", specialty } : { kind: "industry", title, specialty };
-    setPicking(false);
-    setCustom(false);
-    select(next);
-    if (!replacing) void create(next);
-  };
   const working = (
     <span className="ts-working" role="status">
       <LoaderCircle className="animate-spin" size={19} />
@@ -261,14 +237,6 @@ function SelectTemplate({ site, exampleSlug, onStarted, onContinue, onLatest }: 
           <h1>어떤 모습으로 시작할까요?</h1>
           <p>사진과 글이 준비된 홈페이지에서 바꾸고 싶은 부분만 눌러보세요.</p>
         </div>
-        <Button
-          onClick={(e) => {
-            opener.current = e.currentTarget;
-            setPicking(true);
-          }}
-        >
-          <BriefcaseBusiness size={18} />내 업종으로 시작하기
-        </Button>
       </section>
       {replacing && (
         <div className="ts-existing">
@@ -291,7 +259,7 @@ function SelectTemplate({ site, exampleSlug, onStarted, onContinue, onLatest }: 
       {resume === "guide" && prior.guide?.guide && (
         <PreviousGuide
           source={prior.guide.guide.source}
-          mode={prior.guide.guide.mode}
+          mode="example"
           close={() => setResume(undefined)}
           opener={opener}
         />
@@ -321,40 +289,6 @@ function SelectTemplate({ site, exampleSlug, onStarted, onContinue, onLatest }: 
           </button>
         ))}
       </div>
-      <Dialog
-        open={picking}
-        onOpenChange={(open) => {
-          if (!open) close();
-        }}
-      >
-        <DialogContent className={custom ? "ts-confirm" : "creation-guide"} data-picker={!custom}>
-          <DialogDescription className="sr-only">
-            업종별 홈페이지를 고르면 비공개 초안으로 편집할 수 있어요.
-          </DialogDescription>
-          {custom ? (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                choose("직접 입력", String(new FormData(event.currentTarget).get("specialty")).trim());
-              }}
-            >
-              <DialogTitle>직업이나 업종을 적어주세요</DialogTitle>
-              <input
-                name="specialty"
-                required
-                maxLength={60}
-                aria-label="직업 또는 업종"
-                placeholder="예를 들어 조명 설계사"
-              />
-              <Button type="submit">기본 구성으로 시작하기</Button>
-            </form>
-          ) : (
-            <IndustryPicker choose={choose} keepDesign={false}>
-              {replacing && <p className="cg-keep">기존 홈페이지와 비교한 뒤 결정할 수 있어요.</p>}
-            </IndustryPicker>
-          )}
-        </DialogContent>
-      </Dialog>
       <ExamplePreviewDialog
         key={existing ? "mine" : "candidate"}
         example={example}

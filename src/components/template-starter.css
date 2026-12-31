@@ -120,13 +120,6 @@
   font-size: 15px;
   line-height: 1.75;
 }
-.ts-confirm input {
-  padding: 12px;
-  border: 1px solid #bbc7c2;
-  border-radius: 9px;
-  width: 100%;
-  min-width: 0;
-}
 .ts-confirm[aria-busy="true"] .dialog-close {
   display: none;
 }

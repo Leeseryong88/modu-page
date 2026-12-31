@@ -200,7 +200,9 @@ async function anonymous(p) {
   });
   assert.equal(result.status(), 401);
   await p.goto("/examples");
-  await p.locator(".gx-industry").click();
+  await p.locator(".gx-grid").waitFor();
+  assert.equal(await p.locator('[data-guide="industry"]').count(), 0);
+  await p.locator('[data-example="chef"] [data-guide="example"]').click();
   await p.waitForURL((url) => url.pathname === "/login");
   assert.equal(await p.locator(".cg-picker,.work-canvas").count(), 0);
   assert.ok(!(await p.evaluate(() => Object.keys(sessionStorage).some((k) => k.startsWith("modu:")))));
@@ -426,9 +428,11 @@ async function required(p, user) {
 }
 
 async function noPhotos(p, user) {
-  const first = await begin(p, { kind: "industry", title: "영어학원", specialty: "" }, user);
+  const first = await begin(p, { kind: "example", slug: "workshop" }, user);
   const uid = first.ownerId;
-  assert.equal(first.draft.hero, null);
+  await inspector(p);
+  await p.getByRole("button", { name: "대표 사진 삭제", exact: true }).click();
+  assert.equal((await saved(p, uid, "hero")).draft.hero, null);
   await go(p, "menu");
   await field(p, "name", "바다를 보는 영어 교실");
   await go(p, "hero");

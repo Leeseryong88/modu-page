@@ -210,10 +210,9 @@ export function ExamplePreviewDialog({
           {footer ?? (
             <>
               <span>체험용 예시예요. 문의는 전송되지 않아요.</span>
-              {example && <>
+              {example && (
                 <GuideButton source={example.slug} mode="example" className="example-use" disabled={busy} {...startProps} />
-                <GuideButton source={example.slug} mode="industry" className="example-try" disabled={busy} {...startProps} />
-              </>}
+              )}
             </>
           )}
         </div>

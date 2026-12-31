@@ -31,13 +31,11 @@ export function stepLabel(current: GuideStep, c: SiteContent) {
   }
 }
 
-export function ProfileFields({ identity, change, title, switchJob, applyJob, keepDesign, adaptedFrom }: {
+export function ProfileFields({ identity, change, title, applyJob, adaptedFrom }: {
   identity: Identity;
   change: (patch: Partial<Identity>) => void;
   title: string;
-  switchJob: () => void;
   applyJob: (title: IndustryTitle) => void;
-  keepDesign: boolean;
   adaptedFrom?: IndustryTitle;
 }) {
   const suggestion = suggestedIndustry(identity.specialty);
@@ -49,7 +47,6 @@ export function ProfileFields({ identity, change, title, switchJob, applyJob, ke
       </label>
       <div className="cg-role-label">
         <label htmlFor="cg-role">표지에 쓸 직업·업종</label>
-        <button type="button" className="cg-text-button" onClick={switchJob}>업종 변경</button>
       </div>
       <input id="cg-role" name="specialty" maxLength={60} value={identity.specialty}
         placeholder="직업이나 업종을 직접 적어 주세요" onChange={e => change({ specialty: e.target.value })} />
@@ -61,7 +58,7 @@ export function ProfileFields({ identity, change, title, switchJob, applyJob, ke
       )}
       {suggestion && suggestion !== identity.preferences?.template && (
         <button type="button" data-suggestion className="cg-text-button" onClick={() => applyJob(suggestion)}>
-          {suggestion}에 맞춰 {keepDesign ? "질문과 메뉴" : "디자인과 질문"} 바꾸기
+          {suggestion}에 맞춰 질문과 메뉴 바꾸기
         </button>
       )}
       <label>한 줄 소개

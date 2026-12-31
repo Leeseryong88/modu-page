@@ -95,35 +95,19 @@ export async function authenticate(p, user, signup = true) {
 }
 
 export async function begin(p, choice, user, progress = () => {}) {
-  const example = choice.kind === "example";
+  assert.equal(choice.kind, "example");
   progress("select");
-  await p.goto(example ? "/examples/" + choice.slug : "/examples", { waitUntil: "domcontentloaded" });
-  await p.locator(example ? ".example-use" : ".gx-industry").click();
+  await p.goto("/examples/" + choice.slug, { waitUntil: "domcontentloaded" });
+  await p.locator(".example-use").click();
   progress("login");
   const [response] = await Promise.all([
     p.waitForResponse((r) => r.url() === base + "/api/site/start", { timeout: 80000 }),
-    (async () => {
-      await authenticate(p, user);
-      progress("confirm");
-      if (example) return;
-      const term = choice.specialty || choice.title;
-      await p.locator(".cg-search input").fill(term);
-      await p
-        .locator(
-          choice.kind === "custom"
-            ? ".cg-picker footer [data-custom]"
-            : '[data-template="' + choice.title + '"]',
-        )
-        .click();
-    })(),
+    authenticate(p, user),
   ]);
   assert.equal(response.status(), 200, "Template request failed (" + response.status() + ")");
   const site = await response.json();
   const request = response.request().postDataJSON();
-  assert.deepEqual(
-    request.template,
-    choice.kind === "industry" ? { ...choice, specialty: choice.specialty || choice.title } : choice,
-  );
+  assert.deepEqual(request.template, choice);
   assert.equal(site.revision, 1);
   assert.equal(site.status, "draft");
   assert.equal(site.published, null);

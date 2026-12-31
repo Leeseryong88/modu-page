@@ -109,11 +109,8 @@ export function Landing({ qrCode }: { qrCode: string }) {
             <br className="mp-mobile" /> 사진과 글을 바꾸면 내 홈페이지가 돼요.
           </p>
           <div className="mp-entry">
-            <GuideButton source={active.slug} mode="industry" className="mp-cta">
-              내 업종으로 시작하기 <ArrowRight />
-            </GuideButton>
-            <Link href="/examples">
-              완성된 사이트 둘러보기 <ArrowUpRight size={17} />
+            <Link href="/examples" className="mp-cta">
+              완성된 사이트 둘러보기 <ArrowRight />
             </Link>
           </div>
         </section>
@@ -239,9 +236,9 @@ export function Landing({ qrCode }: { qrCode: string }) {
         </section>
         <section className="mp-end">
           <h2>내 이름을 건 첫 사이트</h2>
-          <GuideButton source={active.slug} mode="industry" className="mp-cta">
-            지금 시작하기 <ArrowUpRight />
-          </GuideButton>
+          <Link href="/examples" className="mp-cta">
+            예시 고르고 시작하기 <ArrowUpRight />
+          </Link>
         </section>
       </main>
       <CompanyFooter />

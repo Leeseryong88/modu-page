@@ -16,7 +16,7 @@ async function check(size) {
   p.on("pageerror", (e) => errors.push(e.name));
   let writes = 0;
   try {
-    const site = await begin(p, { kind: "industry", title: "사진작가", specialty: "" }, user);
+    const site = await begin(p, { kind: "example", slug: "photographer" }, user);
     await go(p, "about");
     await manage(p, "해당 영역 삭제하기");
     const initial = await saved(p, site.ownerId);

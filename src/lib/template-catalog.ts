@@ -21,22 +21,15 @@ export const galleryExamples = [
 const industryExamples = new Map(
   galleryExamples.map((example) => [exampleIndustries[example.slug], example]),
 );
-export function industryThumbnail(title: IndustryTitle, art: Parameters<typeof artSource>[0]) {
-  return industryExamples.get(title)?.hero ?? artSource(art);
-}
 
-export const selectionSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("example"), slug: z.string().regex(/^[a-z0-9-]{1,60}$/) }).strict(),
-  z
-    .object({
-      kind: z.literal("industry"),
-      title: z.string().refine(isIndustryTitle),
-      specialty: z.string().trim().max(60),
-    })
-    .strict(),
-  z.object({ kind: z.literal("custom"), specialty: z.string().trim().min(1).max(60) }).strict(),
-]);
+// New drafts must use a gallery example. Older industry templates are still
+// needed to identify sample text and photos in previously saved sites.
+export const selectionSchema = z.object({
+  kind: z.literal("example"),
+  slug: z.string().regex(/^[a-z0-9-]{1,60}$/),
+}).strict();
 export type TemplateSelection = z.infer<typeof selectionSchema>;
+type CatalogSelection = TemplateSelection | { kind: "industry"; title: IndustryTitle; specialty: string };
 
 function appointment(title: string, detail: string): NonNullable<SiteContent["schedule"]> {
   // A stable demo date for a given month. This is never an actual registration link.
@@ -66,14 +59,13 @@ const pageOrder: Partial<Record<IndustryTitle, PageSection[]>> = {
   세무사무소: ["services", "about", "faq", "career", "projects", "contact"],
 };
 
-export function resolveTemplate(choice: TemplateSelection): BusinessExample | undefined {
+export function resolveTemplate(choice: CatalogSelection): BusinessExample | undefined {
   if (choice.kind === "example") return designExample(choice.slug);
-  const custom = choice.kind === "custom";
-  const title = custom ? "기업" : choice.title;
+  const title = choice.title;
   if (!isIndustryTitle(title)) return;
   const recipe = recipes.find((r) => r.title === title)!;
   const plan = plans[title];
-  const specialty = custom ? choice.specialty : professionLabel(title, choice.specialty);
+  const specialty = professionLabel(title, choice.specialty);
   const model = industryExamples.get(title);
   const design = studioDesigns.find((d) => d.id === recipe.design)!;
   // The eight photographic designs already have distinct interactive galleries,
@@ -99,12 +91,12 @@ export function resolveTemplate(choice: TemplateSelection): BusinessExample | un
     gallery: design.gallery,
     subtleMotion: true,
     typography: story.serif ? "serif" : "sans",
-    name: custom ? specialty.slice(0, 30).replace(/[\uD800-\uDBFF]$/, "") : story.name,
+    name: story.name,
     specialty,
-    industry: custom ? "기타" : recipe.industry,
+    industry: recipe.industry,
     tagline: recipe.headline,
     about: story.about,
-    coverArt: custom ? "paper" : recipe.art,
+    coverArt: recipe.art,
     hero: model ? structuredClone(model.content.hero) : null,
     textCover: !model,
     services: story.offers.map((description, i) => ({
@@ -171,9 +163,5 @@ export function resolveTemplate(choice: TemplateSelection): BusinessExample | un
 }
 
 export function guideIndustry(choice: TemplateSelection) {
-  return choice.kind === "industry"
-    ? choice.title
-    : choice.kind === "example"
-      ? exampleIndustries[choice.slug]
-      : undefined;
+  return exampleIndustries[choice.slug];
 }

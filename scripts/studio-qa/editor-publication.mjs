@@ -28,7 +28,7 @@ import {
 
 const run = process.env.QA_RUN || "publication";
 assert.match(run, /^[a-z0-9-]{1,40}$/);
-const choices = cases.filter((c) => c.kind === "example" || (c.kind === "industry" && !c.specialty));
+const choices = cases;
 const args = process.argv.slice(2).map(Number);
 const work = args.length ? args : choices.map((_, i) => i);
 const workers = Number(process.env.QA_WORKERS || 2);

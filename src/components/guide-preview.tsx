@@ -10,11 +10,10 @@ import { ExamplePreviewDialog } from "./example-preview-dialog";
 
 // Use the visitor renderer here and for the final confirmation. The small
 // preview is inert. Its full-size counterpart supports all preview controls.
-export function GuidePreview({ site, original, showOriginal, step, field, exampleMode, selectedPhoto }: {
+export function GuidePreview({ site, original, showOriginal, step, field, selectedPhoto }: {
   site: BusinessExample;
   original: BusinessExample;
   showOriginal: boolean;
-  exampleMode: boolean;
   step: GuideStep;
   field: string;
   selectedPhoto?: string;
@@ -68,7 +67,7 @@ export function GuidePreview({ site, original, showOriginal, step, field, exampl
     <div className="cg-preview" data-view={selected?.some(Boolean) ? "detail" : "cover"}>
       <div className="cg-preview-header">
         <span><i />{showOriginal ? "원래 예시" : "내 사이트"}</span>
-        {exampleMode && !showOriginal && (
+        {!showOriginal && (
           <button type="button" onClick={e => { opener.current = e.currentTarget; setFull("original"); }}>
             <ScanEye size={16} />예시 비교
           </button>
@@ -93,7 +92,7 @@ export function GuidePreview({ site, original, showOriginal, step, field, exampl
       <ExamplePreviewDialog example={!full ? null : full === "original" ? original : site} personal={full === "mine"}
         onClose={() => setFull(null)} opener={opener}
         footer={<>
-          {exampleMode && !showOriginal && (
+          {!showOriginal && (
             <button className="cg-compare" type="button" onClick={() => setFull(full === "original" ? "mine" : "original")}>
               {full === "original" ? "내 사이트 보기" : "원래 예시 보기"}
             </button>

@@ -62,7 +62,7 @@ async function testFree(p, user) {
 
 async function test(p, user) {
   await p.goto("/examples");
-  await p.locator(".gx-industry").waitFor();
+  await p.locator(".gx-grid").waitFor();
   for (const [width, height] of sizes) {
     await p.setViewportSize({ width, height });
     await check(p, "gallery");

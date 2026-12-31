@@ -474,16 +474,4 @@
     font-size: 30px;
   }
 }
-
-.gx .gx-industry {
-  display:inline-flex;
-  align-items:center;
-  margin-top: 20px;
-  border-radius: 24px;
-  font-size: 15px;
-  background: #20211f;
-  color: white;
-  padding: 12px 20px;
-  gap: 7px;
-}
 .gx-sample .collection-window { height: 100%; width: 100%; }

@@ -17,7 +17,7 @@ async function check(size) {
   });
   const writes = [];
   try {
-    const site = await begin(p, { kind: "industry", title: "개발자", specialty: "" }, user);
+    const site = await begin(p, { kind: "example", slug: "portfolio" }, user);
     await go(p, "about");
     await manage(p, "해당 영역 삭제하기");
     await go(p, "review");

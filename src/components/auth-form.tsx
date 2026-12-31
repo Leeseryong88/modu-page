@@ -93,15 +93,13 @@ function SignIn({ mode, next = "/dashboard" }: AuthProps) {
             {signup ? "회원가입" : "로그인"}
           </h2>
           <p className="muted">
-            {start === "industry"
-              ? afterAuth + " 직업이나 업종을 고르는 화면이 열려요."
-              : start === "quick"
-                ? afterAuth + " 선택한 디자인에 내 이름과 사진을 넣을 수 있어요."
-                : next.includes("example=")
-                  ? afterAuth + " 선택한 예시를 그대로 편집할 수 있어요."
-                  : signup
-                    ? "홈페이지를 관리할 Google 계정을 선택해 주세요."
-                    : "홈페이지를 만들 때 사용한 이메일과 같은 Google 계정을 선택해 주세요."}
+            {start === "quick"
+              ? afterAuth + " 선택한 디자인에 내 이름과 사진을 넣을 수 있어요."
+              : next.includes("example=")
+                ? afterAuth + " 선택한 예시를 그대로 편집할 수 있어요."
+                : signup
+                  ? "홈페이지를 관리할 Google 계정을 선택해 주세요."
+                  : "홈페이지를 만들 때 사용한 이메일과 같은 Google 계정을 선택해 주세요."}
           </p>
           {!firebaseConfigured && (
             <p className="notice" role="alert">

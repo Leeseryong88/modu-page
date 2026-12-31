@@ -57,7 +57,7 @@ try {
     (await page.locator("h1").first().innerText()).replace(/\s/g, ""),
     "내이름이브랜드가되는곳",
   );
-  assert.match(await page.locator(".mp-entry .mp-cta").innerText(), /내 업종으로 시작하기/);
+  assert.match(await page.locator(".mp-entry .mp-cta").innerText(), /완성된 사이트 둘러보기/);
   assert.doesNotMatch(await page.locator(".modu-account").innerText(), /시작하기/);
   assert.match(await page.locator('meta[property="og:image"]').getAttribute("content"), /\/images\/ismypage-share-v1\.jpg$/);
   await page.locator(".modu-header .modu-logo svg use").waitFor({ state: "attached" });

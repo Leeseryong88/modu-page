@@ -158,12 +158,10 @@ async function cafe(p, user) {
 async function academy(p, user) {
   await p.goto("/");
   await p.locator(".mp-intro .mp-cta").click();
-  await authenticate(p, user);
-  const search = p.locator(".cg-search input");
-  await search.fill("영어 강사");
-  await shot(p, "industry");
-  const choice = { kind: "industry", title: "영어학원", specialty: "영어 강사" };
-  const { ownerId } = await start(p, () => p.locator('[data-template="영어학원"]').click(), choice);
+  const choice = { kind: "example", slug: "diver" };
+  await shot(p, "examples");
+  await p.locator('[data-example="diver"] [data-guide="example"]').click();
+  const { ownerId } = await start(p, () => authenticate(p, user), choice);
   await openMap(p);
   await shot(p, "phone-overview");
   await closeMap(p);

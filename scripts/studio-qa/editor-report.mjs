@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { cases, catalog, sizes, previewSizes, olderSites } from "./editor-catalog.mjs";
+import { cases as templates, creationCases as cases, catalog, sizes, previewSizes, olderSites } from "./editor-catalog.mjs";
 
 const run = process.env.QA_RUN;
 assert.match(run, /^[a-z0-9-]{1,30}$/);
@@ -17,7 +17,6 @@ const read = async (kind) =>
 const rows = await read("redesign");
 const parity = await read("parity");
 const publicChecks = await read("publication");
-const templates = cases.filter((c) => c.kind === "example" || (c.kind === "industry" && !c.specialty));
 assert.equal(publicChecks.length, templates.length);
 for (const [index, choice] of templates.entries()) {
   const row = publicChecks[index];
@@ -47,7 +46,8 @@ const images = new Set(
 );
 for (const asset of images)
   assert.ok(traced.has(resolve("public" + asset)), "Asset missing from build: " + asset);
-assert.ok(cases.length >= 100);
+assert.deepEqual(templates.map((c) => c.slug), catalog.galleryExamples.map((e) => e.slug));
+assert.equal(cases.length, templates.length * sizes.length);
 assert.equal(rows.length, cases.length);
 assert.equal(parity.length, catalog.galleryExamples.length);
 const headings = [
@@ -95,13 +95,11 @@ for (const [i, choice] of cases.entries()) {
   assert.ok(row.uploads >= 3);
   const [width, height] = row.viewport;
   byWidth.set(width, byWidth.get(width) + 1);
-  const example = choice.kind === "example";
-  const type = example ? "예시" : choice.kind === "custom" ? "직접 입력" : choice.specialty ? "직업" : "업종";
   list.push([
     i + 1,
-    type,
-    example ? model.content.name : choice.specialty || choice.title,
-    example ? catalog.exampleIndustries[choice.slug] : choice.title || "직접 입력",
+    "예시",
+    model.content.name,
+    catalog.exampleIndustries[choice.slug],
     width,
     height,
     row.openMs,
@@ -147,7 +145,7 @@ const grouped = [
     "선택",
     "원본 사진 비교",
     "제작·저장·복원",
-    "추가 직업명 제작 수",
+    "검증한 제작 화면 수",
     "로컬 공개·정리",
     "방문자 화면 너비",
     "예시와 미리보기 비교 너비",
@@ -156,18 +154,14 @@ const grouped = [
   ],
 ];
 for (const [index, choice] of templates.entries()) {
-  const example = choice.kind === "example";
   const checks = publicChecks[index];
-  const applied = rows.filter(
-    ({ choice: c }) => c.kind === "industry" && c.title === choice.title && c.specialty,
-  ).length;
-  const pair = example ? parity[index] : undefined;
+  const pair = parity[index];
   grouped.push([
-    example ? "예시" : "업종",
-    example ? catalog.galleryExamples[index].content.name + " (" + choice.slug + ")" : choice.title,
-    rows[index].originalPhotos,
+    "예시",
+    catalog.galleryExamples[index].content.name + " (" + choice.slug + ")",
+    rows[index * sizes.length].originalPhotos,
     "통과",
-    example ? "" : applied,
+    sizes.length,
     "통과",
     checks.widths.join(" · "),
     pair?.results.map((r) => r.width).join(" · ") ?? "",

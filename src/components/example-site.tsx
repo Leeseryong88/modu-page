@@ -19,8 +19,7 @@ export function ExampleSite({ example }: { example: BusinessExample }) {
           </span>
         </div>
         <div className="example-actions">
-          <GuideButton source={example.slug} mode="example" className="example-use" />
-          <GuideButton source={example.slug} mode="industry" className="button example-try" />
+          <GuideButton source={example.slug} mode="example" className="button example-use" />
         </div>
       </aside>
       <div id="main">

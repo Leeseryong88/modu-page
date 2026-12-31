@@ -91,7 +91,7 @@ async function check(size) {
     p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   let stage = "entry";
   try {
-    const choice = { kind: "industry", title: "카페", specialty: "" };
+    const choice = { kind: "example", slug: "cafe" };
     const original = await begin(p, choice, user);
     await compareSource(original, choice);
     const uid = original.ownerId;

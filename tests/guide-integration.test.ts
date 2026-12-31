@@ -128,7 +128,7 @@ describe("기존 문서와 자유편집 초안의 공개", () => {
   it("편집 중 다른 필드·사진을 유지하고, 교체 전 버전과 공개본을 보호", async () => {
     const uid = "owner-" + crypto.randomUUID();
     const slug = "studio-" + crypto.randomUUID().slice(0, 6);
-    const template = { kind: "industry", title: "영어학원", specialty: "영어 강사" } as const;
+    const template = { kind: "example", slug: "diver" } as const;
     const source = resolveTemplate(template)!;
     const start = await startSite(uid, null, 0, false, undefined, false, [], template);
     expect(start.draft.navigation).toEqual(source.content.navigation);
@@ -140,7 +140,7 @@ describe("기존 문서와 자유편집 초안의 공개", () => {
     expect(imageIds(start.draft)).toHaveLength(imageIds(source.content).length);
     expect(imageIds(start.draft).some((id) => imageIds(source.content).includes(id))).toBe(false);
     const guide = visitStep(start.guide!, "menu", "done");
-    const draft = { ...start.draft, name: "라온 영어" };
+    const draft = { ...start.draft, name: "라온 다이빙" };
     const writeId = crypto.randomUUID();
     const next = await commitSite(uid, draft, start.revision, { guide, writeId });
     const loaded = await getSite(uid);

@@ -2,7 +2,6 @@ import { useState, type KeyboardEvent, type MouseEvent } from "react";
 import { ArrowRight, ArrowUpRight, ChevronRight, Maximize2 } from "lucide-react";
 import type { BusinessExample } from "@/lib/examples";
 import type { ExampleItem } from "./example-preview-dialog";
-import { GuideButton } from "./guide-button";
 import { initialsFor } from "./profile-cover";
 
 type Props = {
@@ -198,12 +197,6 @@ export function MobileExample({ example, show }: Props) {
             )}
           </>
         )}
-      </div>
-      <div className="mx-try">
-        <span>
-          맞춤 안내<small>직업부터 골라 보세요</small>
-        </span>
-        <GuideButton source={example.slug} mode="industry" />
       </div>
     </div>
   );

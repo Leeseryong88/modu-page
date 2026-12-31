@@ -258,7 +258,7 @@ export function SiteStarter({
             }}
           >
             <Camera size={19} />
-            {setup ? "사진과 소개 다시 고르기" : "이름과 업종으로 시작하기"}
+            사진과 소개 다시 고르기
           </button>}
           {restored.loading && <p role="status">선택한 사진을 준비하고 있어요…</p>}
           {restored.error && (
@@ -388,7 +388,6 @@ export function SiteStarter({
                   <Button variant="outline" disabled={busy} onClick={confirmReplacement}>새 정보로 다시 시작</Button>
                 ) : selected && <>
                   <GuideButton className="button button-outline" mode="example" source={selected.slug} onPrepared={prepared} disabled={busy} />
-                  <GuideButton className="button button-outline" mode="industry" source={selected.slug} onPrepared={prepared} disabled={busy} />
                 </>}
               </div>
             ) : (

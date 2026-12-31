@@ -25,7 +25,7 @@ const bundle = await build({
 export const catalog = await import(
   "data:text/javascript;base64," + Buffer.from(bundle.outputFiles[0].contents).toString("base64")
 );
-const { galleryExamples, recipes, professions } = catalog;
+const { galleryExamples } = catalog;
 export const sizes = [
   [320, 640],
   [375, 812],
@@ -36,14 +36,10 @@ export const sizes = [
   [1440, 900],
   [1920, 1080],
 ];
-export const cases = [
-  ...galleryExamples.map((e) => ({ kind: "example", slug: e.slug })),
-  ...recipes.map((r) => ({ kind: "industry", title: r.title, specialty: "" })),
-  ...Object.entries(professions).flatMap(([title, terms]) =>
-    terms.map((specialty) => ({ kind: "industry", title, specialty })),
-  ),
-  { kind: "custom", specialty: "친환경포장연구소" },
-];
+export const cases = galleryExamples.map(({ slug }) => ({ kind: "example", slug }));
+
+// Exercise each supported starter at every viewport.
+export const creationCases = cases.flatMap((choice) => sizes.map(() => choice));
 
 // Compare all native viewport sizes plus the simulated desktop preset.
 export const previewSizes = [

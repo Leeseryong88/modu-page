@@ -27,6 +27,7 @@ async function start(p, user, i) {
   const input = async (button) => (width <= 768 ? button.tap() : button.click());
   await p.goto("/");
   await assertLayout(p, "home");
+  assert.equal(await p.locator('[data-guide="industry"]').count(), 0);
   // Keep storefront payments distinct from the owner's publishing plan.
   assert.equal(await p.locator(".mp-faq details").count(), 5);
   for (const [question, answer] of [
@@ -49,9 +50,9 @@ async function start(p, user, i) {
   const link = p.locator('.mp-caption [data-guide="example"]');
   const original = galleryExamples[i];
   const dialog = p.locator(".site-example-dialog");
-  const fromPicker = variant === 2;
-  const selected = fromPicker
-    ? { kind: "industry", title: "꽃집", specialty: "플로리스트" }
+  const fromGallery = variant === 2;
+  const selected = fromGallery
+    ? { kind: "example", slug: "florist" }
     : { kind: "example", slug: variant === 3 ? "workshop" : original.slug };
   if (variant === 0 || variant === 1) {
     await input(buttons.nth(i));
@@ -68,8 +69,9 @@ async function start(p, user, i) {
       await assertLayout(p, "home dialog");
       await input(dialog.locator(".example-use"));
     }
-  } else if (fromPicker) {
+  } else if (fromGallery) {
     await input(p.locator(".mp-entry .mp-cta"));
+    await input(p.locator('[data-example="florist"] [data-guide="example"]'));
   } else {
     await input(p.locator('.mp-entry a[href="/examples"]'));
     const gallery = p.locator(".gx-grid article");
@@ -87,16 +89,7 @@ async function start(p, user, i) {
   assert.equal(calls.length, 0);
   const [response] = await Promise.all([
     p.waitForResponse((r) => r.url() === base + "/api/site/start", { timeout: 80000 }),
-    (async () => {
-      await authenticate(p, user);
-      if (!fromPicker) return;
-      const search = p.locator(".cg-search input");
-      await search.fill(selected.specialty);
-      await p.locator('[data-suggested="꽃집"]').waitFor();
-      await assertLayout(p, "industry selection");
-      assert.equal(calls.length, 0);
-      await search.press("Enter");
-    })(),
+    authenticate(p, user),
   ]);
   assert.equal(response.status(), 200);
   const site = await response.json();
@@ -114,9 +107,7 @@ async function start(p, user, i) {
   // Re-enter from the home page, this time as an existing signed-in owner.
   await p.goto("/");
   await input(p.locator(".mp-entry .mp-cta"));
-  const search = p.locator(".cg-search input");
-  await search.fill("헬스장");
-  await input(p.locator('[data-template="헬스장"]'));
+  await input(p.locator('[data-example="trainer"] [data-guide="example"]'));
   await input(p.getByRole("button", { name: "기존 초안과 비교", exact: true }));
   await dialog.locator(".site-example-dialog-heading").filter({ hasText: name }).waitFor();
   await input(p.getByRole("button", { name: "기존 초안 유지", exact: true }));

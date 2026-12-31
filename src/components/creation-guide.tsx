@@ -2,22 +2,20 @@
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, ChevronDown, ChevronRight, LockKeyhole, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, LockKeyhole, RotateCcw } from "lucide-react";
 import { useGuideSteps } from "@/hooks/use-guide-steps";
 import { useStartKeyboard } from "@/hooks/use-start-keyboard";
 import { useRestoredPhotos, useStartPhotos } from "@/hooks/use-start-photos";
-import { customPlan, exampleIndustries, industryFromProfile, plans, suggestedIndustry, type GuidePlan, type GuideStep } from "@/lib/industry-guides";
+import { customPlan, exampleIndustries, industryFromProfile, plans, type GuidePlan, type GuideStep } from "@/lib/industry-guides";
 import { type Identity, type StartPreferences, guideIssue, identitySchema } from "@/lib/personalize";
 import { designExample, startContent, starters } from "@/lib/starter";
 import { incompleteOffer, recipeFor } from "@/lib/start-brief";
 import { exampleEditorHref } from "@/lib/start-path";
 import { clearProgress, readProgress, rememberSession, requestNewDraft, saveProgress, type StartProgress } from "@/lib/start-photo";
 import { startWithPhotos } from "@/lib/photo-plan";
-import { matchRecipe } from "@/lib/site-recipes";
 import { useDraftAccess } from "@/hooks/use-draft-access";
 import type { GuideProps } from "./guide-button";
 import { ProfileFields, OfferFields, PhotoFields, VisitFields, EventFields, ReviewFields, stepLabel } from "./guide-fields";
-import { IndustryPicker, type PickIndustry } from "./industry-picker";
 import { GuidePreview } from "./guide-preview";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
@@ -59,16 +57,11 @@ function ResumeGuide(props: Props & Owner) {
     previous={saved} position={active?.guide ?? props.initialGuide} restoreError={!!restored.error} />;
 }
 
-function recommended(title: StartPreferences["template"]) {
-  const design = title && title !== "직접 입력" ? matchRecipe(title)?.design : "studio";
-  return starters.find(entry => entry.design.id === design)?.example ?? starters[0].example;
-}
+type JobChoice = [NonNullable<StartPreferences["template"]>, string];
 
-function instructions(plan: GuidePlan, step: GuideStep, fromExample: boolean) {
+function instructions(plan: GuidePlan, step: GuideStep) {
   switch (step) {
-    case "profile": return ["홈페이지에 어떤 이름을 쓸까요?", fromExample
-      ? "예시 디자인을 유지해요. 아래로 스크롤하거나 ‘다음’을 눌러 채우세요."
-      : "이름을 적으면 표지가 바뀌어요. 아래로 스크롤하거나 ‘다음’을 누르세요."];
+    case "profile": return ["홈페이지에 어떤 이름을 쓸까요?", "예시 디자인을 유지해요. 아래로 스크롤하거나 ‘다음’을 눌러 채우세요."];
     case "photos": return ["어떤 사진으로 기억되면 좋을까요?", plan.photo];
     case "offers": return [plan.question, "아래 항목을 눌러 추가하거나 직접 적어 주세요. 비운 항목은 보이지 않아요."];
     case "schedule": return ["언제, 어디서 만날까요?", "첫 일정을 적으면 일정표가 생겨요. 날짜가 정해지지 않았다면 건너뛰세요."];
@@ -77,7 +70,7 @@ function instructions(plan: GuidePlan, step: GuideStep, fromExample: boolean) {
   }
 }
 
-function Interview({ source, mode, initialIdentity, initialPhotos, owner, close, backToExample, opener, createDraft, onPrepared,
+function Interview({ source, initialIdentity, initialPhotos, owner, close, backToExample, opener, createDraft, onPrepared,
   position, previous, resume, restoreError }: Props & Owner & {
     previous: StartProgress | null;
     position?: StartProgress["guide"];
@@ -86,25 +79,22 @@ function Interview({ source, mode, initialIdentity, initialPhotos, owner, close,
   }) {
   const router = useRouter();
   const origin = designExample(position?.source ?? source) ?? starters[0].example;
-  const fromExample = (position?.mode ?? mode) === "example";
   const prepared = !position && !!initialIdentity?.preferences?.template;
-  const initial = initialIdentity?.preferences?.template ?? (fromExample ? exampleIndustries[origin.slug] :
-    suggestedIndustry(initialIdentity?.specialty ?? "")) ?? "직접 입력";
+  const initial = initialIdentity?.preferences?.template ?? exampleIndustries[origin.slug] ?? "직접 입력";
   const [identity, setIdentity] = useState<Identity>(() => ({
     name: initialIdentity?.name ?? "",
     specialty: initialIdentity?.specialty ?? (initial === "직접 입력" ? "" : initial),
     tagline: initialIdentity?.tagline ?? "",
     preferences: { ...initialIdentity?.preferences, template: initial },
   }));
-  const [adaptExample, setAdaptExample] = useState(fromExample && !position && !initialIdentity?.preferences?.template);
+  const [adaptExample, setAdaptExample] = useState(!position && !initialIdentity?.preferences?.template);
   const prefs = identity.preferences!;
   const job = prefs.template!;
   const plan = job === "직접 입력" ? customPlan : plans[job];
   const steps = [...plan.steps];
   // Switching professions should never silently discard a scheduled date.
   if (prefs.event && !steps.includes("schedule")) steps.splice(steps.indexOf("visit"), 0, "schedule");
-  const [pendingJob, setPendingJob] = useState<Parameters<PickIndustry> | null>(null);
-  const [picking, setPicking] = useState(!fromExample && !position && !prepared);
+  const [pendingJob, setPendingJob] = useState<JobChoice | null>(null);
   const [started, setStarted] = useState(!!position || prepared);
   const [dirty, setDirty] = useState(false);
   const [editing, setEditing] = useState<{ identity: Identity; captions: Record<string, string>; targets: Record<string, string> } | null>(null);
@@ -144,29 +134,28 @@ function Interview({ source, mode, initialIdentity, initialPhotos, owner, close,
   }
   const [dialog, setDialog] = useState<HTMLDivElement | null>(null);
   const { step, field, jump, scroller, onFocus, onScroll } = useGuideSteps(
-    position && steps.includes(position.step) ? position.step : prepared ? "review" : "profile", dialog, picking,
+    position && steps.includes(position.step) ? position.step : prepared ? "review" : "profile", dialog,
   );
   useStartKeyboard(dialog);
 
   useEffect(() => {
-    if (!started || picking || busy || reading || pending.current || (restoreError && !dirty)) return;
+    if (!started || busy || reading || pending.current || (restoreError && !dirty)) return;
     let current = true;
     void saveProgress(owner, answers, null, ordered, cover?.id, {
-      mode: fromExample ? "example" : "industry", source: origin.slug, design, step,
+      mode: "example", source: origin.slug, design, step,
     }).catch(() => { if (current) setStorageError(true); });
     return () => { current = false; };
-  }, [owner, started, picking, busy, reading, answers, ordered, cover?.id, origin.slug, fromExample, design, step, restoreError, dirty]);
+  }, [owner, started, busy, reading, answers, ordered, cover?.id, origin.slug, design, step, restoreError, dirty]);
 
-  const defaultDesign = fromExample ? origin : recommended(job);
-  const chosen = designExample(design) ?? defaultDesign;
+  const chosen = designExample(design) ?? origin;
   const recipe = recipeFor(identity);
   useEffect(() => {
     // Load the editor bundle while a signed-in owner is filling the form.
     // No photos or answers are sent until they confirm the draft.
-    if (onPrepared || !started || picking) return;
+    if (onPrepared || !started) return;
     router.prefetch(exampleEditorHref(chosen.slug, true));
-  }, [owner, onPrepared, started, picking, router, chosen.slug]);
-  const showOriginal = fromExample && !started && !identity.name && !cover && step === "profile";
+  }, [owner, onPrepared, started, router, chosen.slug]);
+  const showOriginal = !started && !identity.name && !cover && step === "profile";
   const content = useMemo(() => {
     const info = {
       ...answers, name: answers.name.trim() || "나의 이름",
@@ -209,7 +198,7 @@ function Interview({ source, mode, initialIdentity, initialPhotos, owner, close,
     mark();
     setIdentity(old => ({ ...old, preferences: { ...old.preferences, ...values } }));
   }
-  const choose: PickIndustry = (template, specialty) => {
+  const choose = (...[template, specialty]: JobChoice) => {
     const filled = prefs.offers?.some(item => item.title.trim() || item.meta.trim() || item.description.trim());
     const event = prefs.event;
     if (template !== job && (filled || event && (event.date || event.start || event.title.trim() || event.place.trim()))) {
@@ -218,16 +207,14 @@ function Interview({ source, mode, initialIdentity, initialPhotos, owner, close,
     }
     applyJob(template, specialty);
   };
-  function applyJob(template: Parameters<PickIndustry>[0], specialty: string, reset = false) {
+  function applyJob(template: JobChoice[0], specialty: string, reset = false) {
     setPendingJob(null);
     setAdaptExample(false);
-    if (!fromExample && (!started || job !== template)) selectDesign(recommended(template).slug);
     const keepLabel = template === job && identity.specialty && specialty === template;
     update({
       specialty: keepLabel ? identity.specialty : specialty,
       preferences: { ...prefs, template, ...(reset && { offers: [], event: undefined, priority: "auto" as const }) },
     });
-    setPicking(false);
     go("profile", template === "직접 입력" && !specialty ? "specialty" : "");
     selection.endPhotoEdit(true);
     setEditing(null);
@@ -274,7 +261,7 @@ function Interview({ source, mode, initialIdentity, initialPhotos, owner, close,
     try {
       const files = textOnly ? [] : ordered;
       const id = await rememberSession(parsed.data, files, owner, {
-        mode: fromExample ? "example" : "industry", source: origin.slug, design: chosen.slug, step: "review",
+        mode: "example", source: origin.slug, design: chosen.slug, step: "review",
       });
       if (onPrepared) onPrepared(id, chosen.slug, files);
       else {
@@ -308,8 +295,7 @@ function Interview({ source, mode, initialIdentity, initialPhotos, owner, close,
       setEditing(null);
       go("review");
     } else if (index > 0) go(steps[index - 1]);
-    else if (fromExample) (backToExample ?? close)();
-    else setPicking(true);
+    else (backToExample ?? close)();
   };
   const forward = () => {
     if (locked) return;
@@ -324,7 +310,7 @@ function Interview({ source, mode, initialIdentity, initialPhotos, owner, close,
     : editing ? "수정 마치기" : next === "review" ? "최종 확인" : "다음 · " + stepLabel(next, content);
   return (
     <Dialog open onOpenChange={open => { if (!open && !locked) close(); }}>
-      <DialogContent ref={setDialog} className="creation-guide" data-picker={picking} data-step={step}
+      <DialogContent ref={setDialog} className="creation-guide" data-step={step}
         aria-busy={busy}
         onOpenAutoFocus={e => {
           e.preventDefault();
@@ -335,109 +321,95 @@ function Interview({ source, mode, initialIdentity, initialPhotos, owner, close,
           if (!pending.current) opener.current?.focus({ preventScroll: true });
         }}
         onPointerDownOutside={e => { if (started || locked) e.preventDefault(); }}>
-        <DialogDescription className="sr-only">직업이나 업종에 맞는 홈페이지를 골라 원하는 부분을 자유롭게 수정하세요.</DialogDescription>
-        {picking ? (
-          <IndustryPicker choose={choose} keepDesign={fromExample}
-            selected={started || fromExample || initialIdentity?.specialty ? job : undefined}
-            back={started || fromExample ? () => setPicking(false) : undefined}>
-            {draft}
-            {started && <p className="cg-keep">직접 적은 글과 사진은 유지돼요. 바뀐 업종에 맞춰 확인해 주세요.</p>}
-          </IndustryPicker>
-        ) : (
-          <>
-            <GuidePreview site={site} original={origin} showOriginal={showOriginal} exampleMode={fromExample}
-              step={step} field={field} selectedPhoto={selectedPhoto} />
-            <form className="cg-process" noValidate
-              onSubmit={event => {
-                event.preventDefault();
-                event.stopPropagation();
-                // Scrolling to the summary must not turn Enter in a text field into confirmation.
-                if (step !== "review" || document.activeElement?.matches(".cg-continue")) forward();
-              }}>
-              <div className="cg-topline">
-                <button type="button" disabled={locked} onClick={() => setPicking(true)}>
-                  {job === "직접 입력" ? identity.specialty || "직접 입력" : job} <ChevronRight size={14} />
-                </button>
-                <label className="cg-jump">
-                  <span aria-live="polite">{index + 1} / {steps.length} · {stepLabel(step, content)}</span>
-                  {!editing && <>
-                    <ChevronDown size={15} aria-hidden />
-                    <select aria-label="작성 단계로 이동" disabled={locked} value={step} onChange={event => {
-                      const target = steps.find(part => part === event.target.value);
-                      if (target === "review") review();
-                      else if (target) go(target);
-                    }}>
-                      {steps.map((part, order) => <option key={part} value={part}>
-                        {order + 1}. {stepLabel(part, content)}
-                      </option>)}
-                    </select>
-                  </>}
-                </label>
+        <DialogDescription className="sr-only">선택한 예시의 사진과 글을 바꿔 보세요.</DialogDescription>
+        <GuidePreview site={site} original={origin} showOriginal={showOriginal}
+          step={step} field={field} selectedPhoto={selectedPhoto} />
+        <form className="cg-process" noValidate
+          onSubmit={event => {
+            event.preventDefault();
+            event.stopPropagation();
+            // Scrolling to the summary must not turn Enter in a text field into confirmation.
+            if (step !== "review" || document.activeElement?.matches(".cg-continue")) forward();
+          }}>
+          <div className="cg-topline">
+            <label className="cg-jump">
+              <span aria-live="polite">{index + 1} / {steps.length} · {stepLabel(step, content)}</span>
+              {!editing && <>
+                <ChevronDown size={15} aria-hidden />
+                <select aria-label="작성 단계로 이동" disabled={locked} value={step} onChange={event => {
+                  const target = steps.find(part => part === event.target.value);
+                  if (target === "review") review();
+                  else if (target) go(target);
+                }}>
+                  {steps.map((part, order) => <option key={part} value={part}>
+                    {order + 1}. {stepLabel(part, content)}
+                  </option>)}
+                </select>
+              </>}
+            </label>
+          </div>
+          <div className="cg-meter" aria-hidden>
+            {steps.map((s, i) => <i key={s} data-active={i <= index} />)}
+          </div>
+          <DialogTitle className="sr-only">내 홈페이지 만들기</DialogTitle>
+          <div className="cg-fields" ref={scroller} onFocus={onFocus} onScroll={onScroll}>
+            {(editing ? [step] : steps).map((part) => {
+              const [question, help] = instructions(plan, part);
+              return (
+                <section key={part} data-question={part} className="cg-question">
+                  {part === "profile" && draft}
+                  <h2 tabIndex={-1}>{question}</h2>
+                  <p className="cg-help">{help}</p>
+                  {position?.step === part && !dirty && <p role="status" className="cg-note">작성하던 내용을 불러왔어요.</p>}
+                  {restoreError && part === "photos" && <p role="alert" className="field-error">임시 사진을 불러오지 못했어요. 사진을 다시 골라 주세요.</p>}
+                  <fieldset className="cg-inputs" disabled={busy} aria-label={question}>
+                    {part === "profile" && <ProfileFields identity={identity} change={updateProfile}
+                      adaptedFrom={adaptExample && job !== initial && initial !== "직접 입력" ? initial : undefined}
+                      applyJob={title => choose(title, identity.specialty)}
+                      title={recipe?.headline || "궁금한 점을 편하게 물어보세요."} />}
+                    {part === "offers" && <OfferFields value={prefs} plan={plan} change={patch} />}
+                    {part === "schedule" && <EventFields value={prefs} plan={plan} change={patch} />}
+                    {part === "visit" && <VisitFields value={prefs} plan={plan} change={patch}
+                      placeholder={recipe?.guide || "관심 있는 내용과 함께하고 싶은 일을 알려 주세요."} />}
+                    {part === "photos" && <PhotoFields selection={selection} c={content} captions={captions}
+                      targets={targets} place={placePhoto} onPhotoChange={mark}
+                      namePhoto={(id, title) => {
+                        placePhoto(id, "projects");
+                        setCaptions(old => ({ ...old, [id]: title }));
+                      }} />}
+                    {part === "review" && !onPrepared && <p className="cg-note">기존 초안이 있으면 교체 전에 한 번 더 확인해요.</p>}
+                    {part === "review" && <ReviewFields value={prefs} plan={{ ...plan, steps }} change={patch} c={content}
+                      edit={edit}
+                      design={chosen.slug} original={origin.slug}
+                      setDesign={slug => { mark(); selectDesign(slug); }} />}
+                  </fieldset>
+                  {storageError && step === part ? <p role="alert" className="field-error">이 탭에 임시 보관할 수 없어요. 닫기 전에 초안을 만들어 주세요.</p>
+                    : part === "profile" && <p className="cg-local"><LockKeyhole size={13} />이 탭에서 한 시간 동안 이어 쓸 수 있어요.</p>}
+                </section>
+              );
+            })}
+          </div>
+          <div className="cg-next">
+            {error && <div role="alert" className="field-error">{error}
+              {withoutPhotos && <button type="button" className="cg-text-button" disabled={locked} onClick={() => void finish(true)}>사진은 나중에 넣기</button>}
+            </div>}
+            {step !== "review" && !editing && (
+              <div className="cg-shortcuts">
+                <span>{step === "profile" ? "이름만 있어도 시작할 수 있어요" : "이 단계는 선택 사항이에요"}</span>
+                <button type="button" disabled={locked} onClick={review}>바로 최종 확인</button>
               </div>
-              <div className="cg-meter" aria-hidden>
-                {steps.map((s, i) => <i key={s} data-active={i <= index} />)}
-              </div>
-              <DialogTitle className="sr-only">내 홈페이지 만들기</DialogTitle>
-              <div className="cg-fields" ref={scroller} onFocus={onFocus} onScroll={onScroll}>
-                {(editing ? [step] : steps).map((part) => {
-                  const [question, help] = instructions(plan, part, fromExample);
-                  return (
-                    <section key={part} data-question={part} className="cg-question">
-                      {part === "profile" && draft}
-                      <h2 tabIndex={-1}>{question}</h2>
-                      <p className="cg-help">{help}</p>
-                      {position?.step === part && !dirty && <p role="status" className="cg-note">작성하던 내용을 불러왔어요.</p>}
-                      {restoreError && part === "photos" && <p role="alert" className="field-error">임시 사진을 불러오지 못했어요. 사진을 다시 골라 주세요.</p>}
-                      <fieldset className="cg-inputs" disabled={busy} aria-label={question}>
-                        {part === "profile" && <ProfileFields identity={identity} change={updateProfile}
-                          adaptedFrom={adaptExample && job !== initial && initial !== "직접 입력" ? initial : undefined}
-                          keepDesign={fromExample} applyJob={title => choose(title, identity.specialty)}
-                          switchJob={() => setPicking(true)} title={recipe?.headline || "궁금한 점을 편하게 물어보세요."} />}
-                        {part === "offers" && <OfferFields value={prefs} plan={plan} change={patch} />}
-                        {part === "schedule" && <EventFields value={prefs} plan={plan} change={patch} />}
-                        {part === "visit" && <VisitFields value={prefs} plan={plan} change={patch}
-                          placeholder={recipe?.guide || "관심 있는 내용과 함께하고 싶은 일을 알려 주세요."} />}
-                        {part === "photos" && <PhotoFields selection={selection} c={content} captions={captions}
-                          targets={targets} place={placePhoto} onPhotoChange={mark}
-                          namePhoto={(id, title) => {
-                            placePhoto(id, "projects");
-                            setCaptions(old => ({ ...old, [id]: title }));
-                          }} />}
-                        {part === "review" && !onPrepared && <p className="cg-note">기존 초안이 있으면 교체 전에 한 번 더 확인해요.</p>}
-                        {part === "review" && <ReviewFields value={prefs} plan={{ ...plan, steps }} change={patch} c={content}
-                          edit={edit}
-                          design={chosen.slug} original={defaultDesign.slug}
-                          setDesign={slug => { mark(); selectDesign(slug); }} />}
-                      </fieldset>
-                      {storageError && step === part ? <p role="alert" className="field-error">이 탭에 임시 보관할 수 없어요. 닫기 전에 초안을 만들어 주세요.</p>
-                        : part === "profile" && <p className="cg-local"><LockKeyhole size={13} />이 탭에서 한 시간 동안 이어 쓸 수 있어요.</p>}
-                    </section>
-                  );
-                })}
-              </div>
-              <div className="cg-next">
-                {error && <div role="alert" className="field-error">{error}
-                  {withoutPhotos && <button type="button" className="cg-text-button" disabled={locked} onClick={() => void finish(true)}>사진은 나중에 넣기</button>}
-                </div>}
-                {step !== "review" && !editing && (
-                  <div className="cg-shortcuts">
-                    <span>{step === "profile" ? "이름만 있어도 시작할 수 있어요" : "이 단계는 선택 사항이에요"}</span>
-                    <button type="button" disabled={locked} onClick={review}>바로 최종 확인</button>
-                  </div>
-                )}
-                <div>
-                  <button type="button" disabled={locked} className="cg-back" onClick={back}>
-                    <ArrowLeft size={17} />{editing ? "수정 취소" : index === 0 ? fromExample ? "예시" : "업종" : "이전"}
-                  </button>
-                  <button type={step === "review" ? "button" : "submit"} className="cg-continue" disabled={locked}
-                    onClick={step === "review" ? forward : undefined}>
-                    {busy ? "준비 중…" : reading || label}<ArrowRight size={18} />
-                  </button>
-                </div>
-              </div>
-            </form>
-          </>
-        )}
+            )}
+            <div>
+              <button type="button" disabled={locked} className="cg-back" onClick={back}>
+                <ArrowLeft size={17} />{editing ? "수정 취소" : index === 0 ? "예시" : "이전"}
+              </button>
+              <button type={step === "review" ? "button" : "submit"} className="cg-continue" disabled={locked}
+                onClick={step === "review" ? forward : undefined}>
+                {busy ? "준비 중…" : reading || label}<ArrowRight size={18} />
+              </button>
+            </div>
+          </div>
+        </form>
         {pendingJob && (
           <Dialog open onOpenChange={open => { if (!open) setPendingJob(null); }}>
             <DialogContent className="cg-change-job">
