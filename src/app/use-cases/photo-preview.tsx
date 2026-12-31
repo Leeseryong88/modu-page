@@ -23,9 +23,9 @@ export function PhotoPreview({ example, children }: { example: BusinessExample; 
       >
         {children}
         <span className={styles.expand} aria-hidden="true">
-          <Expand size={18} />
+          홈페이지 보기 <Expand size={15} />
         </span>
-        <span className="sr-only">{example.content.name} 홈페이지 예시 열기</span>
+        <span className="sr-only">{example.content.name} 홈페이지 보기</span>
       </button>
       <ExamplePreviewDialog
         example={preview}

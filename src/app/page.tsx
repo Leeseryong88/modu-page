@@ -1,3 +1,5 @@
+import { toDataURL } from "qrcode";
+import { serviceOrigin } from "@/lib/domains";
 import "@/components/visitor.css";
 import "./management.css";
 import type { Metadata } from "next";
@@ -27,6 +29,14 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description, images },
 };
 
-export default function Page() {
-  return <AuthProvider><Landing /></AuthProvider>;
+export default async function Page() {
+  // A printed code needs the public example URL even when testing on localhost.
+  // It always opens the example, never the draft creation route.
+  const code = await toDataURL(serviceOrigin + "/examples/interior", {
+    errorCorrectionLevel: "M",
+    margin: 4,
+    scale: 8,
+    color: { dark: "#163b32", light: "#fffef8" },
+  });
+  return <AuthProvider><Landing qrCode={code} /></AuthProvider>;
 }

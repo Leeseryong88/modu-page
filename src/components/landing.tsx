@@ -14,6 +14,7 @@ import { ExamplePreviewDialog, type ExampleItem } from "./example-preview-dialog
 import { CompanyFooter } from "./company-footer";
 import { ProfileCover } from "./profile-cover";
 import { MobileExample } from "./mobile-example";
+import { SiteIdeas } from "@/app/use-cases/site-ideas";
 import { MakingDemo } from "./making-demo";
 import "./modu.css";
 import "./showcase-home.css";
@@ -47,7 +48,7 @@ const faq = [
 const collection = starters.map((s) => s.example);
 const size = collection.length;
 
-export function Landing() {
+export function Landing({ qrCode }: { qrCode: string }) {
   const [index, setIndex] = useState(0);
   const [preview, setPreview] = useState<{ site: BusinessExample; item?: ExampleItem } | null>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -220,6 +221,7 @@ export function Landing() {
           </div>
         </section>
 
+        <SiteIdeas code={qrCode} />
         <MakingDemo />
         <section id="faq" className="mp-wrap mp-faq">
           <h2>자주 묻는 질문</h2>

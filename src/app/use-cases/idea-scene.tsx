@@ -47,6 +47,10 @@ function WorkshopCard() {
 }
 
 const photos = {
+  photographer: {
+    file: "use-cases/portrait-session",
+    alt: "스튜디오에서 고객의 프로필 사진을 찍는 사진작가",
+  },
   interior: { file: "craft-materials", alt: "인테리어 명함 옆에 놓인 도면과 마감재 견본" },
   workshop: { file: "use-cases/workshop", alt: "햇빛이 드는 공방에서 함께 종이 작품을 만드는 사람들" },
   portfolio: {
@@ -64,8 +68,8 @@ export function IdeaScene({ slug, code }: { slug: keyof typeof photos; code: str
       <img
         src={`/images/${file}.webp`}
         alt={alt}
-        width="1440"
-        height="960"
+        width={slug === "photographer" ? 1774 : 1440}
+        height={slug === "photographer" ? 887 : 960}
         className={styles.backdrop}
         loading="lazy"
       />

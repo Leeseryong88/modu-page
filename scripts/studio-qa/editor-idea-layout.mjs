@@ -7,32 +7,29 @@ export async function ideaIssues(view = window) {
   const stories = [...doc.querySelectorAll("main section[data-case]")];
   if (stories.map((s) => s.dataset.case).join() !== "photographer,interior,workshop,portfolio")
     return ["expected four visible stories with the photographer first"];
-  if (doc.querySelector("main :is(a,ol,details,[role=tab],[data-idea],[data-guide])"))
+  if (doc.querySelector("#use-cases :is(a,ol,details,[role=tab],[data-idea],[data-guide])"))
     issues.push("old instructions");
   // Loading is deferred below the fold. Check actual decoded photos as well as headings.
-  for (const img of doc.querySelectorAll("main img")) img.loading = "eager";
-  await Promise.all([...doc.querySelectorAll("main img")].map((img) => img.decode()));
+  for (const img of doc.querySelectorAll("#use-cases img")) img.loading = "eager";
+  await Promise.all([...doc.querySelectorAll("#use-cases img")].map((img) => img.decode()));
   await doc.fonts.ready;
   if (doc.documentElement.scrollWidth > width + 1) issues.push("page width");
-  let bottom = -Infinity;
+  const boxes = [];
   for (const story of stories) {
     const slug = story.dataset.case;
     const box = story.getBoundingClientRect();
-    if (!box.height || box.top < bottom - 1) issues.push(slug + " overlap");
-    bottom = box.bottom;
-    const title = story.querySelector("h1,h2");
-    const lines = title.offsetHeight / parseFloat(view.getComputedStyle(title).lineHeight);
-    if (Math.round(lines) !== 2) issues.push(slug + " heading lines " + Math.round(lines));
+    if (!box.height || boxes.some((r) => box.top < r.bottom - 1 && box.left < r.right - 1))
+      issues.push(slug + " overlap");
+    boxes.push(box);
+    if (!story.querySelector("h3")?.textContent) issues.push(slug + " title");
     const photo = story.querySelector("img");
     if (!photo?.naturalWidth || !photo.alt || photo.clientWidth < Math.min(width * 0.27, 500))
       issues.push(slug + " photo");
     const buttons = story.querySelectorAll('button[aria-haspopup="dialog"]');
-    if (slug === "photographer") {
-      if (story.querySelector("button,a,[role=button], [tabindex]")) issues.push("hero must be static");
-    } else if (buttons.length !== 1 || !buttons[0].contains(photo)) {
+    if (buttons.length !== 1 || !buttons[0].contains(photo)) {
       issues.push(slug + " photo trigger");
     }
-    for (const el of story.querySelectorAll("button, h1, h2, p")) {
+    for (const el of story.querySelectorAll("button, h3, p")) {
       const r = el.getBoundingClientRect();
       if (!r.width || r.left < -1 || r.right > width + 1 || el.scrollWidth > el.clientWidth + 2)
         issues.push(slug + " " + el.tagName + " clipped");
@@ -53,11 +50,6 @@ export async function ideaIssues(view = window) {
     const slug = story.dataset.case;
     const button = story.querySelector("button");
     story.querySelector("img").click();
-    if (slug === "photographer") {
-      await new Promise((resolve) => view.requestAnimationFrame(resolve));
-      if (dialog() || view.location.href !== initialUrl) return ["hero opened a preview"];
-      continue;
-    }
     if (!(await waitFor(() => dialog()?.querySelector(".business-site.is-preview"))))
       return [slug + " preview did not open"];
     const name = dialog().querySelector("h2")?.lastChild?.textContent;

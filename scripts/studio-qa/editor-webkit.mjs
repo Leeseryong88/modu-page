@@ -205,7 +205,7 @@ try {
     }
     if (mode === "ideas") {
       await js("document.getElementById('qa-size').src='/use-cases'");
-      await until(() => child("return !!doc?.querySelector('[data-case=photographer] h1')"));
+      await until(() => child("return !!doc?.querySelector('[data-case=photographer] h3')"));
     } else {
       assert.ok(
         await child("return doc.querySelector('.business-site').textContent.includes(arguments[0])", name),

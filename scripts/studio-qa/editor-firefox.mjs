@@ -175,7 +175,7 @@ try {
   assert.ok((await p.$eval(".business-site", (el) => el.textContent)).includes(name));
   await checkView("preview");
   await p.goto(base + "/use-cases");
-  await show("[data-case=photographer] h1");
+  await show("[data-case=photographer] h3");
   await checkView("ideas");
   assert.deepEqual(errors, []);
   log("PASS Firefox");

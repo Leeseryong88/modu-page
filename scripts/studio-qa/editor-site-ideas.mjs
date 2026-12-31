@@ -58,14 +58,20 @@ async function check(size) {
     await p.waitForLoadState("networkidle");
     const menu = p.locator(".modu-burger");
     if (await menu.isVisible()) await click(menu);
-    const link = p.locator("#modu-menu a[href='/use-cases']");
+    const link = p.locator("#modu-menu a[href='/#use-cases']");
     assert.equal(await link.innerText(), "활용 사례");
     await click(link);
-    await p.waitForURL("**/use-cases");
+    await p.waitForURL("**/#use-cases");
     await p.locator("main [data-case=photographer]").waitFor();
-    assert.equal(await link.getAttribute("aria-current"), "page");
+    assert.equal(await p.locator("main").count(), 1);
+    assert.equal(await p.locator("main h1").count(), 1);
+    await p.waitForFunction(() => {
+      const section = document.querySelector("#use-cases");
+      const margin = parseFloat(getComputedStyle(section).scrollMarginTop);
+      return Math.abs(section.getBoundingClientRect().top - margin) < 3;
+    });
     await assertLayout(p, "ideas header");
-    const main = p.locator("main");
+    const main = p.locator("main #use-cases");
     assert.deepEqual(await p.evaluate(ideaIssues), []);
     const startUrl = p.url();
     const dialog = p.locator(".site-example-dialog");
@@ -73,9 +79,9 @@ async function check(size) {
       await main.innerText(),
       /더 많은 활용|안내 문구 예시|문구 복사|QR 저장|예시 보기|이 예시로 시작/,
     );
-    assert.equal(await main.locator("button").count(), 3);
-    assert.match(await main.locator("h1").innerText(), /새 고객을 만나세요/);
-    assert.equal(await main.locator("h2").count(), 3);
+    assert.equal(await main.locator("button").count(), 4);
+    assert.equal(await main.locator("h2").count(), 1);
+    assert.equal(await main.locator("h3").count(), 4);
     const audit = [320, 390, 768, 1440].includes(width);
     if (audit) assert.deepEqual(await accessibilityIssues(p), []);
     for (const slug of slugs) {
@@ -90,16 +96,6 @@ async function check(size) {
           quality: 90,
           animations: "disabled",
         });
-      }
-      if (slug === "photographer") {
-        const box = await panel.locator("img").boundingBox();
-        const pos = [box.x + box.width * 0.8, box.y + box.height * 0.38];
-        if (width <= 768) await p.touchscreen.tap(...pos);
-        else await p.mouse.click(...pos);
-        await click(panel.locator("h1"));
-        assert.equal(await dialog.count(), 0);
-        assert.equal(p.url(), startUrl);
-        continue;
       }
       const trigger = panel.locator('button[aria-haspopup="dialog"]');
       const card = panel.locator("[data-printed-card]");
@@ -163,7 +159,7 @@ async function check(size) {
       assert.equal(p.url(), startUrl);
     }
     assert.deepEqual([errors, requests, starts], [[], [], []]);
-    console.log("PASS stories", width, "static hero, 3 modal sites, scroll, QR, focus, no creation");
+    console.log("PASS stories", width, "4 modal sites, scroll, QR, focus, no creation");
   } catch (e) {
     console.error("FAIL ideas", width, stage, String(e).slice(0, 650));
     await capture(p, "failed-ideas-" + width).catch(() => {});
@@ -192,6 +188,7 @@ async function checkExisting(size) {
         requests.push(new URL(r.url()).pathname);
     });
     await p.goto("/use-cases");
+    await p.waitForURL("**/#use-cases");
     await p.locator('.modu-account a[href="/dashboard"]').waitFor();
     assert.deepEqual(await p.evaluate(ideaIssues), []);
     const after = (await db.doc("sites/" + uid).get()).data();
@@ -199,7 +196,7 @@ async function checkExisting(size) {
     assert.equal(after.revision, before.revision);
     assert.deepEqual(after.draft, before.draft);
     assert.equal(after.published, null);
-    console.log("PASS stories existing draft", size[0], "3 read-only previews, unchanged revision");
+    console.log("PASS stories existing draft", size[0], "4 read-only previews, unchanged revision");
   } finally {
     await ctx.close();
     await cleanup(user);

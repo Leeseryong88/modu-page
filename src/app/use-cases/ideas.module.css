@@ -1,102 +1,45 @@
 .main {
-  --page-width: min(89%, 1376px);
-  line-height: 1.65;
-  color: #1b1b1b;
+  width: min(89%, 1240px);
+  margin-inline: auto;
+  border-top: 1px solid #e8e6e2;
+  padding-block: clamp(48px, 5vw, 84px) clamp(64px, 8vw, 124px);
+}
+.label {
+  display: block;
+  color: #ba3e18;
+  font-size: 15px;
+  font-weight: 650;
+  margin-bottom: 12px;
+}
+.main h2 {
+  font-size: clamp(32px, 3.2vw, 52px);
+  font-weight: 750;
+  line-height: 1.25;
+}
+.stories {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(40px, 4vw, 64px) clamp(24px, 3vw, 48px);
+  margin-top: clamp(26px, 3vw, 44px);
+}
+.story h3 {
+  font-weight: 700;
+  font-size: clamp(22px, 1.95vw, 31px);
+  letter-spacing: -0.055em;
+  line-height: 1.35;
+  margin-top: clamp(17px, 1.6vw, 24px);
+}
+.story p {
+  margin-top: 9px;
+  max-width: 33em;
+  font-size: clamp(16px, 1.15vw, 18px);
+  color: #555;
+  line-height: 1.7;
+  text-wrap: pretty;
 }
 .main .scene:focus-visible {
   outline: 3px solid #1358bb;
   outline-offset: 5px;
-}
-.hero {
-  isolation: isolate;
-  position: relative;
-  display: grid;
-  align-items: center;
-  color: white;
-  min-height: clamp(480px, 44vw, 790px);
-  background: #22180f;
-}
-.portrait,
-.hero::after {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 65% 43%;
-  z-index: -1;
-}
-.hero::after {
-  content: "";
-  background: linear-gradient(90deg, rgb(20 13 7 / 40%) 0%, rgb(22 14 8 / 18%) 40%, transparent 65%);
-}
-.lead {
-  width: var(--page-width);
-  margin-inline: auto;
-  padding-block: clamp(70px, 7vw, 136px);
-}
-.lead h1,
-.copy h2 {
-  font-weight: 750;
-  letter-spacing: -0.064em;
-  line-height: 1.25;
-}
-.lead h1 {
-  font-size: clamp(40px, 4.55vw, 80px);
-  color: #fff;
-}
-.lead h1 span {
-  color: #ff632f;
-}
-.lead p,
-.copy p {
-  font-size: clamp(16px, 1.29vw, 21px);
-  letter-spacing: -0.032em;
-  text-wrap: balance;
-  margin-top: clamp(16px, 1.4vw, 24px);
-}
-.lead p {
-  color: #fffbf7;
-  max-width: min(47%, 23.5em);
-}
-.stories {
-  width: var(--page-width);
-  margin-inline: auto;
-  display: grid;
-  gap: clamp(82px, 9vw, 146px);
-  padding-block: clamp(84px, 8.2vw, 136px) clamp(94px, 10vw, 165px);
-}
-.story {
-  display: grid;
-  grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
-  align-items: center;
-  gap: clamp(40px, 7.3vw, 124px);
-}
-.story:nth-child(even) {
-  grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
-}
-.story:nth-child(even) .scene {
-  order: 1;
-}
-.story:nth-child(even) .copy {
-  padding-left: min(3vw, 52px);
-}
-.copy {
-  max-width: 520px;
-}
-.label {
-  display: block;
-  color: #bc4218;
-  font-size: clamp(15px, 1.15vw, 18px);
-  font-weight: 680;
-  margin-bottom: 14px;
-}
-.copy h2 {
-  font-size: clamp(31px, 3.08vw, 52px);
-}
-.copy p {
-  max-width: 22em;
-  color: #565656;
 }
 .scene {
   width: 100%;
@@ -107,7 +50,7 @@
   isolation: isolate;
   display: grid;
   place-items: center;
-  aspect-ratio: 1.38;
+  aspect-ratio: 1.6;
   container-type: inline-size;
   border-radius: clamp(18px, 1.75vw, 30px);
   overflow: hidden;
@@ -124,7 +67,6 @@
   text-wrap: balance;
   word-break: keep-all;
 }
-/* The home page's dialog styles can still be loaded after client navigation. */
 :global(.site-example-dialog):has(.notice) :global(.site-example-dialog-heading) {
   padding-block: 8px;
 }
@@ -142,25 +84,26 @@
 }
 .expand {
   position: absolute;
-  right: clamp(12px, 2.6cqw, 20px);
-  top: clamp(12px, 2.6cqw, 20px);
-  display: grid;
-  place-items: center;
-  width: clamp(34px, 6.3cqw, 44px);
-  aspect-ratio: 1;
-  background: rgb(26 21 17 / 55%);
+  right: clamp(12px, 3cqw, 20px);
+  top: clamp(12px, 3cqw, 20px);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  background: rgb(22 18 14 / 78%);
   color: white;
-  border-radius: 50%;
+  border-radius: 30px;
   pointer-events: none;
 }
-@media (hover: hover) {
-  .expand {
-    opacity: 0;
-    transition: opacity 0.18s ease;
-  }
-  .scene:is(:hover, :focus-visible) .expand {
-    opacity: 1;
-  }
+.scene:is(:hover, :focus-visible) .expand {
+  background: #171717;
+}
+.story[data-case="photographer"] .backdrop {
+  object-position: 87% center;
 }
 .backdrop {
   position: absolute;
@@ -274,111 +217,25 @@
   width: 0.52em;
   height: 0.52em;
 }
-@media (min-width: 1550px) {
-  .lead {
-    width: min(89%, 1440px);
-  }
-}
-@media (max-width: 1100px) {
-  .main {
-    --page-width: 92%;
-  }
-  .story {
-    gap: 5vw;
-  }
-  .story:nth-child(even) .copy {
-    padding-left: 0;
-  }
-  .scene {
-    aspect-ratio: 1.32;
-  }
-  .lead p {
-    max-width: min(45%, 21em);
-  }
-}
-@media (min-width: 761px) and (max-width: 950px) {
-  .hero {
-    min-height: 420px;
-  }
-  .lead {
-    padding-block: 52px;
-  }
-  .hero::after {
-    background: linear-gradient(90deg, #170d06ad, #160d0759 44%, transparent 64%);
-  }
-  .story,
-  .story:nth-child(even) {
-    grid-template-columns: 1fr 1fr;
-    gap: 4vw;
-  }
-  .copy h2 {
-    font-size: 3.45vw;
-  }
-}
 @media (max-width: 760px) {
   .main {
-    --page-width: min(89%, 570px);
+    width: min(89%, 540px);
   }
-  .hero {
-    min-height: 0;
-    background: #20150e;
-    display: block;
-  }
-  .portrait {
-    height: clamp(286px, 82vw, 460px);
-    object-position: 96% 40%;
-    mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
-  }
-  .hero::after {
-    display: none;
-  }
-  .lead {
-    padding-top: clamp(246px, 70vw, 392px);
-    padding-bottom: clamp(42px, 10vw, 64px);
-  }
-  .lead h1 {
-    font-size: clamp(31px, 8.85vw, 54px);
-  }
-  .lead p,
-  .copy p {
-    font-size: clamp(16px, 3.6vw, 19px);
-    margin-top: 15px;
-    max-width: 26em;
+  .main h2 {
+    font-size: clamp(24px, 6.9vw, 34px);
   }
   .stories {
-    padding-block: 60px 90px;
-    gap: 74px;
-  }
-  .story,
-  .story:nth-child(even) {
     grid-template-columns: minmax(0, 1fr);
-    gap: 26px;
-  }
-  .story:nth-child(even) .scene {
-    order: initial;
   }
   .scene {
-    aspect-ratio: 1.39;
-    border-radius: 16px;
+    aspect-ratio: 1.45;
   }
-  .copy {
-    max-width: none;
-  }
-  .label {
-    margin-bottom: 7px;
-  }
-  .copy h2 {
-    font-size: clamp(27px, 7vw, 40px);
-  }
-}
-@media (max-width: 360px) {
-  .main {
-    --page-width: 91%;
+  .story h3 {
+    font-size: clamp(20px, 5.7vw, 26px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .card,
-  .expand {
+  .card {
     transition: none;
   }
   .scene:is(:hover, :focus-visible) .card {
