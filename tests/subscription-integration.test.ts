@@ -7,6 +7,7 @@ import { admin } from "@/lib/server/firebase";
 import { saveSite, getSite, getPublicSite, unpublishSite, listPublicSites } from "@/lib/server/sites";
 import { change, summary, agree, agreement, memberSummary } from "@/lib/server/subscriptions";
 import { addNote, directory, overview } from "@/lib/server/operator";
+import { operationsReport } from "@/lib/server/operations-report";
 import { POLICY, monthAfter } from "@/lib/subscription";
 import { EMPTY_CONTENT } from "@/lib/schema";
 import { recordVisit } from "@/lib/server/visit-stats";
@@ -46,6 +47,35 @@ async function fixture() {
     pub: db.doc("publicSites/" + slug),
   };
 }
+it("운영 분석은 전체 회원을 집계하고 승인과 지급 확인만 반영하며 회원 식별 정보를 내보내지 않는다", async () => {
+  const totals = async () => {
+    const result = await operationsReport(true);
+    return {
+      accounts: result.current.accounts,
+      active: result.current.freeActive,
+      amount: result.series.reduce((n, r) => n + r.net, 0),
+      paid: result.series.reduce((n, r) => n + r.firstPaid, 0),
+      payload: JSON.stringify(result),
+    };
+  };
+  const before = await totals();
+  const { uid, db, sub, owner } = await fixture();
+  const at = Date.now();
+  await Promise.all([
+    owner.set({ savedAt: new Date(at).toISOString(), draft: { name: "not-for-export" } }),
+    db.doc("billingOrders/mp_live_" + uid).set({ uid, recordedAt: at, amount: 9900, paymentKey: "secret-key" }),
+    db.doc("memberTestCheckouts/" + uid).set({ uid, amount: 9900, recordedAt: at }),
+    sub.collection("events").add({ at, action: "환불 지급 확인", refund: { status: "settled", amount: 2000, reason: uid } }),
+    sub.collection("events").add({ at, action: "환불 승인", refund: { status: "approved", amount: 2000 } }),
+  ]);
+  const next = await totals();
+  expect(next.accounts - before.accounts).toBe(1);
+  expect(next.active - before.active).toBe(1);
+  expect(next.amount - before.amount).toBe(7900);
+  expect(next.paid - before.paid).toBe(1);
+  for (const token of [uid, "not-for-export", "secret-key"]) expect(next.payload).not.toContain(token);
+});
+
 it("주소 변경은 공개본만 옮기고 기존 QR, 초안, 통계와 구독을 유지한다", async () => {
   const { uid, slug, db, owner, publish, content, sub, pub } = await fixture();
   const site = await publish(0, POLICY);

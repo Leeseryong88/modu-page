@@ -106,10 +106,13 @@ function MemberRow({ member: m, filter, open }: { member: Member; filter: Member
 }
 
 function DirectoryView() {
-  const { area, site, stats, refresh: refreshStats } = useOperations();
+  const { area, site, filter: preset, stats, refresh: refreshStats } = useOperations();
   const refundView = area === "refunds";
   const sitesView = area === "sites";
-  const initial = refundView ? "pending" : sitesView ? "sites" : "all";
+  const initial: MemberFilter = sitesView ? "sites"
+    : preset !== "sites" && Object.hasOwn(memberFilters, preset) && Object.hasOwn(refunds, preset) === refundView
+      ? preset as MemberFilter
+      : refundView ? "pending" : "all";
   const title = refundView ? "환불 관리" : sitesView ? "회원 홈페이지" : "회원 관리";
   const filters = Object.entries(memberFilters).filter(
     ([id]) => id !== "sites" && Object.hasOwn(refunds, id) === refundView,
@@ -302,7 +305,7 @@ function DirectoryView() {
           </h2>
           {!sitesView && (
             <div className="ops-filters">
-              {filter !== initial && !refundView && (
+              {filter !== "all" && !sitesView && !refundView && (
                 <button disabled={busy} onClick={() => load("all")}>
                   전체 목록
                 </button>
@@ -418,6 +421,6 @@ function DirectoryView() {
 }
 
 export default function AdminPage() {
-  const { area, site } = useOperations();
-  return <DirectoryView key={area + ":" + site} />;
+  const { area, site, filter } = useOperations();
+  return <DirectoryView key={area + ":" + site + ":" + filter} />;
 }

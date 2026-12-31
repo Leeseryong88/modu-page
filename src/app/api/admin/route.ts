@@ -4,6 +4,7 @@ import { assertOrigin, requireUser, errorResponse, noStore, jsonBody } from "@/l
 import { AppError } from "@/lib/server/firebase";
 import { isOperator, change } from "@/lib/server/subscriptions";
 import { addNote, directory, overview } from "@/lib/server/operator";
+import { operationsReport } from "@/lib/server/operations-report";
 import { listQuotes, quoteList, quoteChange, updateQuote } from "@/lib/server/quotes";
 import { PREVIOUS_PRICE, memberFilters, type MemberFilter } from "@/lib/subscription";
 const target = z.string().regex(/^[\w-]{1,128}$/);
@@ -12,6 +13,7 @@ const command = z.discriminatedUnion("action", [
   quoteList,
   quoteChange,
   z.object({ action: z.literal("overview") }).strict(),
+  z.object({ action: z.literal("analytics"), refresh: z.boolean().optional() }).strict(),
   z.object({ action: z.literal("note"), uid: target, note: reason, requestId: z.string().uuid() }).strict(),
   z.object({
     action: z.literal("setEnd"),
@@ -56,6 +58,7 @@ export async function POST(req: NextRequest) {
     if (body.action === "updateQuote")
       return NextResponse.json(await updateQuote(uid, body), { headers: noStore });
     if (body.action === "overview") return NextResponse.json(await overview(), { headers: noStore });
+    if (body.action === "analytics") return NextResponse.json(await operationsReport(body.refresh), { headers: noStore });
     if (body.action === "list")
       return NextResponse.json(await directory(body.search, body.cursor, body.filter), { headers: noStore });
     if (isOperator(body.uid)) throw new AppError(403, "관리자 계정은 변경할 수 없어요.");

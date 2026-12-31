@@ -14,6 +14,7 @@ import {
 } from "react";
 import {
   ArrowLeft,
+  ChartNoAxesCombined,
   CreditCard,
   Files,
   Flag,
@@ -29,6 +30,7 @@ import type { Overview } from "@/lib/subscription";
 
 const base = "/dashboard/admin";
 const links = [
+  ["analytics", "수익·사용자 분석", base + "/analytics", ChartNoAxesCombined],
   ["members", "회원 관리", base, Users],
   ["sites", "회원 홈페이지", base + "?view=sites", Files],
   ["refunds", "환불 관리", base + "?view=refunds", ReceiptText],
@@ -42,6 +44,7 @@ type Area = (typeof links)[number][0];
 type Operations = {
   area: Area;
   site: string;
+  filter: string;
   stats: Overview | null | undefined;
   refresh: () => Promise<void>;
   markDirty: (id: string, dirty: boolean) => void;
@@ -60,6 +63,7 @@ function PendingCount({ area, stats }: { area: Area; stats: Overview }) {
     refunds: stats.pending + stats.approved,
     support: stats.pendingSupport,
     members: 0,
+    analytics: 0,
     sites: 0,
     billing: 0,
   }[area];
@@ -153,13 +157,15 @@ function Workspace({ owner, children }: { owner: string; children: ReactNode }) 
     }
   }
   const classes =
-    area === "billing"
-      ? "toss-lab"
-      : area === "support"
-        ? "help-main"
-        : "mp-plan mp-manage ops" + (area === "quotes" || area === "reports" ? " qm" : "");
+    area === "analytics"
+      ? "ops analytics"
+      : area === "billing"
+        ? "toss-lab"
+        : area === "support"
+          ? "help-main"
+          : "mp-plan mp-manage ops" + (area === "quotes" || area === "reports" ? " qm" : "");
   return (
-    <OperationsContext.Provider value={{ area, site, stats, refresh, markDirty }}>
+    <OperationsContext.Provider value={{ area, site, filter: params?.get("filter") ?? "", stats, refresh, markDirty }}>
       <div onClickCapture={protectNotes}>
         <ManagementFrame
           className={classes}
