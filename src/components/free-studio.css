@@ -909,50 +909,20 @@
   }
 }
 
-/* Give the device picker its own row when the canvas shares a phone screen with tools. */
-@media (max-width: 700px), (max-width: 900px) and (max-height: 500px) {
-  .studio[data-free]:not([data-writing]) .work-bar {
-    flex-wrap: wrap;
-  }
-  .studio[data-free]:not([data-writing]) .work-size {
-    display: flex;
-    order: 1;
-    flex: 0 0 100%;
-    gap: 2px;
-  }
-  .studio[data-free] .work-size button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    flex: 1 0 0;
-    width: auto;
-    height: 40px;
-    font-size: 13px;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-  .studio[data-free] .work-size button[aria-pressed="true"] {
-    color: var(--ui-accent);
-  }
-  .work-zoom {
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-  }
-  .studio[data-free] .work-canvas:is(.desktop, .tablet) {
-    --min-edit-size: calc(16px / var(--visitor-fit, 1));
-  }
-  .studio[data-free] .work-canvas:is(.desktop, .tablet) .free-frame [data-handle] {
-    zoom: calc(1 / var(--visitor-fit, 1));
-  }
-  .studio[data-free] .work-canvas:is(.desktop, .tablet) .fo-block .canvas-writing {
-    font-size: max(1em, var(--min-edit-size));
-    line-height: 1.35;
-    letter-spacing: normal;
-  }
-  .studio[data-free] .work-canvas:is(.desktop, .tablet) .slide-add-highlight span {
-    display: none;
-  }
+/* Keep input text and drag handles usable inside the fitted desktop page. */
+.studio[data-phone-editor] .work-canvas {
+  --min-edit-size: calc(16px / var(--visitor-fit, 1));
+}
+.studio[data-phone-editor] .free-frame [data-handle] {
+  zoom: calc(1 / var(--visitor-fit, 1));
+}
+.studio[data-phone-editor] .work-canvas .fo-block .canvas-writing {
+  font-size: max(1em, var(--min-edit-size));
+  line-height: 1.35;
+  letter-spacing: normal;
+}
+.studio[data-phone-editor] .slide-add-highlight span {
+  display: none;
 }
 
 /* Leave a row of photos in reach on a short screen. Keep upload and close

@@ -377,19 +377,17 @@
     display: none;
   }
 }
-@media (max-width: 700px), (max-width: 900px) and (max-height: 500px) {
-  .studio .gs-jump {
-    margin-left: auto;
-    font-size: 13px;
-    padding-inline: 9px;
-    gap: 4px;
-  }
-  .studio .gs-jump span {
-    display: none;
-  }
+.studio[data-phone-editor] .gs-jump {
+  margin-left: auto;
+  font-size: 13px;
+  padding-inline: 9px;
+  gap: 4px;
+}
+.studio[data-phone-editor] .gs-jump span {
+  display: none;
 }
 @media (max-width: 359px) {
-  .studio .gs-jump {
+  .studio[data-phone-editor] .gs-jump {
     padding-inline: 6px;
   }
 }

@@ -24,9 +24,9 @@ try {
   const sizes = p.locator(".work-size");
   const canvas = p.locator(".work-canvas");
   const previewButton = p.locator(".work-bar .button");
-  assert.equal(await sizes.getByRole("button", { name: "태블릿 화면" }).getAttribute("aria-pressed"), "true");
-  for (const [name, width] of [["모바일", null], ["데스크톱", 1280], ["태블릿", 768]]) {
-    await sizes.getByRole("button", { name: name + " 화면" }).click();
+  async function checkPhoneEditor() {
+    await p.locator(".studio[data-free] .work-canvas.desktop").waitFor();
+    assert.equal(await sizes.count(), 0);
     const dimensions = await canvas.evaluate((frame) => {
       const site = frame.querySelector(":scope > .business-site");
       return {
@@ -35,15 +35,19 @@ try {
         available: frame.clientWidth,
       };
     });
-    assert.equal(dimensions.width, width ?? dimensions.available);
+    assert.equal(dimensions.width, 1280);
     assert.ok(Math.abs(dimensions.visible - dimensions.available) <= 1);
-    const percent = Math.round((100 * dimensions.visible) / dimensions.width);
-    assert.equal(await sizes.locator(".work-zoom").innerText(), percent + "%");
   }
+  await checkPhoneEditor();
   await previewButton.click();
   await p.locator(".work-canvas.mobile[data-native-preview]").waitFor();
+  await sizes.getByRole("button", { name: "태블릿 화면" }).click();
   await previewButton.click();
-  await p.locator(".studio[data-free] .work-canvas.tablet").waitFor();
+  await checkPhoneEditor();
+  await p.setViewportSize({ width: 844, height: 390 });
+  await p.locator(".work-canvas").evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await checkPhoneEditor();
+  await p.setViewportSize({ width: 390, height: 844 });
   for (const stage of catalog.editorSteps(model.draft)) {
     if (stage === "overview") continue;
     await go(p, stage);

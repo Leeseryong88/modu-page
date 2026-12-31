@@ -214,14 +214,12 @@ function EditorWorkspace({
   const content = history.current;
   const [customSlug, setSlug] = useState<string | null>(initial.slug || initial.draftSlug || null);
   const [viewport, setViewport] = useState(() => (typeof window === "undefined" ? 1280 : window.innerWidth));
+  const [shortScreen, setShortScreen] = useState(() => typeof window !== "undefined" && window.innerHeight <= 500);
   const [preview, setPreview] = useState(false);
   const [screenDevice, setScreenDevice] = useState(() => deviceFor(viewport));
-  // Fit a wider layout while editing on a phone. Keep the visitor preview independent.
-  const [phoneDevice, setPhoneDevice] = useState<keyof typeof previewWidths>("tablet");
-  const phoneEditor = !preview && deviceFor(viewport) === "mobile";
-  const device = phoneEditor ? phoneDevice : screenDevice;
-  const setDevice = phoneEditor ? setPhoneDevice : setScreenDevice;
-  const zoomLabel = useRef<HTMLSpanElement>(null);
+  // Keep the desktop layout in both phone orientations, independently of visitor preview.
+  const phoneEditor = !preview && (deviceFor(viewport) === "mobile" || (viewport < 1024 && shortScreen));
+  const device = phoneEditor ? "desktop" : screenDevice;
   const currentDevice = device === deviceFor(viewport);
   const renderWidth = currentDevice ? viewport : previewWidths[device];
   // A legacy position is read without rewriting the original site on open.
@@ -262,6 +260,7 @@ function EditorWorkspace({
       if (!preview && current !== next) setScreenDevice(next);
       current = next;
       setViewport(window.innerWidth);
+      setShortScreen(window.innerHeight <= 500);
     };
     window.addEventListener("resize", onChange);
     return () => window.removeEventListener("resize", onChange);
@@ -1056,11 +1055,7 @@ function EditorWorkspace({
     const frame = canvas.current;
     // At native size the visitor page already fits. Scaling it again by the
     // scrollbar width changes type sizes and can alter menu breakpoints.
-    if (!frame || nativePreview) return;
-    if (device === "mobile") {
-      if (zoomLabel.current) zoomLabel.current.textContent = "100%";
-      return;
-    }
+    if (!frame || nativePreview || device === "mobile") return;
     const width = renderWidth;
     let lastWidth = 0;
     const resize = () => {
@@ -1068,7 +1063,6 @@ function EditorWorkspace({
       if (!available || available === lastWidth) return;
       lastWidth = available;
       const fit = Math.min(1, available / width);
-      if (zoomLabel.current) zoomLabel.current.textContent = Math.round(fit * 100) + "%";
       frame.style.setProperty("--visitor-fit", String(fit));
       frame.style.setProperty("--visitor-width", fit < 1 ? width + "px" : "100%");
     };
@@ -1080,7 +1074,7 @@ function EditorWorkspace({
       frame.style.removeProperty("--visitor-fit");
       frame.style.removeProperty("--visitor-width");
     };
-  }, [device, nativePreview, phoneEditor, preview, renderWidth, step]);
+  }, [device, nativePreview, preview, renderWidth, step]);
   const { required, suggestions } = useMemo(() => {
     if (step !== "review") return { required: [], suggestions: [] };
     const candidate = finishSections(content);
@@ -1188,6 +1182,7 @@ function EditorWorkspace({
       className="assembly-editor new-workspace studio"
       data-slide={!preview ? step : undefined}
       data-free={!preview ? "" : undefined}
+      data-phone-editor={phoneEditor || undefined}
       data-reviewing={reviewing ? "" : undefined}
       data-menu-page={menuSlide ? "" : undefined}
       data-tool={sidebarTab}
@@ -1481,27 +1476,27 @@ function EditorWorkspace({
               <strong className="slide-name">{stepTitle(content, step)}</strong>
             )}
             <span role="status">{preview ? "방문자 화면" : notice}</span>
-            <div className="work-size" role="group" aria-label={preview ? "미리보기 화면 크기" : "편집 화면 크기"}>
-              {(
-                [
-                  ["desktop", "데스크톱", Monitor],
-                  ["tablet", "태블릿", Tablet],
-                  ["mobile", "모바일", Smartphone],
-                ] as const
-              ).map(([value, title, Icon]) => (
-                <button
-                  key={value}
-                  aria-label={title + " 화면"}
-                  title={title}
-                  aria-pressed={device === value}
-                  onClick={() => setDevice(value)}
-                >
-                  <Icon />
-                  {phoneEditor && (value === "desktop" ? "PC" : title)}
-                  {phoneEditor && device === value && <span ref={zoomLabel} className="work-zoom" />}
-                </button>
-              ))}
-            </div>
+            {!phoneEditor && (
+              <div className="work-size" role="group" aria-label={preview ? "미리보기 화면 크기" : "편집 화면 크기"}>
+                {(
+                  [
+                    ["desktop", "데스크톱", Monitor],
+                    ["tablet", "태블릿", Tablet],
+                    ["mobile", "모바일", Smartphone],
+                  ] as const
+                ).map(([value, title, Icon]) => (
+                  <button
+                    key={value}
+                    aria-label={title + " 화면"}
+                    title={title}
+                    aria-pressed={device === value}
+                    onClick={() => setScreenDevice(value)}
+                  >
+                    <Icon />
+                  </button>
+                ))}
+              </div>
+            )}
             {!preview && compactMap && <MapDrawer {...mapProps} />}
             <Button
               size="sm"
