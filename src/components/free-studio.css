@@ -636,6 +636,12 @@
     grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
   }
 }
+/* Leave part of the slide visible above the bottom sheet on short phones. */
+@media (max-width: 700px) and (min-height: 501px) and (max-height: 700px) {
+  .studio[data-free]:not([data-keyboard]) .sidebar-open .sidebar-body {
+    max-height: clamp(150px, 100dvh - 390px, 44dvh);
+  }
+}
 @media (max-width: 600px) {
   .studio[data-free] .editor-sidebar .sidebar-tabs button {
     flex-direction: column;
@@ -889,7 +895,6 @@
     padding: 0;
     gap: 4px;
   }
-  .studio[data-free] .work-size,
   .studio[data-free] .work-bar > span {
     display: none;
   }
@@ -902,9 +907,51 @@
     padding-block: 0;
     margin-bottom: 3px;
   }
-  .studio[data-free] .work-canvas:is(.tablet, .desktop) > .business-site {
-    width: 100%;
-    zoom: 1;
+}
+
+/* Give the device picker its own row when the canvas shares a phone screen with tools. */
+@media (max-width: 700px), (max-width: 900px) and (max-height: 500px) {
+  .studio[data-free]:not([data-writing]) .work-bar {
+    flex-wrap: wrap;
+  }
+  .studio[data-free]:not([data-writing]) .work-size {
+    display: flex;
+    order: 1;
+    flex: 0 0 100%;
+    gap: 2px;
+  }
+  .studio[data-free] .work-size button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    flex: 1 0 0;
+    width: auto;
+    height: 40px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .studio[data-free] .work-size button[aria-pressed="true"] {
+    color: var(--ui-accent);
+  }
+  .work-zoom {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .studio[data-free] .work-canvas:is(.desktop, .tablet) {
+    --min-edit-size: calc(16px / var(--visitor-fit, 1));
+  }
+  .studio[data-free] .work-canvas:is(.desktop, .tablet) .free-frame [data-handle] {
+    zoom: calc(1 / var(--visitor-fit, 1));
+  }
+  .studio[data-free] .work-canvas:is(.desktop, .tablet) .fo-block .canvas-writing {
+    font-size: max(1em, var(--min-edit-size));
+    line-height: 1.35;
+    letter-spacing: normal;
+  }
+  .studio[data-free] .work-canvas:is(.desktop, .tablet) .slide-add-highlight span {
+    display: none;
   }
 }
 

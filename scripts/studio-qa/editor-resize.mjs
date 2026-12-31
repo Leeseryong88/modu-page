@@ -21,6 +21,29 @@ monitorServerErrors(context, errors);
 p.on("pageerror", (e) => errors.push(e.name));
 try {
   const model = await begin(p, { kind: "example", slug: "diver" }, user);
+  const sizes = p.locator(".work-size");
+  const canvas = p.locator(".work-canvas");
+  const previewButton = p.locator(".work-bar .button");
+  assert.equal(await sizes.getByRole("button", { name: "태블릿 화면" }).getAttribute("aria-pressed"), "true");
+  for (const [name, width] of [["모바일", null], ["데스크톱", 1280], ["태블릿", 768]]) {
+    await sizes.getByRole("button", { name: name + " 화면" }).click();
+    const dimensions = await canvas.evaluate((frame) => {
+      const site = frame.querySelector(":scope > .business-site");
+      return {
+        width: site.offsetWidth,
+        visible: site.getBoundingClientRect().width,
+        available: frame.clientWidth,
+      };
+    });
+    assert.equal(dimensions.width, width ?? dimensions.available);
+    assert.ok(Math.abs(dimensions.visible - dimensions.available) <= 1);
+    const percent = Math.round((100 * dimensions.visible) / dimensions.width);
+    assert.equal(await sizes.locator(".work-zoom").innerText(), percent + "%");
+  }
+  await previewButton.click();
+  await p.locator(".work-canvas.mobile[data-native-preview]").waitFor();
+  await previewButton.click();
+  await p.locator(".studio[data-free] .work-canvas.tablet").waitFor();
   for (const stage of catalog.editorSteps(model.draft)) {
     if (stage === "overview") continue;
     await go(p, stage);

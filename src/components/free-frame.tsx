@@ -202,7 +202,7 @@ export function FreeFrame({
               background: item.fill ?? "transparent",
               fontWeight: item.bold ? 700 : 400,
               textAlign: item.align,
-              fontSize: "clamp(16px, " + item.size / 11 + "cqw, " + Math.max(16, item.size) + "px)",
+              fontSize: `clamp(var(--min-edit-size, 16px), ${item.size / 11}cqw, ${Math.max(16, item.size)}px)`,
             }}
           />
         ) : (

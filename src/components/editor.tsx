@@ -62,7 +62,6 @@ import {
   CloudOff,
   LoaderCircle,
   ArrowLeft,
-  X,
 } from "lucide-react";
 import { useDraftSave } from "@/hooks/use-draft-save";
 import {
@@ -133,40 +132,6 @@ import "./slide-studio.css";
 import "./slide-comparison.css";
 const StudioReview = dynamic(() => import("./studio-review").then((mod) => mod.StudioReview));
 const previewWidths = { mobile: 390, tablet: 768, desktop: 1280 };
-const mobileTipKey = "modu:editor:desktop-tip-dismissed";
-
-function MobileEditorTip({ visible }: { visible: boolean }) {
-  const [dismissed, setDismissed] = useState(() => {
-    try {
-      return sessionStorage.getItem(mobileTipKey) === "1";
-    } catch {
-      return false;
-    }
-  });
-  if (!visible || dismissed) return null;
-
-  function dismiss() {
-    setDismissed(true);
-    try {
-      sessionStorage.setItem(mobileTipKey, "1");
-    } catch {
-      // Keep the tip dismissed in this workspace if browser storage is unavailable.
-    }
-  }
-
-  return (
-    <div className="studio-device-tip" role="note">
-      <Monitor size={20} aria-hidden />
-      <p>
-        <strong>데스크톱 화면 편집은 PC가 더 편해요</strong>
-        <span>글과 사진의 위치를 맞추기 쉬워요.</span>
-      </p>
-      <button type="button" onClick={dismiss} aria-label="데스크톱 편집 안내 닫기">
-        <X size={18} aria-hidden />
-      </button>
-    </div>
-  );
-}
 
 function deviceFor(width: number): keyof typeof previewWidths {
   if (width <= 700) return "mobile";
@@ -249,9 +214,14 @@ function EditorWorkspace({
   const content = history.current;
   const [customSlug, setSlug] = useState<string | null>(initial.slug || initial.draftSlug || null);
   const [viewport, setViewport] = useState(() => (typeof window === "undefined" ? 1280 : window.innerWidth));
-  const [device, setDevice] = useState(() => deviceFor(viewport));
-  // Use the visitor's natural layout for the current screen. Simulate a
-  // different device only when requested, without stretching phone content.
+  const [preview, setPreview] = useState(false);
+  const [screenDevice, setScreenDevice] = useState(() => deviceFor(viewport));
+  // Fit a wider layout while editing on a phone. Keep the visitor preview independent.
+  const [phoneDevice, setPhoneDevice] = useState<keyof typeof previewWidths>("tablet");
+  const phoneEditor = !preview && deviceFor(viewport) === "mobile";
+  const device = phoneEditor ? phoneDevice : screenDevice;
+  const setDevice = phoneEditor ? setPhoneDevice : setScreenDevice;
+  const zoomLabel = useRef<HTMLSpanElement>(null);
   const currentDevice = device === deviceFor(viewport);
   const renderWidth = currentDevice ? viewport : previewWidths[device];
   // A legacy position is read without rewriting the original site on open.
@@ -284,16 +254,12 @@ function EditorWorkspace({
   );
   const [reviewIndex, setReviewIndex] = useState(0);
   const returnSlide = useRef<SlideLabel>("hero");
-  const [preview, setPreview] = useState(false);
   const nativePreview = preview && currentDevice;
-  // On a phone the device picker is only available inside full preview.
-  // Opening a narrow window or rotating must not leave tiny PC links in the editor.
   useEffect(() => {
     let current = deviceFor(window.innerWidth);
     const onChange = () => {
       const next = deviceFor(window.innerWidth);
-      if (!preview && current !== next) setDevice(next);
-      // A landscape split view has no bottom-sheet toggle.
+      if (!preview && current !== next) setScreenDevice(next);
       current = next;
       setViewport(window.innerWidth);
     };
@@ -1076,7 +1042,7 @@ function EditorWorkspace({
 
   function togglePreview() {
     finishEditing();
-    if (preview && viewport < 1024) setDevice(deviceFor(viewport));
+    if (phoneEditor || (preview && viewport < 1024)) setScreenDevice(deviceFor(viewport));
     setPreview(!preview);
     setSolo(undefined);
     if (preview) setSidebarOpen(viewport > 900);
@@ -1090,7 +1056,11 @@ function EditorWorkspace({
     const frame = canvas.current;
     // At native size the visitor page already fits. Scaling it again by the
     // scrollbar width changes type sizes and can alter menu breakpoints.
-    if (!frame || device === "mobile" || nativePreview) return;
+    if (!frame || nativePreview) return;
+    if (device === "mobile") {
+      if (zoomLabel.current) zoomLabel.current.textContent = "100%";
+      return;
+    }
     const width = renderWidth;
     let lastWidth = 0;
     const resize = () => {
@@ -1098,6 +1068,7 @@ function EditorWorkspace({
       if (!available || available === lastWidth) return;
       lastWidth = available;
       const fit = Math.min(1, available / width);
+      if (zoomLabel.current) zoomLabel.current.textContent = Math.round(fit * 100) + "%";
       frame.style.setProperty("--visitor-fit", String(fit));
       frame.style.setProperty("--visitor-width", fit < 1 ? width + "px" : "100%");
     };
@@ -1109,7 +1080,7 @@ function EditorWorkspace({
       frame.style.removeProperty("--visitor-fit");
       frame.style.removeProperty("--visitor-width");
     };
-  }, [device, nativePreview, preview, renderWidth, step]);
+  }, [device, nativePreview, phoneEditor, preview, renderWidth, step]);
   const { required, suggestions } = useMemo(() => {
     if (step !== "review") return { required: [], suggestions: [] };
     const candidate = finishSections(content);
@@ -1370,7 +1341,6 @@ function EditorWorkspace({
           </Button>
         </div>
       </header>
-      <MobileEditorTip visible={viewport <= 900 && !preview && !reviewing} />
       {checkpointNotice && (
         <div role="status" className="checkpoint-notice">
           <Check size={18} aria-hidden />
@@ -1511,7 +1481,7 @@ function EditorWorkspace({
               <strong className="slide-name">{stepTitle(content, step)}</strong>
             )}
             <span role="status">{preview ? "방문자 화면" : notice}</span>
-            <div className="work-size">
+            <div className="work-size" role="group" aria-label={preview ? "미리보기 화면 크기" : "편집 화면 크기"}>
               {(
                 [
                   ["desktop", "데스크톱", Monitor],
@@ -1527,6 +1497,8 @@ function EditorWorkspace({
                   onClick={() => setDevice(value)}
                 >
                   <Icon />
+                  {phoneEditor && (value === "desktop" ? "PC" : title)}
+                  {phoneEditor && device === value && <span ref={zoomLabel} className="work-zoom" />}
                 </button>
               ))}
             </div>
