@@ -24,6 +24,7 @@ import {
   editorSections,
   hasContent,
   labelFor,
+  menuDisplay,
   menuSections,
   navigationFor,
   repeatable,
@@ -41,6 +42,16 @@ const nav = navigationFor(cafe);
 const workingOrder = (c: SiteContent) => editorSections(c).filter((k) => !c.navigation?.hidden.includes(k));
 
 describe("자유편집 슬라이드", () => {
+  it("상단 메뉴가 9개 이상이거나 이름이 총 37자 이상이면 넓은 화면에서도 접는다", () => {
+    const eight = Array.from({ length: 8 }, () => ({ label: "수업일정" }));
+    expect(menuDisplay(eight)).toEqual({ characters: 32, compact: false });
+    expect(menuDisplay([...eight, { label: "소개" }])).toEqual({ characters: 34, compact: true });
+    eight[0].label = "개인 수업 일정";
+    expect(menuDisplay(eight)).toEqual({ characters: 36, compact: false });
+    eight[0].label += "표";
+    expect(menuDisplay(eight)).toEqual({ characters: 37, compact: true });
+  });
+
   it("대표 화면에서 핵심 정보를 최대 네 개까지 기존 정보 뒤에 추가한다", () => {
     let view: SiteContent = { ...cafe, highlights: undefined };
     const first = nextItem(view, "hero")!;

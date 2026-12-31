@@ -126,8 +126,7 @@
 .studio[data-free] .content-panel > .cp-experience {
   order: 19;
 }
-.studio[data-free] .cp-field small,
-.gm-form small {
+.studio[data-free] .cp-field small {
   color: #b13c17;
   font-size: 12px;
   margin-left: 5px;
@@ -192,64 +191,6 @@
 .go-sheet .fo-header {
   position: relative;
   top: 0;
-}
-.gm-form {
-  display: flex;
-  gap: 12px;
-  flex-direction: column;
-  border: 0;
-  margin: 0;
-  padding: 0;
-  min-width: 0;
-}
-.gm-form p {
-  color: #61656a;
-  font-size: 13px;
-  line-height: 1.6;
-}
-.gm-form > strong {
-  margin-top: 14px;
-  font-size: 15px;
-  font-weight: 660;
-}
-.gm-form button,
-.gm-logo {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  font-size: 13px;
-}
-.gm-form button {
-  min-height: 40px;
-  justify-content: center;
-  color: #42464c;
-  font-weight: 540;
-  border-radius: 8px;
-}
-.gm-form button:not(:disabled):hover {
-  background: #f0f1f3;
-}
-.gm-logo {
-  border: 1px solid #dcdde0;
-  border-radius: 9px;
-  padding: 3px 6px;
-}
-.gm-logo button:first-child {
-  flex: 1;
-  justify-content: flex-start;
-  padding-left: 6px;
-}
-.gm-logo button + button {
-  width: 42px;
-}
-.gm-logo img {
-  border-radius: 5px;
-  width: 38px;
-  height: 38px;
-  object-fit: contain;
-}
-.gm-logo small {
-  color: #74767a;
 }
 .gs-review {
   display: grid;

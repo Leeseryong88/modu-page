@@ -22,7 +22,7 @@ import { blankEvent } from "@/lib/schedule";
 import { ScheduleItemDialog } from "./schedule-editor";
 import { ObjectPicker } from "./object-picker";
 import { RemovalSummary, RemovedSlideDialog } from "./section-removal";
-import { MenuNotice, SiteIdentity } from "./slide-identity";
+import { SiteIdentity } from "./slide-identity";
 import { FinalReview, useFieldBadges } from "./guide-panels";
 import {
   editorSteps,
@@ -480,6 +480,9 @@ function EditorWorkspace({
     setGalleryInsert(false);
     writing.close();
   }
+  function photoTarget(target: ImageTarget) {
+    return { target, label: target === "hero" ? "대표 사진" : target === "logo" ? "로고" : "사진" };
+  }
   function openPhoto(part: SitePart, target: ImageTarget, field?: string) {
     if (preview || comparison || locked) return;
     finishEditing();
@@ -488,7 +491,7 @@ function EditorWorkspace({
     setSolo(undefined);
     setSidebarTab("images");
     setSidebarOpen(true);
-    setPicking({ target, label: target === "hero" ? "대표 사진" : target === "logo" ? "로고" : "사진" });
+    setPicking(photoTarget(target));
     setNotice("");
   }
   function addSlideItem() {
@@ -602,6 +605,13 @@ function EditorWorkspace({
       ),
     );
     setPicking(null);
+  }
+  function dropImage(part: SitePart, target: ImageTarget, id: string) {
+    const image = images.find((item) => item.id === id);
+    if (locked || !image) return;
+    finishEditing();
+    putImage(part, target, image);
+    if (!menuSlide) setCurrent(part);
   }
   function selectPhoto(image: SiteImage) {
     if (!picking) {
@@ -1024,9 +1034,10 @@ function EditorWorkspace({
       setAutomaticSlug(suggestedAddress(content.name, crypto.randomUUID()));
     setCurrent(id);
   }
-  function openMenu(id: SectionId | "name") {
+  function openMenu(id: SectionId) {
+    if (locked) return;
     finishEditing();
-    setRename(id === "name" ? "menu" : id);
+    setRename(id);
   }
   function removePart(part: SitePart) {
     if (locked || part === "hero") return;
@@ -1143,17 +1154,6 @@ function EditorWorkspace({
     remove: removePart,
     duplicate: (id: SectionId) => insert(kindFor(content, id) as PageSection, id, id),
   };
-  const menuPanel = (
-    <SiteIdentity
-      content={content}
-      badge={badge}
-      owner={site.ownerId}
-      change={setContent}
-      compact={viewport < 1024}
-      disabled={locked}
-      logo={() => openPhoto("hero", "logo")}
-    />
-  );
   // Resolve a locally saved draft first. Two dialogs mounting on reload
   // would compete for focus and could leave the recovery choices covered.
   const reviewPane = reviewing && !draft.recovery && !payment && (
@@ -1231,7 +1231,7 @@ function EditorWorkspace({
             if (!next || next === step || next === "review" || !root.current) return;
             const tool = root.current.querySelector<HTMLElement>(
               next === "menu"
-                ? ".gm-form input[data-field=name]"
+                ? ".slide-menu-form .gm-pick"
                 : ".editor-sidebar .sidebar-body[role=group], .slide-tabs button:not([aria-expanded=true]):first-child",
             );
             (tool ?? canvas.current)?.focus({ preventScroll: true });
@@ -1607,7 +1607,7 @@ function EditorWorkspace({
               if (objects.active) objects.clear();
               const image = (e.target as Element).closest<HTMLElement>("[data-picture]");
               const target = image?.dataset.picture as ImageTarget | undefined;
-              if (!image || !target || (target === "logo" && !content.logo)) return writing.click(e);
+              if (!image || !target) return writing.click(e);
               e.preventDefault();
               e.stopPropagation();
               const part = image.closest<HTMLElement>("[data-part]")?.dataset.part as SitePart;
@@ -1669,11 +1669,7 @@ function EditorWorkspace({
               setSolo(undefined);
               setSidebarTab("images");
               setSidebarOpen(true);
-              setPicking(
-                target && files.length === 1
-                  ? { target, label: target === "hero" ? "대표 사진" : "사진" }
-                  : null,
-              );
+              setPicking(target && files.length === 1 ? photoTarget(target) : null);
               const destination = target && files.length === 1 ? undefined : "gallery";
               requestAnimationFrame(() => fileDrop.current?.(files, destination));
             }}
@@ -1703,10 +1699,20 @@ function EditorWorkspace({
                           <span>{item.label}</span>
                         </button>
                       ),
-                      menuNotice:
-                        device === "desktop"
-                          ? (count, characters) => <MenuNotice count={count} characters={characters} />
-                          : undefined,
+                      menuGuide: (guide) => (
+                        <SiteIdentity
+                          canvas={canvas}
+                          guide={guide}
+                          image={content.logo}
+                          owner={site.ownerId}
+                          drawer={viewport < 1024}
+                          disabled={locked}
+                          dropLogo={(id) => dropImage("hero", "logo", id)}
+                          remove={() => setContent((old) => ({ ...old, logo: null }))}
+                          rename={openMenu}
+                          editing={rename}
+                        />
+                      ),
                       addDate:
                         !locked && item?.field === "addEvent"
                           ? (date, purpose) => {
@@ -1746,14 +1752,7 @@ function EditorWorkspace({
                           )}
                         </div>
                       ),
-                      drop: (part, target, id) => {
-                        const image = images.find((i) => i.id === id);
-                        if (!locked && image) {
-                          finishEditing();
-                          putImage(part, target, image);
-                          if (!menuSlide) setCurrent(part);
-                        }
-                      },
+                      drop: dropImage,
                     }
               }
             />
@@ -1763,7 +1762,6 @@ function EditorWorkspace({
                 {item.label}
               </button>
             )}
-            {menuSlide && <div className="slide-menu-form">{menuPanel}</div>}
           </div>
         </div>
       </main>

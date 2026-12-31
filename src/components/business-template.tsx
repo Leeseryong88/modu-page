@@ -18,7 +18,7 @@ import { ArrowUpRight, ArrowUp, ArrowRight, Menu, MessageCircle, Pencil, Phone, 
 import { ImagePlus } from "lucide-react";
 import { BRAND, COLORS, SITE_ORIGIN, publicSiteUrl } from "@/lib/brand";
 import { phoneHref } from "@/lib/utils";
-import { isBlock, menuSections } from "@/lib/page-model";
+import { isBlock, menuDisplay, menuSections } from "@/lib/page-model";
 import { type SiteContent, type SiteImage } from "@/lib/schema";
 import { coverSource, mediaUrl, responsiveSource } from "@/lib/media";
 import { DEFAULT_LAYOUT } from "@/lib/section-layouts";
@@ -47,6 +47,11 @@ import { IMAGE_DRAG_TYPE, imageStyle, type ImageTarget } from "@/lib/image-layou
 const SiteDialogs = lazy(() => import("./site-dialogs"));
 export { mediaUrl } from "@/lib/media";
 
+export type MenuGuide = {
+  items: { id: SectionId; label: string }[];
+  characters: number;
+};
+
 export type LiveEditing = {
   slide?: SitePart | "menu";
   layer?: EditLayer;
@@ -56,8 +61,8 @@ export type LiveEditing = {
   gallery?: { index?: number; select: (index: number) => void };
   open: (section: SitePart, path?: string) => void;
   drop: (part: SitePart, target: ImageTarget, id: string) => void;
-  menu?: (id: SectionId | "name") => void;
-  menuNotice?: (count: number, characters: number) => ReactNode;
+  menu?: (id: SectionId) => void;
+  menuGuide?: (guide: MenuGuide) => ReactNode;
   highlightAction?: ReactNode;
   addDate?: (date: string, purpose: "booking" | "share") => void;
   separateTitle?: boolean;
@@ -154,8 +159,7 @@ export function BusinessTemplate({
     sections.map((s) => s.id),
   );
   const menuItems = sections.filter(({ id }) => menuIds.includes(id));
-  const menuCharacters = menuItems.reduce((n, item) => n + item.label.length, 0);
-  const compact = menuItems.length > 8 || menuCharacters > 36;
+  const { characters, compact } = menuDisplay(menuItems);
 
   useEffect(() => {
     const bar = header.current;
@@ -756,14 +760,13 @@ export function BusinessTemplate({
               data-long-name={!c.logo && brand.length > 8 ? true : undefined}
               data-picture="logo"
               data-path="logo"
-              aria-label={(c.name || "사이트") + " 홈"}
+              aria-label={slide === "menu" ? (c.logo ? "로고 교체" : "로고 추가") : (c.name || "사이트") + " 홈"}
               href={"#" + anchor("business-top")}
               onClick={(e) => {
                 setMenu(false);
                 if (editing) {
                   e.preventDefault();
-                  if (editing.menu && !c.logo) editing.menu("name");
-                  else editing.open("hero", "logo");
+                  editing.open("hero", "logo");
                 }
               }}
             >
@@ -982,7 +985,7 @@ export function BusinessTemplate({
           </Suspense>
         )}
       </div>
-      {slide === "menu" && compact && editing?.menuNotice?.(menuItems.length, menuCharacters)}
+      {slide === "menu" && editing?.menuGuide?.({ items: menuItems, characters })}
       {!preview && c.phone && (
         <div
           className="business-mobile-contact public-mobile-contact"

@@ -43,6 +43,7 @@ type MapProps = {
   layout: (part: SitePart) => void;
   rename?: SlideLabel;
   editLabel: (id?: SlideLabel) => void;
+  finishRename?: () => void;
   name: (id: SlideLabel, value: string) => void;
   hide: (id: SectionId) => void;
   duplicate: (id: SectionId) => void;
@@ -386,7 +387,7 @@ function PageStrip(props: StripProps) {
                     props={props}
                     done={() => {
                       returnTo.current = id;
-                      editLabel();
+                      (props.finishRename ?? editLabel)();
                     }}
                   />
                 ) : (
@@ -695,6 +696,9 @@ export function MapDrawer(props: MapProps) {
           <StudioMap
             drawer
             {...props}
+            // A rename started on the canvas should return there when done.
+            // Keep an explicitly opened slide drawer open for further edits.
+            finishRename={() => props.editLabel()}
             editLabel={(id) => {
               show(true);
               props.editLabel(id);

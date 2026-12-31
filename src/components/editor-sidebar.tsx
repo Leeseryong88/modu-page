@@ -458,7 +458,9 @@ export function EditorSidebar({
                 }}
               >
                 <Upload size={23} />
-                <strong>{picking ? picking + " 교체" : "사진을 여기에 놓으세요"}</strong>
+                <strong>
+                  {picking ? picking + (pickTarget === "logo" && !picked ? " 추가" : " 교체") : "사진을 여기에 놓으세요"}
+                </strong>
                 <span>
                   JPG · PNG · WebP · HEIC · HEIF
                   <br />

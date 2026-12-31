@@ -83,6 +83,16 @@ export function menuSections(c: SiteContent, visible: SectionId[] = sectionsFor(
   return visible.filter((id) => !hidden?.includes(id) && pageFor(c, id, visible) === id);
 }
 
+export const MENU_FOLD_AT = { items: 9, characters: 37 } as const;
+
+export function menuDisplay(items: { label: string }[]) {
+  const characters = items.reduce((sum, item) => sum + item.label.length, 0);
+  return {
+    characters,
+    compact: items.length >= MENU_FOLD_AT.items || characters >= MENU_FOLD_AT.characters,
+  };
+}
+
 export function kindFor(c: SiteContent, id: SitePart): PageSection | "hero" {
   return isBlock(id) ? (c.blocks?.find((b) => b.id === id)?.kind ?? "about") : id;
 }
