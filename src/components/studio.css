@@ -13,6 +13,52 @@
   padding: 10px 22px 10px 14px;
   gap: 12px;
 }
+.studio-device-tip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 0 4px 0 14px;
+  border-bottom: 1px solid #f3dfd5;
+  background: var(--ui-tint);
+  color: var(--ui-accent);
+}
+.studio-device-tip > svg {
+  flex: none;
+}
+.studio-device-tip p {
+  flex: 1;
+  margin: 0;
+  padding-block: 8px;
+  color: #69554a;
+  font-size: 13px;
+  line-height: 1.5;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.studio-device-tip strong {
+  display: block;
+  color: #34251f;
+  font-size: 14px;
+  font-weight: 650;
+}
+.studio-device-tip button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #69554a;
+}
+.studio[data-keyboard] .studio-device-tip {
+  display: none;
+}
+@media (max-width: 359px) {
+  .studio-device-tip > svg { display: none; }
+}
+@media (max-height: 500px) {
+  .studio-device-tip span { display: none; }
+}
 .studio .assembly-header .brand.modu-logo {
   font-size: 22px;
   flex: none;

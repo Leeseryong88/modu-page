@@ -62,6 +62,7 @@ import {
   CloudOff,
   LoaderCircle,
   ArrowLeft,
+  X,
 } from "lucide-react";
 import { useDraftSave } from "@/hooks/use-draft-save";
 import {
@@ -132,6 +133,41 @@ import "./slide-studio.css";
 import "./slide-comparison.css";
 const StudioReview = dynamic(() => import("./studio-review").then((mod) => mod.StudioReview));
 const previewWidths = { mobile: 390, tablet: 768, desktop: 1280 };
+const mobileTipKey = "modu:editor:desktop-tip-dismissed";
+
+function MobileEditorTip({ visible }: { visible: boolean }) {
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return sessionStorage.getItem(mobileTipKey) === "1";
+    } catch {
+      return false;
+    }
+  });
+  if (!visible || dismissed) return null;
+
+  function dismiss() {
+    setDismissed(true);
+    try {
+      sessionStorage.setItem(mobileTipKey, "1");
+    } catch {
+      // Keep the tip dismissed in this workspace if browser storage is unavailable.
+    }
+  }
+
+  return (
+    <div className="studio-device-tip" role="note">
+      <Monitor size={20} aria-hidden />
+      <p>
+        <strong>데스크톱 화면 편집은 PC가 더 편해요</strong>
+        <span>글과 사진의 위치를 맞추기 쉬워요.</span>
+      </p>
+      <button type="button" onClick={dismiss} aria-label="데스크톱 편집 안내 닫기">
+        <X size={18} aria-hidden />
+      </button>
+    </div>
+  );
+}
+
 function deviceFor(width: number): keyof typeof previewWidths {
   if (width <= 700) return "mobile";
   return width < 1024 ? "tablet" : "desktop";
@@ -1328,6 +1364,7 @@ function EditorWorkspace({
           </Button>
         </div>
       </header>
+      <MobileEditorTip visible={viewport <= 900 && !preview && !reviewing} />
       {checkpointNotice && (
         <div role="status" className="checkpoint-notice">
           <Check size={18} aria-hidden />
