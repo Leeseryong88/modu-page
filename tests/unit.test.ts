@@ -2,7 +2,9 @@ import { blankEvent, copyEvent, includesDate, scheduleChangeSchema } from "@/lib
 import { applyDesign, designs, eventSchema, illustrationFor, scheduleSchema, appendPhotos, navigationFor, navigationSchema, sectionsFor, onlyVisible } from "@/lib/site-structure";
 import { identitySchema, personalize, suggestedAddress } from "@/lib/personalize";
 import { describe, expect, it } from "vitest";
-import { COLORS } from "@/lib/brand";
+import { COLORS, SITE_ORIGIN } from "@/lib/brand";
+import sitemap from "@/app/sitemap";
+import robots from "@/app/robots";
 import { dashboardOrigin, legacyOrigin, newSlugError, publishedUrl, serviceOrigin, tenantSlug, visitorOriginMatches } from "@/lib/domains";
 import { authReturnPath, exampleEditorHref } from "@/lib/start-path";
 import { EXAMPLES, SIGNATURES } from "@/lib/examples";
@@ -15,6 +17,16 @@ import { defaultCrop, dragCrop, imageStyle, placeImage } from "@/lib/image-layou
 import { shareInfo, sharingPublication } from "@/lib/sharing";
 import { renderShareImage } from "@/lib/server/share-image";
 import sharp from "sharp";
+
+it("검색용 사이트맵에는 서비스 소개와 공개 디자인 예시만 한 번씩 포함한다", () => {
+  expect(robots().sitemap).toBe(SITE_ORIGIN + "/sitemap.xml");
+  const urls = sitemap().map(({ url }) => url);
+  expect(new Set(urls).size).toBe(urls.length);
+  const pages = ["/", "/examples", "/service/pricing", "/service/quote"];
+  expect(urls.sort()).toEqual(
+    [...pages, ...EXAMPLES.map(({ slug }) => "/examples/" + slug)].map(path => SITE_ORIGIN + path).sort(),
+  );
+});
 
 describe("개별 홈페이지 주소", () => {
   it("구독 확인은 같은 서비스 주소로만 돌아간다", () => {
