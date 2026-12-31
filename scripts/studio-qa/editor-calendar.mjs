@@ -54,15 +54,17 @@ async function check(size, hasCalendar = false) {
     const map = await openMap(p);
     await p.evaluate(() => document.fonts.ready);
     const initial = await layout(map);
-    await tap(map.locator(".strip-add"));
+    if (width < 1024) await tap(map.locator(".strip-add"));
+    else assert.equal(await map.locator(".strip-add").count(), 0);
     assert.deepEqual(await layout(map), initial, "thumbnail, names, and scroll must stay fixed");
     assert.equal(await map.locator(".strip-gap").count(), 0);
-    assert.equal(await map.locator(".strip-pin").count(), 1);
+    if (width < 1024) assert.equal(await map.locator(".strip-pin").count(), 1);
     const after = map.locator('[data-after="' + place + '"]');
     await after.scrollIntoViewIfNeeded();
-    if (width > 768) {
+    if (width >= 1024) {
       await after.hover();
-      await map.locator('.strip-pin[data-target="' + place + '"]').waitFor();
+      assert.equal(await after.evaluate((el) => getComputedStyle(el).opacity), "1");
+      assert.equal(await map.locator(".strip-boundary:hover").count(), 1);
     }
     await tap(after);
     await option.waitFor();

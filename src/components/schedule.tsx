@@ -1,7 +1,7 @@
 "use client";
 import { useId, useState, useSyncExternalStore } from "react";
 import { CalendarDays, Link2, ChevronLeft, ChevronRight, ArrowUpRight, List, Pencil } from "lucide-react";
-import { byDate, dateLabel, dayInKorea, includesDate, statuses } from "@/lib/schedule-dates";
+import { byDate, dateLabel, dayInKorea, eventPurpose, includesDate, statuses } from "@/lib/schedule-dates";
 import { availability, bookingKey } from "@/lib/booking-details";
 import { bookingLabel, ReservationForm, useBookingSlots } from "./reservation-form";
 import { type SiteEvent } from "@/lib/site-structure";
@@ -130,8 +130,8 @@ export function Schedule({
   onInquiry: (name: string) => void;
 }) {
   const id = useId();
-  const hasBooking = entries.some((entry) => entry.bookingCapacity);
-  const hasShare = entries.some((entry) => !entry.bookingCapacity);
+  const hasBooking = entries.some((entry) => eventPurpose(entry) === "booking");
+  const hasShare = entries.some((entry) => eventPurpose(entry) === "share");
   const mixed = hasBooking && hasShare;
   const [tab, setTab] = useState<"booking" | "share">();
   const requested = useSyncExternalStore(
@@ -141,7 +141,7 @@ export function Schedule({
   );
   const initial = !preview && !edit && (requested === "booking" || requested === "share") ? requested : preferredPurpose;
   const purpose = mixed ? tab ?? initial : hasBooking ? "booking" : hasShare ? "share" : preferredPurpose;
-  const events = entries.filter((entry) => !!entry.bookingCapacity === (purpose === "booking")).sort(byDate);
+  const events = entries.filter((entry) => eventPurpose(entry) === purpose).sort(byDate);
   const [booking, setBooking] = useState<SiteEvent>();
   const {
     slots: currentSlots,

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Monitor, Smartphone } from "lucide-react";
 import { api } from "@/lib/api-client";
 import type { SiteContent, SiteRecord } from "@/lib/schema";
-import { hasSchedule, liveSchedule } from "@/lib/schedule";
+import { eventPurpose, hasSchedule, liveSchedule } from "@/lib/schedule";
 import { BusinessTemplate } from "./business-template";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 
@@ -31,7 +31,8 @@ export function SchedulePreview({
   const viewport = useRef<HTMLDivElement>(null);
   const canCompare = liveSchedule(site) && hasSchedule(site.draft);
   const content = draft ? site.draft : published;
-  const hasBookings = content?.schedule?.some((entry) => entry.bookingCapacity) ?? false;
+  const purpose = booking ? "booking" : "share";
+  const hasBookings = booking && !!content?.schedule?.some((entry) => eventPurpose(entry) === "booking");
   const [counts, setCounts] = useState(seats);
   const [unavailable, setUnavailable] = useState(false);
   useEffect(() => {
@@ -53,7 +54,7 @@ export function SchedulePreview({
       });
     return () => request.abort();
   }, [hasBookings, site.ownerId]);
-  const selected = target.id && content?.schedule?.find((item) => item.id === target.id);
+  const selected = target.id && content?.schedule?.find((item) => item.id === target.id && eventPurpose(item) === purpose);
   useEffect(() => {
     if (draft || published) return;
     const controller = new AbortController();
@@ -173,7 +174,8 @@ export function SchedulePreview({
               previewPart="schedule"
               previewSeats={counts}
               previewPath={selected ? "schedule." + selected.id : undefined}
-              content={booking && !selected ? { ...content, schedulePurpose: "booking" } : content}
+              previewSchedulePurpose={purpose}
+              content={content}
               ownerId={site.ownerId}
               slug={draft ? undefined : (site.slug ?? undefined)}
             />

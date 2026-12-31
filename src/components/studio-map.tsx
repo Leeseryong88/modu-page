@@ -52,7 +52,7 @@ type MapProps = {
 
 type Region = SlideLabel;
 type Area = { id: Region; top: number; height: number };
-type StripProps = MapProps & { adding: boolean };
+type StripProps = MapProps & { adding: boolean; inlineAdd: boolean };
 
 const labelHeight = 52;
 const actionHeight = 52;
@@ -81,6 +81,7 @@ function PageStrip(props: StripProps) {
     manageRemoved,
     disabled,
     adding,
+    inlineAdd,
     insert,
     layout,
     editLabel,
@@ -106,7 +107,9 @@ function PageStrip(props: StripProps) {
       if (!raw.offsetHeight || !box.clientWidth) return;
       const height = raw.offsetHeight;
       const available = Math.max(1, box.clientWidth * 0.36);
-      const fit = Math.max(minHeight, box.clientHeight - 12) / height;
+      const padding = getComputedStyle(box);
+      const inset = parseFloat(padding.paddingTop) + parseFloat(padding.paddingBottom);
+      const fit = Math.max(minHeight, box.clientHeight - inset) / height;
       const scale = Math.min(available / width, Math.max((width < 640 ? 26 : 42) / width, fit));
       raw.style.transform = "scale(" + scale + ")";
       const top = raw.getBoundingClientRect().top;
@@ -299,6 +302,32 @@ function PageStrip(props: StripProps) {
             />
           )}
         </svg>
+        {inlineAdd && !disabled && !rename && !marker && gaps.map(({ id, bottom, line }) => {
+          // Follow the real slide edge, then bend towards the space between its labels.
+          // The transparent stroke makes the same path clickable without moving any rows.
+          const path = `M${-labelLeft} ${bottom - line} H${paperRight - labelLeft} L0 0 H${metric.width - labelLeft}`;
+          return (
+            <button
+              key={id}
+              type="button"
+              className="strip-boundary"
+              data-after={id}
+              aria-label={stepTitle(content, id) + " 다음에 슬라이드 추가"}
+              aria-haspopup="dialog"
+              style={{ left: labelLeft, top: line }}
+              onPointerEnter={() => setHover(undefined)}
+              onClick={() => insert(id)}
+            >
+              <svg className="strip-edge" width="1" height="1" aria-hidden="true">
+                <path d={path} className="strip-hit" />
+                <path d={path} className="strip-insertion" />
+              </svg>
+              <span className="strip-pin" data-target={id}>
+                <Plus size={16} strokeWidth={2.6} aria-hidden />
+              </span>
+            </button>
+          );
+        })}
         {activeGap && (
           <button
             type="button"
@@ -526,7 +555,7 @@ function LabelPanel({ id, props, done }: { id: SlideLabel; props: MapProps; done
   );
 }
 
-export function StudioMap(props: MapProps) {
+export function StudioMap({ drawer = false, ...props }: MapProps & { drawer?: boolean }) {
   const [adding, setAdding] = useState(false);
   const full = !slideTypes(props.content).length;
   const editing = props.rename;
@@ -563,41 +592,44 @@ export function StudioMap(props: MapProps) {
       <PageStrip
         {...props}
         adding={inserting}
+        inlineAdd={!drawer && !full}
         insert={(part) => {
           setAdding(false);
           props.insert(part);
         }}
       />
-      <button
-        type="button"
-        className="strip-add"
-        aria-pressed={inserting}
-        disabled={props.disabled || full}
-        onClick={(e) => {
-          props.editLabel();
-          setAdding(!inserting);
-          if (inserting || e.detail) return;
-          const menu = e.currentTarget.closest(".studio-map");
-          requestAnimationFrame(() => {
-            const choices = menu?.querySelectorAll<HTMLElement>("[data-after]");
-            if (!choices?.length) return;
-            const active = [...choices].find((el) => el.dataset.after === props.current);
-            (active ?? choices[props.current === "review" ? choices.length - 1 : 0]).focus();
-          });
-        }}
-      >
-        {inserting ? (
-          <>
-            <X size={18} />
-            추가 취소
-          </>
-        ) : (
-          <>
-            <CirclePlus size={20} />
-            {full ? "슬라이드 추가 한도" : "슬라이드 추가"}
-          </>
-        )}
-      </button>
+      {drawer && (
+        <button
+          type="button"
+          className="strip-add"
+          aria-pressed={inserting}
+          disabled={props.disabled || full}
+          onClick={(e) => {
+            props.editLabel();
+            setAdding(!inserting);
+            if (inserting || e.detail) return;
+            const menu = e.currentTarget.closest(".studio-map");
+            requestAnimationFrame(() => {
+              const choices = menu?.querySelectorAll<HTMLElement>("[data-after]");
+              if (!choices?.length) return;
+              const active = [...choices].find((el) => el.dataset.after === props.current);
+              (active ?? choices[props.current === "review" ? choices.length - 1 : 0]).focus();
+            });
+          }}
+        >
+          {inserting ? (
+            <>
+              <X size={18} />
+              추가 취소
+            </>
+          ) : (
+            <>
+              <CirclePlus size={20} />
+              {full ? "슬라이드 추가 한도" : "슬라이드 추가"}
+            </>
+          )}
+        </button>
+      )}
       <button
         type="button"
         className="strip-finish"
@@ -661,6 +693,7 @@ export function MapDrawer(props: MapProps) {
             사진이나 이름을 눌러 편집하거나 새 슬라이드를 추가하세요.
           </DialogDescription>
           <StudioMap
+            drawer
             {...props}
             editLabel={(id) => {
               show(true);

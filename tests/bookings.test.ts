@@ -4,7 +4,7 @@ import { getExample } from "@/lib/examples";
 import { availability, bookingKey, bookingStarted } from "@/lib/booking-details";
 import { bookingInput, bookingUpdate } from "@/lib/bookings";
 import { calendarWeeks } from "@/lib/calendar-weeks";
-import { blankEvent, copyEvent, moveEvent, submittedEvent, withDuration, offersBookings, scheduleAccess, scheduleRows } from "@/lib/schedule";
+import { blankEvent, copyEvent, moveEvent, submittedEvent, withDuration, offersBookings, scheduleAccess, scheduleLink, scheduleRows } from "@/lib/schedule";
 import { contentSchema, EMPTY_CONTENT, type SiteRecord } from "@/lib/schema";
 import { eventSchema, navigationFor, onlyVisible } from "@/lib/site-structure";
 
@@ -119,15 +119,36 @@ describe("일정 공유와 예약 받기", () => {
       canSeeLive: false,
     });
   });
-  it("예약을 공유 일정으로 바꾼 초안을 공개본과 다르게 표시한다", () => {
+  it("관리 화면은 홈페이지 기본값이나 접수 상태와 관계없이 용도별로 일정을 나눈다", () => {
+    const info = { ...blankEvent(appointment.date), title: "행사 안내", status: "open" as const };
+    const paused = { ...appointment, status: "notice" as const };
+    const closed = { ...copyEvent(appointment), status: "closed" as const };
+    const site = {
+      draft: { schedulePurpose: "booking", schedule: [info, paused] },
+      published: { schedule: [info, closed] },
+      status: "published",
+    } as SiteRecord;
+    expect(scheduleRows(site, "share").map((row) => row.entry)).toEqual([info]);
+    expect(scheduleRows(site, "booking").map((row) => row.entry)).toEqual([paused, closed]);
+    expect(scheduleRows(site, "booking")[1].onlyPublic).toBe(true);
+    expect(scheduleLink("/site", [info, paused], "share")).toBe("/site?schedule=share#schedule");
+    expect(scheduleLink("/site", [info, paused], "booking")).toBe("/site?schedule=booking#schedule");
+    expect(scheduleLink("/site", [info], "share")).toBe("/site#schedule");
+    expect(scheduleLink("/site", [paused], "share")).toBeUndefined();
+  });
+  it("용도를 바꾼 초안은 해당 관리 화면에만 표시하고 공개본과의 차이를 유지한다", () => {
     const share = { ...appointment } as Partial<typeof appointment>;
     delete share.bookingCapacity;
-    const rows = scheduleRows({
+    const site = {
       draft: { schedule: [share] },
       published: { schedule: [appointment] },
       status: "published",
-    } as SiteRecord);
-    expect(rows[0].changed).toBe(true);
+    } as SiteRecord;
+    expect(scheduleRows(site, "share")[0]).toMatchObject({ changed: true, live: appointment });
+    expect(scheduleRows(site, "booking")).toEqual([]);
+    const reverse = { ...site, draft: site.published!, published: site.draft };
+    expect(scheduleRows(reverse, "booking")[0].changed).toBe(true);
+    expect(scheduleRows(reverse, "share")).toEqual([]);
   });
   it.each([0, -1, 1.25, 1000, "1", null])("정원과 신청 인원을 제한한다 (%s)", (count) => {
     expect(eventSchema.safeParse({ ...appointment, bookingCapacity: count }).success).toBe(false);

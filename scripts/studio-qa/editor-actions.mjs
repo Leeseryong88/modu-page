@@ -104,7 +104,7 @@ export async function step(p, id) {
 
 export async function addSlide(p, after, kind, purpose = "share") {
   const map = await openMap(p);
-  await map.locator(".strip-add").click();
+  if (p.viewportSize().width < 1024) await map.locator(".strip-add").click();
   await map.locator('[data-after="' + after + '"]').click();
   await p.locator('[data-slide-type="' + kind + '"]').click();
   if (kind === "schedule") await p.locator('.slide-purpose [data-purpose="' + purpose + '"]').click();
@@ -138,7 +138,7 @@ export async function dragSlide(p, from, to, touch, cancel = false) {
       if (touch) await send("touchMove", [{ x, y: y + (dy * i) / 8 }]);
       else await p.mouse.move(x, y + (dy * i) / 8);
     }
-    await p.locator(".strip-insertion").waitFor({ state: "attached" });
+    await p.locator(".strip-lines .strip-insertion").waitFor({ state: "attached" });
     if (edge) {
       await p.waitForFunction((up) => {
         const box = document.querySelector(".strip-viewport");

@@ -68,7 +68,7 @@ async function check(size) {
     errors = [];
   p.on("pageerror", (e) => errors.push(e.name + " " + e.message.slice(0, 100)));
   const canvas = p.locator(".work-canvas");
-  const mobile = width <= 768;
+  const mobile = width < 1024;
   const comparison = p.locator(".slide-comparison");
   const take = async (stage) => {
     await assertLayout(p, stage + " " + width);
@@ -101,7 +101,7 @@ async function check(size) {
     const order = await mapped(p);
     assert.deepEqual(order.slice(0, 2), ["menu", "hero"]);
     assert.deepEqual(await map.locator(".mode-slider,.gs-toggle,.gm-mode,.structure-panel").all(), []);
-    assert.equal(await map.locator(".strip-add + .strip-finish").count(), 1);
+    assert.equal(await map.locator(".strip-add").count(), mobile ? 1 : 0);
     assert.equal(await canvas.locator(".slide-layout").count(), 0);
     assert.equal(await map.locator("[data-rename] .lucide-pencil").count(), await map.locator("[data-rename]").count());
     assert.equal(await map.locator(".strip-title[data-rename]").count(), 2);
@@ -154,16 +154,23 @@ async function check(size) {
       assert.deepEqual(await mapped(p), order);
     }
     stage = "placement";
-    await strip.locator(".strip-add").click();
+    if (mobile) await strip.locator(".strip-add").click();
     await ready();
     const point = strip.locator('[data-region="hero"]');
     await point.scrollIntoViewIfNeeded();
     const rect = await point.boundingBox();
     const position = { x: rect.width / 2, y: rect.height - 1 };
-    if (!mobile) await point.hover({ position });
+    if (!mobile) {
+      const boundary = strip.locator('.strip-boundary[data-after="hero"]');
+      await p.mouse.move(rect.x + position.x, rect.y + rect.height / 2);
+      assert.equal(await boundary.evaluate((el) => getComputedStyle(el).opacity), "0");
+      await p.mouse.move(rect.x + position.x, rect.y + position.y);
+      assert.equal(await boundary.evaluate((el) => getComputedStyle(el).opacity), "1");
+      assert.equal(await strip.locator(".strip-boundary:hover").count(), 1);
+    }
     await take("insert");
     if (mobile) await point.tap({ position });
-    else await point.click({ position });
+    else await strip.locator('.strip-boundary[data-after="hero"] .strip-pin').click();
     const picker = p.locator(".slide-dialog");
     await picker.waitFor();
     await take("types");

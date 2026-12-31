@@ -5,7 +5,7 @@ import { ArrowUpRight, CalendarDays, Check, Copy, Eye, Link2, MapPin, Pencil, Pl
 import { useSite } from "@/hooks/use-site";
 import { api, ApiError } from "@/lib/api-client";
 import { publicSiteUrl } from "@/lib/brand";
-import { blankEvent, copyEvent, dateLabel, dayInKorea, includesDate, scheduleAccess, scheduleRows, statuses, submittedEvent, type ScheduleChange } from "@/lib/schedule";
+import { blankEvent, copyEvent, dateLabel, dayInKorea, eventPurpose, includesDate, scheduleAccess, scheduleLink, scheduleRows, submittedEvent, type ScheduleChange } from "@/lib/schedule";
 import { CONTENT_POLICY } from "@/lib/content-policy";
 import type { SiteRecord } from "@/lib/schema";
 import { eventSchema, MAX_EVENTS, type SiteEvent } from "@/lib/site-structure";
@@ -44,7 +44,7 @@ export function CalendarNotice({site,booking = false}:{site:SiteRecord;booking?:
         <strong>{restriction}</strong>
         <p>{removed
           ? "편집기에서 삭제한 일정 옆의 톱니바퀴를 눌러 복구해 주세요."
-          : "편집기에서 ‘슬라이드 추가’를 누르고 ‘일정(달력)’을 선택하세요."}</p>
+          : "편집기에서 슬라이드 경계의 + 또는 모바일의 ‘슬라이드 추가’를 눌러 ‘일정(달력)’을 선택하세요."}</p>
       </div>
       <Button asChild><Link href="/dashboard/editor">{site.revision ? "홈페이지 편집하기" : "홈페이지 만들기"}</Link></Button>
     </div>;
@@ -75,9 +75,11 @@ function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)
   const [manual,setManual]=useState(false);
   const [preview,setPreview]=useState<{ id?: string; draft:boolean }>();
   const [calendarOpen,setCalendarOpen]=useState(false);
-  const rows=scheduleRows(site);
+  const rows=scheduleRows(site, "share");
   const {canAdd,canPublish,canSeeLive,canSeeDraft}=scheduleAccess(site);
-  const publicLink=canSeeLive && site.slug ? publicSiteUrl(site.slug)+"#schedule" : "";
+  const publicLink=canSeeLive && site.slug ? scheduleLink(publicSiteUrl(site.slug), site.published?.schedule, "share") : "";
+  const previewDraft = !canSeeLive || (canSeeDraft && rows.some(row=>!row.onlyPublic) &&
+    !site.published?.schedule?.some(entry=>eventPurpose(entry)==="share"));
   const query=search.trim().toLowerCase();
   const matches=rows.filter(({entry})=>!query || [entry.title,entry.place,entry.detail].some(t=>t.toLowerCase().includes(query)));
   let shown=matches.filter(({entry})=>{
@@ -98,6 +100,7 @@ function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)
     return ()=>clearTimeout(timeout);
   },[copied]);
   async function share() {
+    if (!publicLink) return;
     try { await navigator.clipboard.writeText(publicLink);setCopied(true);setManual(false); }
     catch { setManual(true); }
   }
@@ -109,7 +112,7 @@ function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)
     if ((action.mode==="add" || action.mode==="copy") && !canAdd) return;
     setNotice("");setError("");setConflict(false);setModal(action);
   }
-  function add() {open({mode:"add",entry:blankEvent(day||today,site.draft.schedulePurpose)});}
+  function add() {open({mode:"add",entry:blankEvent(day||today,"share")});}
   async function commit(change:ScheduleChange) {
     if (busy) return;
     setBusy(true);setError("");
@@ -134,9 +137,9 @@ function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)
 
   return <>
     <div className="plan-header">
-      <div><h1>일정 관리</h1><p>수업과 행사, 상담 일정을 한곳에서 관리하세요.</p></div>
+      <div><h1>일정 관리</h1><p>홈페이지에 안내할 일정을 관리하세요. 예약 일정은 <Link href="/dashboard/bookings" style={{textDecoration:"underline"}}>예약 관리</Link>에서 확인할 수 있어요.</p></div>
       <div className="plan-buttons">
-        {(canSeeLive || canSeeDraft) && <Button variant="outline" onClick={()=>setPreview({draft:!canSeeLive})}><Eye size={18}/>일정 미리보기</Button>}
+        {(canSeeLive || canSeeDraft) && <Button variant="outline" onClick={()=>setPreview({draft:previewDraft})}><Eye size={18}/>일정 미리보기</Button>}
         <Button disabled={!canAdd} onClick={add}><Plus size={19}/>{day?shortDate(day)+" ":""}일정 추가</Button>
       </div>
     </div>
@@ -157,7 +160,7 @@ function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)
         </div>
         <div className="plan-site">
           <span>{site.draft.name||"내 홈페이지"}</span>
-          <p>초안에 등록한 일정 {site.draft.schedule?.length??0} / {MAX_EVENTS}개</p>
+          <p>초안의 안내 일정 {rows.filter(row=>!row.onlyPublic).length}개 · 일정과 예약 합산 {site.draft.schedule?.length??0} / {MAX_EVENTS}개</p>
           {publicLink && <div className="plan-share">
             <a href={publicLink} target="_blank" rel="noopener noreferrer">공개 일정 보기 <ArrowUpRight size={15}/></a>
             <button onClick={share}>{copied?<Check size={16}/>:<Link2 size={16}/>}{copied?"복사됨":"일정 링크 복사"}</button>
@@ -185,7 +188,7 @@ function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)
           return <article key={e.id} className="plan-row">
             <time dateTime={e.date}><span>{e.date.slice(0,4)}</span><strong>{shortDate(e.date)}</strong>{weekDay(e.date)}요일</time>
             <div className="plan-event">
-              <div className="plan-badges"><span data-status={e.status}>{statuses[e.status]}</span>{e.bookingCapacity && <span>예약 정원 {e.bookingCapacity}명</span>}<span data-draft={!row.live||row.changed||row.onlyPublic}>{label}</span></div>
+              <div className="plan-badges"><span data-status="notice">안내</span><span data-draft={!row.live||row.changed||row.onlyPublic}>{label}</span></div>
               <h3><button disabled={!canEdit} onClick={()=>open({mode:"edit",entry:e,row})}>{e.title}</button></h3>
               <div className="plan-meta"><span>{e.until && e.until!==e.date ? dateLabel(e)+" · ":""}{e.start||"종일"}{e.end && " – "+e.end}</span>
                 {e.place && <span><MapPin size={14}/>{e.place}</span>}</div>
@@ -208,16 +211,15 @@ function Agenda({site,onSaved,reload}:{site:SiteRecord;onSaved:(site:SiteRecord)
   </>;
 }
 
-export function EventDialog({action,revision,canPublish,error,busy,conflict,reload,close,commit,bookingOnly=false}:{
-  bookingOnly?:boolean;
+export function EventDialog({action,revision,canPublish,error,busy,conflict,reload,close,commit}:{
   action:Operation;revision:number;canPublish:boolean;error:string;busy:boolean;conflict:boolean;reload:()=>void;
   close:()=>void;commit:(change:ScheduleChange)=>void;
 }) {
   const [entry,setEntry]=useState(action.entry);
   const [validation,setValidation]=useState("");
   const deleting=action.mode==="delete";
-  const published="row" in action && action.row.live;
-  const title=bookingOnly ? {add:"예약 일정 추가",edit:"예약 일정 수정",copy:"예약 일정 복제",delete:"예약 일정을 삭제할까요?"}[action.mode] : {add:"새 일정",edit:"일정 수정",copy:"일정 복제",delete:"일정을 삭제할까요?"}[action.mode];
+  const published="row" in action ? action.row.live : undefined;
+  const title=eventPurpose(entry)==="booking" ? {add:"예약 일정 추가",edit:"예약 일정 수정",copy:"예약 일정 복제",delete:"예약 일정을 삭제할까요?"}[action.mode] : {add:"새 일정",edit:"일정 수정",copy:"일정 복제",delete:"일정을 삭제할까요?"}[action.mode];
   function save(publish:boolean) {
     const result=eventSchema.safeParse(submittedEvent(entry));
     if (!result.success) {setValidation(result.error.issues[0].message);return;}
@@ -230,10 +232,10 @@ export function EventDialog({action,revision,canPublish,error,busy,conflict,relo
         : action.mode==="copy"?"기존 일정보다 일주일 뒤로 설정했어요. 날짜와 시각을 확인해 주세요.":"한국 시간 기준입니다. 일정 이름과 시작일만 입력해도 등록할 수 있어요."}</DialogDescription>
       <form onSubmit={e=>{e.preventDefault();if(!deleting && !busy && !conflict) save(false);}}>
         {deleting ? <div className="plan-delete"><strong>{entry.title}</strong><p>{dateLabel(entry)} {entry.start}</p>
-          {entry.bookingCapacity && <p>이미 받은 신청 내역은 예약 관리에 남아요. 신청자에게 변경 사항을 직접 알려 주세요.</p>}
+          {(entry.bookingCapacity || published?.bookingCapacity) && <p>이미 받은 신청 내역은 예약 관리에 남아요. 신청자에게 변경 사항을 직접 알려 주세요.</p>}
           {action.row.changed && published && <p>공개본 ‘{published.title}’ {dateLabel(published)} {published.start}도 삭제됩니다.</p>}</div>
         : <>
-          <fieldset disabled={busy||conflict}><EventFields compact bookingOnly={bookingOnly} item={entry} setItem={value=>{setEntry(value);setValidation("");}}/></fieldset>
+          <fieldset disabled={busy||conflict}><EventFields compact purposeLocked item={entry} setItem={value=>{setEntry(value);setValidation("");}}/></fieldset>
           <p className="plan-hint">{canPublish?<>이 일정만 바로 반영돼요. 공개·반영 버튼을 누르면 게시 권한과 <a href="/terms#content-policy" target="_blank" rel="noopener" style={{textDecoration:"underline"}}>게시 기준</a>을 확인한 것으로 기록돼요.</>:"초안에만 저장하며 방문자에게는 반영되지 않아요."}</p>
         </>}
         {(validation || error) && <p className="field-error" role="alert">{validation||error}</p>}

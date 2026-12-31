@@ -5,7 +5,7 @@ import { sectionsFor } from "./page-model";
 import { inPeriod } from "./subscription";
 import { eventSchema, MAX_EVENTS, type SiteEvent } from "./site-structure";
 
-import { byDate, dayInKorea } from "./schedule-dates";
+import { byDate, dayInKorea, eventPurpose } from "./schedule-dates";
 export * from "./schedule-dates";
 export type SchedulePurpose = NonNullable<SiteContent["schedulePurpose"]>;
 
@@ -96,7 +96,7 @@ export function scheduleAccess(site: SiteRecord) {
 }
 
 // A pending removal in the full editor must still be manageable while visitors see it.
-export function scheduleRows(site:SiteRecord) {
+export function scheduleRows(site:SiteRecord, purpose?: SchedulePurpose) {
   const drafts=site.draft.schedule??[];
   const live=site.status==="published" ? site.published?.schedule??[] : [];
   const published=new Map(live.map(e=>[e.id,e]));
@@ -107,5 +107,8 @@ export function scheduleRows(site:SiteRecord) {
     return {entry,live:current,changed,onlyPublic:false};
   });
   for (const entry of published.values()) rows.push({entry,live:entry,changed:false,onlyPublic:true});
-  return rows.sort((a,b)=>byDate(a.entry,b.entry));
+  // Resolve draft/public pairs before filtering so a changed purpose never duplicates a row.
+  return rows
+    .filter(({ entry }) => !purpose || eventPurpose(entry) === purpose)
+    .sort((a, b) => byDate(a.entry, b.entry));
 }

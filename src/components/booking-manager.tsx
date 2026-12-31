@@ -71,7 +71,7 @@ function Manager({
   save: (s: SiteRecord) => void;
   reloadSite: () => void;
 }) {
-  const [section, show] = useState<"inbox" | "schedule">("inbox");
+  const [selectedSection, show] = useState<"inbox" | "schedule">();
   const [filter, choose] = useState<Filter>("all");
   const [page, setPage] = useState<BookingPage>();
   const [version, refresh] = useState(0);
@@ -88,10 +88,12 @@ function Manager({
 
   const uid = site.ownerId;
   const { canAdd, canPublish, canSeeLive: live, canSeeDraft } = scheduleAccess(site);
-  const rows = scheduleRows(site).filter((row) => row.entry.bookingCapacity || row.live?.bookingCapacity);
+  const rows = scheduleRows(site, "booking");
+  const hasRequests = page && Object.values(page.stats).some(Boolean);
+  const section = selectedSection ?? (page && !hasRequests && rows.length ? "schedule" : "inbox");
   const [recent, setRecent] = useState<string>();
   function target(row: (typeof rows)[number]) {
-    const inDraft = canSeeDraft && !row.onlyPublic && !!row.entry.bookingCapacity;
+    const inDraft = canSeeDraft && !row.onlyPublic;
     const inPublic = live && !!row.live?.bookingCapacity;
     if (!inDraft && !inPublic) return;
     return { id: row.entry.id, draft: inDraft && (!inPublic || row.changed) };
@@ -168,13 +170,7 @@ function Manager({
     }
   }
 
-  const showHistory = !!(
-    canSeeDraft ||
-    live ||
-    rows.length ||
-    failed ||
-    (page && Object.values(page.stats).some(Boolean))
-  );
+  const showHistory = !!(canSeeDraft || live || rows.length || failed || hasRequests);
   const heading = (
     <>
       <header className="plan-header">
@@ -385,21 +381,17 @@ function Manager({
                       미리보기
                     </button>
                   )}
-                  {e.bookingCapacity && (
-                    <>
-                      <button
-                        disabled={row.onlyPublic && !canAdd}
-                        onClick={() => open({ mode: "edit", entry: e, row })}
-                      >
-                        <Pencil size={15} aria-hidden />
-                        수정
-                      </button>
-                      <button disabled={!canAdd} onClick={() => open({ mode: "copy", entry: copyEvent(e) })}>
-                        <Copy size={15} aria-hidden />
-                        복제
-                      </button>
-                    </>
-                  )}
+                  <button
+                    disabled={row.onlyPublic && !canAdd}
+                    onClick={() => open({ mode: "edit", entry: e, row })}
+                  >
+                    <Pencil size={15} aria-hidden />
+                    수정
+                  </button>
+                  <button disabled={!canAdd} onClick={() => open({ mode: "copy", entry: copyEvent(e) })}>
+                    <Copy size={15} aria-hidden />
+                    복제
+                  </button>
                   <button onClick={() => open({ mode: "delete", entry: e, row })}>
                     <Trash2 size={15} aria-hidden />
                     삭제
@@ -412,7 +404,6 @@ function Manager({
       )}
       {operation && (
         <EventDialog
-          bookingOnly
           action={operation}
           revision={site.revision}
           canPublish={canPublish}

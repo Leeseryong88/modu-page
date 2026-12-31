@@ -62,6 +62,7 @@ async function test(size, without = false) {
       await tap(btn("일정 추가"));
       const modal = p.locator(".event-dialog");
       await modal.getByLabel("일정 이름").fill("공개 전 연습");
+      assert.equal(await modal.locator(".schedule-purpose,.booking-capacity").count(), 0);
       await modal.getByLabel("시작일").fill("2031-03-05");
       assert.equal(await btn("저장하고 공개", modal).count(), 0);
       await tap(btn("초안 저장", modal));
@@ -71,10 +72,7 @@ async function test(size, without = false) {
       await preview.locator(".event-row[data-plan-focus]").getByText("공개 전 연습").waitFor();
       assert.equal(await btn("공개 화면", preview).count(), 0);
       await close();
-      await tap(btn("공개 전 연습 삭제"));
-      await tap(btn("일정 삭제", p.locator(".plan-dialog")));
-      await p.locator(".plan-dialog").waitFor({ state: "hidden" });
-      assert.equal(patches.length, 2);
+      assert.equal(patches.length, 1);
       // A calendar configured to share information also accepts an individual appointment.
       await p.goto("/dashboard/bookings");
       await tap(btn("예약 일정 추가"));
@@ -90,6 +88,19 @@ async function test(size, without = false) {
         .waitFor();
       await close();
       const offer = p.locator(".bm-plan").filter({ hasText: "예약 연습" });
+      await offer.waitFor();
+      assert.equal(await p.locator(".bm-plan").count(), 1);
+      await manager();
+      await btn("공개 전 연습 미리보기").waitFor();
+      assert.equal(await p.locator(".plan-row").count(), 1);
+      await tap(btn("일정 미리보기"));
+      await preview.locator(".event-row").getByText("공개 전 연습").waitFor();
+      assert.equal(await preview.getByText("예약 연습").count(), 0);
+      await close();
+      await tap(btn("공개 전 연습 삭제"));
+      await tap(btn("일정 삭제", p.locator(".plan-dialog")));
+      await p.locator(".plan-dialog").waitFor({ state: "hidden" });
+      await p.goto("/dashboard/bookings");
       await tap(btn("삭제", offer));
       await tap(btn("일정 삭제", p.locator(".plan-dialog")));
       await p.locator(".plan-dialog").waitFor({ state: "hidden" });

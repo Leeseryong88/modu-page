@@ -67,7 +67,7 @@ async function test(p, user) {
   assert.deepEqual(await order(), [before[1], before[0], ...before.slice(2)]);
   await p.keyboard.press("Alt+ArrowUp");
   assert.deepEqual(await order(), before);
-  await map.locator(".strip-add").press("Enter");
+  if (compact) await map.locator(".strip-add").press("Enter");
   await map.locator('[data-after="services"]').press("Space");
   await p.locator('[data-slide-type="faq"]').press("Enter");
   const faq = await p.locator(".work-canvas .fo-section-faq").getAttribute("data-part");

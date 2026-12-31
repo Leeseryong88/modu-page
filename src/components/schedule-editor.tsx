@@ -116,12 +116,12 @@ export function EventFields({
   item,
   setItem,
   compact = false,
-  bookingOnly = false,
+  purposeLocked = false,
 }: {
   item: SiteEvent;
   setItem: (item: SiteEvent) => void;
   compact?: boolean;
-  bookingOnly?: boolean;
+  purposeLocked?: boolean;
 }) {
   const isBooking = item.bookingCapacity !== undefined;
   const [bookingStatus, rememberBookingStatus] = useState<SiteEvent["status"]>(isBooking ? item.status : "open");
@@ -167,7 +167,7 @@ export function EventFields({
   );
   return (
     <>
-      {!bookingOnly && (
+      {!purposeLocked && (
         <SchedulePurposeButtons
           label="일정 용도"
           value={isBooking ? "booking" : "share"}

@@ -52,6 +52,10 @@
   scrollbar-width: thin;
   padding-block: 6px;
 }
+.gs-rail .strip-viewport {
+  /* Keep the final insertion point reachable at the end of the strip. */
+  padding-bottom: 16px;
+}
 .strip-body {
   position: relative;
 }
@@ -415,7 +419,51 @@
 .strip-lines circle {
   fill: currentColor;
 }
-.strip-lines .strip-insertion {
+.strip-boundary {
+  position: absolute;
+  z-index: 3;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+}
+.strip-boundary .strip-pin {
+  top: 50%;
+  left: 50%;
+}
+.strip-edge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+}
+.strip-edge .strip-hit {
+  stroke: transparent;
+  stroke-width: 12px;
+  stroke-linejoin: round;
+  pointer-events: stroke;
+}
+.strip-boundary:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+.strip-boundary:focus-visible .strip-pin {
+  box-shadow: 0 0 0 2px white, 0 0 0 4px #9b360e;
+}
+@media (hover: none) {
+  .strip-boundary {
+    opacity: 1;
+  }
+  .strip-boundary:not(:focus-visible) .strip-insertion {
+    visibility: hidden;
+  }
+}
+.strip-lines .strip-insertion,
+.strip-edge .strip-insertion {
   stroke: #da4c0d;
   stroke-width: 2.5;
 }

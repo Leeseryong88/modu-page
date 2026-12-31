@@ -72,9 +72,10 @@ async function test(p, user) {
     await p.setViewportSize({ width, height });
     const rail = await openMap(p);
     await check(p, "overview");
-    await rail.locator(".strip-add").click();
+    if (width < 1024) await rail.locator(".strip-add").click();
+    else await rail.locator('.strip-boundary[data-after="hero"]').hover();
     await check(p, "gaps");
-    await rail.locator(".strip-add").click();
+    if (width < 1024) await rail.locator(".strip-add").click();
     await rail.locator(".strip-design").click();
     await p.locator(".slide-comparison").waitFor();
     await check(p, "design");

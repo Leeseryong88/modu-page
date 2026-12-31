@@ -10,3 +10,16 @@ export function byDate(a: SiteEvent, b: SiteEvent) {
 export function includesDate(e: SiteEvent, date: string) {
   return e.date <= date && (e.until || e.date) >= date;
 }
+
+export function eventPurpose(entry: SiteEvent) {
+  // A paused or closed booking still has a capacity. Its status alone is ambiguous.
+  return entry.bookingCapacity === undefined ? "share" : "booking";
+}
+
+export function scheduleLink(base: string, entries: SiteEvent[] = [], purpose?: "share" | "booking") {
+  if (purpose && entries.length) {
+    if (!entries.some((e) => eventPurpose(e) === purpose)) return undefined;
+    if (entries.some((e) => eventPurpose(e) !== purpose)) return base + "?schedule=" + purpose + "#schedule";
+  }
+  return base + "#schedule";
+}

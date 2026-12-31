@@ -11,6 +11,7 @@ import {
 } from "react";
 import { CanvasLayer, type EditLayer } from "./canvas-layer";
 import { Schedule } from "./schedule";
+import { eventPurpose, scheduleLink } from "@/lib/schedule-dates";
 import { ArrowUpRight, ArrowUp, ArrowRight, Menu, MessageCircle, Pencil, Phone, Plus, X } from "lucide-react";
 import { ImagePlus } from "lucide-react";
 import { BRAND, COLORS, SITE_ORIGIN, publicSiteUrl } from "@/lib/brand";
@@ -86,6 +87,7 @@ export function BusinessTemplate({
   previewPart,
   previewPath,
   previewSeats,
+  previewSchedulePurpose,
 }: {
   content: SiteContent;
   ownerId: string;
@@ -100,6 +102,7 @@ export function BusinessTemplate({
   previewPart?: SitePart;
   previewPath?: string;
   previewSeats?: Readonly<Record<string, number>>;
+  previewSchedulePurpose?: "share" | "booking";
 }) {
   const c = preview ? onlyVisible(content) : content;
   // Isolate the editor only. The map, full preview and visitor still use
@@ -504,8 +507,11 @@ export function BusinessTemplate({
         );
       },
       schedule: () => {
+        const entries = previewSchedulePurpose
+          ? c.schedule?.filter((event) => eventPurpose(event) === previewSchedulePurpose)
+          : c.schedule;
         const selected = previewPath?.startsWith("schedule.")
-          ? c.schedule?.find((event) => event.id === previewPath.split(".")[1])
+          ? entries?.find((event) => event.id === previewPath.split(".")[1])
           : undefined;
         return (
           <>
@@ -520,13 +526,13 @@ export function BusinessTemplate({
             </div>
             <Schedule
               onInquiry={(name) => inquiryTarget.current?.selectEvent(name)}
-              entries={c.schedule ?? []}
+              entries={entries ?? []}
               siteName={c.name}
               bookingSlug={preview || isExample || editing ? undefined : slug}
               previewSeats={previewSeats}
               startWithCalendar={c.scheduleView === "calendar"}
-              shareUrl={preview && slug ? publicSiteUrl(slug) + "#schedule" : undefined}
-              preferredPurpose={selected ? (selected.bookingCapacity ? "booking" : "share") : c.schedulePurpose}
+              shareUrl={preview && slug ? scheduleLink(publicSiteUrl(slug), c.schedule, previewSchedulePurpose) : undefined}
+              preferredPurpose={selected ? eventPurpose(selected) : previewSchedulePurpose ?? c.schedulePurpose}
               previewDate={selected?.date}
               addDate={editing?.addDate}
               anchor={anchor("schedule")}
