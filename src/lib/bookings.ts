@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { BookingDate } from "./booking-details";
+import type { BookingDate, SeatCounts } from "./booking-details";
 import { inquiryInputSchema } from "./inquiries";
 
 export const bookingLabels = { pending: "확인 대기", confirmed: "확정", cancelled: "취소" } as const;
@@ -9,6 +9,7 @@ export const bookingInput = z
   .object({
     requestId: z.uuidv4(),
     eventId: z.uuid(),
+    choice: z.object({ date: z.iso.date(), start: z.iso.time({ precision: -1 }).optional(), until: z.iso.date().optional() }).strict().optional(),
     eventKey: z.string().min(1).max(4000),
     name: inquiryInputSchema.shape.name,
     phone: inquiryInputSchema.shape.phone,
@@ -48,6 +49,6 @@ export type BookingPage = {
   items: Booking[];
   cursor: string | null;
   stats: BookingStats;
-  seats: Record<string, number>;
+  seats: SeatCounts;
 };
 export type BookingMenu = { enabled: boolean; pending: number };

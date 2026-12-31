@@ -63,7 +63,7 @@ export function AddSectionDialog({
               <button type="button" data-purpose="booking" onClick={() => onAdd("schedule", "booking")}>
                 <CalendarCheck2 aria-hidden />
                 <span>
-                  <strong>예약 받기</strong>정원을 정하고 신청을 받아 내 사이트에서 관리해요.
+                  <strong>예약 받기</strong>행사·정기 수업·숙박·시간대별로 신청을 받아요.
                 </span>
                 <ChevronRight size={18} aria-hidden />
               </button>

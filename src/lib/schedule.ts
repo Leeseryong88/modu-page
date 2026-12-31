@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { planKey, plusDays as shiftDate } from "./booking-plan";
 import { CONTENT_POLICY } from "./content-policy";
 import type { SiteContent, SiteRecord } from "./schema";
 import { sectionsFor } from "./page-model";
@@ -19,16 +20,16 @@ export function blankEvent(date=dayInKorea(), purpose: SchedulePurpose = "share"
   return {id:crypto.randomUUID(),date,until:"",start:"",end:"",place:"",title:"",detail:"",status:purpose === "booking" ? "open" : "notice",url:"",...(purpose==="booking" && { bookingCapacity:1 })};
 }
 
-export function shiftDate(date: string, days: number) {
-  const d = new Date(date + "T00:00:00Z");
-  d.setUTCDate(d.getUTCDate() + days);
-  return Number.isFinite(d.valueOf()) && d.getUTCFullYear() <= 9999 ? d.toISOString().slice(0, 10) : "";
-}
+export { shiftDate };
 
 export function moveEvent(event: SiteEvent, date: string): SiteEvent {
   if (!date || !event.date || !event.until) return { ...event, date };
   const delta = (Date.parse(date) - Date.parse(event.date)) / 86_400_000;
-  return { ...event, date, until: shiftDate(event.until, delta) };
+  const next = { ...event, date, until: shiftDate(event.until, delta) };
+  if (event.bookingPlan?.excluded) {
+    next.bookingPlan = { ...event.bookingPlan, excluded: event.bookingPlan.excluded.map((day) => shiftDate(day, delta)) };
+  }
+  return next;
 }
 
 export function withDuration(event: SiteEvent, minutes: number): SiteEvent {
@@ -103,7 +104,8 @@ export function scheduleRows(site:SiteRecord, purpose?: SchedulePurpose) {
   const rows=drafts.map(entry=>{
     const current=published.get(entry.id);
     published.delete(entry.id);
-    const changed=!!current && (Object.keys({ ...current, ...entry }) as (keyof SiteEvent)[]).some(key=>entry[key]!==current[key]);
+    const changed=!!current && (Object.keys({ ...current, ...entry }) as (keyof SiteEvent)[]).some((key) =>
+      key === "bookingPlan" ? planKey(entry[key]) !== planKey(current[key]) : entry[key] !== current[key]);
     return {entry,live:current,changed,onlyPublic:false};
   });
   for (const entry of published.values()) rows.push({entry,live:entry,changed:false,onlyPublic:true});

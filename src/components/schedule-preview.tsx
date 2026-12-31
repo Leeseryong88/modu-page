@@ -1,4 +1,5 @@
 "use client";
+import type { SeatCounts } from "@/lib/booking-details";
 import { useEffect, useRef, useState } from "react";
 import { Monitor, Smartphone } from "lucide-react";
 import { api } from "@/lib/api-client";
@@ -19,7 +20,7 @@ export function SchedulePreview({
   site: SiteRecord;
   target: Target;
   booking?: boolean;
-  seats?: Readonly<Record<string, number>>;
+  seats?: Readonly<SeatCounts>;
   close: () => void;
 }) {
   const [draft, setDraft] = useState(target.draft);
@@ -39,7 +40,7 @@ export function SchedulePreview({
     if (!hasBookings) return;
     const request = new AbortController();
     const { signal } = request;
-    api<Record<string, number>>("/api/bookings?view=seats", { signal }, site.ownerId)
+    api<SeatCounts>("/api/bookings?view=seats", { signal }, site.ownerId)
       .then((result) => {
         if (!signal.aborted) {
           setCounts(result);

@@ -213,3 +213,65 @@ describe("예약 정원과 접수 처리", () => {
     }
   }, 60000);
 });
+
+describe("회차와 숙박 예약", () => {
+  async function flexible(kind: "repeat" | "slots" | "stay") {
+    const ctx = await setup(4);
+    const weekdays = [0, 1, 2, 3, 4, 5, 6];
+    const bookingPlan = kind === "stay" ? { kind } : kind === "slots" ?
+      { kind, weekdays, minutes: 30 } : { kind, weekdays, excluded: ["2040-05-09"] };
+    const event = { ...ctx.event, until: "2040-05-15", end: kind === "stay" ? "11:00" : "17:00", bookingPlan };
+    await ctx.ref.update({ "content.schedule": [event] });
+    const content = { ...ctx.content, schedule: [event] };
+    await admin().db.doc("sites/" + ctx.uid).update({ draft: content, published: content });
+    const apply = (choice: BookingInput["choice"], guest = 1, people = 1) =>
+      ({ ...ctx.input(guest), eventKey: bookingKey(event), choice, people });
+    return { ...ctx, event, apply };
+  }
+  it("정기 수업의 회차별 정원과 휴무일, 예약이 있는 날짜의 변경을 검사한다", async () => {
+    const { uid, slug, apply, event } = await flexible("repeat");
+    await submitBooking(slug, apply({ date: event.date }, 1, 4));
+    await expect(submitBooking(slug, apply({ date: event.date }, 2))).rejects.toMatchObject({ status: 409 });
+    await submitBooking(slug, apply({ date: "2040-05-08" }));
+    await expect(submitBooking(slug, apply({ date: "2040-05-09" }))).rejects.toMatchObject({ status: 409 });
+    await expect(submitBooking(slug, apply(undefined))).rejects.toMatchObject({ status: 409 });
+    await expect(changeSchedule(uid, { action: "save", revision: 1, publish: true,
+      entry: { ...event, date: "2040-05-08" }, rights: CONTENT_POLICY })).rejects.toMatchObject({ status: 400 });
+    await changeSchedule(uid, { action: "save", revision: 1, publish: true,
+      entry: { ...event, until: "2040-06-30" }, rights: CONTENT_POLICY });
+    expect((await getAvailability(slug))[event.id].taken).toEqual({ [event.date]: 4, "2040-05-08": 1 });
+  });
+  it("한 객실의 겹치는 숙박은 한 팀만 접수하며 퇴실일 입실, 취소 후 재신청을 허용한다", async () => {
+    const { uid, slug, event, apply } = await flexible("stay");
+    const requests = [apply({ date: event.date, until: "2040-05-10" }, 1, 2),
+      apply({ date: "2040-05-08", until: "2040-05-10" }, 2, 3)];
+    const results = await Promise.allSettled(requests.map((r) => submitBooking(slug, r)));
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const reserved = (await listBookings(uid, {})).items[0];
+    expect(reserved.event.until).toBe("2040-05-10");
+    expect((await getAvailability(slug))[event.id].taken?.["2040-05-09"]).toBe(1);
+    await submitBooking(slug, apply({ date: "2040-05-10", until: "2040-05-11" }));
+    await changeBooking(uid, { id: reserved.id, revision: 1, action: "update", status: "cancelled", note: "" });
+    expect((await getAvailability(slug))[event.id].taken).toEqual({ "2040-05-10": 1 });
+    await submitBooking(slug, apply({ date: event.date, until: "2040-05-10" }, 3));
+  });
+  it("시간대별 잔여 인원과 재시도, 마감, 정해진 간격 이외의 요청을 검사한다", async () => {
+    const { uid, slug, event, apply } = await flexible("slots");
+    const choice = { date: event.date, start: "15:30" };
+    const first = apply(choice, 1, 2);
+    await submitBooking(slug, first);
+    await submitBooking(slug, first);
+    await expect(submitBooking(slug, apply(choice, 1))).rejects.toMatchObject({ status: 409 });
+    await expect(submitBooking(slug, apply(choice, 2, 3))).rejects.toMatchObject({ status: 409 });
+    await submitBooking(slug, apply({ ...choice, start: "16:00" }, 1, 4));
+    for (const start of ["15:10", "17:00", "14:30"])
+      await expect(submitBooking(slug, apply({ ...choice, start }))).rejects.toMatchObject({ status: 409 });
+    const page = await listBookings(uid, { eventId: event.id });
+    expect(page.items.map((i) => i.event.end).sort()).toEqual(["16:00", "16:30"]);
+    expect(page.seats[event.id]).toEqual({ "2040-05-07T15:30": 2, "2040-05-07T16:00": 4 });
+    await changeBooking(uid, { id: first.requestId, revision: 1, action: "update", status: "confirmed", note: "" });
+    await changeBooking(uid, { id: first.requestId, revision: 2, action: "update", status: "cancelled", note: "" });
+    expect((await getAvailability(slug))[event.id].taken).toEqual({ "2040-05-07T16:00": 4 });
+    await submitBooking(slug, apply(choice, 1, 4));
+  });
+});

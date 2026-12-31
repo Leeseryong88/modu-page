@@ -35,6 +35,9 @@
 .event-nav .manage-events {
   margin-left: auto;
 }
+.month-reset {
+  scroll-margin-top: calc(var(--bar, 0px) + 12px);
+}
 .month-controls {
   justify-content: center;
   gap: 22px;
@@ -87,18 +90,17 @@
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 .month-week {
-  --bar-height: clamp(23px, 2.5cqw, 30px);
-  --number-height: 33px;
-  --rows: 1;
+  --bar-height: clamp(21px, 2.15cqw, 25px);
+  --bar-gap: 3px;
+  --number-height: 26px;
   grid-column: 1 / -1;
   position: relative;
   border-top: 1px solid var(--rule);
 }
-.month-week[data-rows="2"] { --rows: 2; }
 .month-week:last-child { border-bottom: 1px solid var(--rule); }
 .month-week > :is(button, .month-pad) {
   border-right: 1px solid var(--rule);
-  min-height: calc(var(--number-height) + (var(--bar-height) + 3px) * var(--rows) + 7px);
+  min-height: calc(var(--number-height) + (var(--bar-height) + var(--bar-gap)) * var(--rows) + 2px + var(--extra-height, 0px));
 }
 .month-week > :first-child { border-left: 1px solid var(--rule); }
 .month-week .month-pad { background: #8881; }
@@ -107,20 +109,33 @@
   align-items: flex-start;
   justify-content: space-between;
   color: #34393c;
-  padding: 4px;
-  font-size: 14px;
+  padding: 3px 5px;
+  font-size: 13px;
   min-width: 0;
   font-variant-numeric: tabular-nums;
 }
 .month-week button b {
-  width: 25px;
-  line-height: 25px;
+  width: 20px;
+  line-height: 20px;
   border-radius: 50%;
   font-weight: 550;
 }
 .month-week button:disabled { cursor: default; opacity: 1; color: #737373; }
 .month-week button[aria-current="date"] b { box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
-.month-week button small { color: var(--accent); font-size: 12px; line-height: 24px; font-weight: 650; }
+.month-more {
+  white-space: nowrap;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-radius: 8px;
+  line-height: 20px;
+  font-size: 12px;
+  font-weight: 650;
+  padding-inline: 6px;
+}
+.month-week button:enabled:is(:hover, :focus-visible, [aria-pressed="true"]) .month-more {
+  color: white;
+  background: var(--accent);
+}
 .month-week button:enabled:is(:hover, :focus-visible, [aria-pressed="true"]) {
   background: color-mix(in srgb, var(--accent) 7%, transparent);
   outline: 2px solid var(--accent);
@@ -131,7 +146,8 @@
   pointer-events: none;
   position: absolute;
   inset: var(--number-height) 0 auto;
-  row-gap: 3px;
+  grid-auto-rows: var(--bar-height);
+  row-gap: var(--bar-gap);
 }
 .month-bar {
   min-width: 0;
@@ -144,7 +160,7 @@
   background: color-mix(in srgb, var(--accent) 14%, white);
   color: color-mix(in srgb, var(--accent) 80%, black);
   line-height: var(--bar-height);
-  font-size: clamp(12px, 1.45cqw, 15px);
+  font-size: clamp(12px, 1.35cqw, 14px);
   font-weight: 600;
   letter-spacing: -.03em;
 }
@@ -156,10 +172,10 @@
   .month-bar[data-single="true"] time { display: none; }
 }
 @container month (max-width: 600px) {
-  .month-week { --number-height: 29px; --bar-height: 30px; }
-  .month-week button { padding: 3px 1px; font-size: 12px; }
-  .month-week button b { width: 21px; line-height: 21px; }
-  .month-week button small { font-size: 10px; line-height: 21px; }
+  .month-week { --number-height: 23px; --bar-height: 26px; --bar-gap: 2px; }
+  .month-week button { padding: 2px 1px; font-size: 12px; }
+  .month-week button b { width: 19px; line-height: 19px; }
+  .month-more { padding-inline: 2px; font-size: 10px; line-height: 19px; }
   .month-bar { margin-inline: 1px; padding-inline: 3px; font-size: 12px; border-radius: 3px; }
   .month-bar[data-single="true"] {
     display: -webkit-box;
@@ -167,10 +183,16 @@
     -webkit-line-clamp: 2;
     word-break: break-all;
     white-space: normal;
-    line-height: 15px;
+    text-wrap: balance;
+    line-height: 13px;
     height: var(--bar-height);
   }
   .month-bar time { display: none; }
+}
+@container month (max-width: 322px) {
+  .month-week:has(.month-more) { --extra-height: 19px; }
+  .month-week button:has(.month-more) { position: relative; }
+  .month-more { position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); line-height: 16px; }
 }
 .schedule-block .event-zone {
   overflow-wrap: anywhere;

@@ -6,6 +6,8 @@ import { eventSchema, MAX_EVENTS, type SiteEvent } from "@/lib/site-structure";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { Button } from "./ui/button";
 
+import { BookingSetup, BookingTiming } from "./booking-setup";
+import { modeNames } from "@/lib/booking-plan";
 import "./schedule-purpose.css";
 
 export function SchedulePurposeButtons({
@@ -125,16 +127,20 @@ export function EventFields({
 }) {
   const isBooking = item.bookingCapacity !== undefined;
   const [bookingStatus, rememberBookingStatus] = useState<SiteEvent["status"]>(isBooking ? item.status : "open");
+  const [savedPlan, rememberPlan] = useState(item.bookingPlan);
   const [capacity, rememberCapacity] = useState(item.bookingCapacity ?? 1);
   function setPurpose(value: SchedulePurpose) {
     if ((value === "booking") === isBooking) return;
     const next = { ...item };
     if (value === "booking") {
       next.bookingCapacity = capacity;
+      if (savedPlan) next.bookingPlan = savedPlan;
       next.status = bookingStatus;
     } else {
       rememberBookingStatus(item.status);
       rememberCapacity(item.bookingCapacity || 1);
+      rememberPlan(item.bookingPlan);
+      delete next.bookingPlan;
       delete next.bookingCapacity;
       next.status = "notice";
     }
@@ -174,34 +180,21 @@ export function EventFields({
           onSelect={setPurpose}
         />
       )}
-      {isBooking && (
-        <div className="booking-capacity">
-          <label>
-            예약 정원 (명)
-            <input
-              type="number"
-              min={1}
-              max={999}
-              required
-              inputMode="numeric"
-              value={item.bookingCapacity || ""}
-              onChange={(e) => setItem({ ...item, bookingCapacity: Number(e.target.value) })}
-            />
-          </label>
-          <p>신청한 인원만큼 자리를 확보해요. 예약 관리에서 확인 후 확정해 주세요.</p>
-        </div>
-      )}
+      {isBooking && <BookingSetup item={item} setItem={setItem} />}
       <label>
         일정 이름
         <input
           required
           maxLength={70}
-          placeholder={isBooking ? "예: 1:1 상담, 주말 체험 수업" : "예: 신작 전시, 정기 모임, 휴무일"}
+          placeholder={isBooking ? {
+            event: "예: 도심 야경 투어, 주말 특강", repeat: "예: 아침 요가, 수요 도예 수업",
+            stay: "예: 바다 전망 201호", slots: "예: 지민 디자이너 커트, 개인 상담",
+          }[item.bookingPlan?.kind ?? "event"] : "예: 신작 전시, 정기 모임, 휴무일"}
           value={item.title}
           onChange={(e) => setItem({ ...item, title: e.target.value })}
         />
       </label>
-      <EventTiming item={item} setItem={setItem} />
+      {item.bookingPlan ? <BookingTiming item={item} setItem={setItem} /> : <EventTiming item={item} setItem={setItem} />}
       <label>
         장소
         <input
@@ -267,7 +260,7 @@ export function ScheduleEditor(props: ScheduleProps) {
           onClick={() => open(e)}
         >
           <span>
-            {dateLabel(e)} · {e.bookingCapacity ? "예약 " + e.bookingCapacity + "명" : statuses[e.status]}
+            {dateLabel(e)} · {e.bookingCapacity ? modeNames[e.bookingPlan?.kind ?? "event"] + " · " + e.bookingCapacity + "명" : statuses[e.status]}
           </span>
           <strong>{e.title}</strong>
           <Pencil size={15} />

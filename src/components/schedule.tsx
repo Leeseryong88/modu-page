@@ -1,10 +1,12 @@
 "use client";
-import { useId, useState, useSyncExternalStore } from "react";
+import type { SeatCounts } from "@/lib/booking-details";
+import { useId, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { CalendarDays, Link2, ChevronLeft, ChevronRight, ArrowUpRight, List, Pencil } from "lucide-react";
 import { byDate, dateLabel, dayInKorea, eventPurpose, includesDate, statuses } from "@/lib/schedule-dates";
 import { availability, bookingKey } from "@/lib/booking-details";
 import { bookingLabel, ReservationForm, useBookingSlots } from "./reservation-form";
 import { type SiteEvent } from "@/lib/site-structure";
+import { bookingSummary, datesFor, modeNames, onSchedule } from "@/lib/booking-plan";
 import { calendarWeeks } from "@/lib/calendar-weeks";
 
 export function MonthCalendar({
@@ -19,7 +21,7 @@ export function MonthCalendar({
   month: string;
   day: string;
   events: SiteEvent[];
-  select: (day: string) => void;
+  select: (day: string, more: number) => void;
   onMonth: (month: string) => void;
   allowEmpty?: boolean;
   today?: string;
@@ -48,7 +50,7 @@ export function MonthCalendar({
           <span key={s}>{s}</span>
         ))}
         {weeks.map(({ days, segments, rows }, week) => (
-          <div className="month-week" key={week} data-rows={rows}>
+          <div className="month-week" key={week} style={{ "--rows": rows } as CSSProperties}>
             {days.map(({ date, titles, more }, column) => {
               if (!date) return <i key={column} className="month-pad" />;
               const count = titles.length;
@@ -60,20 +62,20 @@ export function MonthCalendar({
                   data-date={date}
                   disabled={!allowEmpty && !count}
                   aria-current={date === today ? "date" : undefined}
-                  aria-label={[date, label, ...titles].join(" · ")}
+                  aria-label={[date, label, ...(more ? ["숨겨진 일정 " + more + "개 포함"] : []), ...titles].join(" · ")}
                   aria-pressed={day === date}
                   title={titles.join("\n") || undefined}
-                  onClick={() => select(day === date ? "" : date)}
+                  onClick={() => select(day === date ? "" : date, more)}
                 >
                   <b>{Number(date.slice(-2))}</b>
-                  {more > 0 && <small>+{more}</small>}
+                  {more > 0 && <small className="month-more">+{more}</small>}
                 </button>
               );
             })}
             <div className="month-bars" aria-hidden="true">
               {segments.map(({ event, column, width, lane, before, after }) => (
                 <div
-                  key={event.id}
+                  key={event.id + ":" + column}
                   className="month-bar"
                   data-before={before}
                   data-after={after}
@@ -116,7 +118,7 @@ export function Schedule({
 }: {
   entries: SiteEvent[];
   bookingSlug?: string;
-  previewSeats?: Readonly<Record<string, number>>;
+  previewSeats?: Readonly<SeatCounts>;
   siteName?: string;
   startWithCalendar?: boolean;
   previewDate?: string;
@@ -151,16 +153,17 @@ export function Schedule({
   // Use only the owner's aggregate counts in a booking preview. No guest
   // records, requests to the public endpoint or submissions are needed.
   const slots =
-    preview && previewSeats
+    preview && (previewSeats || events.some((e) => e.bookingPlan))
       ? Object.fromEntries(
           events
             .filter((e) => e.bookingCapacity)
-            .map((e) => [e.id, availability(e, previewSeats[e.id] ?? 0)]),
+            .map((e) => [e.id, availability(e, previewSeats?.[e.id] ?? 0)]),
         )
       : currentSlots;
   const [calendar, setCalendar] = useState(startWithCalendar);
   const [chosenMonth, setMonth] = useState(previewDate?.slice(0, 7) ?? "");
   const [day, setDay] = useState(previewDate ?? "");
+  const resetDay = useRef<HTMLButtonElement>(null);
   const [demo, setDemo] = useState(false);
   const [share, setShare] = useState("");
   function switchTab(value: "booking" | "share") {
@@ -187,6 +190,10 @@ export function Schedule({
   function firstMonth() {
     const today = dayInKorea();
     const first = events.find((e) => (e.until || e.date) >= today) ?? events.at(-1);
+    if (first?.bookingPlan) {
+      const dates = datesFor(first);
+      return (dates.find((date) => date >= today) ?? dates.at(-1) ?? today).slice(0, 7);
+    }
     const focus = first && includesDate(first, today) ? today : (first?.date ?? today);
     return focus.slice(0, 7);
   }
@@ -199,7 +206,8 @@ export function Schedule({
   const shown = !calendar
     ? events
     : events.filter((e) =>
-        day ? includesDate(e, day) : e.date <= month + "-31" && (e.until || e.date) >= month + "-01",
+        day ? onSchedule(e, day) : e.bookingPlan ? datesFor(e).some((d) => d.startsWith(month)) :
+          e.date <= month + "-31" && (e.until || e.date) >= month + "-01",
       );
   return (
     <section aria-label="일정 목록과 달력" className="schedule-block">
@@ -265,11 +273,19 @@ export function Schedule({
               events={events}
               today={dayInKorea()}
               allowEmpty={!!addDate}
-              select={(date) => {
-                if (date && addDate && !events.some((event) => includesDate(event, date))) {
+              select={(date, more) => {
+                if (date && addDate && !events.some((event) => onSchedule(event, date))) {
                   setDay("");
                   addDate(date, mixed ? purpose : preferredPurpose);
-                } else setDay(date);
+                  return;
+                }
+                setDay(date);
+                if (date && more && !edit && !addDate) {
+                  requestAnimationFrame(() => {
+                    resetDay.current?.focus({ preventScroll: true });
+                    resetDay.current?.scrollIntoView({ block: "start" });
+                  });
+                }
               }}
               onMonth={(value) => {
                 setMonth(value);
@@ -277,7 +293,7 @@ export function Schedule({
               }}
             />
             {day && (
-              <button className="month-reset" onClick={() => setDay("")}>
+              <button ref={resetDay} className="month-reset" onClick={() => setDay("")}>
                 이달 전체 일정 보기
               </button>
             )}
@@ -297,10 +313,11 @@ export function Schedule({
         {shown.map((e) => (
           <article key={e.id} className="event-row" data-path={"schedule." + e.id}>
             <div>
-              <strong>{dateLabel(e)}</strong>
+              <strong>{e.bookingPlan ? modeNames[e.bookingPlan.kind] : dateLabel(e)}</strong>
+              {e.bookingPlan && <p>{dateLabel(e)}</p>}
               <p>
-                {e.start || "종일"}
-                {e.end && " – " + e.end}
+                {e.bookingPlan?.kind === "stay" ? "입실 " + e.start + " · 퇴실 " + e.end :
+                  (e.start || "종일") + (e.end ? " – " + e.end : "")}
               </p>
             </div>
             <div>
@@ -308,6 +325,7 @@ export function Schedule({
                 {e.bookingCapacity ? bookingLabel(e, slots?.[e.id]) : statuses[e.status]}
               </span>
               <h3>{e.title}</h3>
+              {e.bookingPlan && <p>{bookingSummary(e)}</p>}
               {e.place && <p>{e.place}</p>}
               {e.detail && <p className="preserve-lines">{e.detail}</p>}
             </div>
@@ -323,13 +341,14 @@ export function Schedule({
                     <button
                       type="button"
                       aria-haspopup="dialog"
-                      disabled={preview || !bookingSlug || !slots?.[e.id]}
+                      disabled={!slots?.[e.id] || (preview ? !e.bookingPlan || !!edit : !bookingSlug)}
                       onClick={() => {
                         setBooking(e);
                         refresh();
                       }}
                     >
-                      {preview || slots ? "예약 신청" : "확인 중…"}
+                      {!preview && !slots ? "확인 중…" : e.bookingPlan?.kind === "stay" ? "숙박일 선택" :
+                        e.bookingPlan?.kind === "slots" ? "시간 선택" : e.bookingPlan ? "수업일 선택" : "예약 신청"}
                       <ArrowUpRight size={16} aria-hidden />
                     </button>
                   )
@@ -372,9 +391,10 @@ export function Schedule({
             )}
           </article>
         ))}
-        {booking && bookingSlug && !preview && (
+        {booking && (bookingSlug || preview) && (
           <ReservationForm
-            slug={bookingSlug}
+            slug={preview ? undefined : bookingSlug}
+            initialDay={calendar ? day : ""}
             siteName={siteName ?? ""}
             event={booking}
             slot={slots?.[booking.id]}

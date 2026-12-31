@@ -377,3 +377,11 @@
     padding: 8px;
   }
 }
+
+.bm-kind { display: block; font-weight: 550; font-size: 13px; color: #586575; margin-bottom: 4px; }
+.bm-offer .bm-next { color: #206552; font-weight: 600; }
+.bm-plans .bm-filter { display: flex; margin: 0; }
+.bm-usage { border-top: 1px solid #edf0ef; }
+.bm-usage summary { cursor: pointer; color: #1e5545; padding: 14px 20px; font-weight: 620; font-size: 14px; }
+.bm-usage .bp-picker { max-width: 460px; margin: 0 auto 20px; padding-inline: 12px; }
+.bm-usage .bp-picker strong { background: #f2f6f4; padding: 12px; border-radius: 9px; }

@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { photoExample, workshop } from "@/app/use-cases/photo-example";
 import { getExample } from "@/lib/examples";
-import { availability, bookingKey, bookingStarted } from "@/lib/booking-details";
+import { availability, bookingKey, bookingStarted, mayDeleteBooking, remainingFor, resolveChoice, usageKeys } from "@/lib/booking-details";
 import { bookingInput, bookingUpdate } from "@/lib/bookings";
+import { datesFor, timesFor } from "@/lib/booking-plan";
 import { calendarWeeks } from "@/lib/calendar-weeks";
 import { blankEvent, copyEvent, moveEvent, submittedEvent, withDuration, offersBookings, scheduleAccess, scheduleLink, scheduleRows } from "@/lib/schedule";
 import { contentSchema, EMPTY_CONTENT, type SiteRecord } from "@/lib/schema";
@@ -201,9 +202,27 @@ describe("공개 달력과 일정 입력", () => {
     const second = { ...blankEvent("2032-01-12"), title: "모임" };
     const next = { ...blankEvent("2032-01-13"), title: "상담" };
     const week = calendarWeeks("2032-01", [day, second, span, next])[2];
-    expect(week.segments.map((s) => [s.event.title, s.lane])).toEqual([["전시", 0], ["특강", 1], ["상담", 1]]);
-    expect(week.days[1]).toMatchObject({ titles: ["전시", "특강", "모임"], more: 1 });
-    expect(week.days[2].more).toBe(0);
+    expect(week.rows).toBe(3);
+    expect(week.segments.map((s) => [s.event.title, s.lane])).toEqual([
+      ["전시", 0], ["특강", 1], ["모임", 2], ["상담", 1],
+    ]);
+    expect(week.days[1]).toMatchObject({ titles: ["전시", "특강", "모임"], more: 0 });
+    const busy = calendarWeeks("2032-01", [day, second, span, next,
+      { ...blankEvent(day.date), title: "리허설" }, { ...blankEvent(day.date), title: "발표" }])[2];
+    expect(busy.days[1].more).toBe(2);
+    expect(busy.days[2].more).toBe(0);
+    expect(busy.segments).toEqual(week.segments);
+    expect(calendarWeeks("2032-01", []).every((w) => w.rows === 3)).toBe(true);
+  });
+
+  it("겹치는 날에만 더보기로 표시하고 빈자리가 생기면 기간 막대를 이어 그린다", () => {
+    const full = [1, 2, 3].map((n) => ({
+      ...blankEvent("2032-01-11"), until: "2032-01-12", title: "공연 " + n,
+    }));
+    const extra = { ...blankEvent("2032-01-12"), until: "2032-01-15", title: "전시" };
+    const week = calendarWeeks("2032-01", [...full, extra])[2];
+    expect(week.days.map((day) => day.more)).toEqual([0, 1, 0, 0, 0, 0, 0]);
+    expect(week.segments.at(-1)).toMatchObject({ event: extra, column: 2, width: 3, before: true, after: false });
   });
 
   it("시작일 변경 시 기간을 유지하고 자정을 넘기는 종료 시각도 계산한다", () => {
@@ -222,5 +241,61 @@ describe("공개 달력과 일정 입력", () => {
     expect(legacy.status).toBe("open");
     expect(blankEvent(undefined, "booking").status).toBe("open");
     expect(submittedEvent({ ...appointment, status: "closed" }).status).toBe("closed");
+  });
+});
+
+describe("예약 방식에 맞는 방문자 선택", () => {
+  const session = {
+    ...appointment, date: "2032-05-02", until: "2032-05-31", end: "10:00",
+    bookingPlan: { kind: "repeat" as const, weekdays: [1, 3], excluded: ["2032-05-05"] },
+  };
+  const salon = { ...session, end: "11:15", bookingPlan: { kind: "slots" as const, weekdays: [1], minutes: 30 } };
+  const room = { ...session, start: "15:00", end: "11:00", bookingPlan: { kind: "stay" as const } };
+  const now = Date.parse("2032-05-03T09:00:00+09:00");
+  it("월·수 정기 수업은 휴일을 건너뛰고 달력에 해당 회차만 표시한다", () => {
+    expect(eventSchema.parse(session)).toEqual(session);
+    const days = datesFor(session);
+    expect(days.slice(0, 3)).toEqual(["2032-05-03", "2032-05-10", "2032-05-12"]);
+    const calendar = calendarWeeks("2032-05", [session]);
+    expect(calendar.flatMap((week) => week.days.filter((d) => d.titles.length).map((d) => d.date))).toEqual(days);
+    expect(availability(session, {}, now).next).toBe("2032-05-10");
+    expect(resolveChoice(session, { date: "2032-05-05" })).toBeUndefined();
+    expect(resolveChoice(session, { date: "2032-05-04" })).toBeUndefined();
+    expect(resolveChoice(session, { date: "2032-05-03" })?.until).toBe("");
+    expect(resolveChoice(appointment, { date: appointment.date })).toBeUndefined();
+  });
+  it("시작된 시간과 영업 종료를 넘기는 시간을 새로 제안하지 않는다", () => {
+    expect(timesFor(salon)).toEqual(["09:00", "09:30", "10:00", "10:30"]);
+    const counts = { "2032-05-03T09:30": 4, "2032-05-03T10:00": 2 };
+    expect(availability(salon, counts, now)).toMatchObject({ next: "2032-05-03T10:00", remaining: 2 });
+    expect(resolveChoice(salon, { date: "2032-05-03", start: "11:00" })).toBeUndefined();
+    expect(resolveChoice(salon, { date: "2032-05-03", start: "10:30" })?.end).toBe("11:00");
+    expect(availability(salon, {}, Date.parse("2032-06-01"))).toMatchObject({ state: "past" });
+  });
+  it("숙박의 퇴실일은 점유하지 않고 숙박 중인 예약은 삭제로 해제하지 않는다", () => {
+    const stay = resolveChoice(room, { date: "2032-05-03", until: "2032-05-05" })!;
+    expect(usageKeys(stay)).toEqual(["2032-05-03", "2032-05-04"]);
+    expect(remainingFor(room, stay, { "2032-05-04": 1 }, now)).toBe(0);
+    expect(remainingFor(room, stay, { "2032-05-05": 4 }, now)).toBe(4);
+    expect(mayDeleteBooking(stay, Date.parse("2032-05-05T10:59:00+09:00"))).toBe(false);
+    expect(mayDeleteBooking(stay, Date.parse("2032-05-05T11:00:00+09:00"))).toBe(true);
+    expect(resolveChoice(room, { date: "2032-05-30", until: "2032-06-01" })).toBeUndefined();
+    expect(resolveChoice({ ...room, bookingPlan: { kind: "stay", excluded: ["2032-05-04"] } },
+      { date: "2032-05-03", until: "2032-05-05" })).toBeUndefined();
+  });
+  it("잘못된 운영 설정, 위조한 회차와 오래된 설정을 구별한다", () => {
+    for (const change of [
+      { until: "" }, { until: "2034-05-02" }, { bookingCapacity: undefined }, { start: "" },
+      { bookingPlan: { kind: "repeat", weekdays: [] } },
+      { bookingPlan: { kind: "slots", weekdays: [1], minutes: 0 } },
+      { bookingPlan: { kind: "slots", weekdays: [1], minutes: 180 } },
+      { bookingPlan: { kind: "repeat", weekdays: [1], excluded: ["2032-09-01"] } },
+    ]) expect(eventSchema.safeParse({ ...session, ...change }).success).toBe(false);
+    expect(bookingInput.safeParse({ ...input, choice: { date: "2032-05-03", people: 1 } }).success).toBe(false);
+    expect(bookingKey(session)).not.toBe(bookingKey(salon));
+    const reordered = { ...session, bookingPlan: { ...session.bookingPlan, weekdays: [3, 1] } };
+    expect(bookingKey(session)).toBe(bookingKey(reordered));
+    const site = { draft: { schedule: [session] }, published: { schedule: [reordered] }, status: "published" } as SiteRecord;
+    expect(scheduleRows(site, "booking")[0].changed).toBe(false);
   });
 });

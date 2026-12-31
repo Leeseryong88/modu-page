@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { datesFor, daysBetween, timesFor } from "./booking-plan";
 import { restoreSection } from "./section-edit";
 import { isBusiness } from "./business-copy";
 import type { SiteContent, SiteImage } from "./schema";
@@ -41,6 +42,15 @@ export const navigationSchema = z
 export type Navigation = z.infer<typeof navigationSchema>;
 export const gallerySchema = z.enum(["classic", "tiles", "masonry", "feature", "strip", "journal"]);
 const time = z.union([z.literal(""), z.iso.time({ precision: -1 })]);
+const weekdays = z.array(z.number().int().min(0).max(6)).min(1, "운영할 요일을 선택하세요.").max(7)
+  .refine((list) => new Set(list).size === list.length);
+const excluded = z.array(z.iso.date()).max(60, "쉬는 날은 최대 60일까지 지정할 수 있어요.").refine(unique).optional();
+const bookingPlan = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("repeat"), weekdays, excluded }).strict(),
+  z.object({ kind: z.literal("stay"), excluded }).strict(),
+  z.object({ kind: z.literal("slots"), weekdays, excluded,
+    minutes: z.number().int().min(15).max(480) }).strict(),
+]);
 export const eventSchema = z
   .object({
     id: z.string().uuid(),
@@ -65,6 +75,7 @@ export const eventSchema = z
         }
       }, "안내 링크는 https://로 시작하는 주소를 입력하세요."),
     status: z.enum(["open", "closed", "notice"]),
+    bookingPlan: bookingPlan.optional(),
     bookingCapacity: z.number().int("정원은 정수로 입력해 주세요.").min(1, "정원은 1명 이상이어야 해요.").max(999, "정원은 최대 999명이에요.").optional(),
   })
   .strict()
@@ -75,6 +86,20 @@ export const eventSchema = z
   .refine((e) => !e.end || (e.start && ((e.until && e.until > e.date) || e.start < e.end)), {
     message: "시작 시각을 입력하고 종료 시각을 확인하세요.",
     path: ["end"],
+  })
+  .superRefine((e, ctx) => {
+    const plan = e.bookingPlan;
+    if (!plan) return;
+    const invalid = (message: string) => ctx.addIssue({ code: "custom", path: ["bookingPlan"], message });
+    if (!e.bookingCapacity) return invalid("예약 정원을 입력하세요.");
+    if (!e.until || daysBetween(e.date, e.until) > 365) return invalid("운영 종료일을 시작일로부터 365일 이내로 정해 주세요.");
+    if (plan.kind === "stay" && (e.until <= e.date || !e.start || !e.end || e.end > e.start))
+      return invalid("1박 이상 운영하고 퇴실 시각은 입실 시각과 같거나 이르게 정해 주세요.");
+    if (plan.kind !== "stay" && (!e.start || !e.end || e.end <= e.start || !timesFor(e).length))
+      return invalid("같은 날 안에서 한 회 이상 예약할 수 있도록 시작과 종료 시각을 정해 주세요.");
+    if (plan.excluded?.some((d) => d < e.date || d > e.until || (plan.kind === "stay" && d === e.until)))
+      return invalid("쉬는 날은 운영 기간 안에서 지정하세요.");
+    if (!datesFor(e).length) invalid("선택한 기간에 운영일이 없어요. 요일이나 쉬는 날을 확인하세요.");
   });
 export const scheduleSchema = z
   .array(eventSchema)

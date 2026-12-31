@@ -229,7 +229,7 @@ export function EventDialog({action,revision,canPublish,error,busy,conflict,relo
     <DialogContent className={"plan-dialog"+(deleting?"":" event-dialog")} onPointerDownOutside={e=>{if (busy || entry!==action.entry) e.preventDefault();}}>
       <DialogTitle>{title}</DialogTitle>
       <DialogDescription>{deleting ? (published?"공개 홈페이지에서도 즉시 사라져요. 삭제한 일정은 복구할 수 없어요.":"초안에서 이 일정을 삭제합니다. 삭제 후 복구할 수 없어요.")
-        : action.mode==="copy"?"기존 일정보다 일주일 뒤로 설정했어요. 날짜와 시각을 확인해 주세요.":"한국 시간 기준입니다. 일정 이름과 시작일만 입력해도 등록할 수 있어요."}</DialogDescription>
+        : action.mode==="copy"?"기존 일정보다 일주일 뒤로 설정했어요. 날짜와 시각을 확인해 주세요.":entry.bookingCapacity?"예약 방식을 고르고 운영 일정을 정하세요. 시간은 한국 기준입니다.":"한국 시간 기준입니다. 일정 이름과 시작일만 입력해도 등록할 수 있어요."}</DialogDescription>
       <form onSubmit={e=>{e.preventDefault();if(!deleting && !busy && !conflict) save(false);}}>
         {deleting ? <div className="plan-delete"><strong>{entry.title}</strong><p>{dateLabel(entry)} {entry.start}</p>
           {(entry.bookingCapacity || published?.bookingCapacity) && <p>이미 받은 신청 내역은 예약 관리에 남아요. 신청자에게 변경 사항을 직접 알려 주세요.</p>}

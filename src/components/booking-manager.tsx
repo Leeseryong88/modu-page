@@ -23,7 +23,11 @@ import {
   type BookingStatus,
   type BookingChange,
 } from "@/lib/bookings";
-import { bookingStarted, type BookingDate } from "@/lib/booking-details";
+import { availability, mayDeleteBooking, type BookingDate, type Usage } from "@/lib/booking-details";
+import { bookingSummary, datesFor, daysBetween, modeNames, type BookingMode } from "@/lib/booking-plan";
+import { dayInKorea } from "@/lib/schedule-dates";
+import type { SiteEvent } from "@/lib/site-structure";
+import { BookingPicker, choiceForDay } from "./booking-picker";
 import { blankEvent, copyEvent, scheduleAccess, scheduleRows, type ScheduleChange } from "@/lib/schedule";
 import type { SiteRecord } from "@/lib/schema";
 import { ManagementFrame } from "./management-frame";
@@ -34,12 +38,30 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "./ui/dial
 import "./booking-manager.css";
 
 function when(e: BookingDate) {
+  if (e.mode === "stay") return e.date + " 입실 " + e.start + " – " + e.until + " 퇴실 " + e.end +
+    " · " + daysBetween(e.date, e.until) + "박";
   return (
     e.date.replaceAll("-", ".") +
     (e.until && e.until !== e.date ? " – " + e.until.replaceAll("-", ".") : "") +
     " · " +
     (e.start || "종일") +
     (e.end ? " – " + e.end : "")
+  );
+}
+
+function UsageCalendar({ event, taken }: { event: SiteEvent; taken: Usage }) {
+  const dates = datesFor(event);
+  const today = dayInKorea();
+  const firstBooked = Object.keys(taken).sort().find((key) => key.slice(0, 10) >= today);
+  const [choice, change] = useState(() => choiceForDay(event,
+    firstBooked?.slice(0, 10) ?? dates.find((d) => d >= today) ?? dates.at(-1) ?? event.date));
+  const [open, toggle] = useState(false);
+  return (
+    <details className="bm-usage" onToggle={(e) => toggle(e.currentTarget.open)}>
+      <summary>{event.bookingPlan?.kind === "slots" ? "날짜별 시간대 현황" :
+        event.bookingPlan?.kind === "stay" ? "숙박 현황" : "회차별 신청 현황"}</summary>
+      {open && <BookingPicker event={event} taken={taken} choice={choice} onChange={change} inspect />}
+    </details>
   );
 }
 
@@ -89,6 +111,10 @@ function Manager({
   const uid = site.ownerId;
   const { canAdd, canPublish, canSeeLive: live, canSeeDraft } = scheduleAccess(site);
   const rows = scheduleRows(site, "booking");
+  const [mode, setMode] = useState<BookingMode>();
+  const modes = (Object.keys(modeNames) as BookingMode[]).filter((kind) =>
+    rows.some(({ entry }) => (entry.bookingPlan?.kind ?? "event") === kind));
+  const activeMode = mode && modes.includes(mode) ? mode : undefined;
   const hasRequests = page && Object.values(page.stats).some(Boolean);
   const section = selectedSection ?? (page && !hasRequests && rows.length ? "schedule" : "inbox");
   const [recent, setRecent] = useState<string>();
@@ -100,7 +126,7 @@ function Manager({
   }
   const focused =
     rows.find((row) => row.entry.id === recent && target(row)) ??
-    rows.find((row) => target(row) && !bookingStarted(row.entry)) ??
+    rows.find((row) => target(row) && availability(row.entry, page?.seats[row.entry.id] ?? 0).state === "open") ??
     rows.find((row) => target(row));
   const overview = focused ? target(focused) : canSeeDraft || live ? { draft: !live } : undefined;
   useEffect(() => {
@@ -150,6 +176,7 @@ function Manager({
         uid,
       );
       save(next);
+      setMode(undefined);
       setRecent(change.action === "save" ? change.entry.id : undefined);
       operate(undefined);
       show("schedule");
@@ -299,7 +326,7 @@ function Manager({
                     <small>{item.phone}</small>
                   </span>
                   <span>
-                    <strong>{item.event.title}</strong>
+                    <strong>{modeNames[item.event.mode ?? "event"]} · {item.event.title}</strong>
                     <small>{when(item.event)}</small>
                   </span>
                   <ChevronRight size={18} aria-hidden />
@@ -327,22 +354,30 @@ function Manager({
             <div className="bm-empty">
               <CalendarCheck2 size={34} aria-hidden />
               <h2>등록한 예약 일정이 없어요</h2>
-              {canAdd && <p>예약 일정 추가를 눌러 날짜와 정원을 정해 보세요.</p>}
+              {canAdd && <p>예약 일정 추가를 눌러 행사, 정기 수업, 숙박, 시간대 중 방식을 선택하세요.</p>}
             </div>
           )}
-          {rows.map((row) => {
+          {modes.length > 1 && (
+            <div className="bm-filter" role="group" aria-label="예약 방식 필터">
+              <button aria-pressed={!activeMode} onClick={() => setMode(undefined)}>전체</button>
+              {modes.map((kind) => (
+                <button key={kind} aria-pressed={activeMode === kind} onClick={() => setMode(kind)}>
+                  {modeNames[kind]}
+                </button>
+              ))}
+            </div>
+          )}
+          {rows.filter(({ entry }) => !activeMode || (entry.bookingPlan?.kind ?? "event") === activeMode).map((row) => {
             const e = row.entry;
             const publicEntry = live ? row.live : undefined;
             const capacity = publicEntry?.bookingCapacity;
             const reserved = page?.seats[e.id] ?? 0;
             const previewTarget = target(row);
-            const state = !capacity
-              ? "초안"
-              : publicEntry.status !== "open" || bookingStarted(publicEntry)
-                ? "접수 종료"
-                : reserved >= capacity
-                  ? "정원 마감"
-                  : "접수 중";
+            const offer = publicEntry && capacity ? publicEntry : e;
+            const usage = typeof reserved === "number" ? {} : reserved;
+            const status = availability(offer, reserved);
+            const state = !capacity ? "초안" : status.state === "open" ? "접수 중" :
+              status.state === "full" ? "정원 마감" : "접수 종료";
             return (
               <article className="bm-plan" key={e.id}>
                 <div className="bm-offer">
@@ -351,10 +386,12 @@ function Manager({
                   </span>
                   <div>
                     <h2>{e.title}</h2>
+                    {e.bookingPlan && <p>{bookingSummary(e)}</p>}
                     <p>
-                      {when(e)}
+                      {e.bookingPlan?.kind === "stay" ? e.date + " – " + e.until + " · 입실 " + e.start + " · 퇴실 " + e.end : when(e)}
                       {e.place && " · " + e.place}
                     </p>
+                    {capacity && status.next && <p className="bm-next">다음 예약 가능 · {status.next.replace("T", " ")}</p>}
                     {row.changed && publicEntry && (
                       <p>
                         수정한 초안이에요. 공개 중인 일정은 ‘{publicEntry.title}’ {when(publicEntry)}입니다.
@@ -363,9 +400,15 @@ function Manager({
                     {row.onlyPublic && <p>현재 공개본에만 있는 일정이에요.</p>}
                   </div>
                   <strong>
-                    {page ? reserved : "–"} / {capacity || e.bookingCapacity}명
+                    <span className="bm-kind">{modeNames[e.bookingPlan?.kind ?? "event"]}</span>
+                    {offer.bookingPlan ? (page ? Object.keys(usage).length + ({
+                      slots: "개 시간대", repeat: "개 회차", stay: "박",
+                    }[offer.bookingPlan.kind]) + " 예약" : "–") :
+                      (page && typeof reserved === "number" ? reserved : "–") + " / " + (capacity || e.bookingCapacity) + "명"}
                   </strong>
                 </div>
+                {offer.bookingPlan && page && <UsageCalendar key={offer.date + offer.until + offer.bookingPlan.kind}
+                  event={offer} taken={usage} />}
                 <div className="bm-tools">
                   <button
                     onClick={() => {
@@ -509,7 +552,7 @@ function BookingDetail({
           <span className="bm-tag" data-state={item.status}>
             {bookingLabels[item.status]}
           </span>
-          <h3>{item.event.title}</h3>
+          <h3>{modeNames[item.event.mode ?? "event"]} · {item.event.title}</h3>
           <p>{when(item.event)}</p>
           {item.event.place && <p>{item.event.place}</p>}
         </div>
@@ -575,7 +618,7 @@ function BookingDetail({
                 예약 취소
               </Button>
             )}
-            {(item.status === "cancelled" || bookingStarted(item.event)) && (
+            {(item.status === "cancelled" || mayDeleteBooking(item.event)) && (
               <Button variant="ghost" disabled={busy} onClick={() => ask("delete")}>
                 내역 삭제
               </Button>

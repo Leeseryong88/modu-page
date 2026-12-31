@@ -1,0 +1,100 @@
+.bp-picker {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  font-size: 14px;
+  color: #22302d;
+  line-height: 1.5;
+  letter-spacing: -.025em;
+  font-variant-numeric: tabular-nums;
+}
+.bp-head, .bp-range {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.bp-picker button {
+  color: inherit;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 600;
+  letter-spacing: inherit;
+  min-height: 39px;
+  background: white;
+  border: 1px solid transparent;
+  padding: 0;
+}
+.bp-head button { width: 40px; }
+.bp-picker .bp-range button {
+  flex: 1;
+  gap: 5px;
+  border-color: #d8e1de;
+  flex-wrap: wrap;
+  padding: 8px 5px;
+  font-size: 13px;
+}
+.bp-picker .bp-range button[aria-pressed="true"] {
+  color: #154235;
+  border-color: #286452;
+  background: #edf7f3;
+}
+.bp-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  gap: 3px;
+}
+.bp-days span { color: #646e71; font-size: 12px; padding-bottom: 4px; }
+.bp-days button { font-size: 14px; }
+.bp-picker button:disabled { color: #b2b9bb; cursor: default; background: transparent; }
+.bp-picker button:enabled:hover, .bp-days button[data-range="true"] {
+  background: #e4f1eb;
+  color: #194a38;
+}
+.bp-picker :is(.bp-days,.bp-times) button[aria-pressed="true"] { background: #174e40; color: white; }
+.bp-picker .bp-days [data-held="true"] { text-decoration: underline 2px; text-underline-offset: 4px; }
+.bp-guide { font-size: 13px; color: #58676a; text-align: center; margin-bottom: 5px; }
+.bp-times {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(76px, 100%), 1fr));
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 3px;
+}
+.bp-times button, .bp-times span {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 3px;
+  min-height: 52px;
+  background: #f2f5f4;
+  text-align: center;
+  border-radius: 9px;
+}
+.bp-times span[data-held="true"] { color: #174e40; background: #e2f2ea; font-weight: 650; }
+.bp-times small { font-size: 12px; font-weight: 450; }
+.bp-picker :focus-visible { outline: 2px solid #2c705b; outline-offset: -2px; }
+.bp-picked { display: grid; gap: 3px; padding: 11px 14px; background: #edf7f3; color: #174e40; border-radius: 10px; font-size: 14px; }
+.bp-picked[data-error="true"] { background: #fff3eb; color: #8c3111; }
+@media(max-width: 400px) {
+  .bp-days { gap: 1px; }
+  .bp-days button { min-height: 36px; }
+}
+
+.bp-guest:not([hidden]) { display: grid; gap: 12px; }
+.visitor-booking .bp-back { font-size: 14px; color: #215e4b; text-decoration: underline; text-underline-offset: 4px; padding: 5px; }
+.visitor-booking .bp-continue {
+  position: sticky;
+  bottom: calc(-1 * clamp(18px, 5vw, 28px));
+  padding: 12px 0;
+  margin-bottom: -10px;
+  background: white;
+}
+.visitor-booking .bp-continue button { background: #174e40; }
+.visitor-booking .bp-picker button:disabled { opacity: 1; }
+.visitor-booking .bp-times button:disabled { color: #788181; }
+.visitor-booking .bp-days button:disabled[aria-pressed="true"] { color: white; }

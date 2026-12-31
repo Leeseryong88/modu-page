@@ -1,7 +1,7 @@
 import type { SiteEvent } from "./site-structure";
 export const statuses = { open: "모집 중", closed: "마감", notice: "안내" };
-export const dayInKorea = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
-export function dateLabel(e: SiteEvent) {
+export const dayInKorea = (now = Date.now()) => new Date(now + 9 * 3600000).toISOString().slice(0, 10);
+export function dateLabel(e: Pick<SiteEvent, "date" | "until">) {
   return e.date.replaceAll("-", ".") + (e.until && e.until !== e.date ? " – " + e.until.replaceAll("-", ".") : "");
 }
 export function byDate(a: SiteEvent, b: SiteEvent) {

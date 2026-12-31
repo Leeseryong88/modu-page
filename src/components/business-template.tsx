@@ -1,4 +1,5 @@
 "use client";
+import type { SeatCounts } from "@/lib/booking-details";
 import {
   lazy,
   Suspense,
@@ -11,7 +12,8 @@ import {
 } from "react";
 import { CanvasLayer, type EditLayer } from "./canvas-layer";
 import { Schedule } from "./schedule";
-import { eventPurpose, scheduleLink } from "@/lib/schedule-dates";
+import { datesFor } from "@/lib/booking-plan";
+import { dayInKorea, eventPurpose, scheduleLink } from "@/lib/schedule-dates";
 import { ArrowUpRight, ArrowUp, ArrowRight, Menu, MessageCircle, Pencil, Phone, Plus, X } from "lucide-react";
 import { ImagePlus } from "lucide-react";
 import { BRAND, COLORS, SITE_ORIGIN, publicSiteUrl } from "@/lib/brand";
@@ -101,7 +103,7 @@ export function BusinessTemplate({
   outline?: boolean;
   previewPart?: SitePart;
   previewPath?: string;
-  previewSeats?: Readonly<Record<string, number>>;
+  previewSeats?: Readonly<SeatCounts>;
   previewSchedulePurpose?: "share" | "booking";
 }) {
   const c = preview ? onlyVisible(content) : content;
@@ -513,6 +515,8 @@ export function BusinessTemplate({
         const selected = previewPath?.startsWith("schedule.")
           ? entries?.find((event) => event.id === previewPath.split(".")[1])
           : undefined;
+        const dates = selected?.bookingPlan ? datesFor(selected) : [];
+        const previewDate = dates.find((d) => d >= dayInKorea()) ?? dates.at(-1) ?? selected?.date;
         return (
           <>
             <div className="fo-program">
@@ -533,7 +537,7 @@ export function BusinessTemplate({
               startWithCalendar={c.scheduleView === "calendar"}
               shareUrl={preview && slug ? scheduleLink(publicSiteUrl(slug), c.schedule, previewSchedulePurpose) : undefined}
               preferredPurpose={selected ? eventPurpose(selected) : previewSchedulePurpose ?? c.schedulePurpose}
-              previewDate={selected?.date}
+              previewDate={previewDate}
               addDate={editing?.addDate}
               anchor={anchor("schedule")}
               inquiry={c.inquiryEnabled !== false ? anchor("inquiry") : undefined}
