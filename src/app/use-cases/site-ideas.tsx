@@ -28,7 +28,7 @@ export function SiteIdeas({ code }: { code: string }) {
   return (
     <section id="use-cases" className={styles.main} aria-labelledby="ideas-title">
       <span className={styles.label}>활용 사례</span>
-      <h2 id="ideas-title">내 홈페이지, 이렇게 활용해요</h2>
+      <h2 id="ideas-title">나를 알리고 새로운 고객을 만나세요</h2>
       <div className={styles.stories}>
         {stories.map(({ slug, title, description }) => (
           <section key={slug} className={styles.story} data-case={slug} aria-labelledby={slug}>
