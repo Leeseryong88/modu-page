@@ -20,7 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { stepTitle } from "@/lib/editor-guide";
-import { slideTools, slideTypes, type Slide, type SlideLabel } from "@/lib/editor-slides";
+import { slideTools, slideTypeName, slideTypes, type Slide, type SlideLabel } from "@/lib/editor-slides";
 import { useStartKeyboard } from "@/hooks/use-start-keyboard";
 import { useSlideDrag } from "@/hooks/use-slide-drag";
 import { editorSections, labelFor, type SectionId, type SitePart } from "@/lib/page-model";
@@ -90,6 +90,7 @@ function PageStrip(props: StripProps) {
     move,
   } = props;
   const insertHelp = useId();
+  const typePrefix = useId();
   const returnTo = useRef<SlideLabel | undefined>(undefined);
   const live = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
@@ -360,6 +361,12 @@ function PageStrip(props: StripProps) {
           {rows.map((id, i) => {
             const fixed = id === "hero" || id === "menu";
             const title = stepTitle(content, id);
+            const typeId = typePrefix + "-" + id;
+            const badge = (
+              <small className="strip-format" id={typeId} aria-hidden="true">
+                {slideTypeName(content, id)}
+              </small>
+            );
             const nameAction =
               id === "menu" ? "홈페이지 이름 변경" : id === "hero" ? "표지 제목 변경" : undefined;
             return (
@@ -378,12 +385,14 @@ function PageStrip(props: StripProps) {
                   <RestoreSection
                     content={content}
                     id={id}
+                    badge={badge}
                     disabled={disabled || adding}
                     manage={manageRemoved}
                   />
                 ) : rename === id ? (
                   <LabelPanel
                     id={id}
+                    badge={badge}
                     props={props}
                     done={() => {
                       returnTo.current = id;
@@ -396,7 +405,7 @@ function PageStrip(props: StripProps) {
                       type="button"
                       data-step={id}
                       data-after={adding && id !== "menu" ? id : undefined}
-                      aria-describedby={adding && id !== "menu" ? insertHelp : undefined}
+                      aria-describedby={adding && id !== "menu" ? typeId + " " + insertHelp : typeId}
                       aria-current={current === id ? "page" : undefined}
                       data-hover={!adding && id === hover}
                       title={title}
@@ -415,12 +424,11 @@ function PageStrip(props: StripProps) {
                         }
                       }}
                     >
+                      {badge}
                       <span>{id === "hero" ? content.heroTitle || content.name || "대표 화면" : title}</span>
-                      {id === "hero" && (content.heroTitle || content.name) ? (
-                        <small>대표 화면</small>
-                      ) : !fixed && content.navigation?.menuHidden?.includes(id) ? (
-                        <small>메뉴 제외</small>
-                      ) : null}
+                      {!fixed && content.navigation?.menuHidden?.includes(id) && (
+                        <small className="strip-excluded">메뉴 제외</small>
+                      )}
                     </button>
                     <button
                       className={fixed ? "strip-title" : "strip-grip"}
@@ -473,7 +481,17 @@ function revealLabel(box: HTMLElement, selector: string) {
   else if (top + height > box.clientHeight) box.scrollTop += top + height - box.clientHeight;
 }
 
-function LabelPanel({ id, props, done }: { id: SlideLabel; props: MapProps; done: () => void }) {
+function LabelPanel({
+  id,
+  props,
+  badge,
+  done,
+}: {
+  id: SlideLabel;
+  props: MapProps;
+  badge: React.ReactNode;
+  done: () => void;
+}) {
   const { content, editLabel, disabled } = props;
   const section = id !== "hero" && id !== "menu" ? id : null;
   const hidden = section && content.navigation?.menuHidden?.includes(section);
@@ -489,6 +507,7 @@ function LabelPanel({ id, props, done }: { id: SlideLabel; props: MapProps; done
   }, []);
   return (
     <fieldset className="strip-editor" disabled={disabled} aria-label={title + " 편집"}>
+      {badge}
       <div className="strip-name">
         <input
           ref={field}

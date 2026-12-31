@@ -152,6 +152,12 @@ export const slideNames: Record<PageSection, string> = {
   contact: "연락처와 문의",
 };
 
+export function slideTypeName(content: SiteContent, id: SlideLabel) {
+  if (id === "menu") return "상단 메뉴";
+  const kind = kindFor(content, id);
+  return kind === "hero" ? "대표 화면" : slideNames[kind];
+}
+
 type RowInsertion = {
   label: string;
   field: string;

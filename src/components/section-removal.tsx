@@ -10,17 +10,18 @@ type RemovalProps = {
   restore: (id: SectionId) => void;
 };
 
-type RemovedRow = Pick<RemovalProps, "content" | "disabled"> & { id: SectionId } & (
+type RemovedRow = Pick<RemovalProps, "content" | "disabled"> & { id: SectionId; badge?: React.ReactNode } & (
     | { manage: (id: SectionId) => void; restore?: never }
     | { restore: (id: SectionId) => void; manage?: never }
   );
 
-export function RestoreSection({ content, id, disabled, restore, manage }: RemovedRow) {
+export function RestoreSection({ content, id, badge, disabled, restore, manage }: RemovedRow) {
   const title = labelFor(content, id);
   const pending = content.navigation?.pendingRemoval?.includes(id);
   return (
     <div className="restore-section" data-removed={id}>
       <span>
+        {badge}
         <del>{title}</del>
         <small>{pending ? "삭제 예정" : "기존 미표시"}</small>
       </span>

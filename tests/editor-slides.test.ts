@@ -8,6 +8,7 @@ import {
   onePage,
   renameSlide,
   slideTools,
+  slideTypeName,
   slideTypes,
   toggleMenuLabel,
 } from "@/lib/editor-slides";
@@ -139,6 +140,17 @@ describe("자유편집 슬라이드", () => {
     expect(applyCoverLayout(draft, "split")).toEqual(old);
     const invalid = { ...draft, layout: { ...draft.layout, theme: "not-a-theme" } };
     expect(contentSchema.safeParse(invalid).success).toBe(false);
+  });
+
+  it("메뉴를 복제하거나 이름을 바꿔도 배지는 원래 슬라이드 형식을 표시한다", () => {
+    const { content, id } = insertSlide(cafe, "about", "hero", "about");
+    const renamed = renameSlide(content, id, "수업 안내");
+    expect(slideTypeName(renamed, id)).toBe("사진과 글");
+    expect(slideTypeName(renamed, id)).toBe(slideTypeName(renamed, "about"));
+    expect(slideTypeName(renamed, "services")).toBe("서비스 · 요금");
+    expect(slideTypeName(renamed, "schedule")).toBe("일정(달력)");
+    expect(slideTypeName(renamed, "menu")).toBe("상단 메뉴");
+    expect(slideTypeName(renamed, "hero")).toBe("대표 화면");
   });
 
   it("홈페이지 이름, 표지 제목, 메뉴 이름은 각각 독립적이다", () => {
