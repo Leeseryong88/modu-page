@@ -40,8 +40,16 @@ try {
           ),
       );
       const issues = await p.evaluate(layoutIssues);
-      if (width <= 700 && !(await p.locator(".gs-jump strong").isVisible()))
-        issues.push("missing slide list label");
+      if (width < 1024) {
+        const label = p.locator(".work-bar .gs-jump strong");
+        if (!(await label.isVisible()) || (await label.innerText()) !== "편집구역 선택")
+          issues.push("missing section picker label");
+        const picker = await p.locator(".work-bar .gs-jump").boundingBox();
+        const preview = await p.locator(".work-bar .button").boundingBox();
+        if (!picker || !preview || picker.x + picker.width > preview.x ||
+            preview.x - picker.x - picker.width > 14 || Math.abs(picker.y - preview.y) > 2)
+          issues.push("section picker must sit immediately left of preview");
+      }
       if (stage === "hero") {
         const map = await openMap(p);
         issues.push(...(await p.evaluate(layoutIssues)));

@@ -3,7 +3,6 @@
 import { memo, useId, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import {
   Check,
-  ChevronDown,
   CircleCheck,
   CirclePlus,
   Copy,
@@ -688,14 +687,12 @@ export function MapDrawer(props: MapProps) {
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={
-          "전체 슬라이드 · " + stepTitle(props.content, props.current) + (count ? " 복구 " + count : "")
+          "편집구역 선택 · " + stepTitle(props.content, props.current) + (count ? " 복구 " + count : "")
         }
       >
-        <ListTree size={18} />
-        <strong>슬라이드</strong>
-        <b>{stepTitle(props.content, props.current)}</b>
+        <ListTree size={16} aria-hidden />
+        <strong>편집구역 선택</strong>
         {count ? <span>복구 {count}</span> : null}
-        <ChevronDown size={14} />
       </button>
       <Dialog open={open} onOpenChange={(next) => (next ? show(true) : close())}>
         <DialogContent
@@ -708,7 +705,7 @@ export function MapDrawer(props: MapProps) {
             if (props.rename) e.preventDefault();
           }}
         >
-          <DialogTitle>전체 슬라이드</DialogTitle>
+          <DialogTitle>편집구역 선택</DialogTitle>
           <DialogDescription className="sr-only">
             사진이나 이름을 눌러 편집하거나 새 슬라이드를 추가하세요.
           </DialogDescription>

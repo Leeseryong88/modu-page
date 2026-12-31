@@ -113,7 +113,7 @@ export function SiteIdentity({
     return () => observer.disconnect();
   }, [canvas, items]);
 
-  const overview = drawer ? "전체 슬라이드" : "왼쪽 전체 미리보기";
+  const overview = drawer ? "‘편집구역 선택’" : "왼쪽 전체 미리보기";
   return (
     <div className="slide-menu-form" ref={guide}>
       {lines && <GuideLines {...lines} />}

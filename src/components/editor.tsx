@@ -954,6 +954,7 @@ function EditorWorkspace({
     }
   }
   const reviewing = step === "review" && !preview;
+  const compactMap = viewport < 1024;
   const menuSlide = step === "menu" && !preview;
   const focusSlide = !preview && !reviewing && !menuSlide;
   const allIssues = failure?.issues ?? issues;
@@ -1314,7 +1315,9 @@ function EditorWorkspace({
           <strong>{content.name || "새 홈페이지"}</strong>
           <span className={liveChanges ? "draft-pending" : ""}>{visibility}</span>
         </div>
-        {!preview && viewport < 1024 && <MapDrawer {...mapProps} />}
+        {!preview && compactMap && (
+          <strong className="slide-name">{stepTitle(content, step)}</strong>
+        )}
         <div className="assembly-header-actions">
           <button
             className="studio-save"
@@ -1378,7 +1381,7 @@ function EditorWorkspace({
         id="main"
         className={`assembly-main sidebar-workspace ${preview ? "workspace-preview" : menuSlide && !picking ? "menu-wide" : reviewing || sidebarOpen ? "tools-open" : "canvas-first"}`}
       >
-        {!preview && viewport >= 1024 && (
+        {!preview && !compactMap && (
           <aside className="gs-rail" aria-label="홈페이지 축소 미리보기">
             <StudioMap {...mapProps} />
           </aside>
@@ -1504,7 +1507,7 @@ function EditorWorkspace({
                 </button>
               </div>
             )}
-            {!writing.inline && !preview && (
+            {!writing.inline && !preview && !compactMap && (
               <strong className="slide-name">{stepTitle(content, step)}</strong>
             )}
             <span role="status">{preview ? "방문자 화면" : notice}</span>
@@ -1527,6 +1530,7 @@ function EditorWorkspace({
                 </button>
               ))}
             </div>
+            {!preview && compactMap && <MapDrawer {...mapProps} />}
             <Button
               size="sm"
               variant={preview ? "default" : "outline"}
@@ -1708,7 +1712,7 @@ function EditorWorkspace({
                           guide={guide}
                           image={content.logo}
                           owner={site.ownerId}
-                          drawer={viewport < 1024}
+                          drawer={compactMap}
                           disabled={locked}
                           dropLogo={(id) => dropImage("hero", "logo", id)}
                           remove={() => setContent((old) => ({ ...old, logo: null }))}

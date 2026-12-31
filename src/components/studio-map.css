@@ -346,10 +346,27 @@
   max-height: 45dvh;
   overflow: auto;
 }
+.studio .gs-jump {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid #f3b79d;
+  border-radius: 9px;
+  background: var(--ui-tint);
+  color: var(--ui-accent);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.studio .gs-jump:is(:hover, :active):not(:disabled) {
+  border-color: var(--ui-accent);
+}
+.studio[data-free] .assembly-main .work-bar > .gs-jump + .button {
+  margin-left: 0;
+}
 @media (max-width: 1023px) {
-  .studio[data-free] .gs-jump {
-    display: inline-flex;
-  }
   .studio[data-free] .studio-filename {
     display: none;
   }
@@ -359,22 +376,30 @@
   .studio[data-free] .assembly-header .studio-checkpoint span {
     display: none;
   }
-  .studio[data-free] .assembly-header .gs-jump {
-    flex: 0 1 auto;
-    min-width: 112px;
+}
+@media (max-width: 700px), (max-width: 900px) and (max-height: 500px) {
+  .studio .gs-jump {
+    margin-left: auto;
+    font-size: 13px;
+    padding-inline: 9px;
+    gap: 4px;
+  }
+  .studio .gs-jump span {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .studio .gs-jump {
+    padding-inline: 6px;
+  }
+}
+@media (min-width: 540px) and (max-width: 579px) and (max-height: 500px) {
+  .studio .tools-open .gs-jump svg,
+  .studio .tools-open .gs-jump + .button svg {
+    display: none;
   }
 }
 @media (max-width: 700px) {
-  .studio[data-free] .gs-jump {
-    padding-inline: 6px;
-    gap: 3px;
-  }
-  .studio[data-free] .gs-jump :is(b, span:not(.sr-only), svg:last-child) {
-    display: none;
-  }
-  .studio[data-free] .gs-jump {
-    min-width: 38px;
-  }
   .studio[data-free] .assembly-header .studio-save span {
     position: absolute;
     width: 1px;
@@ -743,17 +768,6 @@
   }
   .studio-map-dialog .strip-labels .strip-layout {
     width: 28px;
-  }
-}
-
-.studio[data-free] .gs-jump strong {
-  display: none;
-}
-@media (min-width: 320px) and (max-width: 700px) {
-  .studio[data-free] .gs-jump strong {
-    display: inline;
-    font-size: 13px;
-    font-weight: 620;
   }
 }
 
