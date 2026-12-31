@@ -52,6 +52,8 @@ export function SiteIdentity({
   dropLogo,
   remove,
   rename,
+  names,
+  changeName,
   editing,
 }: {
   canvas: RefObject<HTMLDivElement | null>;
@@ -63,8 +65,11 @@ export function SiteIdentity({
   dropLogo: (id: string) => void;
   remove: () => void;
   rename: (id: SectionId) => void;
+  names: Partial<Record<SectionId, string>> | undefined;
+  changeName: (id: SectionId, value: string) => void;
   editing?: string;
 }) {
+  const [typing, setTyping] = useState<SectionId>();
   const guide = useRef<HTMLDivElement>(null);
   const logoCard = useRef<HTMLElement>(null);
   const menuCard = useRef<HTMLElement>(null);
@@ -149,18 +154,41 @@ export function SiteIdentity({
           <>
             <p>메뉴 이름을 눌러 수정하세요. {overview}의 슬라이드 이름도 함께 바뀌어요.</p>
             <div className="gm-labels">
-              {items.map(({ id, label }) => (
-                <button
-                  key={id}
-                  type="button"
-                  disabled={disabled}
-                  aria-label={label + " 메뉴 이름 수정"}
-                  data-editing={editing === id || undefined}
-                  onClick={() => rename(id)}
-                >
-                  {label} <Pencil size={14} />
-                </button>
-              ))}
+              {items.map(({ id, label }) => {
+                // Keep the raw value while typing, including spaces and an empty field.
+                const value = typing === id ? names?.[id] ?? label : label;
+                return (
+                  <div className="gm-label" key={id} data-editing={editing === id || undefined}>
+                    <span className="gm-text" data-value={value}>
+                      <input
+                        aria-label={label + " 메뉴 이름 수정"}
+                        data-field={"menu." + id}
+                        disabled={disabled}
+                        maxLength={12}
+                        value={value}
+                        onMouseDown={(e) => {
+                          // Keep the caret placed by the first press instead of selecting a word.
+                          if (e.detail === 2) e.preventDefault();
+                        }}
+                        onChange={(e) => {
+                          setTyping(id);
+                          changeName(id, e.target.value);
+                        }}
+                        onBlur={() => setTyping(undefined)}
+                        onKeyDown={(e) => {
+                          if (e.nativeEvent.isComposing || (e.key !== "Enter" && e.key !== "Escape")) return;
+                          e.preventDefault();
+                          e.stopPropagation();
+                          e.currentTarget.blur();
+                        }}
+                      />
+                    </span>
+                    <button type="button" disabled={disabled} aria-label={label + " 슬라이드 설정"} onClick={() => rename(id)}>
+                      <Pencil size={14} />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
             <p className="gm-note">{overview}에서 끌어 순서를 바꾸세요.</p>
             <div className="gm-display">

@@ -1037,6 +1037,9 @@ function EditorWorkspace({
   function openMenu(id: SectionId) {
     if (locked) return;
     finishEditing();
+    if (rename === id) {
+      root.current?.querySelector<HTMLInputElement>('.strip-editor [data-menu-input="' + CSS.escape(id) + '"]')?.focus();
+    }
     setRename(id);
   }
   function removePart(part: SitePart) {
@@ -1710,6 +1713,8 @@ function EditorWorkspace({
                           dropLogo={(id) => dropImage("hero", "logo", id)}
                           remove={() => setContent((old) => ({ ...old, logo: null }))}
                           rename={openMenu}
+                          names={content.navigation?.names}
+                          changeName={mapProps.name}
                           editing={rename}
                         />
                       ),
