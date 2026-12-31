@@ -1,5 +1,6 @@
-import type { PublicSite, SiteContent } from "./schema";
+import type { PublicSite, SiteContent, SiteRecord } from "./schema";
 import { defaultCrop } from "./image-layout";
+import { inPeriod } from "./subscription";
 
 export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 630;
@@ -23,4 +24,31 @@ export function shareInfo(content: SiteContent) {
 
 export function shareImageFile(site: Pick<PublicSite, "publishedAt">) {
   return Date.parse(site.publishedAt) + ".jpg";
+}
+
+// Compare the values rendered into the page, including automatic fallbacks.
+// Other draft edits and the SNS provider's own cache are independent.
+export function sharingPublication(
+  site: Pick<SiteRecord, "status" | "slug" | "published" | "draft" | "accessUntil">,
+  now?: number,
+) {
+  if (site.status === "private") return { state: "private" } as const;
+  if (site.status !== "published" || !site.published || !site.slug) return { state: "draft" } as const;
+  if (!inPeriod(site, now)) return { state: "expired" } as const;
+
+  const draft = shareInfo(site.draft);
+  const live = shareInfo(site.published);
+  const image = draft.image;
+  const publishedImage = live.image;
+  const changes: string[] = [];
+  if (draft.title !== live.title) changes.push("제목");
+  if (draft.description !== live.description) changes.push("설명");
+  if (
+    image?.id !== publishedImage?.id ||
+    image?.crop.x !== publishedImage?.crop.x ||
+    image?.crop.y !== publishedImage?.crop.y ||
+    image?.crop.zoom !== publishedImage?.crop.zoom ||
+    image?.crop.fit !== publishedImage?.crop.fit
+  ) changes.push("이미지");
+  return { state: changes.length ? "pending" : "live", changes, slug: site.slug, published: site.published } as const;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Check, Crop, Globe2, ImagePlus, Link2, MessageCircle, RotateCcw, Search } from "lucide-react";
 import { publicSiteUrl } from "@/lib/brand";
 import { mediaUrl } from "@/lib/media";
@@ -130,7 +130,7 @@ const platforms = [
   ["search", "검색"],
 ] as const;
 
-export function SharingPreview({ content, ownerId, slug }: Props & { slug: string }) {
+export function SharingPreview({ content, ownerId, slug, children }: Props & { slug: string; children?: ReactNode }) {
   const [platform, setPlatform] = useState<(typeof platforms)[number][0]>("kakao");
   const info = shareInfo(content);
   const title = info.title || "홈페이지 이름";
@@ -148,6 +148,7 @@ export function SharingPreview({ content, ownerId, slug }: Props & { slug: strin
             공유 및 검색
           </span>
           <h2>링크 미리보기</h2>
+          {children}
         </header>
         <div className="share-switch" role="group" aria-label="미리보기 서비스">
           {platforms.map(([id, name]) => (
@@ -208,14 +209,12 @@ export function SharingPreview({ content, ownerId, slug }: Props & { slug: strin
               : "예상 화면입니다. 앱과 기기에 따라 이미지 비율과 글자 수가 달라질 수 있어요."}
           </span>
         </div>
-        <div className="share-help">
-          <Check size={16} />
-          <span>
-            {platform === "search"
-              ? "검색 서비스가 사이트를 다시 방문하면 변경 내용이 반영돼요."
-              : "공개 후에도 앱이 저장해 둔 이전 미리보기가 잠시 보일 수 있어요."}
-          </span>
-        </div>
+        {platform === "search" && (
+          <div className="share-help">
+            <Check size={16} />
+            <span>검색 서비스가 사이트를 다시 방문하면 변경 내용이 반영돼요.</span>
+          </div>
+        )}
       </div>
     </section>
   );

@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, ChevronRight, ImagePlus, Save } from "lucide-react";
+import {
+  ArrowDown, Check, ChevronRight, CircleCheck, Clock3, Copy, ExternalLink, FilePenLine, ImagePlus, Save,
+} from "lucide-react";
 import { api, ApiError } from "@/lib/api-client";
+import { publicSiteUrl } from "@/lib/brand";
 import { acknowledgesWrite } from "@/lib/editor-recovery";
 import { mediaUrl } from "@/lib/media";
 import { PHOTO_ACCEPT } from "@/lib/photo-limits";
-import { CARD_RATIO } from "@/lib/sharing";
+import { CARD_RATIO, sharingPublication } from "@/lib/sharing";
 import { uploadLibraryImage } from "@/lib/upload-image";
 import type { SiteContent, SiteImage, SiteRecord } from "@/lib/schema";
 import { Button } from "./ui/button";
@@ -170,6 +173,90 @@ function unpack(settings?: Settings) {
   return JSON.stringify([settings?.title ?? "", settings?.description ?? "", settings?.image ?? null]);
 }
 
+const refreshTools = [
+  { name: "카카오톡", time: "약 1시간", url: "https://developers.kakao.com/tool/debugger/sharing" },
+  { name: "페이스북", time: "약 24시간", url: "https://developers.facebook.com/tools/debug/" },
+];
+
+function RefreshTools({ slug, pending }: { slug?: string; pending: boolean }) {
+  const [copy, setCopy] = useState<"done" | "manual">();
+  const url = slug && publicSiteUrl(slug);
+  useEffect(() => {
+    if (copy !== "done") return;
+    const timer = window.setTimeout(() => setCopy(undefined), 2500);
+    return () => window.clearTimeout(timer);
+  }, [copy]);
+
+  async function copyAddress() {
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopy("done");
+    } catch {
+      setCopy("manual");
+    }
+  }
+  return (
+    <section className="sns-refresh" id="sns-refresh" tabIndex={-1} aria-labelledby="sns-refresh-title">
+      <h3 id="sns-refresh-title">미리보기 갱신 도구</h3>
+      <p>홈페이지를 업데이트해도 SNS마다 이전 미리보기가 남아 있는 시간이 달라요. 아래는 예상 반영 시간이에요.</p>
+      <div className="sns-tools">
+        {refreshTools.map(({ name, time, url }) => (
+          <a
+            key={name}
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={name + " 공식 갱신 도구 열기 (새 탭), " + time}
+          >
+            <strong>{name}</strong>
+            <span>{time}</span>
+            <ExternalLink size={16} aria-hidden />
+          </a>
+        ))}
+      </div>
+      {url ? (
+        <>
+          <p>
+            {pending ? "변경 사항을 먼저 공개해 주세요. " : "이전 내용이 보이면 "}
+            공개 주소를 복사해 위 공식 도구에 붙여 넣으세요.
+          </p>
+          <div className="sns-address">
+            <input aria-label="공개 주소" value={url} readOnly onFocus={(e) => e.target.select()} />
+            <button type="button" onClick={copyAddress} aria-live="polite">
+              {copy === "done" ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
+              {copy === "done" ? "복사 완료" : "주소 복사"}
+            </button>
+          </div>
+          {copy === "manual" && <p role="status">위 주소를 선택해 직접 복사해 주세요.</p>}
+        </>
+      ) : (
+        <p>홈페이지를 공개한 뒤 공개 주소로 미리보기를 갱신할 수 있어요.</p>
+      )}
+    </section>
+  );
+}
+
+function publicationMessage(publication: ReturnType<typeof sharingPublication>, dirty: boolean, saving: boolean) {
+  if (saving) return ["초안 저장 중", "저장이 끝나면 공개 반영 상태를 확인할 수 있어요."];
+  if (dirty) return ["저장 전", "수정한 내용은 아직 초안에 저장되지 않았어요."];
+  switch (publication.state) {
+    case "live":
+      return ["홈페이지 반영 완료", "저장한 공유 정보와 현재 공개된 내용이 같아요."];
+    case "pending":
+      return [
+        "초안에만 저장됨",
+        publication.changes.join("·") + " 변경 사항을 반영하려면 홈페이지를 업데이트하세요.",
+      ];
+    case "expired":
+      return ["공개 기간 종료", "공유 설정은 초안에 저장돼 있어요. 공개 기간을 확인해 주세요."];
+    case "private":
+      return ["비공개", "공유 설정은 초안에 저장돼 있어요. 홈페이지를 다시 공개하면 적용돼요."];
+    case "draft":
+      return ["초안 저장됨", "홈페이지를 처음 공개하면 공유 정보가 적용돼요."];
+  }
+}
+
 export function DashboardSharing({
   site,
   onSaved,
@@ -182,6 +269,7 @@ export function DashboardSharing({
   const [crop, setCrop] = useState<SiteImage>();
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [showLive, setShowLive] = useState(false);
   const [conflict, setConflict] = useState<SiteRecord>();
   const [error, setError] = useState("");
   const returnTo = useRef<HTMLElement | null>(null);
@@ -189,7 +277,13 @@ export function DashboardSharing({
   const dirty = unpack(settings) !== unpack(site.draft.sharing);
   const content = { ...site.draft, sharing: settings };
   const owner = site.ownerId;
-  const published = site.status === "published";
+  const publication = sharingPublication(site);
+  const live = publication.published;
+  const pending = publication.state === "pending";
+  const canCompare = !!live && (pending || dirty);
+  const [status, explanation] = publicationMessage(publication, dirty, saving);
+  const synced = publication.state === "live" && !dirty;
+  const Icon = synced ? CircleCheck : dirty ? FilePenLine : Clock3;
   const returnFocus = () => returnTo.current?.focus({ preventScroll: true });
 
   useEffect(() => {
@@ -224,6 +318,7 @@ export function DashboardSharing({
   }, [dirty]);
 
   function update(patch: Settings) {
+    setShowLive(false);
     setSaved(false);
     setError("");
     setSettings((old) => {
@@ -291,6 +386,14 @@ export function DashboardSharing({
       <p className="sns-lead">
         링크를 보낼 때 보이는 사진과 문구를 정해요. 비워 둔 항목은 홈페이지에서 가져와요.
       </p>
+      <section className="home-panel sns-publication" aria-label="공개 반영 상태" data-synced={synced}>
+        <Icon size={21} aria-hidden />
+        <div role="status" aria-atomic="true">
+          <strong>{status}</strong>
+          <p>{explanation}</p>
+        </div>
+        <a href="#sns-refresh">미리보기 갱신 도구 <ArrowDown size={15} aria-hidden /></a>
+      </section>
       <div className="sns-panels">
         <section className="home-panel sns-fields" aria-label="공유 설정">
           <SharingSettings
@@ -316,6 +419,7 @@ export function DashboardSharing({
                   onClick={() => {
                     onSaved(conflict);
                     setSettings(conflict.draft.sharing);
+                    setShowLive(false);
                     setConflict(undefined);
                   }}
                 >
@@ -331,12 +435,14 @@ export function DashboardSharing({
                     <Check size={16} aria-hidden /> 초안에 저장했어요.
                   </strong>
                 )}
-                {published
-                  ? "홈페이지를 업데이트하면 공유 링크에 반영돼요."
-                  : "홈페이지를 공개하면 공유 링크에 반영돼요."}
+                {synced
+                  ? "현재 홈페이지에 반영된 공유 정보예요."
+                  : live
+                    ? "홈페이지를 업데이트하면 공유 링크에 반영돼요."
+                    : "홈페이지를 공개하면 공유 링크에 반영돼요."}
               </p>
             )}
-            {saved && !dirty ? (
+            {!dirty && !synced ? (
               <Button asChild variant="outline">
                 <Link href="/dashboard/editor?step=5">
                   공개 설정 열기
@@ -352,7 +458,21 @@ export function DashboardSharing({
           </div>
         </section>
         <div className="home-panel sns-showcase" id="sns-preview" tabIndex={-1}>
-          <SharingPreview content={content} ownerId={owner} slug={site.slug || site.draftSlug || ""} />
+          <SharingPreview
+            content={canCompare && showLive && live ? live : content}
+            ownerId={owner}
+            slug={site.slug || site.draftSlug || ""}
+          >
+            {canCompare && (
+              <div className="sns-versions" role="group" aria-label="미리보기 버전">
+                <button type="button" aria-pressed={!showLive} onClick={() => setShowLive(false)}>
+                  {dirty ? "편집 중" : "초안"}
+                </button>
+                <button type="button" aria-pressed={showLive} onClick={() => setShowLive(true)}>공개 중</button>
+              </div>
+            )}
+          </SharingPreview>
+          <RefreshTools key={publication.slug} slug={publication.slug} pending={pending || dirty} />
         </div>
       </div>
       {pick && (

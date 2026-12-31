@@ -12,7 +12,7 @@ import { resolve } from "node:path";
 import { DEFAULT_LAYOUT, SECTION_TEMPLATES, sectionForField } from "@/lib/section-layouts";
 import { contentSchema, EMPTY_CONTENT, imageIds, kakaoUrl, publishIssues, safeHttpUrl, slugError } from "@/lib/schema";
 import { defaultCrop, dragCrop, imageStyle, placeImage } from "@/lib/image-layout";
-import { shareInfo } from "@/lib/sharing";
+import { shareInfo, sharingPublication } from "@/lib/sharing";
 import { renderShareImage } from "@/lib/server/share-image";
 import sharp from "sharp";
 
@@ -59,6 +59,25 @@ describe("개별 홈페이지 주소", () => {
 describe("공유 및 검색", () => {
   const original = SIGNATURES[0].content;
   const image = original.projects[0].image!;
+  const live = { status: "published", slug: "studio", draft: original, published: original } as const;
+  it("자동으로 채운 제목과 설명, 사진 구도가 실제 공개본과 다르면 표시한다", () => {
+    const published = { ...original, hero: image, sharing: undefined, heroPosition: "center" as const };
+    const draft = { ...published, name: "새 이름", tagline: "새 소개", hero: { ...image, crop: defaultCrop("top") } };
+    expect(sharingPublication({ ...live, draft, published })).toMatchObject({
+      state: "pending", changes: ["제목", "설명", "이미지"],
+    });
+    expect(sharingPublication({ ...live, draft: { ...published, hero: null }, published }).changes).toEqual(["이미지"]);
+  });
+  it("공유 결과가 같으면 다른 편집 내용이나 자동 설정 여부와 무관하게 반영 완료다", () => {
+    const info = shareInfo(original);
+    const draft = { ...original, projects: [], sharing: { ...info, title: " " + info.title + " " } };
+    expect(sharingPublication({ ...live, draft })).toMatchObject({ state: "live", changes: [] });
+  });
+  it("비공개, 첫 공개 전, 공개 기간이 지난 경우에는 이전 공유 주소를 제공하지 않는다", () => {
+    expect(sharingPublication({ ...live, status: "private" })).toEqual({ state: "private" });
+    expect(sharingPublication({ ...live, status: "draft", published: null, slug: null })).toEqual({ state: "draft" });
+    expect(sharingPublication({ ...live, accessUntil: 100 }, 100)).toEqual({ state: "expired" });
+  });
   it("이전 사이트와 비어 있는 항목은 현재 이름, 소개, 표지 사진을 따라간다", () => {
     const info = shareInfo(original);
     expect(info).toMatchObject({title:original.name,description:original.tagline,image:{id:original.hero!.id}});
